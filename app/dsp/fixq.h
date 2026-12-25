@@ -159,7 +159,7 @@ FQ_INL void fq_settle(float *buf, int q, uint32_t n)
         buf[j] = fq_float(fq_get(&buf[j]), q);
 }
 /* a pair's two settles in one pass, four samples a turn: a taken branch costs the FM-1 about 7 cycles, more than a cell's
- * work here (docs/reson8/95-fetch-stalls.md 3). It settles n rounded up to a multiple of four, so a and b hold that many
+ * work here. It settles n rounded up to a multiple of four, so a and b hold that many
  * cells, and what they hold past n is nobody's (any bits: the conversion is defined for them all) */
 FQ_INL void fq_settle2_up4(float *restrict a, float *restrict b, int q, uint32_t n)
 {

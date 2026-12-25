@@ -33,7 +33,7 @@ Compared with LOOM-8 `98ba14c6` (2026-12-24):
 - **hybrid** starts each note with a short recording of a real instrument, and a synthesizer carries it on for as long as you hold it.
 - **Band** is a page of its own: all eight tracks' sounds at once. Turn a knob to try the next bass or pad in place, while the song plays.
 - **Smooth at 320 MHz** is the goal, so a lot of care goes into the audio code. It's ongoing work, and
-  [the notes](docs/reson8/96-loop-splits.md) say what has helped and what hasn't.
+  [the performance notes](docs/performance.md) say what has helped and what hasn't.
 
 <img src="docs/img/screen-band.png" width="240" alt="The Band page: the eight tracks with their sounds, and the bass sounds before and after T3's"> <img src="docs/img/screen-engine-hybrid.png" width="240" alt="The hybrid engine's page">
 
@@ -48,7 +48,7 @@ This is a source release: there is no prebuilt firmware, web installer or manual
 ## Running at 360 MHz
 
 320 MHz is just my preference, and there are good reasons to run faster. I try to keep even busy songs smooth at 320, so at 360 you should have some
-room to spare. RESON-8 leaves the clock and the core voltages as the bootloader sets them.
+room to spare. RESON-8 leaves the clock and the core voltages as the bootloader sets them; at start it only applies M-VAVE's power supply setup.
 At 320 MHz that's all it needs. At 360 MHz the voltages should go up too, as M-VAVE's V15 and LOOM-8 do at start, or it may crash.
 
 M-VAVE's V15 bootloader and the published [m-bootloader](https://github.com/jvitkauskas/m-bootloader) run at 360 MHz; V16's is set to 320 MHz. If you
@@ -86,8 +86,7 @@ the published version runs at 360 MHz, so [make that change](#running-at-360-mhz
 - `base/`: the platform, [fm1-base](https://github.com/charlesvestal/fm1-base), with
   [felucca-bsp](https://github.com/hugelton/felucca-bsp) in `base/bsp/`. Both are vendored, with no submodules.
 - `tools/` and `tests/`: the build's helpers, sound design tools, and the test suite.
-- `docs/reson8/`: design and measurement records, starting with the [roadmap](docs/reson8/ROADMAP.md). They are
-  working notes, kept as written.
+- [`docs/`](docs/README.md): how it is built up, the flash map, the project format, what makes audio code fast on this chip, and what is still open.
 
 ## Licence and credits
 

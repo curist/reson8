@@ -160,7 +160,7 @@ uint8_t app_io_buf[ST_PAYLOAD_MAX] __attribute__((aligned(4)));
                                          * the wrong lender. rs_stage loads a non-pooled object's flash copy into it
                                          * (st_current), over the payload just fetched, so the restore fails its check
                                          * at that object. RESON-8's io_buf is this buffer: it lends project.c's
-                                         * proj_stage instead (docs/reson8/63) */
+                                         * proj_stage instead */
 #define APP_BACKUP_BUF plat_store_buf
 #endif
 #include "../device/backup.c"

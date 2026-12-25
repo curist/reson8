@@ -1,5 +1,5 @@
 # the host's load model (host.c load_model) prices a synth track's Insert 2 and the master's effect, from the unit's
-# figures (docs/reson8/68 §6; host.c's LOAD_INS_*): T2's grand chord of four, the same four notes held through each
+# figures (host.c's LOAD_INS_*): T2's grand chord of four, the same four notes held through each
 # change, the model's mean over 1.5 s. Nothing set: 27.5 (loadmodel.xy's x4 range). Rat on Insert 2 reads the stereo
 # figure at the centre too (+4.3: the model cannot tell a mono pair, and errs safe; the cost lands on the core that
 # rendered the track and part of it hides behind the other's), the same off the centre, rumble has one path (+3.5),

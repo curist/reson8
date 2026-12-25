@@ -6,7 +6,7 @@ What it is for: the check of any change to when a lock's value reaches the engin
 block; MOD's lanes in landing 6 reuse it). Render it with tools/demos/render.sh before and after the change and
 compare the two WAVs with tools/ramp_compare.py: the click and the timing of each ramp, class by class.
 
-The classes are the audit's (docs/reson8/61-lock-ramps.md §1): the ramp's parameter is the class's representative
+The classes are the audit's: the ramp's parameter is the class's representative
 there. Each paragraph holds a note (a kit: a kick and a hat, or a hat alone for a key's ramp) on its track, and a
 pattern made with `.pattern(1, 50, 0, 100)` (a sixteenth a step, note length 50 %, no groove, lock shape 100) with two
 locks on that parameter, step 1 and step 9: the value walks from one to the other over eight steps (a second at
@@ -34,7 +34,7 @@ LO, HI = 10, 110
 
 song = Song("ramps", "Ramps: one lock ramp on each kind of target", BPM, project="ramps", band="strings",
             about=["Each paragraph ramps one parameter of one class from 10 to 110 over eight steps.",
-                   "tools/ramp_compare.py compares two renders of it (docs/reson8/61-lock-ramps.md)."])
+                   "tools/ramp_compare.py compares two renders of it."])
 
 LOUD = dict(a=0, d=64, s=127, r=64, volume=127, cut=127, res=0)     # a sustained, open voice at full volume
 LFO = dict(ltype=1, lspeed=60, ldest=2, lx=0)                      # a wave LFO on the cutoff (S19)

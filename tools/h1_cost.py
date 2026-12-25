@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-"""What each of h1's instruments costs on the host, in the same measure the engine assessments use (46-h1-engines.md
-§2, §6: host instructions a voice-sample, the instrument's own code alone, one setting of it).
+"""What each of h1's instruments costs on the host, in the same measure the engine assessments use (host instructions a voice-sample, the instrument's own code alone, one setting of it).
 
 The instrument's own `render` only, isolated by two runs of one binary (tools/h1_phrase.c, h1's own unchanged code
 from tests/host/h1_ref/h1): the whole run's instructions with `render` on, less the same run with it skipped

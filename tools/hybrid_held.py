@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-"""The held family's reference model: the analysis of the 2026-11-18 sustain spike (four blind rounds, record
-docs/reson8/37-held-spike-2026-11-18.md), promoted from the git-ignored build/sustain-spike/make.py. The design is
+"""The held family's reference model: the analysis of the 2026-11-18 sustain spike (four blind rounds), promoted from the git-ignored build/sustain-spike/make.py. The design is
 docs/superpowers/specs/2026-11-18-hybrid-held-instruments-design.md; §4 is the model these functions measure for.
 
   track(y, midi)    f0, the fundamental's phase, each harmonic's amplitude through a heterodyne that follows it, the steady

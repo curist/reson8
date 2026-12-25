@@ -653,7 +653,7 @@ static void set_tempo_x10(int x10)               /* the tempo set by hand: the t
     tap_reset();
     tempo_store(x10);
 }
-/* Arrange's white keys, HOME held (local fork, RATED-320.md): a key tapped in quarter notes. The first tap starts
+/* Arrange's white keys, HOME held (local fork): a key tapped in quarter notes. The first tap starts
  * a measurement, the second sets the tempo, each later one the mean of the last TAP_GAPS gaps; a gap more than a
  * third off that mean is a new tempo meant: the mean starts again from it. A gap under TAP_BOUNCE_MS is a bounce or
  * keys pressed together: no tap. After TAP_RESET_MS without one (or a load, the tempo turned), the next starts
@@ -1163,8 +1163,7 @@ static int xl_mod_in(const lane_t *img, int n, const lane_t *l)   /* MOD lane l 
 }
 /* (ours, S1) a pattern's stage images it in proj_stage: its eight setting bytes, then its 256 steps through pat_st (a
  * quarter with no page reads as zeros; UNDO_PAT, pages.c). proj_stage is free here: every use is inside one call of the
- * undo's open, close or apply, none of which saves, restores or writes a resource, the other users of that buffer
- * (docs/reson8/63-restore-buffer-lent.md's lend is the precedent) */
+ * undo's open, close or apply, none of which saves, restores or writes a resource, the other users of that buffer */
 _Static_assert(UNDO_PAT <= sizeof proj_stage && TPAT_SET + NQUART * sizeof(page_t) == UNDO_PAT, "the pattern's image fits proj_stage");
 static void undo_img_fill(int trk, int pt)
 {

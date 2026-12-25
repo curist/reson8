@@ -1,4 +1,4 @@
-# (local fork, rated-320: RATED-320.md "Undo as a patch history") kit hits held by every undo level: a hit setting an
+# (local fork, rated-320) kit hits held by every undo level: a hit setting an
 # older stage brings back is never freed and given to other settings; when the history pins the whole table, the
 # oldest stages beyond the newest three give way to a new setting
 wait 300

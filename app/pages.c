@@ -515,7 +515,7 @@ static struct {
     uint8_t mpick_t, mpick_p, mpick_k;               /* its SEL list's ADD LANE: the track (T1-T8, FX I, FX II, the
                                                       * master), its page (of mod_pages), its knob */
 } ui;
-/* the tempo's taps: the white keys tapped with HOME held on Arrange (ui.c tempo_tap; local fork, RATED-320.md) */
+/* the tempo's taps: the white keys tapped with HOME held on Arrange (ui.c tempo_tap; local fork) */
 #define TAP_GAPS 4                                   /* the gaps a tempo is the mean of */
 #define TAP_RESET_MS 2000u                           /* no tap for this long: the next one starts again */
 static struct {
@@ -621,7 +621,7 @@ static int list_refind(uint8_t kind, uint8_t id)
 
 /* the undo: a history of stages (undo.c), whatever was changed: a pattern with its locks, a track's sound (or T2-T8
  * at once), the master, or the arrangement (song, scenes, weave); GLO + OCT- steps back, GLO + OCT+ forward
- * (upstream: one stage, HOME + REC / HOME + PLAY). (local fork, rated-320: RATED-320.md "Undo",
+ * (upstream: one stage, HOME + REC / HOME + PLAY). (local fork, rated-320,
  * from the 2026-10-24 work, tag undo-patches-20261024) At most UNDO_N stages; the newest UNDO_FLOOR always kept, so
  * the history holds that many of the largest (UH_BYTES); a stage keeps only what it changed once closed. */
 enum { U_PAT, U_SOUND, U_MASTER, U_ARR, U_XL, U_MOD };   /* (U_MOD, ours, S22: the MOD patterns and the scenes'

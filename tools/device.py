@@ -123,7 +123,7 @@ def main(argv=None):
     (folder / 'magic.txt').write_text(magic)
     print(f'Backup complete: {folder}', flush=True)
     if args.action == 'flash':
-        # a store a newer build wrote (docs/reson8/58 7): this build refuses those objects and leaves them unwritten --
+        # a store a newer build wrote: this build refuses those objects and leaves them unwritten --
         # NEW PROJECT and the autosave pass a slot by -- but SAVE TO there, a user preset's save, or a build before that
         # rule replaces them. Said before the install; the backup above holds them
         newer = newer_objects(folder / 'projects.bin', ct_version())

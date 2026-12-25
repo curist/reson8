@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""The plate-tail landing's load fixture (docs/reson8/82-plate-tail.md): the scratch score and the idle reading.
+"""The plate-tail landing's load fixture: the scratch score and the idle reading.
 
   python3 tools/demos/plate_load.py score
       writes build/plate-tail/harbor_plate.xy: harbor.xy (made now) with project "harborplate", T1's Insert 2 the

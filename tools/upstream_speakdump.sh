@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: MPL-2.0
-# Upstream LOOM's screen-reader text beside ours, for the pages' divergence table (docs/reson8/55-pages-and-ui.md):
+# Upstream LOOM's screen-reader text beside ours, for the pages' divergence table:
 # upstream's tree at a commit (default 9ed457d, the 2026-11-27 round's head) with its fm1-base pin, both from the local
 # clones by `git archive` (nothing downloaded, the clones untouched), its host simulator built there, then `speakdump`
 # (every page, value and message as the reader gets them) from it and from ours, on a new project.

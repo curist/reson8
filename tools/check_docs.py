@@ -11,8 +11,9 @@ root = Path(__file__).resolve().parents[1]
 errors = []
 paths = [root / 'README.md', root / 'CREDITS.md', root / 'BUILDING.md', root / 'AGENTS.md',
          *(p for p in [root / 'docs/MANUAL.md'] if p.exists()),   # (the public copy has none: tools/export_public.py)
-         *sorted((root / 'docs/reson8').rglob('*.md')),
-         root / 'docs/upstream/README.md', root / 'docs/upstream/SYNC.md']
+         root / 'LICENSING.md', root / 'CODING_STANDARDS.md',
+         *(p for p in sorted((root / 'docs').glob('*.md')) if p.name != 'MANUAL.md'),
+         *sorted((root / 'docs/upstream').glob('*.md'))]
 for path in paths:
     text = path.read_text()
     for link in re.findall(r'\]\(([^)]+)\)', text) + re.findall(r'<img [^>]*\bsrc="([^"]+)"', text):

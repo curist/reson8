@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-"""The ORBIT and URCHIN round (docs/reson8/46-h1-engines.md §8: "a second round on their other six sounds each"): for
+"""The ORBIT and URCHIN round ("a second round on their other six sounds each"): for
 each of the twelve sounds the first round did not play, h1's own render against the closest imitation our engines were
 fitted to, one loudness, A and B shuffled, one A = B control (tools/round_page.py). Different? then Keep (none, A, B,
 both). The rule stated before the marks (46 §5): an instrument whose h1 side is heard as different and kept is beyond

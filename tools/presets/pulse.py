@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-"""The pulse's presets (EG_PULSE, app/dsp/pulse.h): five of round 1's seven frozen patches (record
-docs/reson8/30-engine-spikes-round-1.md), with the values the bake-off rendered them at -- the hybrid's defaults plus
+"""The pulse's presets (EG_PULSE, app/dsp/pulse.h): five of round 1's seven frozen patches , with the values the bake-off rendered them at -- the hybrid's defaults plus
 each patch's own bytes, on the shipped rung pulse/naive. tests/host/engines_match.py renders every one against its
 frozen patch and requires the two equal bit for bit, so a value here is the patch's, not a taste.
 
@@ -24,8 +23,7 @@ P('pulse lead', 'lead', 'pulse', knobs={"detune": 0, "voices": 1, "spread": 0, "
 P('pulse brass', 'brass', 'pulse', knobs={"detune": 0, "voices": 1, "spread": 0, "width": 14}, mode='poly', volume=100, amp=(10, 60, 100, 40), fenv=(30, 60, 70, 40), filter=('lp24', 85, 20, 100, 64), lfo=None, char=None, x=(0, 0, 0, 0))
 P('pulse pluck', 'pluck', 'pulse', knobs={"detune": 0, "voices": 1, "spread": 0, "width": 42}, mode='poly', volume=100, amp=(0, 60, 40, 40), fenv=(0, 45, 0, 40), filter=('lp24', 50, 50, 110, 64), lfo=None, char=None, x=(0, 0, 0, 0))
 
-# the pad engine's presets (the pulse pad's spec §7, plan Task 7), from the owner's blind round (2026-11-18, marks in
-# docs/reson8/36): the voice count was not heard (1..7) and detune was (80 preferred), so few voices, wide; spread was
+# the pad engine's presets (the pulse pad's spec §7, plan Task 7), from the owner's blind round (2026-11-18): the voice count was not heard (1..7) and detune was (80 preferred), so few voices, wide; spread was
 # not heard on a held chord and stays 0; the naive saw (no difference heard). Then a second round on these: wide pad
 # against knit's ensemble "either" (a PWM pad lost to it, and was not told from wide pad: cut), pulse stab preferred to
 # trio's min stab, metal ring "either" against trio's ring bell, supersaw preferred to reed. Volumes set after the
@@ -35,7 +33,7 @@ P('supersaw', 'lead', 'pulse', knobs={"width": 0, "detune": 80, "voices": 3, "sp
 P('pulse stab', 'stab', 'pulse', knobs={"width": 20, "detune": 30, "voices": 2, "spread": 0}, mode='poly', volume=90, amp=(0, 64, 40, 45), fenv=(0, 55, 0, 45), filter=('lp24', 75, 30, 100, 64), sends=(20, 0), lfo=None, char=None, x=(28, 32, 0, 0), second='chord')
 P('metal ring', 'bell', 'pulse', knobs={"width": 0, "detune": 0, "voices": 1, "spread": 0}, mode='poly', volume=90, amp=(0, 85, 30, 85), fenv=(0, 70, 30, 80), filter=('lp12', 110, 20, 64, 64), sends=(0, 40), lfo=None, char=None, x=(32, 0, 127, 0))
 
-# the bass articulation spike's two (record docs/reson8/45): kept beside `pulse bass`
+# the bass articulation spike's two: kept beside `pulse bass`
 # and `growl`, each on a line written with ties and glides. Both legato with a glide, so a step that reaches the next
 # slides into it and one that does not starts again; their bytes are the drafts the rounds heard.
 # Rubber: a round resonant square, the filter envelope bouncing it open on each note and settling

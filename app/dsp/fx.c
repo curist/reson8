@@ -2781,7 +2781,7 @@ static void mf_stage(master_t *m, float *L, float *R, uint32_t n)
  * size_fns.py RAM_DSP) */
 static __attribute__((noinline)) float mst_log2(float x) { return qm_log2(x); }
 static __attribute__((noinline)) float mst_db2lin(float db) { return qm_db2lin(db); }
-/* ---- the master's stages, each a pass over the block in place (docs/reson8/96-loop-splits.md): the groups into the bus,
+/* ---- the master's stages, each a pass over the block in place (docs/performance.md): the groups into the bus,
  * the EQ's bands (biq_block), the compressor, the level, CLIP and the limiter. No stage reads a later one's output, so
  * they part anywhere; within one, the detector and the gain it makes stay together where the gain is read back. A gain on
  * its way is taken a sample at a time (a stretch of one), at rest over the whole stretch; one is at rest too where its

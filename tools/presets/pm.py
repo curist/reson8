@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-"""PM's presets (EG_PM, app/dsp/pm.h): round 1's frozen patches (record
-docs/reson8/30-engine-spikes-round-1.md), twelve since the owner dropped `flute` (2026-11-19: the name is the hybrid's
+"""PM's presets (EG_PM, app/dsp/pm.h): round 1's frozen patches , twelve since the owner dropped `flute` (2026-11-19: the name is the hybrid's
 held flute's now), with the values the bake-off rendered them at -- the hybrid's defaults plus
 each patch's own bytes, on the shipped rung pm/int. tests/host/engines_match.py renders every one against its frozen
 patch and requires the two equal bit for bit, so a value here is the patch's, not a taste: a retune is a new round.

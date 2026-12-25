@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""(local fork, rated-320: RATED-320.md, the upstream sync) a LOOM-8 backup with nothing in it: restored, it empties the
+"""(local fork, rated-320) a LOOM-8 backup with nothing in it: restored, it empties the
 user presets and all eight project slots (an empty object gives its sectors back to the pool, fm1-base's storage.c). Once,
 after the install that takes a unit from the eight slots' old layout to the pool: that layout's saves are not this
 firmware's, and left alone they would hold the pool's room. The sample bank and the resources are not touched.

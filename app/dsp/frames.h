@@ -166,7 +166,7 @@ WT_INLINE void wt_chunk(wt_t *z, const float e[4], const float *ex)
     z->o[5] = (t1 - z->o[3]) * (1.0f / (float)SY_CHUNK);   /* (a gain going out lands on 0 exactly: wt_run) */
 }
 
-/* BODY 3 IN STAGES (docs/reson8/96-loop-splits.md): the fork answers its sample in one loop of some 25 live values; here the
+/* BODY 3 IN STAGES (docs/performance.md): the fork answers its sample in one loop of some 25 live values; here the
  * phase, the bend, the ripple, the table's read and a moving gain are a pass each over the call's samples, in the output
  * buffer. One value crosses from each to the next, each is written once, and one at rest (no bend, no ripple, a steady
  * gain) does not run. A sample's expressions are the fork's in their order: the same samples, byte for byte

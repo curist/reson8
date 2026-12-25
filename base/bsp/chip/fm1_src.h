@@ -26,8 +26,8 @@
                                                     * A running job given CON0 = 0 is not halted: it runs on and
                                                     * writes its history far past them (unit 1, 2026-12-20: index
                                                     * 194-214; inside bt_rate_hw.c's brh at NOINIT's top that reached
-                                                    * the queue count and the vectors, the install-start crash,
-                                                    * docs/reson8/92). So no register is written while a job runs, as
+                                                    * the queue count and the vectors, the install-start
+                                                    * crash). So no register is written while a job runs, as
                                                     * the SDK does: bt_rate_hw.c leaves a hung job running, its
                                                     * Bluetooth audio silent */
 

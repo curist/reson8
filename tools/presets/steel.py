@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-"""steel's preset, "steel" (the hybrid's curation, 2026-12-09: docs/reson8/75-hybrid-curation-2026-12-09.md): a keyed
+"""steel's preset, "steel" (the hybrid's curation, 2026-12-09): a keyed
 region set at identity 9 -- Meta Open Sound's steel guitar, the medium layer and E2 from the hard one, six roots 40, 48, 55, 62, 69, 79, a 70 ms attack, as
 tools/hybrid_cal.py --set steel measured it (tools/hybrid/steel/{steel.rec,steel.atk}). E1 is the set (8 = steel).
 

@@ -165,7 +165,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   (https://creativecommons.org/licenses/by/3.0/), the forte layer, from repo `sfzinstruments/GregSullivan.E-Pianos`,
   commit `8c3e581acda3594b553948ff0222d4f84a698376` (`Wurlitzer EP200/Samples/*.flac`, decoded to WAV with `flac -d`).
   The licence asks for this credit, and it is the one set here that is not CC0 or "without restrictions": admitted by
-  the owner for this set (2026-12-09, [record 75](docs/reson8/75-hybrid-curation-2026-12-09.md)). The six recordings it
+  the owner for this set (2026-12-09). The six recordings it
   is derived from, their MIDI notes and their SHA-256 hashes are in `tools/hybrid/ep200/SOURCE.txt`.
 - The hybrid's harp set (`tools/hybrid/harp/harp.atk` and `harp.rec`, the region's payload, and rebuilt by
   `tools/hybrid_cal.py --set harp`): derived from **VSCO 2 CE** (VS Chamber Orchestra: Community Edition), harp, mf

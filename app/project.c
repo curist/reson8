@@ -47,15 +47,15 @@ uint8_t proj_slot;
 #define STREAM_CAP ((uint32_t)NSTREAM * (PLAT_STORE_MAX - 4u) - (ARENA_HDR - 4u))
 #define RAW_LEN sizeof(patterns_t)
 /* the store before the tricks' chances (LOOM 5f622c09: pats.tcond, last): this layout less it; an older store loads with
- * every trick always (ours: upstream's format 40, here the length says it, the store's rule, 54) */
+ * every trick always (ours: upstream's format 40, here the length says it) */
 #define RAW_LEN_NTC ((uint32_t)RAW_LEN - sizeof pats.tcond)
 /* formats 18..31: the store without the MOD track (pats.mod, pats.scene_mod, last: an empty MOD track then), in the
  * layout before the pool */
 #define RAW_LEN31_OLD ((uint32_t)RAW_LEN_OLD - sizeof pats.mod - sizeof pats.scene_mod)
 /* Before the page pool every pattern held its 64 steps (776 B: the steps, then the eight setting bytes), PATT was this
  * one's less PAT_GROW, and the MOD track's two sections stood last as now. load_stream moves either old length to pages
- * (pages_from_old); a build before the pool reads neither of this one's, and refuses a project this build saved (54's
- * length rule: PROJ_FORMAT is the container's and did not change) */
+ * (pages_from_old); a build before the pool reads neither of this one's, and refuses a project this build saved (the
+ * length says it: PROJ_FORMAT is the container's and did not change) */
 #define OLD_TPAT 776u
 #define OLD_PATS ((uint32_t)NSEQT * NPATT * OLD_TPAT)
 #define PAT_GROW ((uint32_t)offsetof(patterns_t, weave) - OLD_PATS)
@@ -73,7 +73,7 @@ typedef char lens_apart[(RAW_LEN != RAW_LEN_NTC && RAW_LEN != RAW_LEN_OLD && RAW
 /* the old layout's MOD track after its hits, nothing between: the pre-MOD store is its prefix */
 typedef char mod_last[(offsetof(patterns_t, hit) - offsetof(patterns_t, weave) + OLD_PATS +
                        sizeof pats.hit == RAW_LEN31_OLD) ? 1 : -1];
-/* a PATT length this build reads: its own, the old layout's, the old layout's before MOD (the store's rule, 54) */
+/* a PATT length this build reads: its own, the old layout's, the old layout's before MOD (docs/project-format.md) */
 static int patt_len_known(uint32_t n) { return n == RAW_LEN || n == RAW_LEN_NTC || n == RAW_LEN_OLD || n == RAW_LEN31_OLD; }
 _Static_assert(offsetof(patterns_t, scene_mod) == offsetof(patterns_t, mod) + sizeof pats.mod,
                "the MOD patterns and the scenes' MOD column are one run: ui.c's U_MOD stage holds both as one region");
@@ -1365,7 +1365,7 @@ static void slot_objects(int slot)
 /* No old saves are kept loading or converted: the arp's 1/4D moved every saved speed's meaning
  * with no converter, so a save from before it reads each arp speed one step slower. (landing 7b)
  *
- * The store's rules (docs/reson8/54-store-rules.md; the programme's, docs/reson8/53-upstream-capability-programme.md).
+ * The store's rules (docs/project-format.md).
  * A project and the presets object are containers (container.h), and their version is 3 since the engines' order:
  *   - new data is a new section, with its own length and CRC. A section added after the format is never required: an
  *     object without it is one an older build saved, and its values are their defaults or what project_upgrade
@@ -1835,7 +1835,7 @@ static uint32_t slot_reads;                           /* (the simulator's count:
 #endif
 /* a slot is taken when its object 0 is a project object at all (RSN8): of this build's version, a corrupt one of ours,
  * or a newer one this build cannot read -- "not ours to read" is not "empty" (2026-11-30, on a unit: NEW PROJECT took
- * the lowest slot a build could not read and the autosave wrote over it; docs/reson8/58 7). Another firmware's object
+ * the lowest slot a build could not read and the autosave wrote over it). Another firmware's object
  * or none is free */
 int project_exists(int slot)
 {

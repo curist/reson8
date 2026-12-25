@@ -2675,7 +2675,7 @@ static float st_load, st_load_sum;
 #define LOAD_RUMBLE 3.07f                                  /* the rumble there, the same way (116.1 / 113.5: past its
                                                             * duck, its fast loop; the hits' frames dearer) */
 /* A place that runs the pair itself -- a synth track's Insert 2 (on its bus, after its voices), a kit's two slots
- * (the drums' post) and the master's -- costs by the unit's own figures (docs/reson8/68 §6, landing 4's quick
+ * (the drums' post) and the master's -- costs by the unit's own figures (landing 4's quick
  * pass: the `aud all` mean over the slot off, harbor's T3 at pan 52, so the stereo path; read as a cost a block
  * while the track sounds, a track that was there nearly all of the 25 s). Always the stereo figure: the rows' mono
  * pair (efx_ins.c ins_mono, the two sides bit-equal) depends on what the voices write, which the model cannot tell

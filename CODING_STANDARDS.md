@@ -12,7 +12,7 @@ rule is a defect class an author must avoid, not an aspiration.
   where a demonstrated need exists.
 - A sample loop fits the 16 registers: past that, cut it into passes where
   the fewest values cross, never inside a feedback path
-  ([96](docs/reson8/96-loop-splits.md) has the rules and how to check them).
+  ([performance](docs/performance.md) has the rules and how to check them).
 
 ## Checks and tests
 

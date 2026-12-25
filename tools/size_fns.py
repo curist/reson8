@@ -153,7 +153,7 @@ COLD = {
 # second core at the block's start, beside the first core's sequencer, where its time hides; their 14 KB went to the
 # kit's voices below, the first core's)
 RAM_DSP = []                            # master/color back in flash: room for ten-channel USB plus the output ring
-# EXPERIMENT (branch experiment/ramcode-b, owner's 2026-11-17 trial; docs/reson8/26-ram-code-voice-path.md): the two
+# EXPERIMENT (branch experiment/ramcode-b, owner's 2026-11-17 trial): the two
 # per-sample bodies still in the flash — the master's chain (groups, pump, EQ, colour, comp/limiter: every sample of the
 # bus) and the kit's character bus — with char_coefs (per chunk, 4,214 B) left behind in the flash. Measured on this tree:
 # RAM code 28,388 + 7,4xx B; see the build report. Revert with the branch: nothing of it is settled.
@@ -164,7 +164,7 @@ RAM_DSP += ["fx_riser"]                # (the riser, 2026-12-04: harbor with a r
                                         # engine.c's flash, +1.41 here; 1,308 B, 0.53 a KB, kept by the owner)
 # Note starts used to be in RAM too; they returned to flash for the 2026-11-07 USB port.
 RAM_SETS = {"dsp/fx.c": (RAM_DSP, []), "dsp/synth.c": ([], [])}  # note starts back in flash too
-# (local fork, rated-320: RATED-320.md "Platform and memory") the per-sample voice path and the kit's render too, in the
+# (local fork, rated-320) the per-sample voice path and the kit's render too, in the
 # RAMTEXT that fm1.toml's ramtext_extra adds (fm1-base rated-320). Measured on the FM-1 at 320 MHz, 2026-10-24: a song's
 # mean load 57 -> 50 %, its slowest block 88 -> 76 %. RAM_FAR: what they call that stays in the flash (per chunk or
 # per note: rare, and too big for the RAM), called through a pointer, as is every other call across the line in
@@ -192,7 +192,7 @@ RAM_FAR = {"dsp/synth.c": ["voice_chunk", "voice_steal", "scope_take", "tap_bus"
                                                         # while they read, data-centric render Task 16)
                               "hy_run", "low_cut",      # (felt's per-chunk driver, in the flash as meng_run, which calls it)
                               # (the voice's filter: once or a few times a chunk, its loops from the cache. In the RAM it is
-                              # 1,152 B for 0.1 to 0.4 points at eight held notes: docs/reson8/70-ram-for-cpu.md)
+                              # 1,152 B for 0.1 to 0.4 points at eight held notes: docs/performance.md)
                               "flt_pass"],
            "dsp/drumline.c": ["start"]}
 # felt's per-sample voice: a call's segments, the tail's block and the attack's read (out of the
@@ -215,8 +215,8 @@ RAM_FAR["dsp/hybrid.c"] = ["hyb_tune", "hyb_setup", "hyb_tail_begin", "hyb_restr
 # the h1 engine's per-sample render, out of the XIP cache's way like the hybrid's (the h1 plan's Task 7 rung: sixteen
 # voices measured from the flash at 97 % (KNOT pure) and 82.5 % (TIDE moon) on unit 1, 2026-11-25); its block() and
 # note() run once a control block or a note and stay in the flash. The rule since 2026-11-26 (owner): an h1 render
-# takes RAM only for a point of load a KB on its heaviest preset (docs/reson8/TODO.md). KNOT's 2,844 B: pure 73 -> 70 %,
-# kept; TIDE's 7,120 B bought aurora 81.5 -> 79 %, under half a point a KB, so it renders from the flash (record 52)
+# takes RAM only for a point of load a KB on its heaviest preset. KNOT's 2,844 B: pure 73 -> 70 %,
+# kept; TIDE's 7,120 B bought aurora 81.5 -> 79 %, under half a point a KB, so it renders from the flash
 RAM_SETS["dsp/h1/knot.c"] = (["knot_render"], [])
 # KOI's render (record 70's rule, 0.5 points a KB, 2026-12-04): sixteen voices of koi rain, its heaviest, 92.9 -> 90.2 %
 # (aud all, unit 1, 2026-12-09) for 3,916 B: 0.68 points a KB, kept. Its block() and note() stay in the flash.
@@ -234,7 +234,7 @@ RAM_SETS["dsp/efx.c"] = (["wow_run", "slot_dry", "slot_hold_mix"], [])
 # The whole first loop, 2,132 B, had bought 0.80: 0.38 a KB)
 RAM_SETS["dsp/synth.c"] = (RAM_SETS["dsp/synth.c"][0] + ["char_tape_whole"], RAM_SETS["dsp/synth.c"][1])
 RAM_UNITS = list(RAM_SETS)
-# what every block runs, whatever engine, preset or effect a song uses (docs/reson8/95-fetch-stalls.md): in the SRAM
+# what every block runs, whatever engine, preset or effect a song uses (docs/performance.md): in the SRAM
 # that was free, to take its lines out of the instruction cache both cores share. Each runs in 90 % or more of the
 # blocks of every one of 44 songs (host runs) and is no engine's, instrument's, filter type's or effect's own (the
 # delay's helpers run in every song too, as every song has a delay on a send: they are the delay's, and stay in the

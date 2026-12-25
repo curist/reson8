@@ -5,7 +5,7 @@
  * Its clock is a tick a read, so a bound in microseconds is that many reads.
  * As the chip, a job ends when its input is used or its output full: it never writes past its room, and leaves the
  * input it did not take (n_left). A running job (started, not done) is never to be touched: a start over it (the
- * chip's CON0 = 0 first, which does not halt it: docs/reson8/92), or a write to its input, its output room or its
+ * chip's CON0 = 0 first, which does not halt it), or a write to its input, its output room or its
  * history, is counted (fk.running). */
 #include <stdint.h>
 #include <stdio.h>

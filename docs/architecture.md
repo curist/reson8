@@ -1,0 +1,100 @@
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+# Architecture
+
+## The source tree
+
+| Path | What it is |
+|---|---|
+| `app/app.c`, `app/app.h` | the application: one file that includes the pages, the input, the project and the engine, and its settings |
+| `app/engine.c` | the audio engine: commands, the block's render, the second core's work, the overload guard |
+| `app/seq/` | the sequencer: patterns, chords, timing |
+| `app/dsp/` | the voices (`synth.c`), the engines, the kit (`drumline.c`), the effects (`efx.c`, `efx_ins.c`, `fx.c`) and the master (`fx.c`) |
+| `app/project.c`, `app/container.h`, `app/lz.c` | saving and loading ([project format](project-format.md)) |
+| `app/pages.c`, `app/ui.c`, `app/undo.c` | the screen, the buttons and knobs, undo |
+| `app/host.c` | the simulator: the same firmware as a program on a computer, played by scripts in `tests/scenarios/` and `tools/demos/` |
+| `app/fm1.toml` | the build's settings, each with its reason |
+| `base/`, `base/bsp/` | the platform: fm1-base and felucca-bsp |
+| `tools/` | the build's helpers, the presets and instruments, measuring and backup tools |
+
+LOOM-8 is where the application comes from, so its names and "LOOM" are common in the code.
+
+## A block of audio
+
+The chip runs at 320 MHz with two cores. Audio is 44.1 kHz in blocks of 256 frames, 5.8 ms each, rendered two blocks ahead of the output
+(`audio_ring`), so one slow block doesn't drop out if its neighbours are quicker. That costs 11.6 ms of latency.
+
+`engine_render` makes a block:
+
+1. **Commands and sequencer.** Changes from the main loop arrive through a queue. The sequencer splits the block at its events, so notes land
+   on their sample. Each piece is a *stretch*.
+2. **Plan.** Once a stretch, `synth_prepare` works out what each track's voices need: gains, filter settings, LFOs. It is fixed before a core
+   renders from it. Values whose inputs did not change are kept.
+3. **Render.** Both cores take voices from one queue. A voice writes only its own state and adds into its core's sums.
+4. **Join.** The sums are integers (`fixq.h`), so the result is the same whichever core rendered a voice.
+5. **Effects and master.** Tracks go through their inserts and sends; then FX I, FX II and the master.
+
+Control values move every 64 samples (`SY_CHUNK`), and a moving filter every 16. Both are independent of the block's cuts: a block rendered as 100 + 156 frames
+equals one of 256.
+
+The second core also runs the send effects, part of the master and, with Bluetooth audio on, its SBC encoder. A kit is shared between the
+cores only in stretches of 128 frames or more.
+
+## Voices and load
+
+There are 16 synth voices for all tracks. A track takes at most 8 while others need them.
+
+Two things keep a heavy song from dropping out:
+
+- **At a note's start.** The engine predicts the block's load from the voices' measured cost. If the note would take it past 80 %, the quietest
+  release tail ends early to make room.
+- **The overload guard.** If blocks keep running over, it turns off the tracks' second inserts and then the first, and only then
+  limits the voices to 8. They come back a step at a time once the load has settled.
+
+## The engines
+
+| Number | Engine | What it is |
+|---:|---|---|
+| 0 | midi | no sound: the track plays another instrument |
+| 1 | kit | the drums |
+| 2 | hybrid | a short recorded attack that a synthesized tail carries on |
+| 3 | pm | phase modulation |
+| 4 | pulse | pulse and saw waves, stacked up to seven |
+| 5 | lofi | early chips' waveforms, stepped and coarse |
+| 6 | vox | a sung vowel, made with a source and filters |
+| 7 | frames | wavetables; LOOM-8's jacquard, adapted |
+| 8 | h1 | eight instruments ported from [h1](https://github.com/jakehandy/h1): tide, knot, pip, lava, turbo, koi, urchin, ink |
+
+A project saves the number, so a number never changes meaning without a converter ([project format](project-format.md)). A voice of any
+engine then goes through the same envelopes, filter, character and sends.
+
+The factory presets, the hybrid's instruments and the wavetables are in flash outside the application, in the *resource region*
+([flash map](flash-map.md)). An install writes them with the firmware.
+
+## The effects
+
+One list (`efx.h`) serves every place an effect can go: a track's two inserts, FX I and II, and the master's slot. An effect is saved by number,
+and new ones are added at the end. The delay and reverb lines share one pool of memory. A send at rest on silence is skipped.
+
+## The screen
+
+The canvas is 240 × 40 pixels, to save RAM. A taller area is drawn once for each band of 40 rows, so **drawing must give the same picture each
+time within a frame**: an animation advances once a frame, never in a draw call.
+
+## Undo
+
+Up to 16 steps, kept as the bytes that changed. The newest two are always kept; older ones go when the memory is full. Mutes, picking a
+pattern, the tempo and settings, and saving or loading are not undoable, and loading a project clears the history.
+
+## Audio over Bluetooth and USB
+
+- **Bluetooth.** The audio clock really runs at 44,117.6 Hz, and a Bluetooth stream at 44,100. Sending every frame would fill the headphones'
+  buffer until they skip, so the chip's own sample-rate converter sends 2,499 frames for every 2,500 (`base/bt/br/bt_rate_hw.c`).
+- **USB.** Ten channels to the computer: the master on 1 and 2, tracks 1 to 8 on 3 to 10.
+- The two share one block of RAM, so only one runs at a time (AUDIO TO).
+
+## Clock and voltages
+
+The bootloader sets them, and the application raises neither. At start it applies M-VAVE's power supply setup (`fm1_power_stock`: the 1.3 V supply
+on its DC-DC converter, 3.2 V for the I/O, the radio's regulator on automatic). That is needed: without it, Bluetooth crashed at 320 MHz with both
+cores running, within minutes on two units.
+The [README](../README.md#running-at-360-mhz) says what to change for 360 MHz.

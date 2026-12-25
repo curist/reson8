@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* (local fork, rated-320: RATED-320.md "Undo"; from the 2026-10-24 work, tag
+/* (local fork, rated-320, from the 2026-10-24 work, tag
  * undo-patches-20261024) LOOM-8's undo history: stages in one buffer, oldest first from offset 0, free space always at
  * the end. A stage is a header (its key, its state, its size) and a body. While open (the change going on) the body is
  * a raw copy of its regions from before; closing turns it into a patch, runs of [offset u16][len u16][before], or keeps

@@ -8,8 +8,7 @@ path:
      preset's, not the patch's);
   B  the spike hook playing the frozen patch: the hybrid's defaults (sound_default(EG_HYBRID)) plus the bytes below,
      on the rung that ships (pulse/naive; PM's is pm/int-dcsel since the owner's blind pair of 2026-11-18 told it
-     from pm/int on no row: the DC blocker only at ratios 0.5 and 1), as the bake-off rendered it (round 1,
-     docs/reson8/30-engine-spikes-round-1.md). E2 there is the spike's 0..127 knob, (int)(e2/127 * 7.999) into the
+     from pm/int on no row: the DC blocker only at ratios 0.5 and 1), as the bake-off rendered it (round 1). E2 there is the spike's 0..127 knob, (int)(e2/127 * 7.999) into the
      eight ratios, where the engine's is the list index.
 
 and the two float32 files must be equal byte for byte. FROZEN is the round's record: a row that differs is fixed in the
@@ -53,7 +52,7 @@ FROZEN = {
 # the pad engine's own presets (the pulse pad's spec §7, chosen by): they use the
 # knobs round 1's spike never had (E2..E4, the X page), so no frozen patch can render them; dsp_hash fingerprints them
 PAD = ("wide pad", "supersaw", "pulse stab", "metal ring")
-# the bass articulation spike's two (docs/reson8/45): drafts on the pulse, chosen
+# the bass articulation spike's two: drafts on the pulse, chosen
 # by ear against the presets nearest them; no round-1 patch to render them against, so dsp_hash fingerprints them
 BASS = ("rubber", "squelch")
 # the strings and the one-key chords (tools/presets/strings.py, chord.py): the pad's knobs again, dsp_hash's to pin

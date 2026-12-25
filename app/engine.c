@@ -88,7 +88,7 @@ static uint8_t fx_slot_mem[2][EFX_SLOT_BYTES] POOL __attribute__((aligned(8)));
 static uint8_t mst_slot_mem[EFX_SLOT_BYTES] POOL __attribute__((aligned(8)));
 /* the effects' one pool (efx.h): EFX_NB blocks of EFX_INS_N int16. The count is this build's, measured, not chosen: free
  * SRAM after the sends' own statics (fx_mem 11,520 B, the delay pair 44,800, rv2_line 65,536) went, less the gate's
- * 8,192 B, in 2 KB blocks -- 66 blocks here (135,168 B); the build left 8,480 B free (docs/reson8/56-effects-list.md).
+ * 8,192 B, in 2 KB blocks -- 66 blocks here (135,168 B); the build left 8,480 B free.
  * It is 8-aligned: the head of a run holds the kernels' states. The plan's ceiling EFX_MAX 80 is the masks' extent,
  * not a target */
 #define EFX_NB 66
@@ -2030,7 +2030,7 @@ __attribute__((noinline)) static void zerof(float *b, uint32_t n)
 }
 /* four buffers cleared in one pass (a pair and its two sends: c2_*, d2_*, a kit's tl ..; the stretch's sinks, four at
  * a time): four samples a turn, n rounded up to them (a taken branch costs the FM-1 about 7 cycles, more than the
- * stores: docs/reson8/95-fetch-stalls.md 3), so each buffer has room for whole turns from where it is cleared -- a
+ * stores), so each buffer has room for whole turns from where it is cleared -- a
  * stretch's buffers do, and dsn* in mix_* by the three cells past a block's (TURN_PAD); what lies past n is written
  * before it is read, by the stretch it belongs to */
 __attribute__((noinline)) static void zero4(float *l, float *r, float *a, float *b, uint32_t n)

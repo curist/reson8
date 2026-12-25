@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """frames by ear: the new engine against our nearest, and one of the fork's own patches against the fork's own render.
 
-The landing owes this round (docs/reson8/43-frames-engine-landing-2026-11-23.md §7, "No ear"): does `frames` earn a
+The landing owes this round ("No ear"): does `frames` earn a
 place beside the nearest sound we already have, and is the engine that was ported the one the fork plays? Four pairs,
 A/B in a random order (key.json — not to be opened before the marks are in), one A = B control a page:
 

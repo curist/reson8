@@ -236,7 +236,7 @@ GEN = [t_shapes, t_nasal, t_grit, t_vocal, t_spiral, t_fold, t_octaves, t_glass,
 # level is the fundamental alone in 16 samples (its image ~47 dB down). A level is the base frame's own harmonics,
 # cut, at the base frame's gain (removing brightness never turns into a level change), each pre-scaled against the
 # linear read's droop on a shorter cycle (droop_comp: the level plays back as level 0 would). 496 B a frame, 71,424 B.
-# (2026-11-03, Bluetooth's room: RATED-320.md "Bluetooth") level 0 alone again, 256 B a frame, 36,864 B: high notes
+# (2026-11-03, Bluetooth's room) level 0 alone again, 256 B a frame, 36,864 B: high notes
 # alias as before 2026-10-29; the code that picks and crossfades the levels stays, with one to pick
 LEVELS = [(40, 256)]   # (harmonics kept, samples)
 FRAME_STRIDE = sum(n for _, n in LEVELS)

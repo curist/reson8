@@ -125,7 +125,7 @@ def pad_run_b(body):
         payload = b"\0" * pad + body
         if len(payload) > MAX_PAYLOAD_B:
             fail(f"run B's payload is {len(payload)} B ({pad} B of it padding), {len(payload) - MAX_PAYLOAD_B} B more than "
-                 f"its {MAX_PAYLOAD_B} B: take something out of the region (docs/reson8/40-flash-map.md section 2)")
+                 f"its {MAX_PAYLOAD_B} B: take something out of the region (docs/flash-map.md)")
         bad = first_bad_b_sector(payload)
         if bad is None:
             return payload, passes

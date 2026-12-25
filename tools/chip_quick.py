@@ -11,7 +11,7 @@ Same rules as every round: same events both sides, one loudness a pair (sounding
 Closed, 2026-11-21: the spike it looked ahead of closed and became the lofi engine, whose five presets ARE their five
 LOFI patches — so the question this page asked (does today's chip family already cover these sounds?) was answered
 by building them, and its `chip` side, the pulse's sixth preset, retired with the landing (90434b41). It is a record
-of that evening (docs/reson8/34-engine-port-assessment.md §6b, and the spike's record 41) and not a page generator
+of that evening and not a page generator
 to run: a run says so rather than failing inside render_par on a preset that no longer exists.
 
     uv run --no-project --with numpy python tools/chip_quick.py [--check]      (as it was run)
@@ -27,8 +27,7 @@ import round_page as rp                                    # noqa: E402
 OUT = rp.R / "build/chip-quick"
 STORE = "ppl-draft:chip-quick:v2"
 # a run says why there is no page instead of failing inside render_par on a preset that no longer exists
-CLOSED = ("chip_quick: this page is a closed record (its `chip` side retired with the lofi engine, 90434b41): "
-          "docs/reson8/34-engine-port-assessment.md §6b")
+CLOSED = ("chip_quick: this page is a closed record (its `chip` side retired with the lofi engine, 90434b41)")
 
 # (their preset index, the gesture, the events, our preset) as the look was made: `chip` is the pulse's preset, retired
 # with the lofi engine (the docstring's "closed"), kept because it is what was heard

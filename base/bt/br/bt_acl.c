@@ -381,7 +381,7 @@ static uint8_t ba_live;                            /* bt_audio_feed streams (the
 #include "bt_keep.c"                               /* the frames kept for the app's render jobs (plat_bta_job*) */
 /* (rated-320) Upstream's bt_audio_jobs keeps a frame and lets the app's jobs encode it; this fork hands the whole
  * block to whichever core is free (bt_handoff.h below), so nothing here calls ba_keep_add: turn bt_audio_jobs on
- * only after the handoff path is taught to keep, and the kept frames are what the jobs would find (RATED-320.md) */
+ * only after the handoff path is taught to keep, and the kept frames are what the jobs would find */
 #endif
 static uint32_t ba_qavg;                           /* the audio packets queued (bt_page.c bp_mq), mean over ~0.7 s, Q8 */
 

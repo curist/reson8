@@ -6,7 +6,6 @@ instruments. The reference was Charles Vestal's [fm1-loom at 81f24644015526bfcb0
 Its `tools/presets/tartan.py` maps Chordism sounds to Loom. Its `app/dsp/synth.c`
 defines the intervals in `TT_CHORD` and applies spread and rotation in `tt_prep`.
 The common amp, filter and send settings were starting points for the H1 recipes.
-[Record 60](../reson8/60-presets-from-archetypes.md) describes the earlier Sun Stab listening round.
 
 Each patch loads as a polyphonic sound. The track keeps its player. For a Strum row,
 set roll to 0 and play the root. For a Steps row, enter all the notes together.

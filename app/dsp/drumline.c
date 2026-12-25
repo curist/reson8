@@ -1172,7 +1172,7 @@ static __attribute__((noinline)) float x_sqfix(uint32_t p, uint32_t i)
 
 /* ---- the x models a stage at a time ----
  * A voice's sources, its filters and its shaper are passes over the sub-block, each one loop that fits the registers,
- * kept once for every model that has the stage (docs/reson8/96-loop-splits.md). While the attack's rise lasts (v->cnt
+ * kept once for every model that has the stage (docs/performance.md). While the attack's rise lasts (v->cnt
  * samples) the layers hold their level (a decay of 1) and x_rise applies the rise; after it the rise is 1 and the layers
  * decay. A glide past its end multiplies by 1. x * 1 is x, so the sums are the one-loop form's. */
 /* how many of n samples pass before the hold and then the glide end, and the multipliers until then */

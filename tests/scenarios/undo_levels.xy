@@ -1,4 +1,4 @@
-# (local fork, rated-320: RATED-320.md "Undo as a patch history"; from the 2026-10-24 work) undo levels: GLO + OCT-
+# (local fork, rated-320, from the 2026-10-24 work) undo levels: GLO + OCT-
 # steps back through the stages the history holds, GLO + OCT+ forward again; a new edit drops what was undone; knob
 # turns within a second are one stage; a pattern, a sound and the master undone in turn; a song edit (a stage like the
 # others now: the history holds three of the largest); a lock undone with its step; a sound changed during REC has its

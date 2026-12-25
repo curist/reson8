@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-"""ep200's preset, "ep200" (the hybrid's curation, 2026-12-09: docs/reson8/75-hybrid-curation-2026-12-09.md): a keyed
+"""ep200's preset, "ep200" (the hybrid's curation, 2026-12-09): a keyed
 region set at identity 7 -- Greg Sullivan's Wurlitzer EP200, the forte layer (CC BY 3.0, credited in LICENSING.md), six roots 36, 47, 56, 68, 79, 92, a 70 ms attack, as
 tools/hybrid_cal.py --set ep200 measured it (tools/hybrid/ep200/{ep200.rec,ep200.atk}). E1 is the set (6 = ep200).
 

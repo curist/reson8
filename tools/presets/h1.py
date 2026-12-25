@@ -31,7 +31,7 @@ the three h1 bypassed it for (FLUTE, WHISTLE, THEREMIN) are OPEN.
 
 The owner's ear round of TIDE as h1 plays it against these (build/h1-tide-fit/, 2026-11-25): comet, sun, storm and
 abyss heard the same; moon, eclipse and aurora different, both worth keeping (ours stay; h1's want the band-pass mix
-and the moving cutoff a shared filter layer would give: docs/reson8/TODO.md); fog different and neither kept: its
+and the moving cutoff a shared filter layer would give); fog different and neither kept: its
 preset is gone and FOG left X2 too, the list closing up before the engine shipped (COMET 5, ABYSS 6; X2 maps each
 position to h1's own algorithm: app/dsp/h1/tide.c TIDE_HIDX)."""
 from lib import P

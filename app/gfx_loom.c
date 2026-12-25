@@ -26,7 +26,7 @@ typedef struct {               /* proportional, see tools/gen_font.py */
  * the screen starts again (a resource write runs app_ui_init) */
 static const uint8_t *loom_big;
 
-/* (local fork, rated-320: RATED-320.md "Platform and memory") a canvas taller than the strip (app.h APP_CANVAS_PX: 40
+/* (local fork, rated-320) a canvas taller than the strip (app.h APP_CANVAS_PX: 40
  * rows, the pool's rest is RAM code) is drawn in bands. Inside gfx_bands every canvas taller than the strip is, in
  * pass k, its rows k * rows .. (k + 1) * rows - 1: the drawing lands there (cv_oy, the clip), the rest is clipped,
  * cv_blit sends those rows; gfx_bands runs the draw again until each tall canvas is whole */

@@ -11,7 +11,7 @@
 # The second leg (2026-12-06, the page pool: patterns' steps on pages, PATT 71,940 B instead of 71,620): the same direction
 # for the project's patterns. The build before the pool (d6d69775, a `git archive` too) loads a store this build wrote
 # with a project in slot 2: OLD FORMAT, no slot, and an edit with the autosave's wait leaves the store byte for byte as it
-# was -- never opened empty and written over (54's length rule: PATT's length says its layout). The positive control: the
+# was -- never opened empty and written over (PATT's length says its layout). The positive control: the
 # same script on that build's own store loads slot 2 and the autosave writes.
 #   tests/host/old_reader_test.sh      (needs the host simulator, ./build.sh --host, and git)
 set -eu

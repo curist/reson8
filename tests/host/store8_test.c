@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* (local fork, rated-320: RATED-320.md, the upstream sync) the eight project slots on upstream's pooled store: fm1-base's
+/* (local fork, rated-320) the eight project slots on upstream's pooled store: fm1-base's
  * device/storage.c on app.h's own map against a simulated NOR flash, saving as project.c does (the pool's room checked
  * first: a save needs a sector for each object it writes, or nothing is written: MEMORY FULL).
  *   - eight songs of two sectors (the settings, one stream object: what the owner's songs take) fit, and every one

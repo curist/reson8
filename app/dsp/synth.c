@@ -5607,7 +5607,7 @@ SY_INLINE float flt_step(flt_run_t *q, float x, const int ftype)
 }
 /* a voice takes a pass each for the filter (this one), a character (char_voice) and the outputs (out_mono), not one loop: the
  * filter and the outputs together need about 22 values in 16 registers, a character's more, and the reloads cost more
- * than a pass saves (docs/reson8/96-loop-splits.md). The filter alone, in place; one set-up for the six loops. A voice is
+ * than a pass saves (docs/performance.md). The filter alone, in place; one set-up for the six loops. A voice is
  * mono (its pan is its gains). k samples in one call, k0 of them to the next sub-block's start: the states are flushed at
  * each sub-block's end, however many the call holds */
 static __attribute__((noinline)) void flt_pass(voice_t *v, float *x, int k0, int k)
@@ -5649,8 +5649,7 @@ static __attribute__((noinline)) void flt_pass(voice_t *v, float *x, int k0, int
 }
 
 /* a voice's last pass: the ramps and the outputs, a sub-block or a still voice's whole rest (voice_still). settled (voice_samples' vs_settled): the steal gain steady (its step
- * 0), the gain ramps' steps change nothing when added: the loop without the three adds, the same bits
- * (docs/reson8/35-shared-voice-path.md) */
+ * 0), the gain ramps' steps change nothing when added: the loop without the three adds, the same bits */
 SY_INLINE void out_mono(voice_t *v, const float *xl, float *l, float *r, int k, const int settled, const core_own_t *co)
 {
     const float es = v->amp_step, sgs = v->sg_step, gls = v->gl_step, grs = v->gr_step;
@@ -5878,7 +5877,7 @@ static void voice_samples(const synth_plan_t *pl, voice_t *v, float *l, float *r
                     for (j = 0; z && j < n; j++)
                         z = xl[j] == 0.0f;
                     sc_quiet[e] += z ? subs : 0; /* (LOOM 12f3c78's v_quiet, our shape: exact silence in, the filter at
-                                                  * rest, no character stage; docs/reson8/62-exact-silence-voices.md) */
+                                                  * rest, no character stage) */
                 }
             }
 #endif

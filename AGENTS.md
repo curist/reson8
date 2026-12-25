@@ -1,11 +1,11 @@
 # RESON-8 working agreement
 
 One product: the application, fm1-base and felucca-bsp in one monorepo, no submodules. This file holds the **rules**;
-it does not hold status. Where things stand and what is next is
-[the roadmap](docs/reson8/ROADMAP.md), item by item with who holds the next move,
-[the to-do list](docs/reson8/TODO.md). Evidence and design live in `docs/reson8/NN-*.md`. Notes
-and comments also cite `docs/superpowers/`, the workspace memo (`../AGENTS.md`), `../FM1-HISTORY.md` and commits from before
-this repository's first: those are the maintainer's private records and are not published. Before writing or reviewing code, read
+it does not hold status. [The docs](docs/README.md) say what is true of the code now, and a change that makes a page
+wrong fixes it in the same commit; they are not a log, so records of how a change went stay in its commits. What is open
+is [open work](docs/open-work.md): remove an item when it is done. Comments also cite
+`docs/superpowers/`, the workspace memo (`../AGENTS.md`), `../FM1-HISTORY.md` and commits from before this
+repository's first: those are the maintainer's private records and are not published. Before writing or reviewing code, read
 [CODING_STANDARDS.md](CODING_STANDARDS.md). Update the standards when a change establishes or retires a rule.
 Session and task ledgers stay out of this file too.
 

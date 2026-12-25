@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* The pulse, the engine (EG_PULSE): one oscillator, written fresh for the FM-1. This is round 1's shipped rung,
- * pulse/naive (docs/reson8/30-engine-spikes-round-1.md), moved here so the engine and the spike ladder
+ * pulse/naive, moved here so the engine and the spike ladder
  * (app/dsp/spike/pulse.h, which builds pulse/ref and pulse/int on this state) share one source (spec
  * docs/superpowers/specs/2026-11-17-pm-pulse-landing-design.md §5.6).
  *

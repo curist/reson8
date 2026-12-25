@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* PM, the engine (EG_PM): a 2-operator phase-modulation voice, written fresh for the FM-1. This is round 1's shipped
- * rung, pm/int (docs/reson8/30-engine-spikes-round-1.md), moved here so the engine and the spike ladder
+ * rung, pm/int, moved here so the engine and the spike ladder
  * (app/dsp/spike/pm.h, which builds its other rungs on this state and these helpers) share one source and can never
  * drift (spec docs/superpowers/specs/2026-11-17-pm-pulse-landing-design.md §5.6).
  *

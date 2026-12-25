@@ -36,7 +36,7 @@
                                          * compile base/device (no erase-suspend model needed) */
 #define APP_CANVAS_PX (240u * 40u)      /* the main area drawn in three bands, the knobs in two; a canvas of up to 20 rows
                                          * drawn while the one before is sent. (60 rows, two bands and one, cost 9,600 B
-                                         * of SRAM that code every block runs uses better: docs/reson8/95-fetch-stalls.md) */
+                                         * of SRAM that code every block runs uses better: docs/performance.md) */
 #define APP_SYS_TEXT                    /* fm1-base's own screens (crash, update, restore, calibration) in LOOM-8's faces:
                                          * gfx_loom.c app_sys_*; fm1-base's are then not linked (18 KB) */
 
@@ -44,7 +44,7 @@
  * the user presets at 0xDE000, then NPROJ project slots of PROJ_NOBJ objects each (the settings, then the LZ chunks
  * of the patterns), two 4 KB sectors an object, from 0x9F000 up to 0xC9000. The map, in whole 4 KB sectors (the
  * flash's own numbering; docs/superpowers/specs/2026-11-16-packaging-and-flash-design.md 7.1; the full map with its
- * contracts: docs/reson8/40-flash-map.md):
+ * contracts: docs/flash-map.md):
  *
  *   0x00000..0x04000   4   boot head (the bootloader's, unchanged)
  *   0x04000..0x9F000 155   the app area (fm1.toml app_end; was ..0x97000, and ..0x93000 to 2026-12)
@@ -86,7 +86,7 @@ enum { OBJ_PANEL, OBJ_PRESETS, OBJ_PROJ0, OBJ_UP0 = OBJ_PROJ0 + NPROJ * PROJ_NOB
  * the first boot (st_pool_boot). The pool takes the room the data area has below the instruments' region: the 909 cymbals'
  * resource region, 0xAF000..0xC0FFF (18 sectors), was the last free part and became the pool's on 2026-11-09, so the pool
  * ends exactly where the instruments' region starts and eight four-sector songs fit with room for their next saves
- * (RATED-320.md, tests/host/store8_test.c) */
+ * (tests/host/store8_test.c) */
 #define APP_STORE_POOL
 #define APP_STORE_POOL_BASE 0x9F000u
 #define APP_STORE_POOL_N 42u
@@ -140,8 +140,7 @@ enum { OBJ_PANEL, OBJ_PRESETS, OBJ_PROJ0, OBJ_UP0 = OBJ_PROJ0 + NPROJ * PROJ_NOB
 #define APP_BACKUP_BUF proj_stage        /* a restore's object buffer is project.c's assembly buffer, not 3,840 B of the
                                           * pool of its own (fm1-base plat.h; LOOM 496ed04 lends its io_buf). Never
                                           * io_buf: here that is plat_store_buf, storage.c's st_buf, into which the
-                                          * restore's staging loads the flash's copy, over the payload it fetched
-                                          * (docs/reson8/63) */
+                                          * restore's staging loads the flash's copy, over the payload it fetched */
 extern uint8_t proj_stage[];
 #define APP_BACKUP_UNSAVED 1            /* app_backup_unsaved: edits not saved yet make a restore ask on the screen,
                                          * even with the host's proof (fm1-base backup.c, plat.h) */

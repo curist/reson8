@@ -12,7 +12,7 @@ their patches with the pulse's `chip` preset, which the lofi landing retired (90
 itself — lofi now ships their five sounds as its own presets (tools/presets/lofi.py), so their nearest is no longer
 one of ours but their own patch, and what the landing owes the ear is measured bit for bit by `tools/lofi_ref.py
 --check` instead. Re-pointing the two rows would not re-make the round either: a page written now carries new audio
-under the key.json the marks were made on. The marks are docs/reson8/34-engine-port-assessment.md §6b; the pages it
+under the key.json the marks were made on. The pages it
 wrote are build/felucca/{lofi,wheel}/, and the rows and captions below are what they said.
 
 Nothing is ported: their sources are included by path, outside this tree.
@@ -42,8 +42,7 @@ FE = OUT / "fe_render"                      # tools/fe_render.c, built with thei
 MINE = R / "build/host/render_par"          # this tree's voice path, dry
 # a run says why there is no page instead of failing inside render_par on a preset that no longer exists
 CLOSED = ("fe_ladder: the LOFI/WHEEL round is closed and this file is its record: its lofi rows played the pulse's "
-          "`chip`, retired in the lofi landing (90434b41), so the pages cannot be rendered again as they were heard "
-          "(docs/reson8/34-engine-port-assessment.md §6b)")
+          "`chip`, retired in the lofi landing (90434b41), so the pages cannot be rendered again as they were heard")
 
 LEDE = ("<b>Six pairs a page</b> — Felucca-Engines' five patches of one engine, each against our most iconic "
         "patch in the same kind of sound, in the gesture that sound lives in. A and B are in a random order (one row is "

@@ -36,7 +36,7 @@ press GLO
 tap OCT+
 release GLO
 expect note 1 1 1 1
-# (local fork, rated-320: RATED-320.md "Undo as a patch history") sixteen levels: twenty edits, sixteen undone, the
+# (local fork, rated-320) sixteen levels: twenty edits, sixteen undone, the
 # first four kept; a seventeenth undo finds nothing; sixteen redone; an edit after undos drops what was to redo
 turn ALGO 1
 expect trk 2

@@ -9,7 +9,7 @@
  * st) (chip/fm1_src.h on the device, a fake in tests/bt/bt_rate_hw_test.c), a clock BRH_NOW() in BRH_TICKS_US a
  * microsecond, and BRH_SPARE, where the state lives (NOINIT's spare room on the device).
  * A running job is never stopped, restarted, or its input, room or history written: CON0 = 0 does not halt it, the
- * job runs on and its history pointer far past the halfwords a job needs (unit 1, 2026-12-20, docs/reson8/92). One
+ * job runs on and its history pointer far past the halfwords a job needs (seen on a unit). One
  * not done within BRH_WAIT_US is left running: silence until it is done, then a new stream. A hung converter leaves
  * Bluetooth audio silent, never writes past its buffers. */
 #include "bt_frames.h"
@@ -36,7 +36,7 @@ static struct {
                                                     * cleared by brh_block's reset) */
 } brh BRH_SPARE;
 /* the converter's history, in the app's RAM, apart from brh (at NOINIT's top, after brh's own fields, a stopped job's
- * far writes reached the queue count and the vectors above it: docs/reson8/92) */
+ * far writes reached the queue count and the vectors above it) */
 static uint16_t brh_hist[BRH_HIST_N] __attribute__((aligned(4)));
 volatile uint32_t brh_waits, brh_left, brh_timeouts;   /* (the log: jobs not done by the next call, input frames
                                                     * left, jobs left running past BRH_WAIT_US; only added to, on

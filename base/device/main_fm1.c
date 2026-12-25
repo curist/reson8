@@ -1861,7 +1861,7 @@ static void fm1_main(void)
          * SYSVDD 1.26 V under m-bootloader 1.2r or V16's); they are only read here, for the log. The rest of
          * M-VAVE's power setup is applied, as upstream does (fm1_power_stock: the 1.3 V supply on its DC-DC, VDDIO
          * 3.2 V, the radio's 1.2 V regulator automatic; no core supply, no clock): without it, with Bluetooth on and
-         * both cores running, fetches and reads came back corrupted (2026-11-03, RATED-320.md) */
+         * both cores running, fetches and reads came back corrupted (2026-11-03) */
         rails_boot[0] = fm1_p33_read(FM1_P3_ANA_CON6);
         rails_boot[1] = fm1_p33_read(FM1_P3_ANA_CON9);
         power_boot[0] = fm1_p33_read(FM1_P3_ANA_CON0);

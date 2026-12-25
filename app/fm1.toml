@@ -7,7 +7,7 @@ usb_product = "RESON-8 FM-1"
 # audio setup identify a device by it instead of by the USB port it is in, so two FM-1s swapped between cables keep their
 # own names, and a renamed unit is not shown under the name the port had before (docs/upstream/SYNC.md, 2026-11-20)
 usb_serial = true
-# (local fork, rated-320: RATED-320.md "Bluetooth", 2026-11-03) Bluetooth on again, all of it: MIDI with a computer,
+# (local fork, rated-320, 2026-11-03) Bluetooth on again, all of it: MIDI with a computer,
 # pairing, MIDI devices (central), audio out (A2DP); its room from noise, phys, the 909 and the moves beside them
 ble = true
 ble_stack = "own"              # Optimist's own stack (fm1-base bt/), no JieLi library
@@ -18,7 +18,7 @@ bt_audio_mem = "app"            # Bluetooth audio's buffers (17.7 KB) are AUDIO 
 usb_audio_mem = "app"           # USB audio's ten-channel ring (15,360 B) is that same block, lent while the computer is chosen
 bt_queue_pool = true           # the A2DP packets' queue (13 KB) in the pool, not RAM (fm1-base rated-320)
 sbc_o2 = true                  # the SBC encoder at -O2, not -Oz (fm1-base rated-320): it runs once a block while streaming
-sbc_ram = true                 # analysis filterbank in RAM (minsize, the DCT inlined): 1,792 B of RAM code (docs/reson8/70-ram-for-cpu.md)
+sbc_ram = true                 # analysis filterbank in RAM (minsize, the DCT inlined): 1,792 B of RAM code (docs/performance.md)
 usb_audio_in = true            # the master output recordable over USB (Setup's USB AUDIO: follows the knob, or full)
 usb_audio_first = true         # the audio streaming interface listed first (macOS shows the audio device: felucca-bsp #10)
 usb_audio_out = false
@@ -44,7 +44,7 @@ ir_pass = "../tools/size_fns.py"
 ram_layout = "packed"           # share spare space across RAM code, static data and pool
 main_stack = 12288             # the main loop's stack: static worst 7,300 B (the splash), a preset's load 7,272 B
 irq_stack = 5888               # the interrupts' (ssp): static worst 4,608 B since the stack check reads the RAM code; its margin wants 5,760, the next multiple of 256 (2026-12-09)
-stack_check = true             # every build: a stack whose static worst outgrows it fails (docs/reson8/59-sram-corners.md §1)
+stack_check = true             # every build: a stack whose static worst outgrows it fails
 app_end = 0x9F000              # the app area to 0x9F000 (N = 8: +8 sectors over the 0x97000 form; slot 630,716 B;
                                # docs/superpowers/specs/2026-12-09-flash-map-n8-design.md §2)
 app_clear_end = 0xC9000        # over a valid smaller installed head an install erases [app_end, clear) first: the new
@@ -65,7 +65,7 @@ stack_bounds = ["uh_probe=2", "uh_hub_probe=2", "uh_hub_port_probe=2", "fire_off
 # may take longer than its 5.8 ms when the ones around it are quicker. +11.6 ms output latency, +4 KB RAM (SRAM stays
 # over its reserve; `make` prints the room left); docs/superpowers/plans/2026-11-06-output-ring.md
 audio_ring = 2
-# the SRAM the build keeps spare: 2 KB, not fm1-base's 8 KB (a default without a reason: docs/reson8/59-sram-corners.md;
+# the SRAM the build keeps spare: 2 KB, not fm1-base's 8 KB (a default without a reason;
 # upstream LOOM keeps ~2 KB)
 pool_spare = 2048
 # data-cache ways used as RAM (felucca-bsp's fm1_cache_ram.h): 0 none, 2, 4, 6 or 7 of 8, 4 KB each; FM1B_CACHE_RAM=N in

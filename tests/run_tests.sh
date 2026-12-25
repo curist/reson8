@@ -266,7 +266,7 @@ run outside-hosts "$PY" tests/host/outside_hosts_test.py
 run scenario-runner sh tests/host/scenario_guard_test.sh
 for s in tests/scenarios/*.xy; do
     n=${s##*/}; n=${n%.xy}      # (no basename: make test runs this script once a test, and that was 201 forks each)
-    if [ "$n" = bluetooth ] && grep -q '^ble = false' app/fm1.toml; then   # (rated-320: no Bluetooth, RATED-320.md)
+    if [ "$n" = bluetooth ] && grep -q '^ble = false' app/fm1.toml; then   # (rated-320: no Bluetooth)
         echo "  skip scenario-bluetooth (ble = false)"
         continue
     fi

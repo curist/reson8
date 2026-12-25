@@ -66,7 +66,7 @@ projects and presets only: a unit still running LOOM keeps its user samples in L
 `LSMP` header), which overlaps where this install writes the resource region (run A now `0xC9000..0xDC000`,
 19 sectors; run B is in `USR` `0xEA000..0xFC000`, 18 sectors). The bank is replaced, not
 converted, so back it up before the first `make flash` with the LOOM tree's own `tools/loom_samples.py
-backup` — [the handoff](docs/reson8/18-handoff-2026-11-16.md)'s acceptance step 2 has the commands. None of
+backup`. None of
 a LOOM unit's data carries into RESON-8. On a unit meeting the N = 8 map (`app_end = 0x9F000`) the install's
 `app_clear_end = 0xC9000` clears the new store pool over a valid smaller installed head; back up the store
 first (`make flash` does) and restore it after the install.
@@ -75,8 +75,7 @@ Resuming an interrupted update or installing over another firmware requires its 
 procedure; the helper deliberately requires a running LOOM backup source.
 
 Source revisions and retained history tags: docs/upstream/source-manifest.json. Future ports carry
-original SHAs and destination-path adaptations. Root/base RATED-320.md files describe historical fork
-policy; use this file for current monorepo setup. No git submodule operation is required.
+original SHAs and destination-path adaptations. No git submodule operation is required.
 
 Builds write build/app/source-provenance.json with the actual monorepo commit/dirty state, content
 digest, LLVM version, SDK packaging hashes and artifact hashes. Original component SHAs are import

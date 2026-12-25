@@ -6,7 +6,7 @@
         [--lag-model]     (landing 3 only: chunk -> once a block; see lag_model_db below)
 
 For each ramp in the map (the score's paragraph, its first second) it reports two figures, upstream LOOM's 072cca2
-criteria (docs/reson8/61-lock-ramps.md):
+criteria:
   click   both renders high-passed at 8 kHz, the loudest 2 ms window's RMS in dB, change minus parent. Pass <= 0.6 dB
           (no zipper or click that the parent did not have).
   timing  10 log10( sum (change - parent)^2 / sum parent^2 ) over the window. Pass <= -40 dB where the map says the

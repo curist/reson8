@@ -152,7 +152,7 @@ static inline float qm_pow(float x, float y)
  * g(1/16) = 64/3, so that a quarter turn is exactly 1 (no fold, no branch): rel 5.3e-7, abs 4.7e-7 (harmonics -135
  * dB, 0.0012 cents as a rotation's angle with qm_res_cos); exactly 0 at whole and half turns, exactly +-1 at the
  * quarters. The device: copex of 2x, abs 2.2e-7, exactly 1 at the quarter; near 0 its error is absolute, to 2.3e-7
- * (sin 0 = 9.3e-10, sin -0 = -1.4e-7, not 0; read on a unit, docs/reson8/89) */
+ * (sin 0 = 9.3e-10, sin -0 = -1.4e-7, not 0; read on a unit) */
 static inline float qm_sin_turns(float t)
 {
 #ifdef __PI32V2__
@@ -202,7 +202,7 @@ static inline void qm_sin_quarters(float t, float s[4])
  * relative error (1.1e-6, past a float's rounding near 1), so a resonator's or a rotation's angle keeps 0.0012 cents
  * down to DC, where an absolute error of 1e-4 in cos w would be 160 cents at 220 Hz. Abs 1.8e-6. The device: sin pi t
  * from copex, the form kept; its pitch is the host form's at 20, 30 and 100 Hz, where a float's rounding of cos w near 1
- * sets the error, not the sine (unit 1, 2026-12-18, docs/reson8/89) */
+ * sets the error, not the sine (read on a unit) */
 static inline float qm_res_cos(float t)
 {
 #ifdef __PI32V2__

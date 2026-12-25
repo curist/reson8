@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-"""harp's preset, "harp" (the hybrid's curation, 2026-12-09: docs/reson8/75-hybrid-curation-2026-12-09.md): a keyed
+"""harp's preset, "harp" (the hybrid's curation, 2026-12-09): a keyed
 region set at identity 8 -- VSCO 2 CE's harp, mf, six roots 41, 52, 62, 72, 83, 93, a 70 ms attack, as
 tools/hybrid_cal.py --set harp measured it (tools/hybrid/harp/{harp.rec,harp.atk}). E1 is the set (7 = harp).
 

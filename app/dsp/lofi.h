@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* lofi, engine 5: Felucca-Engines' LOFI signal path in float - the chip section the chip-section spike measured
- * (record 41, docs/reson8/41-chip-section-spike-2026-11-21.md) promoted to the engine, with their STEP's maths beside
+ * promoted to the engine, with their STEP's maths beside
  * it (spec docs/superpowers/specs/2026-11-21-lofi-engine-landing-design.md §3-§6). Header-only, no libm and no FMA in
  * anything a run loop calls.
  *
