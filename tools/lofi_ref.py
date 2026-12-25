@@ -10,7 +10,7 @@ times, the section's four X bytes and their TONE on E4, then the row's events - 
 
 The capture is closed, with the rung it rendered: `--capture` rendered each row twice through `--spike lofi/float`
 (tools/render_par.sh, which rebuilds build/host/render_par and regenerates build/gen/presets.h) and wrote each
-render's SHA-256 to tests/host/lofi_ref.json, and the rung went with the landing (record 42). So a capture says so and
+render's SHA-256 to tests/host/lofi_ref.json, and the rung went with the landing. So a capture says so and
 writes nothing rather than failing inside render_par on a rung that no longer exists - tests/host/lofi_ref.json is the
 evidence that capture made, and it carries its own `about` line and the compiler's `--version` line beside the hashes
 (the hashes are that compiler's output: a different or upgraded `cc` shifts all five at once, which without the line

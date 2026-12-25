@@ -124,7 +124,7 @@ int main(void)
     }
 
     /* lofi (2026-11-21, the landing): engine 5, their chip's panel as eight knobs — E1 the chip (the depths' three and
-     * their STEP; its `1bit` went the same day, record 42's addendum), E2 the wave, E3 the duty, E4 the tone; X1 the
+     * their STEP; its `1bit` went the same day), E2 the wave, E3 the duty, E4 the tone; X1 the
      * crush, X2 the wave RAM's table, X3 STEP's divider */
     {
         const tp_info_t *e1 = tp_info(TP_E1, EG_LOFI), *e2 = tp_info(TP_E2, EG_LOFI), *e3 = tp_info(TP_E3, EG_LOFI);

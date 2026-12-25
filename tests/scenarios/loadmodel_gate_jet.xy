@@ -1,4 +1,4 @@
-# the host's load model prices the gate, jet and deep from the unit's figures (record 88; host.c's LOAD_INS_GATE,
+# the host's load model prices the gate, jet and deep from the unit's figures (host.c's LOAD_INS_GATE,
 # LOAD_INS_JET, LOAD_INS_DEEP and the Master FX pair): T2's grand chord of four, the model's mean over 1.5 s (expect
 # reads the whole percent). Nothing set 27.5 (loadmodel_inserts.xy). On Insert 2 jet and deep read +1.5 and +1.6 of their
 # 2.38 and 2.53 (part of an insert's cost hides behind the other core's, as the rat's +4.3 of 5.22), under the allpass

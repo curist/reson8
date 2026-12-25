@@ -50,7 +50,7 @@ sy = {n: song.track(n, p, about, params={**LOUD, **extra}, level=127, pan=64)
       ]}
 # The kit rows sound the FM model (9), the only drum model with no noise in it (no draw from the voice's generator:
 # the other models' noise count follows the stretch call lengths, so a hit is not the same samples when the stretches
-# are cut differently: record 61 §2). Its key's randomness is 0.
+# are cut differently). Its key's randomness is 0.
 FM_KEY = {"model": 9, "random": 0, "k2": 23, "k3": 127, "k4": 88, "pan": 64, "volume": 100, "mode": 0, "decay": 127}
 kit = song.track(1, about="the kit: the dynamic filter and the character in", level=127,
                  params={"ftype": 5, "cut": 50, "res": 20, "fenv": 20, "ktrk": 55, "ctype": 3, "camt": 100, "cmix": 0,
@@ -88,14 +88,14 @@ def para(cls: str, trk, param: str, judged: bool, clip, extra=(LO, HI), tail: fl
 # judged: glides, ramps a chunk, read once a block; not judged: steps, choices
 # B1 is the first paragraph: the shared LFO's phase is the sum of what each stretch added (a stretch without a chunk
 # boundary adds a whole chunk, synth.c glfo_prepare), so it drifts between builds with the stretch cuts, 0.3 cycle in two
-# minutes: the later it is played, the more its LFO phase differs (record 61 §2)
+# minutes: the later it is played, the more its LFO phase differs
 para("B1 BRAIN LFO amount", None, "lamt", True, KICK_HAT, lag_model_db=-30.5,
      plays={kit: KICK_HAT.pattern(*OPT), cond: ramp(rest(PARA_BARS), "lamt", 64, 127)}, hits=KICK_HAT_AT)
 F, PM, PU, LF, FR, H1 = (sy[n] for n in (2, 3, 4, 5, 6, 7))
 para("S1 filter cutoff", F, "cut", True, HOLD, (20, 120))
 para("S2 filter resonance", PU, "res", True, HOLD, (0, 127))
 para("S3 filter envelope amount", PU, "fenv", False, HOLD)
-# (S5 and B1: the designed once-a-block lag on a steep taper, the delay model of ramp_compare's docstring, record 61 §2.1;
+# (S5 and B1: the designed once-a-block lag on a steep taper, the delay model of ramp_compare's docstring;
 # S4 passes -40 dB without an allowance)
 para("S4 volume", F, "volume", True, HOLD)
 para("S5 track level", F, "level", True, HOLD, lag_model_db=-36.9)

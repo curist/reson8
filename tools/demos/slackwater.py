@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""Slackwater: the chord moves song (record 73), A minor at 84 BPM — carry's bend as the hook.
+"""Slackwater: the chord moves song, A minor at 84 BPM — carry's bend as the hook.
 
 A tide in two parts: a pad that drifts, lands, sags and falls, and an offbeat stab riff that bends. The bend: a stab on
 the "and" of four is stretched over the bar line, and the next bar's chord takes its voices on the downbeat instead of
@@ -36,7 +36,7 @@ from songkit import (FX1, FX2, Clip, Master, Slot, Song, drums, midi, name, note
 
 BPM = 84
 song = Song("slackwater", "Slackwater: carry's bend as the hook, A minor", BPM, project="slackwater", band="dusty",
-            about=["The chord moves song (record 73): a stab riff whose chords bend into the downbeat with carry, and a",
+            about=["The chord moves song: a stab riff whose chords bend into the downbeat with carry, and a",
                    "carried pad that drifts, lands, sags and falls. Am F Dm Em; the chorus F G Am Em."],
             master=Master(eq=(66, 62, 62), comp=30))
 kit = song.track(1, level=112)
@@ -60,7 +60,7 @@ OUTRO = ["Am", "F", "Dm", "Am"]
 ROOT_OF = {"Am": "A1", "F": "F1", "Dm": "D2", "Em": "E2", "G": "G1"}
 
 # ---- T3: the riff and the bends ---------------------------------------------------------------------------------
-# A bend's downbeat in slot order (record 73's table): shared notes first, then a rising chord's other notes top-down
+# A bend's downbeat in slot order (the table of chord moves): shared notes first, then a rising chord's other notes top-down
 # and a falling one's bottom-up, so each new note's nearest held voice is the one it is meant to take
 BEND = {("Em", "Am"): "E4 C5 A4", ("Dm", "Em"): "B4 G4 E4", ("Em", "F"): "C5 A4 F4", ("F", "G"): "D5 B4 G4",
         ("G", "Am"): "E5 C5 A4", ("Am", "Em"): "E4 G4 B4", ("Am", "F"): "A4 C5 F4", ("F", "Dm"): "F4 A4 D5"}
@@ -126,7 +126,7 @@ STAB_OUTRO = notes([(0, 0, 12, 90, ch("E5 C5 A4"))], 4).trick(0, "porta", GLIDE)
 
 # ---- T5: the pad, a step a bar (scale 16: a 16-step pattern lasts 16 bars; the scene switch cuts it) ------------
 PAD = {"Am": "E4 C4 A3", "F": "A3 C4 F4", "Dm": "A3 F4 D4", "Em": "G3 B3 E4", "G": "G3 B3 D4",
-       "Am_low": "A2 C3 E3"}                                        # slots: shared notes first (record 73)
+       "Am_low": "A2 C3 E3"}                                        # slots: shared notes first
 CARRY, STRIKE = 1.25, 1.0                                           # a step stretched past the next carries
 
 

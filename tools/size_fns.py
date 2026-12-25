@@ -177,12 +177,12 @@ RAM_SETS["dsp/synth.c"] = (RAM_SETS["dsp/synth.c"][0] + ["eng_run", "voice_rende
                             ["synth_take_voice", "synth_join_begin", "synth_join_post"] +
                             # (the profiler's per-voice row cleared at each block's start, in the audio interrupt:
                             # voice_own_t holds it since Task 8c, where engine.c wrote the arrays inline before --
-                            # record 70's reason, a per-block call beside the block's code; its readers, on the worst
+                            # a per-block call beside the block's code; its readers, on the worst
                             # block's path alone, stay in the flash)
                             ["synth_vstat_clear"],
                             RAM_SETS["dsp/synth.c"][1])
 # (data-centric render step 7, Task 14: synth_render_on was here, and renders only the drums group's tracks on the device
-# -- one call a track, whose voices' loops are voice_render's, still in the RAM. Record 70, read the other way: RAM code
+# -- one call a track, whose voices' loops are voice_render's, still in the RAM. The RAM rule, read the other way: RAM code
 # that buys nothing measurable goes. The flash's synth_render_trk is that call, both builds; the host's range form,
 # synth_render_on, is the host's alone)
 RAM_SETS["dsp/drumline.c"] = ([], [])        # (drumline_render in the flash since 2026-11-03: Bluetooth's room)
@@ -218,7 +218,7 @@ RAM_FAR["dsp/hybrid.c"] = ["hyb_tune", "hyb_setup", "hyb_tail_begin", "hyb_restr
 # takes RAM only for a point of load a KB on its heaviest preset. KNOT's 2,844 B: pure 73 -> 70 %,
 # kept; TIDE's 7,120 B bought aurora 81.5 -> 79 %, under half a point a KB, so it renders from the flash
 RAM_SETS["dsp/h1/knot.c"] = (["knot_render"], [])
-# KOI's render (record 70's rule, 0.5 points a KB, 2026-12-04): sixteen voices of koi rain, its heaviest, 92.9 -> 90.2 %
+# KOI's render (the RAM rule, 0.5 points a KB, 2026-12-04): sixteen voices of koi rain, its heaviest, 92.9 -> 90.2 %
 # (aud all, unit 1, 2026-12-09) for 3,916 B: 0.68 points a KB, kept. Its block() and note() stay in the flash.
 RAM_SETS["dsp/h1/koi.c"] = (["koi_render"], [])
 # the master tape's per-sample path (rainy_sunday's master: Slot("tape", 45, 64, mix=60), core 1's master share ~6.6 points
@@ -230,7 +230,7 @@ RAM_SETS["dsp/h1/koi.c"] = (["koi_render"], [])
 RAM_SETS["dsp/efx.c"] = (["wow_run", "slot_dry", "slot_hold_mix"], [])
 # (the chorus, 2026-12-12, unit 1, a 165 s song under a master chorus at mix 26: its master's settled loop and the pool's rest mix in the RAM code --
 # cho_rest and slot_wet_mix, 596 B -- bought 0.15 points of the mean over the same code in the flash (72.35 against
-# 72.50 %, after the modulation went a piece at a time), 0.25 a KB: under record 70's 0.5, so both run from the flash.
+# 72.50 %, after the modulation went a piece at a time), 0.25 a KB: under the RAM rule's 0.5, so both run from the flash.
 # The whole first loop, 2,132 B, had bought 0.80: 0.38 a KB)
 RAM_SETS["dsp/synth.c"] = (RAM_SETS["dsp/synth.c"][0] + ["char_tape_whole"], RAM_SETS["dsp/synth.c"][1])
 RAM_UNITS = list(RAM_SETS)

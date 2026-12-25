@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* VOX, the source-filter voice (EG_VOX, synth.h): the cost spike's kernel (spec docs/superpowers/specs/2026-12-20-
- * vox-source-filter-design.md §8; record 94's SF core) grown into an engine on the shared voice path. The bench rows
+ * vox-source-filter-design.md §8; the VOX spike's core) grown into an engine on the shared voice path. The bench rows
  * (app/dsp/bench.c, mode 1 and XY_BENCH 5) and tests/host/vox_test drive it; synth.c's vox_sync passes its note kind
  * and velocity and its chunk's knobs.
  *

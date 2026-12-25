@@ -2695,11 +2695,11 @@ static float st_load, st_load_sum;
 #define LOAD_INS_JUNO 2.02f
 #define LOAD_INS_RAT 5.22f
 #define LOAD_INS_RUMBLE 4.39f
-/* Landing 6's gate, jet and deep, from the unit (record 88): harbor, one T4 Insert 2 at mix 100 (a pick's mix: the pieced
+/* Landing 6's gate, jet and deep, from the unit: harbor, one T4 Insert 2 at mix 100 (a pick's mix: the pieced
  * path, the dearer one) over plain, `aud all` means. The gate and jet are round 2's C2 (build 22179E37, 2026-12-18:
  * +0.91, +2.38); deep is round 1's C (2026-12-17: +2.53, as measured -- C2 did not run it, and is not scaled by jet's
  * gain). Master FX (mix 60): the gate is round 1's +4.47, jet C2's +8.53 (sync 2 bars). Deep on Master FX was not
- * measured: jet's figure bounds it (record 88, T4's deep not over jet's). A send runs the same kernel in time on the
+ * measured: jet's figure bounds it (T4's deep not over jet's). A send runs the same kernel in time on the
  * first core and takes the insert's figure (no send variant was run) */
 #define LOAD_INS_GATE 0.91f
 #define LOAD_INS_JET 2.38f

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
 """A recording of the FM-1's USB audio input compared, sample for sample, with the host simulator's render of the same
-score (the data-centric render's host-and-device check, spec 1.7; record 78).
+score (the data-centric render's host-and-device check, spec 1.7).
 
   uv run --with numpy python tools/capture_compare.py CAPTURE.wav --score build/demos/scores/harbor.xy \\
       --probe build/cap/summary.json --operator-checked

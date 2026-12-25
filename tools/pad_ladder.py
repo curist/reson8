@@ -7,7 +7,7 @@ Rows, A and B in a random order (build/pad/key.json — not to be opened before 
   §7.2 the naive saw against the band-limited one (render_par --saw-blep, X4 127) at C2, C4 and C6, unison 1 and 7;
   §7.3 a pulse pad against our LOOM fork's (rated-320) knit `dusty pad` and `ensemble`, and against PM's `pm pad`;
   §7.4 a stab (X1 +3, X2 +7) against trio's `min stab`, a ring patch against trio's `ring bell`.
-§7.3-4's references are the renders already under build/assess/ (record 34; this script neither re-renders our LOOM
+§7.3-4's references are the renders already under build/assess/ (this script neither re-renders our LOOM
 fork nor reads its code). The pulse plays each reference's own script (its phrase, envelopes, filter and sends) with
 the engine set to 4 and the pulse's knobs, through this tree's build/app/host/reson8_host, as 34 §8 did.
 Two A = B rows (the same file twice) count how often a difference is marked where there is none. Each pair at one
@@ -22,7 +22,7 @@ R = Path(__file__).resolve().parents[1]
 OUT = R / "build/pad"
 RENDER = R / "build/host/render_par"
 HOST = R / "build/app/host/reson8_host"
-LOOM = R / "build/assess/loom/build/presets"     # our LOOM fork's scripts and renders (record 34)
+LOOM = R / "build/assess/loom/build/presets"     # our LOOM fork's scripts and renders
 OWN = R / "build/presets"                         # this tree's (PM's pm pad)
 SR = 44100
 CHORD = [f"0:{n}:100:4000" for n in (48, 52, 55, 59)]

@@ -17,7 +17,7 @@
  * runs); the glottal table is the generated region's, read through instr_vox() over tests/host/res_fixture.h's payload
  * (build/gen/instr_res.bin, build/gen/fm1_res.h), its bytes equal the compiled reference (build/gen/vox_glot_ref.h),
  * both render the same samples, and a null base renders silence. With arguments it renders a held note instead, as
- * 44.1 kHz float32 frames (the images' measurement, record 94's addendum):
+ * 44.1 kHz float32 frames (the images' measurement):
  *   build/host/vox_test HZ AIRBYTE SECONDS OUT.f32 [steady]     (steady: VIBRATO and HUMAN 0) */
 #include <stdint.h>
 #include <stdio.h>

@@ -6,7 +6,7 @@ is the old build's: a new build starts with two cores again). The same sources g
 XY_BENCH=1 in the environment: a build with the hardware profiler (app/dsp/bench.c, tools/hw_bench.py), its own number;
 XY_BENCH=3: only the code kernels (copies of one function: the flash cache's size).
 XY_BENCH=4: only the maths rows (the cheap-maths census: the whole bench no longer fits the app slot).
-XY_BENCH=5: VOX's cost spike (record 94's addendum): its kernel's rows and copy alone.
+XY_BENCH=5: VOX's cost spike: its kernel's rows and copy alone.
 XY_BENCH=6: the quick sine's rows (parabola against copex) and copy alone.
 XY_VPROF=1: the probe build, each engine's voice time split (synth.h synth_vprof, profiler parts 7 and 8), its own
 number; never installed to play on.

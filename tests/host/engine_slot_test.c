@@ -766,7 +766,7 @@ static int mfr_near(const float *a, const float *b, int n, double tol)
 }
 static const double mfr_tol = 1.0 * (4194303.0 / 4096.0) / (double)(1u << FQ_GRP);   /* (vol times the codec's scale over
                                                           * the read-back's 4096, times 2^-FQ_GRP: the melodic HP check) */
-/* ---- a kind change in flight (record 76's review) ----
+/* ---- a kind change in flight ----
  * engine_set_all publishes the project's bytes (ppar, the array the synth reads) and then queues C_ALL (the copy the kit
  * path reads, epar). An interrupt landing between the two renders a block where the project's byte says the new engine
  * and engine.c's copy still says the old kit: synth_prepare derives the new kind's Insert 2 and render_sub's kit path

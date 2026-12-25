@@ -3816,7 +3816,7 @@ static void pm_tests(void)
 
 /* ---- the mono retrigger's floor (docs/superpowers/plans/2026-11-24-mono-retrigger-click.md, Task 1) ---- */
 /* a note arriving on a mono track while one sounds restarts the amp and filter envelopes from the level they hold; at
- * attack 0 that was back at full within one 16-sample sub-block, a click on every tie (record 45 §7). The floor: a
+ * attack 0 that was back at full within one 16-sample sub-block, a click on every tie. The floor: a
  * restart's attack takes at least RT_FLOOR_S (4 ms), a rise of at most 16 / (0.004 * 44100) = 0.0907 a sub-block */
 #define RT_RISE_MAX (16.0f / (0.004f * 44100.0f) * 1.001f)
 static void rt_track(const char *preset, int vmode)
@@ -3871,7 +3871,7 @@ static void retrig_floor_tests(void)
     }
 
     /* a tie (the note still held) leaves the filter envelope where it is: its re-attack at full was the snap the owner
-     * heard on pulse bass (record 45 §7, round 2, candidate B); after a release it re-plucks, as a new note does */
+     * heard on pulse bass (round 2, candidate B); after a release it re-plucks, as a new note does */
     for (k = 0; k < 2; k++) {
         int j, vi;
         float f0;
@@ -4570,7 +4570,7 @@ static void retrig_tests(void)
 
 /* ---- PM's index on a re-strike (the mono retrigger plan, Task 2) ---- */
 /* a mono restart used to snap the index from where its fall had taken it back to the knob's at the next chunk
- * boundary, one step (record 45 §7); pm_restrike ramps it across the chunk instead: 8-sample pieces, each moving it an
+ * boundary, one step; pm_restrike ramps it across the chunk instead: 8-sample pieces, each moving it an
  * eighth of the way, the first at the old index. A note (pm_note) still snaps, as before */
 static void pm_restrike_tests(void)
 {
@@ -5595,7 +5595,7 @@ static void lofi_tests(void)
     check("lofi_clamp: X2 200 plays table 15 (stair), never past CHIP_WRAM",
           fin && ra > 0.0f && !memcmp(a, c, sizeof a));
 
-    /* lofi_e1_stored: a stored E1 byte from before the `1bit` position's drop (2026-11-21, record 42's addendum) read as
+    /* lofi_e1_stored: a stored E1 byte from before the `1bit` position's drop (2026-11-21) read as
      * the panel's position: E1's five were 4bit 4b/2 8bit 1bit step, so a stored 4 is `step` (3) and every other byte
      * is held to 0..3 (lofi_e1_load, synth.c - what a user preset, a project and the dump apply where a stored sound
      * enters a track). The map is idempotent, which is what makes it safe: a project saved from now on holds 3 for

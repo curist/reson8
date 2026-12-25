@@ -125,7 +125,7 @@ static inline void pm_note(pm_t *z, float vel)
 }
 
 /* a re-strike: a note on a voice that sounds (a mono restart). Its index goes to the knob's as a note's does, but across
- * the next chunk rather than in one step at its boundary, which was a click on every tie (record 45 §7) */
+ * the next chunk rather than in one step at its boundary, which was a click on every tie */
 static inline void pm_restrike(pm_t *z, float vel)
 {
     z->vel = vel;

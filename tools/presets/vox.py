@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-"""VOX's fifteen sounds: the four of record 94 §10, then the 2026-12-21 expansion's eleven (voices, instruments,
+"""VOX's fifteen sounds: the first four, then the 2026-12-21 expansion's eleven (voices, instruments,
 rhythm and texture). The track owns the effects on the two sends and the mod envelopes."""
 from lib import P
 

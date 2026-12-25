@@ -859,15 +859,15 @@ static float BENCH_RAM_CODE k_pm_ram(void)
 /* The lofi engine (app/dsp/lofi.h, engine 5) as a voice drives it: lofi_chunk at each 64-sample boundary - the panel's
  * bytes and E4's tone hoisted once there, as synth.c's eng_chunk hoists them - and then lofi_run over the samples after
  * it, so a row's figure is the engine's sample loop and its control rate together, as the spike rows above are. Three
- * rows, at the settings record 41 §3 measured the spike's rungs at, so the figure here and the record's are the same
+ * rows, at the settings the chip spike measured the spike's rungs at, so the figure here and the spike's are the same
  * sound and the same arithmetic (the kernel the spike measured is this one; the landing added the engine's value
  * plumbing around it):
  *   "lofi p1"    E1 0 (the 4-bit quantiser), X1 0: a reload every sample, the dearest per-sample setting. This row
- *                answers record 41's "lofi/float period 1", 5.03 ticks a sample on unit 1, and the landing's pass line
+ *                answers the chip spike's "lofi/float period 1", 5.03 ticks a sample on unit 1, and the landing's pass line
  *                is within 0.4 of it.
- *   "lofi p8"    the same at X1 56: the crush's hold, a reload every eighth sample - record 41's "period 8", 2.07.
+ *   "lofi p8"    the same at X1 56: the crush's hold, a reload every eighth sample - the chip spike's "period 8", 2.07.
  *   "lofi step"  E1 4 (their STEP), X3 8 (d7): the 240 Hz frame clock, its divider and the staircase's volume a
- *                sample. Record 41 has no kernel row for it (the spike never took STEP), so it is the engine's own.
+ *                sample. The chip spike has no kernel row for it (it never took STEP), so it is the engine's own.
  * E2 0 (PLS), E3 1 (25 % duty) and E4 1.0 (their TONE 127, transparent) are all three rows': one wave, one duty and one
  * tone, so the three differ in the section alone. The bench's earlier chip rungs (chip/lofi, chip/pad-4, lofi/flt) went
  * with the landing, and tests/host/hw_bench.c runs these three on the host (it includes this file), so a row's figure

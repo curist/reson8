@@ -13,8 +13,8 @@ criteria:
           class is judged (it glides, ramps a chunk or is read once a block); reported only for a step or a choice,
           which takes the new value up to three chunks later by design.
   lag_model_db  (a judged row's own figure in the map, for a target whose taper makes the designed once-a-block lag
-          bigger than -40 dB). USED ONLY WITH --lag-model: it is landing 3's allowance (chunk -> once a block; record 61
-          §2.1: the owner accepted S5's lag, 2026-12-01; B1 was placed under it by the controller as the same mechanism), and a later
+          bigger than -40 dB). USED ONLY WITH --lag-model: it is landing 3's allowance (chunk -> once a block;
+          the owner accepted S5's lag, 2026-12-01; B1 was placed under it by the controller as the same mechanism), and a later
           comparison of two once-a-block builds (MOD's lanes, landing 6) must not inherit it, so without the flag every judged
           row is held to -40 dB. With the flag the timing passes at no more than that figure + 3 dB. The model: the change delays the ramp by 256 samples (a block's one put, held
           across its stretch) where the parent delayed it by 64 (a chunk's), a net 192 samples, and the figure is
@@ -37,8 +37,8 @@ Three guards keep a row from passing on nothing:
 The timing of a kit row (the map names its hits) is taken hit by hit, each hit's span (to the next hit) with the change
 shifted by the lag within +-SEQ_SHIFT samples (8, the sequencer's SEQ_NEAR, app/seq/seq.c:44) that makes the difference
 least: the sequencer fires an event up to SEQ_NEAR samples early when a stretch ends that close to it, so where the
-stretches are cut moves a hit's onset by up to 7 samples, and a hit is a transient that a few samples decorrelates (record 61
-§2). The click figure is not aligned.
+stretches are cut moves a hit's onset by up to 7 samples, and a hit is a transient that a few samples decorrelates.
+The click figure is not aligned.
 A kit row (the map names its hits) is measured hit against the same hit, per channel, over each band: the first two hits
 of the window against the last two (--selftest shows a hits-only signal static and the same with a pan ramp not).
 A not-judged row that reads static is printed NO EVIDENCE (not a failure) and counted in the summary line: a class

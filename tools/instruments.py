@@ -259,7 +259,7 @@ EP200 = dict(
     identity=7,
     family=1,
     builtin=False,
-    roots=_EP200_ROOTS,                                 # C2 B2 G#3 G#4 G5 G#6 (the curation's rounds, record 75)
+    roots=_EP200_ROOTS,                                 # C2 B2 G#3 G#4 G5 G#6 (the curation's rounds)
     files={36: "c2f.wav", 47: "b2f.wav", 56: "ab3f.wav", 68: "ab4f.wav", 79: "g5f.wav", 92: "ab6f.wav"},
     naming="plain",
     min_fade_ms=10,
@@ -284,7 +284,7 @@ HARP = dict(
     identity=8,
     family=1,
     builtin=False,
-    roots=_HARP_ROOTS,                                  # F2 E3 D4 C5 B5 A6 (the curation's rounds, record 75)
+    roots=_HARP_ROOTS,                                  # F2 E3 D4 C5 B5 A6 (the curation's rounds)
     files={41: "KSHarp_F2_mf.wav", 52: "KSHarp_E3_mf.wav", 62: "KSHarp_D4_mf.wav", 72: "KSHarp_C5_mf.wav",
            83: "KSHarp_B5_mf.wav", 93: "KSHarp_A6_mf.wav"},
     naming="plain",

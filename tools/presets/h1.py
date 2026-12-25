@@ -21,7 +21,7 @@ up, ABYSS 0.8 down, STORM's extra Q, COMET's sweep down from 3.2 octaves (and no
 STORM's wandering cutoff and FOG's key tracking are not kept (the ear page judges them: the plan's Task 5);
 ECLIPSE's band-pass mix is the lp+bp filter type and AURORA's moving cutoff the wave LFO (their presets, after void:
 docs/superpowers/specs/2026-11-25-lpbp-filter-and-one-sine-design.md §3). KNOT and PIP have no filter of their own, and
-neither do their presets (OPEN: lib's default lp24 at 127 is not open, 2026-11-26, record 49 §1.1). LAVA and TURBO
+neither do their presets (OPEN: lib's default lp24 at 127 is not open, 2026-11-26). LAVA and TURBO
 keep their own filters in their kernels, and KOI its SINK (h1's water, inside each voice), so their presets are OPEN
 too. URCHIN has no filter at all -- none its knobs drive and none that is its timbre (the design's §5) -- so its eight
 are OPEN as well. INK's own state-variable filter is gone with its cutoff and Q (app/dsp/h1/ink.c): PRESS offsets the
@@ -166,7 +166,7 @@ pip("pip wave", "lead", WAVE, genres=("chiptune",))
 pip("pip noise", "drum", NOISE, genres=("chiptune",))
 # LEAP and DUO stay on X2 only (the design's §6: an algorithm that twins another ships as an X2 position): at PIP's
 # defaults the preset gate found LEAP 0.6 dB from pip pulse (the same pulse, an octave blip only at the note's first
-# 32 ms) and DUO 2.1 dB from it (TWIN wants 3.0); record 46 §3 had found them twins too, 1.41
+# 32 ms) and DUO 2.1 dB from it (TWIN wants 3.0); an earlier measure had found them twins too, 1.41
 
 
 # LAVA (X1 3), appended after PIP.
@@ -239,7 +239,7 @@ ink("ink glitch", "fx", INK_GLITCH, genres=("idm", "techno"))
 # Strum shape (roll 0) or intervals to sequence. The track keeps its player when a sound loads. See docs/upstream/h1-chords.md.
 SNAP = (0, 70, 0, 50)
 
-# Lo-fi Stab / m7. The Sun setting from record 60, with the track filter doing the work.
+# Lo-fi Stab / m7. The Sun setting, with the track filter doing the work.
 P("sun stab", "stab", "h1", knobs=dict(TK, drift=0, surge=0), x=(TIDE, SUN, 0, 0),
   amp=(0, 95, 0, 95), fenv=SNAP, filter=("lp12", 39, 0, 80, 64), sends=(0, 18), genres=("lofi", "house"))
 # Glass Chime / add9. Each note has its own FM attack.

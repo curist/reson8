@@ -14,7 +14,6 @@ What is known to be wrong, and what could come next. A finished item is removed.
   come back.
 - **A MIDI song position inside a bar.** The next bar line comes a whole bar after the start, not after what is left of the bar.
 - **A user kit keeps only part of Insert 1.** The effect's mode, third knob and extras load at their defaults.
-- **`tools/render_seq.c` doesn't build**, and some older songs in `tools/demos/` use commands and presets that are gone.
 
 ## Next
 

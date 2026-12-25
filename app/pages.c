@@ -2712,7 +2712,7 @@ static int mod_target_ok(int tgt, int p)
     if ((p >= TP_PLAYER && p <= TP_P4) || (p >= TP_AP1 && p <= TP_AP4) || p == TP_RUP)
         return in && in->name && in->name[0] && in->name[0] != '-';   /* (the player's: named values too, step by step
                                                       * as a lock; seq.c s_pp reads them: they were the project's bytes
-                                                      * alone before LOOM 60b44919, record 61's S21) */
+                                                      * alone before LOOM 60b44919) */
     return in && in->name && in->name[0] && in->name[0] != '-' && in->kind != PK_NAMES;
 }
 /* a target's knob: its name and the value v as its page shows them */

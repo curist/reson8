@@ -162,7 +162,7 @@ static const char *const PULSE_VOICES_N[PULSE_NSTACK] = {"1", "2", "3", "4", "5"
 /* lofi's panel (spec §5): E1 the chip, E2 the wave, E3 the duty — whose four names depend on E1 (tp_info_par: their
  * STEP's duties are 12.5 25 50 75 %, not the depths' 12.5 25 37.5 50 %) — and its second page's tables. E1's four are
  * the reference's three depths and their STEP; one more, their CHIP 3 (1 bit), is deliberately not offered here (the
- * ear kept nothing from it; record 42's addendum, the chip-section spike's design §3 for its behaviour) */
+ * ear kept nothing from it; the chip-section spike's design §3 for its behaviour) */
 static const char *const LOFI_CHIP_N[CF_STEP + 1] = {"4bit", "4b/2", "8bit", "step"};
 static const char *const LOFI_WAVE_N[CW_WRAM + 1] = {"pulse", "tri", "saw", "noise", "wram"};
 static const char *const LOFI_DUTY_N[4] = {"12.5%", "25%", "37.5%", "50%"};
@@ -672,7 +672,7 @@ static float env_secs_shown(float p) { return p < 0.001f ? 0.001f : 0.001f * sy_
  * release's multiplier (to 0.1 % in secs) for that step */
 static float env_rate(float secs) { return (float)SUB / (secs * SY_SR); }
 /* a voice restarted while it sounds (synth_note_on's mono branch) re-attacks from the level it holds: at attack 0 that
- * was back at full within one sub-block, a click on every tie (record 45 §7); its attacks take at least this long */
+ * was back at full within one sub-block, a click on every tie; its attacks take at least this long */
 #define RT_FLOOR_S 0.004f
 #define RT_AR ((float)SUB / (RT_FLOOR_S * SY_SR))   /* (env_rate(RT_FLOOR_S), folded) */
 #define RT_RATE (1.0f / (RT_FLOOR_S * SY_SR))        /* retrig's fade, per sample: STEAL_RATE's at the floor */
@@ -2322,7 +2322,7 @@ static __attribute__((noinline)) void note_mono(synth_t *s, int trk, int mode, i
             v->me[0].stage = v->me[1].stage = ENV_ATTACK;   /* (the mod envelopes too: from where they are) */
             v->rt = 1;                       /* (no faster than the floor: it sounds) */
             if (!was_held)                   /* (a tie leaves the filter where it is: its re-attack was a
-                                              * snap, record 45 §7; after a release it re-plucks) */
+                                              * snap; after a release it re-plucks) */
                 v->flt.stage = ENV_ATTACK;
             v->tsec = 0.0f;
             if (0)                          /* (the removed oscillator engines had their own restarts) */
@@ -2934,7 +2934,7 @@ void synth_mod_snapshot(synth_mod_t *dst)
 #ifdef SYNTH_COUNT
 /* (host) the shared voice path's counts (docs/superpowers/plans/2026-11-18-shared-voice-path.md): how often a mono
  * sub-block meets the settled loop's condition (spec §6.1), by engine, and how many voices start in one block; and
- * how often a sub-block is quiet (record 62) */
+ * how often a sub-block is quiet */
 HOST_INSTR static unsigned long sc_set[NENGINE], sc_set1[NENGINE], sc_mono[NENGINE], sc_fresh[NVOICE + 1];
 HOST_INSTR static unsigned long sc_sub[NENGINE], sc_quiet[NENGINE];
 void synth_count_flush(const char *label)
@@ -6993,7 +6993,7 @@ void synth_drop_pair(synth_t *s, int core)
 
 /* a track's whole group (synth.h synth_render_trk): its voices by index, from its lead -- the lead the lowest -- into
  * core's pair, posted into the group's sinks k. Its voices' loops are voice_render's, in the RAM; this is one call a
- * track, in the flash (record 70). A track with no lead renders nothing (a borrowed silent lead is a lead: a
+ * track, in the flash. A track with no lead renders nothing (a borrowed silent lead is a lead: a
  * stretch's ringing tail) */
 void synth_render_trk(synth_t *s, int core, int trk, const fq_sink_t *k, uint32_t n)
 {
@@ -7925,8 +7925,8 @@ void tp_text_par(int p, int v, const uint8_t *par, char *num, char *unit)
     tp_text_i(tp_info_par(p, par), p, frames_fit(p, par[TP_ENGINE], v), num, unit);
 }
 
-/* E1 as a stored sound has it, read as the panel's position (2026-11-21: the `1bit` position's drop, record 42's
- * addendum). The list was `4bit 4b/2 8bit 1bit step` before it, so a byte stored then means one position lower now:
+/* E1 as a stored sound has it, read as the panel's position (2026-11-21: the `1bit` position's
+ * drop). The list was `4bit 4b/2 8bit 1bit step` before it, so a byte stored then means one position lower now:
  * 4 was `step`. Every other byte is held to the list's range, as the engine holds a loose one (lofi_clamp).
  *
  * Called where a stored sound enters a track - a user preset (ui.c preset_apply), a project (project.c settings_valid),

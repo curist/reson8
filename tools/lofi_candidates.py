@@ -155,7 +155,7 @@ LEDE = ("<b>Six pairs</b> — a candidate sound for the lofi engine beside an ex
 # ---- the 1-bit round: four shapes for the depth the first round's `1bit bass` was cut on --------------------------
 # CLOSED to a rebuild (2026-11-21, after the marks): the owner dropped the 1-bit position, so these rows' `e1` 3 is not
 # a depth any more - E1's four positions are 0 `4bit`, 1 `4b/2`, 2 `8bit`, 3 `step` since then, and a stored 3 is `step`
-# (synth.c lofi_e1_load; record 42's addendum). The table is kept as the round was played, and the page is not rebuilt:
+# (synth.c lofi_e1_load). The table is kept as the round was played, and the page is not rebuilt:
 # these bytes would render STEP, not 1 bit. Its marks are in, so `--verify` still runs; `--check` does not.
 # The first round cut `1bit bass` (1-bit, 12.5 % pulse, tone 70) as unpleasant: at 1 bit the depth keeps its DC - the
 # reference's own, a quarter scale on a narrow duty - and on a bass it reads as dirt. These four are the depth in other
@@ -186,7 +186,7 @@ ONEBIT_CANDIDATES = [
 
 # the sound the round before this one cut, whose bytes no row may be: 1-bit depth, 12.5 % pulse, tone 70
 REJECTED = {"e1": 3, "e2": 0, "e3": 0, "e4": 70}
-# the round's verdict (record 42's addendum): one row was kept - `sq 1bit`, the 50 % pulse at tone
+# the round's verdict: one row was kept - `sq 1bit`, the 50 % pulse at tone
 # 60 - and it ships as lofi's `sq 50`, at the depth that survives. It is `4bit` because at 50 % duty a pulse already
 # swings exactly ±1: the row renders byte for byte the same at 4bit, 4b/2 and 8bit (the page's `--check` printed it),
 # and at the `1bit` depth too (task 13's report re-rendered the pre-removal build, which still had that position). So
@@ -548,8 +548,8 @@ SETS = {
             # its `1bit bass` row is a depth this engine no longer has (2026-11-21: E1's four positions end at `step`,
             # so that row's `e1` 3 renders STEP), and its marks are in, so the page is kept as it was played and not
             # rebuilt; --verify still runs, because its four keeps ship and are held to their bytes
-            "closed": "this round's `1bit bass` row is the depth the owner dropped (2026-11-21, record 42's "
-                      "addendum): its `e1` 3 is `step` now. The page in build/lofi/candidates is the round as it was "
+            "closed": "this round's `1bit bass` row is the depth the owner dropped (2026-11-21): "
+                      "its `e1` 3 is `step` now. The page in build/lofi/candidates is the round as it was "
                       "played; it is not rebuilt and its --check does not run. Its --verify does: four of its six "
                       "ship, byte for byte"},
     "onebit": {"candidates": ONEBIT_CANDIDATES, "out": OUT / "1bit", "store": "ppl-draft:lofi-1bit:v2",
@@ -558,7 +558,7 @@ SETS = {
                # its bytes are the five-position list's, which the owner removed (2026-11-21): a rebuild would render
                # STEP under every row's name, so a page and a --check are refused rather than answer a question that is
                # gone. --verify is not: the marks are in, and it renders the one kept row at the depth that survives
-               "closed": "the owner dropped the `1bit` depth (2026-11-21, record 42's addendum): this round's bytes are "
+               "closed": "the owner dropped the `1bit` depth (2026-11-21): this round's bytes are "
                          "the five-position list's and would render STEP now. The page in build/lofi/1bit is the round "
                          "as it was played; it is not rebuilt and its --check does not run. Its --verify does: the "
                          "marks are in, and the one keep ships as `sq 50`"},

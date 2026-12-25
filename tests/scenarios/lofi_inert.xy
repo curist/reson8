@@ -1,4 +1,4 @@
-# engine 5's inert knobs, in the two states the panel must tell apart (2026-11-21, record 42's fix round). A stored mode
+# engine 5's inert knobs, in the two states the panel must tell apart (2026-11-21). A stored mode
 # can make E3 duty, X2 table and X3 step inert: the engine page reads "-" at every position (synth.c tp_info_par's dash
 # lists) while the knob still turns and still stores its byte. The lock editor's "-" means "no lock" alone, so a stored
 # lock shows the value it holds, marked "*" when the mode makes it inert (pages.c lock_knobs; the reader says "locked").

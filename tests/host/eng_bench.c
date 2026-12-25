@@ -109,8 +109,7 @@ static void alone(double *ins, double *ns)
  * instructions apart, so compare rows and not the last digit.
  *
  * The rungs left are the pulse's and PM's (spike_find.h): the chip section's rungs and the two LOFI rungs went with
- * the lofi engine, whose own cost is measured on the unit instead (app/dsp/bench.c's `lofi p1` / `p8` / `step` rows,
- * record 42).
+ * the lofi engine, whose own cost is measured on the unit instead (app/dsp/bench.c's `lofi p1` / `p8` / `step` rows).
  * What each row is benched with: the chunk hook's knobs e[] (0..1) and its raw X1..X4 bytes x[], keyed by the rung the
  * finder returns, so the names stay spike_find.h's one table; and each label carries its bytes, so a figure cannot
  * drift from what produced it.

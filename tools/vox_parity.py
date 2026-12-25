@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""VOX parity: the float twin (tools/vox_twin.py) against record 94's source-filter spike (build/vox-round/voice.py
+"""VOX parity: the float twin (tools/vox_twin.py) against the VOX spike's source-filter core (build/vox-round/voice.py
 and eng_sf.py in the main checkout, git-ignored).
 
   uv run --with numpy --with scipy python tools/vox_parity.py
 
 It checks the gesture curves in isolation and the drawn parameters' ranges, then the score-timing renders against
-record 94 §3's measures (formant placement, F2/F3 under the strongest harmonic, the soprano's per-note spread, the
+the VOX spike's measures (formant placement, F2/F3 under the strongest harmonic, the soprano's per-note spread, the
 click ratio), and writes the same-sound round page build/vox-parity/index.html: on mid, soprano and choir, twin
 (score) against spike, twin (causal) against twin (score), plus the page's control.
 """
@@ -58,7 +58,7 @@ def ss(x):
     return x * x * (3.0 - 2.0 * x)
 
 
-# ---------------------------------------------------------------- record 94's score and materials ---
+# ---------------------------------------------------------------- the VOX spike's score and materials ---
 PHRASE = [(0.5, 50, "u", True), (0.5, 57, "u", True), (1.5, 62, "u", True), (0.5, 64, "u>a", True),
           (2.0, 66, "a", False), (0.5, None),
           (1.0, 69, "a", True), (0.5, 67, "a", True), (0.5, 66, "a", True), (1.0, 64, "a>o", True),
@@ -178,9 +178,9 @@ def twin_section(ctls, bodies, vib_depths, detunes, seed=None, timing="score", c
     return y.astype(np.float32)
 
 
-# ---------------------------------------------------------------- record 94's measures ---
+# ---------------------------------------------------------------- the VOX spike's measures ---
 def harm_peaks_record(x, f0, F, sr):
-    """record 94 §3's single-bin measure (checks.py harm_peaks) for confirming its figures"""
+    """the VOX spike's single-bin measure (checks.py harm_peaks) for confirming its figures"""
     seg = x[int(0.8 * sr):int(0.8 * sr) + int(1.5 * sr)]
     seg = seg * np.hanning(len(seg))
     S = np.abs(np.fft.rfft(seg, 1 << 17))
@@ -199,7 +199,7 @@ def harm_peaks_record(x, f0, F, sr):
 def harm_peaks(x, f0, F, sr):
     """the strongest harmonic near each formant on a held note: the spectral peak around k*f0 (within +-5 cents,
     at least two FFT bins) relative to the strongest harmonic, so independent jitter/wander trajectories do not
-    decide the bin (record 94's single-bin measure moves several dB between spike seeds)"""
+    decide the bin (the VOX spike's single-bin measure moves several dB between spike seeds)"""
     seg = x[int(0.8 * sr):int(0.8 * sr) + int(1.5 * sr)]
     seg = seg * np.hanning(len(seg))
     N = 1 << 17
@@ -223,7 +223,7 @@ def harm_peaks(x, f0, F, sr):
 
 
 def click_ratio(x, sr):
-    """record 94's click metric: the largest second difference against its local (23 ms) RMS, over sounding frames"""
+    """the VOX spike's click metric: the largest second difference against its local (23 ms) RMS, over sounding frames"""
     w = max(2, int(round(0.02322 * sr)))
     d = np.diff(x, 2)
     k = np.ones(w) / w
@@ -337,12 +337,12 @@ def ranges():
         check(name, abs(got / want - 1.0) < 0.03, f"{got:.4f} vs {want:.4f}")
 
 
-# ---------------------------------------------------------------- renders: record 94 §3's measures ---
+# ---------------------------------------------------------------- renders: the VOX spike's measures ---
 def held_measures():
     print("\n== held notes, no vibrato, mid BODY: strongest harmonic near each formant (table -> found, dB) ==")
     cases = ((45, "a"), (45, "i"), (45, "u"), (57, "a"), (57, "e"), (57, "o"))
-    # (a) confirmation of record 94 §3: the original spike (p = 6 soft maximum) with its single-bin measure
-    print(" record 94 §3 confirmation (original spike, p = 6 soft maximum, checks.py's single-bin measure):")
+    # (a) the VOX spike's own figures confirmed (p = 6 soft maximum) with its single-bin measure
+    print(" the VOX spike's figures confirmed (p = 6 soft maximum, checks.py's single-bin measure):")
     orig_rows = []
     for f0m, v in cases:
         ctl = sv.controls([(3.0, f0m, v, False)], 60, "mid", seed=5, vib_depth=0.0)
@@ -404,8 +404,8 @@ def held_measures():
 
 def section_measures(mats):
     print("\n== sections in score timing: twin against spike ==")
-    # record 94 §3's spike figures, its own render path (breath on, choir chorus), at 22,050 Hz
-    print(" record 94 §3 confirmation (original spike, breath on, choir chorus, 22,050 Hz):")
+    # the VOX spike's figures, its own render path (breath on, choir chorus), at 22,050 Hz
+    print(" the VOX spike's figures confirmed (breath on, choir chorus, 22,050 Hz):")
     for sec, ctls in mats.items():
         y = spike_render(ctls, breath=True, chorus=True)
         print(f"   {sec:8s} click {click_ratio(y, SR):5.2f}")

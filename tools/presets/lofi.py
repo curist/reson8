@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MPL-2.0
 """lofi's presets (EG_LOFI, app/dsp/lofi.h): Felucca-Engines' five LOFI factory patches, the five rows of the chip
-ladder's `faithful` page, then the ear round's four (record 42's addendum: six candidates were heard, five were kept
+ladder's `faithful` page, then the ear round's four (six candidates were heard, five were kept
 on distinctiveness and one of those was cut as unpleasant, so four ship), then the 1-bit round's one keep. The owner
-kept LOFI on every pair it was asked on (record 34 §6b), and that page asked it once per patch - their TONE byte,
+kept LOFI on every pair it was asked on (the engine assessment §6b), and that page asked it once per patch - their TONE byte,
 their envelope bytes and our rung's four values, `faithful`'s table in tools/chip_ladder.py. The landing ships those
 five as these presets (design §8), so the sounds marked are the sounds the firmware plays.
 
@@ -22,7 +22,7 @@ pulse ld first: lofi's sound in a new project, and what choosing the engine load
 a bass role would otherwise take -2, and the page played it as played. `arp 8bit`'s arpeggio is its notes: the player
 stays off, as on the page, and its role is pluck because that is what it is played as.
 
-The last four are the owner's ear round of 2026-11-21 (record 42's addendum): six candidates from the panel's unused
+The last four are the owner's ear round of 2026-11-21: six candidates from the panel's unused
 corners, each heard beside the preset it stands nearest, four of them marked different enough to earn a preset. Their
 bytes are the page's own, and `tools/lofi_candidates.py --verify` holds each to the render the owner heard, byte for
 byte.
@@ -45,7 +45,7 @@ P('step lead', 'lead', 'lofi', knobs={"chip": 3, "wave": 0, "duty": 1, "tone": 1
 # (`chip` 3 is `step`: E1's four positions since 2026-11-21 are 0 `4bit`, 1 `4b/2`, 2 `8bit`, 3 `step` - the `1bit`
 # position between `8bit` and `step` was dropped as worth nothing on the ear, so every STEP recipe moved from 4 to 3)
 
-# The owner's ear round of 2026-11-21 (record 42's addendum, the page in tools/lofi_candidates.py): six candidates from
+# The owner's ear round of 2026-11-21 (the page in tools/lofi_candidates.py): six candidates from
 # the panel's unused corners, each heard beside the preset it stands nearest. Four came back "different, keep both" and
 # are these four; their bytes are the page's, unchanged, and tools/lofi_candidates.py --verify is the gate that the
 # shipped sound is the sound the owner heard. Two are not shipped, for different reasons: `crush bass` (a 4b/2 triangle
@@ -66,7 +66,7 @@ P('vox lead', 'lead', 'lofi', knobs={"chip": 0, "wave": 4, "duty": 1, "tone": 11
 # dark, plain square. It ships at `4bit`, and that is not an edit of what was heard: at 50 % duty a pulse already
 # swings exactly ±1, so the row rendered **byte-identically at `4bit`, `4b/2` and `8bit`** (the page's `--check`
 # printed it, and task 13's report re-rendered the pre-removal build to check the depth-3 row too) - the depth was
-# inert where the sound the owner kept lives. The `1bit` position is gone (record 42's addendum), so a `chip` 4 here
+# inert where the sound the owner kept lives. The `1bit` position is gone, so a `chip` 4 here
 # would name a byte no panel value, preset or stored sound reaches; `4bit` is that sound's honest encoding, not a
 # substitute for it. Nothing here may be turned back into a `1bit` byte to "restore" the row.
 P('sq 50', 'lead', 'lofi', knobs={"chip": 0, "wave": 0, "duty": 3, "tone": 60},

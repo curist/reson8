@@ -35,7 +35,7 @@ def chunk_of(t):
 
 
 def click_ratio(x):
-    """record 94's click metric exactly as tools/vox_parity.py computes it: the largest second difference against
+    """the VOX spike's click metric exactly as tools/vox_parity.py computes it: the largest second difference against
     its local 23.22 ms RMS, both sums divided by the full window (max(2, int(round(0.02322 * sr))) frames), over
     sounding frames whose window has full support (the incomplete first and last windows are left out, so a
     hard-ended causal render's edges cannot inflate the ratio); raises on non-finite, silent, too-short or
@@ -596,7 +596,7 @@ class Twin(unittest.TestCase):
 
     def test_alias_line(self):
         # a held "a" (VIBRATO and HUMAN 0) at every semitone MIDI 33-84: its strongest non-harmonic line under
-        # 11 kHz (record 94's measure, tools/vox_twin.py alias_line) is at or under -60 dBc, full precision
+        # 11 kHz (the VOX spike's measure, tools/vox_twin.py alias_line) is at or under -60 dBc, full precision
         bad = []
         for m in range(33, 85):
             dbc, hz = vt.alias_line(vt.steady_render(m), m)

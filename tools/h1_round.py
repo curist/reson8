@@ -32,7 +32,7 @@ with one A = B control (tools/round_page.py; key.json is not to be opened before
             `pip <algo>`, or pip pulse's bytes with X2 set for LEAP and DUO (X2 only: twins) — eight rows, the
             plan's Task 5 (docs/superpowers/plans/2026-11-25-h1-pip.md).
 
-  ink       (the round INK's port was decided by, 2026-12-12, record 46 §10) INK's eight algorithms as h1 plays them
+  ink       (the round INK's port was decided by, 2026-12-12) INK's eight algorithms as h1 plays them
             against the nearest sound RESON-8 shipped then: for each one, the factory preset whose dry render of the
             same phrase is nearest in the measure the twin rule uses (tools/preset_distance.py: the 24-band spectral
             shape plus the loudness curve). Its file is the gate's reference's now, so the page rebuilds from

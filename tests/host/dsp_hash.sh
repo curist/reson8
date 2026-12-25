@@ -46,7 +46,7 @@ else
     # existing case moved. The keys were compared before the write: every one of the 440 was present with its own line,
     # and the only additions were the eleven `preset ...` rows dsp_hash.c's partner table names) - the eleven are the
     # last, and 440 + 11 = 451
-    # (2026-11-24, the bass spike's two presets, record 45: "rubber" and "squelch" -- two preset cases saved, and no
+    # (2026-11-24, the bass spike's two presets: "rubber" and "squelch" -- two preset cases saved, and no
     # existing case moved: 469 before, the same 469 lines, 471 after)
     # (2026-11-24, the mono retrigger's floor: the nine factory presets that ship mono -- e-bass, fold punch, growl,
     # nasal lead, pm lead, pulse bass, throat bass, wobble, yow -- moved, each case's three overlapping notes being
@@ -136,7 +136,7 @@ else
     # (2026-12-09, the same two knobs broader, owner: E2 below 64 the colour's corner, to the softest's 1.41 f0 at 0;
     # above, the tilt to a 14 dB shelf; the hammer x1/8 .. x8 and a +-2 tilt. 68 of those 69 cases moved again ("menv
     # hybrid knob" did not); the 649 others are 0 differ, and at 64 both knobs are still the lines they were)
-    # (2026-12-09, the curated sets' presets ep200, harp and steel, record 75: their three preset cases were saved and
+    # (2026-12-09, the curated sets' presets ep200, harp and steel: their three preset cases were saved and
     # no existing case moved -- 720 cases, 0 differ; the sets themselves move nothing, since a case reaches a set only
     # through a preset)
     # (2026-12-09, the sends' effects a block behind, before a round of bit-identical CPU work on them: the fifteen

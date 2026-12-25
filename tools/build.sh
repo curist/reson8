@@ -39,7 +39,7 @@ fi
 : "${FM1B_OPEN_LDFLAGS=-O2 --icf=safe}" "${FM1B_OPEN_CFLAGS=-faddrsig}"
 # LOOM 3aacb093: outline the main loop's repeated code (unity) only. size_fns.py marks the rest nooutline: what an
 # interrupt may reach, the RAM code. Not the o2 units' COLD functions (4b22f80b, FM1B_OPEN_PASS_CFLAGS): on unit 1
-# (2026-12-18, record 90) it saved 544 B and cost prep +0.3-0.4 and seq +0.15-0.25 points of aud all on long_exp and
+# (2026-12-18) it saved 544 B and cost prep +0.3-0.4 and seq +0.15-0.25 points of aud all on long_exp and
 # rainysunday (synth_prepare and seq.c's per-step code calling outlined runs), over the 0.5 points a KB we pay for
 if [ "${XY_SIZE:-1}" != 0 ]; then
     : "${FM1B_OPEN_UNITY_CFLAGS=-mllvm -enable-machine-outliner}"

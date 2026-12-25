@@ -5,7 +5,7 @@
  * wave RAM sits 8 units under full scale - are the reference's, and are asserted so that nobody "fixes" them later.
  * The reference's CHIP 3 (1 bit) is not offered by this engine: the owner's ear found the depth worth nothing, so E1
  * has no such position (2026-11-21) and the kernel has no such branch. Its mid-tread DC, its two-step full scale and
- * its own wave-RAM mean are on the record (the chip-section spike's design §3, record 42's addendum) and are not
+ * its own wave-RAM mean are in the chip-section spike's design §3 and are not
  * tested here, because no code can ask for them. The checks that went with the depth: the quantiser's only-0-and-2
  * levels and its quarter-scale DC, the mid-tread pair either side of zero, its crush case, the top-bit wave-RAM mean,
  * and the noise rate it forced (1 bit stepped on every reload; the map is still walked, by a wrap inside the hold).

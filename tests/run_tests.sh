@@ -157,7 +157,7 @@ fi
 # the tests that run the host read it)
 run preset-gate env RENDER_HOST_BUILT=1 sh tests/host/preset_gate_test.sh
 run dsp-hash sh tests/host/dsp_hash.sh              # (its reference is tracked: absent = FAIL)
-# the quick loops against the full one, bit for bit (SYNTH_QUICK_CHECK; dead unnoticed from 04279c35 until record 62)
+# the quick loops against the full one, bit for bit (SYNTH_QUICK_CHECK; dead unnoticed for a while)
 run dsp-quick env CC="$CC -DSYNTH_QUICK_CHECK" sh tests/host/dsp_hash.sh
 # a held voice's short chunk against the whole one over random playing, every engine (the same check, its own build)
 run chunk sh tests/host/chunk_test.sh

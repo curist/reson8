@@ -73,7 +73,7 @@ def main():
         round_page.check_row(r, x, y, tag)
         built.append(r)
     round_page.page({"out": R / "build/h1-reach-round", "store": "ppl-draft:h1-reach-round:v1",
-                     "rng": "h1-reach-round-2026-11-25", "eyebrow": "h1 · record 46 §8",
+                     "rng": "h1-reach-round-2026-11-25", "eyebrow": "h1 · second round",
                      "title": "ORBIT and URCHIN",
                      "lede": "h1's ORBIT and URCHIN, the six sounds of each the first round did not play, against the "
                              "closest imitation our engines were fitted to. Mark whether you hear a difference and which "

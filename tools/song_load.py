@@ -11,7 +11,7 @@ window, and the interval through the confirmed stop. Any missing window makes th
 
 This is the probe for comparing two builds on ONE song. `measure_load.sh --only idle` (and every other case of it)
 draws a new band by pressing NEW PROJECT, so it measures two different projects across two builds; that is what made
-the `prep` difference of record 58 unattributable. Load the song you mean (its row on HOME's list, `PROJ N`), stop it, and run
+a `prep` difference unattributable. Load the song you mean (its row on HOME's list, `PROJ N`), stop it, and run
 this on both builds instead.
 
 The project matters as much as the firmware: a song at 78 % of the block with the sends holding effects is where the

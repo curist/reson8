@@ -1917,8 +1917,7 @@ static void apply_locks(seq_t *s, int t, int p0, uint32_t L, const seq_sink_t *o
 }
 
 /* the lock ramps, a pattern's (shape) and a MOD lane's glide (RT_MOD): once a block, at its start (k 0: engine.c's
- * first call, or the look-ahead's), never cutting the block. Their targets glide between (record 61: the audit and the
- * renders). (They cut the render's stretches at SY_CHUNK until landing 3, four a block: LOOM 072cca2) */
+ * first call, or the look-ahead's), never cutting the block. Their targets glide between. (They cut the render's stretches at SY_CHUNK until landing 3, four a block: LOOM 072cca2) */
 /* a ramping lane's value now, at a stretch's start (its place moves in locks_tick) */
 static __attribute__((noinline)) void lock_ramp(seq_t *s, const lane_t *l, lane_rt_t *r, int i, const seq_sink_t *o)
 {

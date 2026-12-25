@@ -569,7 +569,7 @@ static void ins_cases(void)
  * for "grit stab", "fib bloom" for "grain pad" and "chirp zap" (58) for "bent pluck" (65). The first seven pairs
  * are against the forty-eight's, so the pass opens against the presets it joins; the last eleven are the pass's
  * own.
- * (2026-11-24, the bass spike's two, record 45) sixty-eight: "rubber" and "squelch" go in at 27 and 28, after the
+ * (2026-11-24, the bass spike's two) sixty-eight: "rubber" and "squelch" go in at 27 and 28, after the
  * pulse's nine (gen_presets.py FILES, the file's own order), so their lines go in there and every other preset keeps the
  * partner it had; each takes the rule once, seven places back by its place in the sixty-eight: "pulse lead" (20) for
  * "rubber" (27) and "pulse brass" (21) for "squelch" (28).

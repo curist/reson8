@@ -21,7 +21,7 @@
 # clean centre) on each track after its preset, e.g. --sound16 steel --pick 63. A preset alone measures clean attacks.
 # --bt-audio keep (the default; `off` and `on` stop the run): Bluetooth audio's state is AUDIO TO's (SETTINGS, the unit), and
 # the app owns the radio, so the remote `bta` command would fight it: set AUDIO TO on the unit before a run (BT costs audio
-# load, about 2-4 points on sixteen h1 voices, 2026-11-26, record 51; FM-1 or USB leave the radio off). keep: neither set
+# load, about 2-4 points on sixteen h1 voices, 2026-11-26; FM-1 or USB leave the radio off). keep: neither set
 # nor checked.
 # --prepared --only busy uses a loaded tools/demos/busy_project.py project and leaves it loaded. --felt adds felt on T2
 # (4-note chords on the half bars). A busy tempo with a guard trip or --fail-drops (5) dropouts skips the faster ones.

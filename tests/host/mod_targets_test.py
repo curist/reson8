@@ -124,7 +124,7 @@ LIST_ONLY = {
 for _e in (0, 1):                                     # (the mod envelopes' SEL rows: sustain and loop, no page knob)
     for _f, _n in (("ME_S", "sustain"), ("ME_LOOP", "loop")):
         LIST_ONLY[("synth", T["TP_ME0"] + _e * T["ME_N"] + T[_f])] = f"Mod env {_e + 1}'s {_n}: its SEL list's row (list_menv)"
-# taken, and read, but not in one bar from a lane's first step: (kind or family, parameter) -> why (record 61's classes)
+# taken, and read, but not in one bar from a lane's first step: (kind or family, parameter) -> why
 WAIVED = {}
 
 

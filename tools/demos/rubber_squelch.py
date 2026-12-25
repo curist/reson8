@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""Rubber & squelch: the bass spike's two presets (record 45) in their own paragraphs, with the three hybrid sounds
+"""Rubber & squelch: the bass spike's two presets in their own paragraphs, with the three hybrid sounds
 the owner's invitation round kept (grand's stabs, nylon's picking, trumpet's calls; 2026-11-25), one leading each
 paragraph and two only at the peak. Writes rubber_squelch.xy; --check renders it with each paragraph's
 peaks. Run from anywhere: python3 tools/demos/rubber_squelch.py [--check]"""
@@ -26,14 +26,14 @@ HATS = drums(4, s3="..o...o...o...o.")
 
 
 def rubber_fig(minor: bool) -> list[Cell]:
-    """record 45's bouncy line, a tie on every long note; a minor bar keeps the b3/b7, a major one takes 3 and 6"""
+    """a bouncy line, a tie on every long note; a minor bar keeps the b3/b7, a major one takes 3 and 6"""
     m3, m7 = (3, 10) if minor else (4, 9)
     return [(0, 0, .75, 110, 0), (3, 0, .5, 90, 0), (4, 7, 1.25, 110, 0), (5, m7, .75, 100, 5), (7, 12, .5, 90, 0),
             (8, 0, .75, 110, 0), (10, m3, 1.25, 90, 0), (11, 5, 1.25, 100, 4), (12, 7, .75, 110, 0),
             (14, m7, 1.25, 90, 0), (15, 12, 1, 100, 3)]
 
 
-# squelch: the acid line the owner liked (record 45): accents on the 120s, slides on the ties
+# squelch: the acid line the owner liked: accents on the 120s, slides on the ties
 ACID = [(0, 0, .5, 120, 0), (2, 0, .5, 80, 0), (3, 12, 1.25, 120, 0), (4, 10, .5, 90, 4), (6, 0, .5, 80, 0),
         (7, 3, 1.25, 120, 0), (8, 5, 1.25, 90, 4), (9, 7, .5, 90, 4), (10, 0, .5, 120, 0), (12, 12, 1.25, 80, 0),
         (13, 10, 1.25, 110, 4), (14, 7, .5, 80, 4), (15, 3, .5, 110, 0)]

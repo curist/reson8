@@ -26,7 +26,7 @@
  *     at +-1; its mean is the 32 nibbles' (CHIP_WRAM_SUM), one mean a table however it is read.
  *
  * Their CHIP 3 (1 bit) is not taken: the reference has that depth and this engine deliberately does not offer it (the
- * owner's ear kept nothing from it; record 42's addendum, the chip-section spike's design §3 for its behaviour), so
+ * owner's ear kept nothing from it; the chip-section spike's design §3 for its behaviour), so
  * no panel value, no preset and no stored byte reaches it. Its mid-tread DC, its two-step full scale and its own
  * wave-RAM mean went with it, and nothing in this file reads a depth but 4 bits, 8 bits and 4b/2.
  *
@@ -67,8 +67,8 @@ enum { CW_PLS, CW_TRI, CW_SAW, CW_NOIS, CW_WRAM };
 enum { CQ_4BIT, CQ_4B2, CQ_8BIT };                      /* depths; STEP is a mode, not a depth. The reference has
                                                        * one more, their CHIP 3 (1 bit, their quarter-scale DC kept
                                                        * in it), and this engine deliberately does not offer it: the
-                                                       * ear kept nothing from it (record 42's addendum; its
-                                                       * behaviour is on the record in the spike's design §3), so no
+                                                       * ear kept nothing from it (its
+                                                       * behaviour is in the spike's design §3), so no
                                                        * panel value, no preset and no stored byte reaches it - and
                                                        * the quantiser, the wave RAM's read and the noise's rate have
                                                        * no 1-bit case */

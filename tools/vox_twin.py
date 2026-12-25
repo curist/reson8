@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""VOX's float twin: the spike's voice layer and source-filter core (record 94's build/vox-round/voice.py and
+"""VOX's float twin: the spike's voice layer and source-filter core (the VOX spike's build/vox-round/voice.py and
 eng_sf.py) reduced to the engine's form (spec docs/superpowers/specs/2026-12-20-vox-source-filter-design.md §6, §8
 step 2).
 
@@ -63,7 +63,7 @@ VOX_LOG2_32 = 5.0
 VOX_LOG2_4500 = 12.1357092
 VOX_LOG2_TILT_SPAN = -1.169925
 MIDI_CENTS_OFFSET = 6900.0 - 1200.0 * math.log2(440.0)   # Hz-log2 cents -> MIDI cents (A4 = 6900)
-ALIAS_SR = 44100.0                      # the alias line's measure: record 94's (one second from 2 s, Blackman window,
+ALIAS_SR = 44100.0                      # the alias line's measure: the VOX spike's (one second from 2 s, Blackman window,
 ALIAS_T0 = 2.0                          # the strongest non-harmonic line under 11 kHz against the strongest harmonic)
 ALIAS_SECS = 1.0
 ALIAS_MIDI = range(33, 85)              # 55 Hz to 1,047 Hz, every semitone
@@ -766,7 +766,7 @@ ALIAS_BUDGET = 73696 - 50804 - 16 * 1024     # the table's flash budget in run B
 
 
 def alias_line(y, midi):
-    """record 94's alias measure of a steady held note's 44,100 Hz render: the strongest non-harmonic line under
+    """the VOX spike's alias measure of a steady held note's 44,100 Hz render: the strongest non-harmonic line under
     11 kHz (in 40 Hz .. 11,000 Hz, away from every k f0 by more than 15 Hz) against the strongest harmonic peak
     (within +-8 Hz of k f0, k f0 < 11,025 - 30), in dBc, with the line's frequency in Hz"""
     f0 = 440.0 * 2.0 ** ((midi - 69) / 12.0)
@@ -848,7 +848,7 @@ def _guarded_np(lv, read):
 
 def _steady_alias_from_reads(va, vb, midi, gain):
     """the steady note's alias_line from the two levels' already-read Q15 sequences: the C's integer crossfade, the
-    tilt and the three resonators (scipy's lfilter), the linear half-sample x2 and record 94's measure"""
+    tilt and the three resonators (scipy's lfilter), the linear half-sample x2 and the VOX spike's measure"""
     import scipy.signal as sig
     ctl = _steady_controls(midi)
     v = va + (((vb - va) * ctl["xw"]) >> 15)

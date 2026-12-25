@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""Late Landing: Am - F - C - G at 96, the pad landing a beat behind the bass on every change (record 74).
+"""Late Landing: Am - F - C - G at 96, the pad landing a beat behind the bass on every change.
 
 The pad is attacked once, in bar 1, and plays the whole song on those three voices: carry, the fifth voice mode, takes
 each chord's voices into the next with no new attack. The bass states the new root on beat 1; the pad holds the old
@@ -23,7 +23,7 @@ from songkit import FX1, FX2, Clip, Slot, Song, drums, notes
 
 song = Song("late_landing", "Late Landing: Am - F - C - G, the pad landing a beat late, carry", 96,
             project="late_land", band="parlour",          # (its kit: Linen, short and dry)
-            loop=True,                                    # (the fold G -> E octaves needs the loop: record 74 section 5)
+            loop=True,                                    # (the fold G -> E octaves needs the loop)
             master={"lo": 66, "hi": 60, "comp": 30, "level": 108},
             about=["One attack for the whole song: the pad's three voices carried from chord to chord, each change a",
                    "suspension that resolves a beat late. Am - F - C - G, two bars a chord."])
@@ -141,7 +141,7 @@ ret = song.part("return", 8, {kit: RETURN_K, bass: BASS, pad: PAD_RETURN, acid: 
 song.order(intro, verse, brk, ret)
 
 # ---- the host's check of the one attack -----------------------------------------------------------------------------
-# The song's premise (record 74 section 9): the pad is struck once, in bar 1, and every change after it carries. Read
+# The song's premise: the pad is struck once, in bar 1, and every change after it carries. Read
 # every sixteenth of bars 1-36 (the loop's first four bars included), 30 ms after the sequencer reaches it: the pad
 # alone (the other tracks' notes, hits, tricks and locks taken out) holds 3 voices and sounds 3 at each read, since a
 # re-attacked chord would leave its old voices releasing (4 or more); in the whole song the pad holds 3 at each, through

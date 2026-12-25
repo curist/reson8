@@ -622,7 +622,7 @@ void synth_render(synth_t *s, int v0, int v1, float *l, float *r, float *s1, flo
  * (fixq.h), settled by the caller after its join; 0: float buffers, added as today (the drums' group; a host test's
  * own). No-op when the track has no lead (lead[trk] < 0). Not a sounding test: a track ringing out on Insert 2 is led
  * by a borrowed silent voice (synth_prepare), and renders as it did. The device's only range render was this one, for
- * the drums group; it is a track's render now, in the flash (record 70: one call a track, its loops voice_render's) */
+ * the drums group; it is a track's render now, in the flash (one call a track, its loops voice_render's) */
 void synth_render_trk(synth_t *s, int core, int trk, const fq_sink_t *k, uint32_t n);
 #ifdef PLAT_HOST
 /* (the host's: the synth's own tests and tools; no device caller) the voices v0..v1, each track's whole group at its

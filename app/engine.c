@@ -734,7 +734,7 @@ __attribute__((noinline)) static void add_glide(float *dst, const float *src, gl
  * advanced twice, once for dsn1 and again for dsn2 from where the first left it, its snap within 1e-5 included, as
  * today. So the pass is never slower than the four calls, and a moving glide's per-cell tests are not paid: a kit with
  * a lock moving its level, pan or sends glides ~85-90 % of the time, and the moving loop cost about twice the four
- * calls a sample (76 against 40). In the flash: RAM only at record 70's rate */
+ * calls a sample (76 against 40). In the flash: RAM only at docs/performance.md's rate */
 __attribute__((noinline)) static void add_glide4(float *pl, float *pr, float *s1, float *s2, const float *l,
                                                 const float *r, const float *a, const float *b, glide_t *gl,
                                                 glide_t *gr, glide_t *gs, uint32_t n)
@@ -791,7 +791,7 @@ static int eng_core(int c, const char *stage, const char *fn, int line)
 #endif
 /* the same into a group's integer pair (fixq.h, FQ_GRP; spec 1.4): each sample's contribution src * gain * 2^FQ_GRP
  * (the 2^q exact) through fq_put, its range flagged on core's flag once a call. The returns into a core's own pair
- * (ret_into). In the flash, as the join (grp_settle): RAM only at record 70's rate (data-centric render Task 19) */
+ * (ret_into). In the flash, as the join (grp_settle): RAM only at docs/performance.md's rate (data-centric render Task 19) */
 __attribute__((noinline)) static void add_glide_q(float *dst, const float *src, glide_t *g, uint32_t n, int core)
 {
     uint32_t i;

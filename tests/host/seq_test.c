@@ -10131,7 +10131,7 @@ static void t_carry_keys(void)
     printf("ok %s\n", cur);
 }
 
-/* the tie carry slides on, where records 73 and 74's drones need it: a note stretched past the loop's end or a scene
+/* the tie carry slides on, where a held drone needs it: a note stretched past the loop's end or a scene
  * switch's bar line is still on when the next chord comes (restart and the switch leave pending offs alone: its off,
  * the first with its tag after it, comes after the new chord and at its own length's end, so no all-off or flush ended
  * it first); a struck one (exactly a step) has ended first */
