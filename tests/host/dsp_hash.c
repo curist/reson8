@@ -607,7 +607,8 @@ static void ins_cases(void)
  * (2026-12-23, the presets in groups: gen_presets.py ordered) the list is in the presets' new order, each with the partner
  * it had; the places named above are those of their day.
  * (the engines' order: vox before frames) VOX's fifteen rows move with it, each with the partner it had.
- * (HAUNT) a hundred and seventy-three: its eight are the list's last, each with the preset seven places before it. */
+ * (HAUNT) a hundred and seventy-three: its eight are the list's last, each with the preset seven places before it.
+ * (ORBIT) a hundred and eighty: its seven are the list's last, by the same rule. */
 static const char *const PARTNER[] = {   /* (NPRESETS: checked where it is used) */
     "bass",                                               /* grand */
     "turbo night",                                        /* ep200 */
@@ -782,6 +783,13 @@ static const char *const PARTNER[] = {   /* (NPRESETS: checked where it is used)
     "ink fuzz",                                           /* haunt bells */
     "ink glitch",                                         /* haunt deep */
     "seance",                                             /* haunt void */
+    "crypt",                                              /* nebula */
+    "wraith",                                             /* orbit drift */
+    "static",                                             /* pulsar */
+    "haunt choir",                                        /* orbit comet */
+    "haunt bells",                                        /* quasar */
+    "haunt deep",                                         /* orbit radio */
+    "haunt void",                                         /* orbit hole */
 };
 static int preset_by_name(const char *nm)
 {

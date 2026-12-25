@@ -107,7 +107,7 @@ int efx_pick(int ef, int mode);
 int efx_ef_of_pick(int pick);
 int efx_mode_of_pick(int pick);
 /* the mode a slot runs for a stored byte: RV_*, and a byte past them (a corrupt store's) is the plate -- efx_slot_set's
- * own rule, and efx_need's, so the pages that print a mode (pages.c slot_mode, fx_label, the TYPE row) print what
+ * own rule, and efx_need's, so the pages that print a mode (pages/slots.c slot_mode, fx_label, the TYPE row) print what
  * sounds. The stored byte is never rewritten (the review, round 2: the Sends label wrapped it with NRV and read
  * "PSX half echo" while the audio ran the plate) */
 static inline int efx_mode_run(int mode) { return mode >= 0 && mode < NRV ? mode : 0; }

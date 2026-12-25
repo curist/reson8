@@ -70,7 +70,7 @@ int loom_store_save(uint32_t obj, const void *src, uint32_t len) { return plat_s
  *   scan n N held H late L us U   the cells sent clear of the scan (lcd.c lcd_blit_clear): sent, waited, gave up
  *                          waiting, the longest wait (us); scan at A .. B: the line each began at against the cell's top
  *                          (+1000); scan read us R lock us K: one read's time, the longest locked read and start
- *   list full F part P     since the last read, a SEL list's redraws (pages.c draw_list): F whole, P only rows changed
+ *   list full F part P     since the last read, a SEL list's redraws (pages/draw_list.c draw_list): F whole, P only rows changed
  *   list us max X mean Y   a whole redraw's time, us, from its start (its list_build too) to the start of its last
  *                          transfer, which the queue may hold after draw_list is done (lcd.c lcd_mark)
  *   list us begin B paint P build Q  of a whole redraw, means: B its rows' canvases started (cv_begin: the wait for the
@@ -182,7 +182,7 @@ void app_log(void (*line)(const char *t))
         log_nums(line, L4[r], d, 2);
         gfx_banded[r] = gfx_moved_rg[r] = gfx_spread_max[r] = gfx_spread_sum[r] = 0;
     }
-    {                                                /* a SEL list's redraws since the last read (pages.c draw_list) */
+    {                                                /* a SEL list's redraws since the last read (pages/draw_list.c draw_list) */
         static const char *const L9[2] = {"list full ", " part "};
         static const char *const L10[2] = {"list us max ", " mean "};
         static const char *const L11[3] = {"list us begin ", " paint ", " build "};

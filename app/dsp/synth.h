@@ -44,7 +44,7 @@ static inline uint8_t eg_from_v2(uint8_t e)
 /* the offered engines, one bit per number: the whole set eg_valid answers, and nothing more. The mask has one bit per
  * engine number, and NENGINE stays one past the highest number the firmware has ever used -- holes included -- so a
  * subtraction clears only the removed engine's bit and leaves its number a hole (no engine, never a neighbour's),
- * which the pickers step over (ui.c engine_next, as model_next does for the kit's models). */
+ * which the pickers step over (ui/sound.c engine_next, as model_next does for the kit's models). */
 #define EG_OFFERED ((1u << EG_MIDI) | (1u << EG_DRUMLINE) | (1u << EG_HYBRID) | (1u << EG_PM) | (1u << EG_PULSE) | \
                     (1u << EG_LOFI) | (1u << EG_VOX) | (1u << EG_FRAMES) | (1u << EG_H1))
 /* the extras arena's row: the bytes of engine-specific per-voice state a voice may have (dsp/synth.c's
@@ -249,8 +249,8 @@ _Static_assert(NTP <= 511, "a parameter's index: nine bits in the engine's queue
  * resets E1..E4 and X2, which a step must not do mid-pattern) and X2 (an algorithm is the instrument's: kept with it);
  * and either insert's X2, X3 where its effect names that extra (efx_extra_name: the phaser's STYLE and SYNC -- a lock
  * would fade a block, and between the allpass phaser and jet re-ask the pool, at every step; landing 6, spec §3). The
- * one rule for every path that makes a lock: the lock editor (ui.c lock_knob), live REC in a slot's SEL list (slot_turn)
- * and on the knob pages, CC recording (midicc.c) and a paste (ui.c lock_portable, the destination's par). Each passes
+ * one rule for every path that makes a lock: the lock editor (ui/steps_rec.c lock_knob), live REC in a slot's SEL list (slot_turn)
+ * and on the knob pages, CC recording (midicc.c) and a paste (ui/edits.c lock_portable, the destination's par). Each passes
  * proj.trk[t].par. A lane left on the two by another effect (the gate's SMOOTH, SWING) is not played as either: synth.c
  * synth_prepare and synth_kit_set read the track's own byte for a named extra */
 static inline int no_lock(const uint8_t *par, int p)
@@ -742,7 +742,7 @@ int synth_lock_value(const synth_t *s, int trk, int param);   /* a lock's value 
  * already, so adding it would count it twice); mst / mlv: its stage and level for the Mod env pages' dot (0 and 0 unless
  * it runs: a target on this engine). They are written inside fr_seq's window with the picture's tuple, so the copy
  * holds one moment's of them.
- * fr_table .. fr_rate, fr_ok: the wavetable engine's picture (pages.c pic_wave): the table wt_prep clamped, the scan's
+ * fr_table .. fr_rate, fr_ok: the wavetable engine's picture (pages/draw_engine.c pic_wave): the table wt_prep clamped, the scan's
  * frame position over the table's travel (0..1, so pic_wave's reads take no scale of their own), and the three values
  * wt_prep made for the drawing — the phase's warp point, the ripple's depth and its rate relative to the note's one
  * cycle — read out of the voice's own ex[4], ex[6] and ex[5] / ex[0], never re-derived from the knobs. fr_ok says they

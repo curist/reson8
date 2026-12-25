@@ -1,5 +1,5 @@
 # every engine's second page of knobs is reachable on EDIT (the Sub page, TP_X1..X4): a synth engine's last, after
-# Play 2; a MIDI track's second, named Engine 2 (pages.c x_page, group_n, page_knob). Each knob turned there writes
+# Play 2; a MIDI track's second, named Engine 2 (pages/slots.c x_page, group_n, page_knob). Each knob turned there writes
 # its own parameter. The pulse's four were left out of x_page when the pad landed (2026-11-18) and could not be
 # reached at all; this is the page walk that says so.
 wait 300

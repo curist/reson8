@@ -55,7 +55,9 @@ assert T["TP_DFE0"] + 22 == T["TP_S1MODE"] and T["TP_S1MODE"] + 6 == NTP, "synth
 T.update(ME)
 assert T["DPX_N"] == 4 and T["TP_DRUMX0"] == T["TP_DRUM0"] + NDRUM * T["DP_N"], "synth.h's kit ids moved: read them again"
 MIDI_KNOBS = {T["TP_E1"] + k for k in range(4)} | {T["TP_X1"] + k for k in range(4)}
-PAGES = re.sub(r"\s", "", re.search(r"enum \{ (P_ARRANGE,.*?), NPAGES \}", open(os.path.join(ROOT, "app/pages.c")).read(),
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import csrc  # noqa: E402
+PAGES = re.sub(r"\s", "", re.search(r"enum \{ (P_ARRANGE,.*?), NPAGES \}", csrc.unit(os.path.join(ROOT, "app/pages/pages.c")),
                                     re.S).group(1)).split(",")
 P_ENV2 = PAGES.index("P_ENV2")                        # (pages.c's enum: ENV's third page, a kit's Filter env)
 MS_CTYPE, MS_PUMP_BY, MS_PUMP_ACC = 4, 12, 14         # (fx.h MS_*: the master's effect, pump source, accent)
@@ -255,7 +257,7 @@ for trk in (9, 10, 13):                               # COND, THROW, WEAVE: no t
     check(f"track {trk}: no target taken ({len(taken)})", rc == 0 and not taken)
 # the phaser's STYLE and SYNC (landing 6, spec §3): named extras, a choice a ramp would walk (and every step fade or
 # re-ask), so no lane's target -- on Insert 2 (its X2, X3) and on a send (the Insert 2 bytes an FX track leaves free:
-# pages.c slot_id). Its FEEDBACK (X1, a send's E4) a share, taken; the gate's SMOOTH and SWING in the same bytes, taken
+# pages/slots.c slot_id). Its FEEDBACK (X1, a send's E4) a share, taken; the gate's SMOOTH and SWING in the same bytes, taken
 MS_CX1, MS_CX2, MS_CX3 = 17, 18, 19                   # (fx.h MS_*: Master FX's first three extras)
 T.update(MS_CX1=MS_CX1, MS_CX2=MS_CX2, MS_CX3=MS_CX3)
 for setup, trk, named, share in ((["param 2 i2ef phaser", "param 2 i2mix 90"], 2, ("TP_I2X2", "TP_I2X3"), "TP_I2X1"),

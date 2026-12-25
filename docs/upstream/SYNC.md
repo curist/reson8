@@ -143,7 +143,8 @@ diff -ru -x bsp build/upstream-base base
 - **Restore tool** (`tools/fm1_backup.py`): sends MIDI Stop, keeps a way back and sends the proof.
 - **Simulator** (`host/plat_host.c`): `res 0|1` starts the UI again; the app draws its own splash; the lent USB and
   Bluetooth audio stand-ins; `plat_host_script`. Linux links `-pthread`.
-- **Tests**: monorepo paths (`tests.mk`), the BSP's tests run from `run_tests.sh`, and the Wi-Fi suite as one target.
+- **Tests**: monorepo paths, the suite run side by side by `tests/run_parallel.py --base`, the BSP's tests run from
+  `run_tests.sh` (the loader's bounds and USB audio one test a configuration), and the Wi-Fi suite as one test.
 - **Installer** (`web/fm1ota.js`, `web/fm1ports.js`): timings exported for the tests.
 
 ### `base/bsp/`
@@ -184,7 +185,8 @@ adaptations, which the reference in `tests/host/h1_ref` carries as patches where
 - An instrument's per-block parameters are the caller's, not a file-scope struct, so voices and cores share nothing.
 - Sines are `qsin`, or rotations where the pitch holds still, not h1's table.
 - TIDE's filter is the track's.
-- HAUNT's sines wrap their phase once a render, not every sample, and four of its gains are one coefficient each.
+- HAUNT's and ORBIT's sines wrap their phase once a render, not every sample, and their gains are one coefficient each.
+- WARP's lowest saw, ORBIT's, moves on by its own step alone: h1 let its phase fall under 0 at each turn's end.
 - What the knobs alone decide is worked out only when `h1_blk_t.moved` says one moved.
 
 ## Left out, and what would bring it back

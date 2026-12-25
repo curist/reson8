@@ -37,7 +37,7 @@ expect listopen 0
 expect page Band
 expect undos 8
 expect knobval 1 bass
-expect bandlen 22
+expect bandlen 24
 expect bandat >0
 snap 2
 tap SEL
@@ -107,7 +107,6 @@ expect snap 5
 preset 5 saw_lead
 track 5
 spin K2 5
-turn PRESET 1
 expect knobval 1 lead
 expect knobval 2 vox
 expect bandlen 2
@@ -142,7 +141,7 @@ track 4
 track 5
 expect knobval 1 all
 expect bandat 0
-expect bandlen 173
+expect bandlen 180
 tap SEL
 tap SEL
 expect bandat >0
@@ -323,7 +322,7 @@ track 2
 expect knobval 1 bass
 expect bandat >0
 track 5
-expect knobval 1 bass
+expect knobval 1 lead
 expect bandat >0
 # (no role of its own: the part T7 has in a new band)
 track 7

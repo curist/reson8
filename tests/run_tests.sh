@@ -262,7 +262,7 @@ fi
 # page from these and copies base/web/fonts, which fm1-base's own test already scans
 run outside-hosts "$PY" tests/host/outside_hosts_test.py
 # every scenario through tests/host/scenario_run.sh: a saved change marked with no undo stage fails it (the undo
-# guard, app/ui.c mark_dirty_at), not only in the scenarios that expect dirtywarn; the runner's own check first
+# guard, app/ui/say.c mark_dirty_at), not only in the scenarios that expect dirtywarn; the runner's own check first
 # (named scenario-runner: scenario-guard is tests/scenarios/guard.xy's)
 run scenario-runner sh tests/host/scenario_guard_test.sh
 for s in tests/scenarios/*.xy; do

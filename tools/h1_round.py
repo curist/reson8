@@ -66,11 +66,11 @@ TIDE_ALGO = ["moon", "sun", "eclipse", "aurora", "storm", "fog", "comet", "abyss
 KNOT_ALGO = ["pure", "bell", "glass", "organ", "gong", "box", "chime", "void"]
 KNOB0 = {0: (55, 25, 35, 30), 1: (35, 60, 12, 0), 2: (35, 20, 50, 0), 3: (35, 50, 0, 30),   # h1's def.knob0 (inst_tide.c,
          4: (45, 20, 55, 25), 5: (50, 30, 50, 8), 6: (20, 45, 8, 45), 7: (35, 30, 50, 10),   # .. inst_urchin.c, inst_ink.c,
-         8: (35, 30, 20, 30)}                                                                # inst_haunt.c)
+         8: (35, 30, 20, 30), 9: (55, 30, 35, 15)}                                           # inst_haunt.c, inst_orbit.c)
 INK_ALGO = ["brush", "reed", "flute", "erhu", "whistle", "theremin", "fuzz", "glitch"]
 # the instruments h1_phrase.c only holds with -DH1_PHRASE_EXTRA: unported, copied out of the pin for a round or a cost
-# (TIDE .. HAUNT are the gate's reference, so they come from there)
-EXTRA_SRC = ["inst_bonk.c", "inst_tilt.c", "inst_orbit.c"]
+# (TIDE .. ORBIT are the gate's reference, so they come from there)
+EXTRA_SRC = ["inst_bonk.c", "inst_tilt.c"]
 PIP_ALGO = ["pulse", "stairs", "pwm", "triad", "leap", "wave", "noise", "duo"]
 LAVA_ALGO = ["molten", "acid", "square", "growl", "reed", "hollow", "shred", "quake", "hoover"]
 TURBO_ALGO = ["cruise", "keys", "slap", "brass", "mall", "lead", "arcade", "night"]
@@ -88,7 +88,7 @@ POLY = """static inline f32 tsin(f32 t)
 
 def build(out, poly, patches=(), extra=False):
     """tools/h1_phrase.c against h1's files: as copied, or a scratch copy with the polynomial for tsin (poly) and the
-    gate's own patches (tests/host/h1_ref/patches/NAME.patch, in the order given) applied. extra: the three unported
+    gate's own patches (tests/host/h1_ref/patches/NAME.patch, in the order given) applied. extra: the two unported
     instruments (EXTRA_SRC) come out of the pin beside them, and the driver is built with H1_PHRASE_EXTRA"""
     src = REF.parent
     if poly or patches or extra:
@@ -116,7 +116,7 @@ def build(out, poly, patches=(), extra=False):
                     str(R / "tools/h1_phrase.c"), str(src / "h1/inst_tide.c"), str(src / "h1/inst_knot.c"),
                     str(src / "h1/inst_pip.c"), str(src / "h1/inst_lava.c"), str(src / "h1/inst_turbo.c"),
                     str(src / "h1/inst_koi.c"), str(src / "h1/inst_urchin.c"), str(src / "h1/inst_ink.c"),
-                    str(src / "h1/inst_haunt.c"),
+                    str(src / "h1/inst_haunt.c"), str(src / "h1/inst_orbit.c"),
                     *([str(src / "h1" / f) for f in EXTRA_SRC] if extra else []),
                     str(src / "h1/gfx.c")], check=True)
     return out

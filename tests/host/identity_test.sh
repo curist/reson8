@@ -231,7 +231,7 @@ PYK
 echo "  ok    identity: LOOM's kits are not adopted, this build's are kept"
 
 # ---- 6. another firmware's project leaves no slot (format v1): its slot is not the open one, so a change is not
-# autosaved over it (project.c project_load: proj_slot = NPROJ; ui.c autosave skips when there is no slot)
+# autosaved over it (project.c project_load: proj_slot = NPROJ; ui/frame.c autosave skips when there is no slot)
 printf 'wait 300\nstoreload %s/store_lom8.bin\nprojload 1\nexpect projslot >7\nbpm 111\nwait 3500\nstoresave %s/kept.bin\n' \
     "$D" "$D" > "$D/foreign.xy"
 "$H" "$D/foreign.xy" "$D" > "$D/foreign.out" 2>&1 || { tail -5 "$D/foreign.out"; fail "the foreign slot's run failed"; }

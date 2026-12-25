@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
 """LOOM-8's factory kits after Loom: each kit eleven keys, written here in each model's own terms
-(MACHINEDRUM's 0..100, Sophie's and digisophie's controls), into the GKIT table app/pages.c and app/ui.c use (kit_factory).
+(MACHINEDRUM's 0..100, Sophie's and digisophie's controls), into the GKIT table app/pages/ and app/ui/saves.c use (kit_factory).
   tools/gen_kits.py OUT.h           (run by the build: app/fm1.toml gen; the host tests run it too)
   tools/gen_kits.py --xy NAME       a kit as the host simulator's knob lines (track 1), for renders and checks
   tools/gen_kits.py --names         the kits' names, in order

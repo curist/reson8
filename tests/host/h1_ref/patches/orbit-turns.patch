@@ -1,0 +1,128 @@
+--- a/h1/inst_orbit.c
++++ b/h1/inst_orbit.c
+@@ -52,6 +52,15 @@
+     v->s[7] = 0.0f;
+ }
+ 
++/* the filter's two states alone (n0 + s0 is twice its band-pass, n1 + s1 twice its low-pass) */
++#define ORBIT_BP(f, s, x, lo2, bp2) do { \
++        const f32 v3_ = (x) - (s)[1], l0_ = (s)[1], n0_ = (2.0f * (f).a1 - 1.0f) * (s)[0] + 2.0f * (f).a2 * v3_; \
++        (s)[1] += 2.0f * (f).a2 * (s)[0] + 2.0f * (f).a3 * v3_; \
++        (lo2) = l0_ + (s)[1]; \
++        (bp2) = (s)[0] + n0_; \
++        (s)[0] = n0_; \
++    } while (0)
++
+ static void orbit_render(Voice *v, const Blk *b, f32 *out, int n)
+ {
+     Svf fl, f2;
+@@ -59,7 +68,7 @@
+     f32 p0 = v->ph[0], p1 = v->ph[1], p2 = v->ph[2], p3 = v->ph[3], p4 = v->ph[4], pw = 0.5f, idx = 0.0f, tw, gate = 1.0f;
+     f32 w0 = 0.0f, w1 = 0.0f, w2 = 0.0f, wa0 = 0.0f, wa1 = 0.0f, wa2 = 0.0f;
+     static const f32 TRIM[NALGO] = {0.5f, 1.0f, 1.6f, 0.55f, 0.65f, 0.75f, 0.55f, 1.0f};
+-    f32 trim;
++    f32 trim, g, q0, q1, q2, q3, q4, dq, d4;
+     int algo = O.algo, i;
+ 
+     trim = TRIM[algo];
+@@ -119,65 +128,71 @@
+         wa0 = sin_turns(r * (0.5f / 3.0f)); wa1 = sin_turns((r + 1.0f) * (0.5f / 3.0f)); wa2 = sin_turns((r + 2.0f) * (0.5f / 3.0f));
+     }
+ 
++    q0 = p0; q1 = p1; q2 = p2; q3 = p3; q4 = p4;
++    g = amp * trim;
++    wa0 *= 0.75f; wa1 *= 0.75f; wa2 *= 0.75f;
++    dq = algo == 4 ? minf(d0 * 3.01f, 0.45f) : (algo == 5 ? minf(d0 * (1.5f + 2.5f * O.sweep), 0.45f) : d2);
++    d4 = d2 * 2.0f > 0.45f ? d2 : d2 * 2.0f;                         /* two octaves up while there is room */
+     for (i = 0; i < n; i++) {
+         f32 x = 0.0f, nz, y;
+         switch (algo) {
+         default:
+         case 0:
+             x = pulse_bl(p0, d0, pw) * 0.6f + pulse_bl(p1, d1, 1.0f - pw * 0.8f) * 0.6f;
+-            SVF_TICK(fl, &v->s[0], x, lo, bp);
+-            y = lo;
++            ORBIT_BP(fl, &v->s[0], x, lo, bp);
++            y = 0.5f * g * lo + 0.0f * g * bp;
+             break;
+         case 1:
+             x = saw_bl(p0, d0) * 0.8f + saw_bl(p1, d1) * 0.4f;
+-            SVF_TICK(fl, &v->s[0], x, lo, bp);
+-            y = lo * 0.5f + bp * 0.25f;
++            ORBIT_BP(fl, &v->s[0], x, lo, bp);
++            y = 0.25f * g * lo + 0.125f * g * bp;
+             break;
+         case 2: {                                /* NEBULA: noise that has a pitch, and a breath of sine in it */
+             f32 b2;
+             nz = noise_s(&v->u[0]);
+-            SVF_TICK(fl, &v->s[0], nz, lo, bp);
+-            SVF_TICK(f2, &v->s[2], nz, lo, b2);
+-            y = (bp + 0.6f * b2 * O.sweep) * 0.22f + 0.3f * tsin(p0) * (0.3f + 0.7f * O.sweep);
++            ORBIT_BP(fl, &v->s[0], nz, lo, bp);
++            ORBIT_BP(f2, &v->s[2], nz, lo, b2);
++            y = bp * (g * 0.11f) + b2 * (g * 0.11f * 0.6f * O.sweep) + g * 0.3f * (0.3f + 0.7f * O.sweep) * tsin(p0);
+             break;
+         }
+         case 3:
+             x = tsin(p0) * 0.8f + saw_bl(p1, d1) * 0.5f;
+-            SVF_TICK(fl, &v->s[0], x, lo, bp);
+-            y = lo;
++            ORBIT_BP(fl, &v->s[0], x, lo, bp);
++            y = 0.5f * g * lo + 0.0f * g * bp;
+             break;
+         case 4:
+-            y = tsin(p0 + idx * tsin(p2) + 0.35f * idx * tsin(p3)) * 0.8f;
++            y = g * 0.8f * tsin(p0 + idx * tsin(p2) + 0.35f * idx * tsin(p3));
+             break;
+-        case 5:
+-            x = tsin(p0) * tsin(p2) * 1.2f + 0.25f * noise_s(&v->u[0]) * (1.0f - O.sweep);
+-            SVF_TICK(f2, &v->s[2], x, lo, bp);
+-            y = bp * 0.9f + 0.2f * tsin(p0);
++        case 5:                                  /* (its filter's state where the others' is) */
++            x = 0.25f / 1.2f * (1.0f - O.sweep) * noise_s(&v->u[0]) + tsin(p0) * tsin(p2);
++            ORBIT_BP(f2, &v->s[0], x, lo, bp);
++            y = 0.0f * g * lo + 0.45f * 1.2f * g * bp + g * 0.2f * tsin(p0);
+             break;
+         case 6:                                  /* WARP: three saws an octave apart, all climbing, each through a window */
+             x = saw_bl(p0, w0) * wa0 + saw_bl(p1, w1) * wa1 + saw_bl(p3, w2) * wa2;
+-            SVF_TICK(fl, &v->s[0], x * 0.75f, lo, bp);
+-            y = lo + 0.15f * bp;
++            ORBIT_BP(fl, &v->s[0], x, lo, bp);
++            y = 0.5f * g * lo + 0.075f * g * bp;
+             break;
+         case 7:
+             nz = noise_s(&v->u[0]);
+-            SVF_TICK(fl, &v->s[0], nz, lo, bp);
+-            y = tsin(p0 + 0.3f * tsin(p1 * 0.5f)) * 0.9f + lo * 0.5f;
++            ORBIT_BP(fl, &v->s[0], nz, lo, bp);
++            y = 0.25f * g * lo + 0.0f * g * bp + g * 0.9f * tsin(p0 + 0.3f * absf(tsin(p1 * 0.5f)));
+             break;
+         }
+         if (tw > 0.001f)
+-            y += tw * (0.22f * tsin(p4) + 0.12f * tsin(p4 * 1.5f));
+-        out[i] = y * amp * trim;
+-        p0 += algo == 6 ? w0 : d0; if (p0 >= 1.0f) p0 -= 1.0f;
+-        if (algo == 6) { p1 += w1; p3 += w2; }
+-        else { p1 += d1; p3 += d0 * 0.5f; }
+-        if (p1 >= 1.0f) p1 -= 1.0f;
+-        if (p3 >= 1.0f) p3 -= 1.0f;
+-        p2 += algo == 4 ? minf(d0 * 3.01f, 0.45f) : (algo == 5 ? minf(d0 * (1.5f + 2.5f * O.sweep), 0.45f) : d2);
+-        if (p2 >= 1.0f) p2 -= 1.0f;
+-        p4 += d2 * 2.0f > 0.45f ? d2 : d2 * 2.0f;                    /* two octaves up while there is room */
+-        if (p4 >= 2.0f) p4 -= 2.0f;
++            y += g * tw * 0.22f * tsin(p4) + g * tw * 0.12f * tsin(p4 * 1.5f);
++        out[i] = y;
++        p0 += algo == 6 ? w0 : d0; if (p0 >= 1.0f && (algo < 2 || algo == 6)) p0 -= 1.0f;
++        p1 += algo == 6 ? w1 : d1; if (p1 >= 1.0f && (algo < 2 || algo == 3 || algo == 6)) p1 -= 1.0f;
++        p3 += algo == 6 ? w2 : d0 * 0.5f; if (p3 >= 1.0f && algo == 6) p3 -= 1.0f;
++        p2 += dq;
++        p4 += d4;
+     }
++    p0 = fractf(q0 + (f32)n * (algo == 6 ? w0 : d0));
++    p1 = fractf(q1 + (f32)n * (algo == 6 ? w1 : d1));
++    p2 = fractf(q2 + (f32)n * dq);
++    p3 = fractf(q3 + (f32)n * (algo == 6 ? w2 : d0 * 0.5f));
++    p4 = 2.0f * fractf(0.5f * (q4 + (f32)n * d4));
+     v->ph[0] = p0; v->ph[1] = p1; v->ph[2] = p2; v->ph[3] = p3; v->ph[4] = p4;
+ }
+ 

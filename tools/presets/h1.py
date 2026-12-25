@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
-"""h1's presets: TIDE, KNOT, PIP, LAVA, TURBO, KOI, URCHIN, INK and HAUNT (docs/superpowers/specs/2026-11-25-h1-engine-design.md
+"""h1's presets: TIDE, KNOT, PIP, LAVA, TURBO, KOI, URCHIN, INK, HAUNT and ORBIT (docs/superpowers/specs/2026-11-25-h1-engine-design.md
 §6; h1 c7734d9, jakehandy/h1, MIT). x = (instrument, algorithm, 0, 0): X1 0 TIDE, 1 KNOT, 2 PIP, 3 LAVA, 4 TURBO,
-5 KOI, 6 URCHIN, 7 INK, 8 HAUNT; X2 the algorithm's position. The knobs are the instrument's own, at h1's knob0 as bytes
+5 KOI, 6 URCHIN, 7 INK, 8 HAUNT, 9 ORBIT; X2 the algorithm's position. The knobs are the instrument's own, at h1's knob0 as bytes
 (round(knob0 x 127 / 100)); the voice path starts from h1's defaults for the instrument, on our scales:
 
   the amp envelope   h1's ENV (InstParams.env, 0..100): its attack ramp 0.0015 x 2^(0.114 a) s, its decay and
@@ -10,7 +10,8 @@
                      URCHIN (0, 40, 60, 30) -> (6, 99, 76, 88): a 1.5 ms attack, a 0.184 s decay to 0.1 % (1.27 s), a 0.6
                      sustain and an 0.086 s release to 0.1 % (0.59 s), INK (12, 50, 85, 40) -> (19, 106, 108, 96):
                      3.9 ms, 2.2 s, 0.85 and 1.06 s, HAUNT (64, 60, 85, 80) -> (75, 114, 108, 114): 0.24 s, 3.9 s, 0.85;
-                     its release is h1's cut short, 10.9 s of a held drone's voice being TIDE's 3.9 here
+                     its release is h1's cut short, 10.9 s of a held drone's voice being TIDE's 3.9 here, as ORBIT's 6.8 is:
+                     (34, 60, 85, 72) -> (43, 114, 108, 114)
   the sends          h1's echo and space (InstParams.fx[0], [2]) onto FX1 (the delay) and FX2 (the reverb), x 1.27
   the LFO            h1's has depth 0: none. HAUNT's has not (a drift of DREAD, 0.11 on the knob at 0.11 Hz), and is left
                      out: a knob that moves has the kernel make its knobs' part again every block
@@ -30,7 +31,8 @@ are OPEN as well. INK's own state-variable filter is gone with its cutoff and Q 
 track's cutoff instead, and the bloom and the key tracking became the presets' filter envelope and key tracking, so the
 five algorithms that ran through it take the track's lp24 -- its cutoff, the bloom's shape, the key tracking -- and
 the three h1 bypassed it for (FLUTE, WHISTLE, THEREMIN) are OPEN. HAUNT's filters are its timbre and stay in its kernel (the
-wind at the note's pitch, CHOIR's two formants, DEPTH's low-pass), so its presets are OPEN.
+wind at the note's pitch, CHOIR's two formants, DEPTH's low-pass), so its presets are OPEN. ORBIT's stay in its kernel too (SWEEP's, which SPIN and each voice's own ticks
+turn, and NEBULA's at the note's pitch), so its presets are OPEN.
 
 The owner's ear round of TIDE as h1 plays it against these (build/h1-tide-fit/, 2026-11-25): comet, sun, storm and
 abyss heard the same; moon, eclipse and aurora different, both worth keeping (ours stay; h1's want the band-pass mix
@@ -39,7 +41,7 @@ preset is gone and FOG left X2 too, the list closing up before the engine shippe
 position to h1's own algorithm: app/dsp/h1/tide.c TIDE_HIDX)."""
 from lib import P
 
-TIDE, KNOT, PIP, LAVA, TURBO, KOI, URCHIN, INK, HAUNT = range(9)
+TIDE, KNOT, PIP, LAVA, TURBO, KOI, URCHIN, INK, HAUNT, ORBIT = range(10)
 MOON, SUN, ECLIPSE, AURORA, STORM, COMET, ABYSS = range(7)      # X2's positions (FOG gone: the list closed up)
 PURE, BELL, GLASS, ORGAN, GONG, BOX, CHIME, VOID = range(8)
 PULSE, STAIRS, PWM, TRIAD, LEAP, WAVE, NOISE, DUO = range(8)
@@ -52,6 +54,7 @@ U_KEYS, U_BELL, U_BASS, U_BRASS, U_ORGAN, U_GLASS, U_METAL, U_CHAOS = range(8)
 # other things here
 INK_BRUSH, INK_REED, INK_FLUTE, INK_ERHU, INK_WHISTLE, INK_THEREMIN, INK_FUZZ, INK_GLITCH = range(8)
 SEANCE, CRYPT, WRAITH, STATIC, CHOIR, H_BELLS, H_DEEP, H_VOID = range(8)      # HAUNT's X2, h1's own order
+NEBULA, O_DRIFT, PULSAR, O_COMET, QUASAR, O_RADIO, O_WARP, O_HOLE = range(8)        # ORBIT's X2, h1's own order
 
 TK = dict(glow=70, halo=32, drift=44, surge=38)                 # TIDE's knob0 55 25 35 30
 KK = dict(bloom=44, ring=76, twist=15, warp=0)                  # KNOT's knob0 35 60 12 0
@@ -91,6 +94,11 @@ INK_BLOOM = (0, 81, 0, 114)                                     # the bloom's sh
 HK = dict(fog=44, dread=38, shiver=25, depth=38)                # HAUNT's knob0 35 30 20 30
 HAMP = (75, 114, 108, 114)                                      # HAUNT's ENV (64, 60, 85, 80), as TAMP's rules; the release TIDE's
 HSEND = (43, 99)                                                # echo 34, space 78
+
+OK = dict(sweep=70, spin=38, shimmer=44, gravity=19)            # ORBIT's knob0 55 30 35 15
+OAMP = (43, 114, 108, 114)                                      # ORBIT's ENV (34, 60, 85, 72), as TAMP's rules; the release TIDE's
+OKEYS = (6, 107, 58, 88)                                        # ...and played as keys: struck, a second's release
+OSEND = (38, 84)                                                # echo 30, space 66
 
 
 def tide(name, role, algo, cut=47, res=38, fenv=80, fadsr=BLOOM, octave=0, volume=100, genres=(),
@@ -142,6 +150,13 @@ def haunt(name, role, algo, octave=0, volume=100, genres=(), second=None, **knob
     # HAUNT's wind, formants and low-pass are its timbre and run inside each voice. OPEN bypasses the track filter.
     P(name, role, "h1", knobs={**HK, **knobs}, volume=volume, amp=HAMP, filter=OPEN, sends=HSEND,
       x=(HAUNT, algo, 0, 0), octave=octave, genres=genres, second=second)
+
+
+def orbit(name, role, algo, octave=0, volume=100, genres=(), second=None, amp=OAMP, **knobs):
+    # ORBIT's filters are SWEEP's, turned by SPIN and by each voice's own ticks, and NEBULA's at the note's pitch: they run
+    # inside each voice. OPEN bypasses the track filter.
+    P(name, role, "h1", knobs={**OK, **knobs}, volume=volume, amp=amp, filter=OPEN, sends=OSEND,
+      x=(ORBIT, algo, 0, 0), octave=octave, genres=genres, second=second)
 
 
 def knot(name, role, algo, octave=0, genres=()):
@@ -260,6 +275,16 @@ haunt("haunt choir", "pad", CHOIR, genres=("ambient", "vaporwave"))
 haunt("haunt bells", "bell", H_BELLS, octave=1, genres=("ambient", "minimal"))
 haunt("haunt deep", "pad", H_DEEP, octave=2, genres=("ambient", "techno"))
 haunt("haunt void", "fx", H_VOID, genres=("ambient", "idm"))
+
+# ORBIT (X1 9), after HAUNT, h1's own order ("orbit" before a name that names other things here). WARP has none: its saws
+# climb an octave a turn, so nothing it plays holds a note.
+orbit("nebula", "pad", NEBULA, genres=("ambient", "dreampop"))
+orbit("orbit drift", "pad", O_DRIFT, sweep=84, spin=48, shimmer=64, genres=("ambient", "synthwave"), second="strings")
+orbit("pulsar", "pad", PULSAR, volume=120, spin=60, genres=("techno", "trance"))
+orbit("orbit comet", "bass", O_COMET, octave=-2, volume=118, amp=OKEYS, sweep=50, shimmer=0, gravity=0, genres=("techno", "synthwave"))
+orbit("quasar", "keys", QUASAR, volume=120, amp=OKEYS, sweep=20, shimmer=16, gravity=0, genres=("ambient", "idm"))
+orbit("orbit radio", "keys", O_RADIO, volume=120, amp=OKEYS, sweep=76, spin=10, shimmer=20, gravity=0, genres=("lofi", "vaporwave"))
+orbit("orbit hole", "bass", O_HOLE, octave=-1, shimmer=0, genres=("ambient", "darkwave"))
 
 
 # Chord sounds; in the table each is with its instrument's. The comments give the Tartan reference and the

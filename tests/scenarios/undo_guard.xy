@@ -1,4 +1,4 @@
-# (local fork) the undo guard: a saved change no undo stage recorded is counted (expect dirtywarn; ui.c mark_dirty_at
+# (local fork) the undo guard: a saved change no undo stage recorded is counted (expect dirtywarn; ui/say.c mark_dirty_at
 # prints its line). A stage opened, merged into or applied in the same input frame licenses the mark; a change left
 # out of the history on purpose (a mute, a pick), or marked outside an input frame (a take, a queued loop, the undo),
 # calls dirty_allow()

@@ -23,8 +23,10 @@ REVIEWED = {
                    "steps_print": 2},                             # own (s < PAGE_STEPS, the lane's page added to the number)
     "app/dump.c": {"dump_patterns": 8},                           # own (a pattern-wide lane's field, EU_AT(sound) + field
                                                                   #  and EU_NOTE, never a step's place)
-    "app/pages.c": {"draw_knobs": 2, "kv_bar": 2, "list_add_raw": 2,  # text
-                    "hits_used": 2, "hits_img": 2, "lane_drop_empty": 1},   # own (every value of every lane)
+    "app/pages/knob_text.c": {"kv_bar": 2},                       # text
+    "app/pages/knobs.c": {"draw_knobs": 2},                       # text
+    "app/pages/lists.c": {"list_add_raw": 2},                     # text
+    "app/pages/hits.c": {"hits_used": 2, "hits_img": 2, "lane_drop_empty": 1},   # own (every value of every lane)
     "app/project.c": {"patterns_clamp": 15},                      # own (each lane's 64 values, whatever its page; a
                                                                   #  drum lengths lane's: a sound's byte, st < NDRUM; a
                                                                   #  Euclid lane's: its field, st < PAGE_STEPS)
@@ -35,9 +37,9 @@ REVIEWED = {
     "app/seq/pattern.c": {"lane_alloc_at": 1,                     # own (a new lane's 64 values to none)
                           "mod_lane_drop": 1,                     # own (a page's lane wiped)
                           "step_clear_notes": 1},                 # own (is any value of the lane left)
-    "app/ui.c": {"pat_copy_lanes": 2,                              # own (a lane copied as its page)
-                 "act_double": 3,                               # own (Euclid's field, EU_AT(e) + a field, never a step)
-                 "mod_retarget": 3},                              # own (each page's lane, clamped)
+    "app/ui/edits.c": {"pat_copy_lanes": 2,                        # own (a lane copied as its page)
+                       "act_double": 3},                           # own (Euclid's field, EU_AT(e) + a field, never a step)
+    "app/ui/mod.c": {"mod_retarget": 3},                           # own (each page's lane, clamped)
 }
 
 

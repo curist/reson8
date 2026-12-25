@@ -2,7 +2,7 @@
 /* RESON-8's Bluetooth: audio out to headphones and speakers (plat_bta_*), and the Bluetooth MIDI device it connects
  * to (fm1-base's lib/btdev.h); and AUDIO TO, where the FM-1's audio goes besides its own jack: nowhere (FM-1), to
  * Bluetooth, or to the computer over USB, never both. Setup shows them; GLO's SEL list has AUDIO TO, AUDIO DEVICE and
- * MIDI DEVICE, whose SEL opens the list of devices (pages.c list_bt_audio, list_bt_dev; ui.c bt_poll scans while a
+ * MIDI DEVICE, whose SEL opens the list of devices (pages/lists.c list_bt_audio, list_bt_dev; ui/bluetooth.c bt_poll scans while a
  * list is up and says what happened).
  * The choice is a device setting carried from project to project as the theme is: BT_AUDIO_ON (rsv[2]) is Bluetooth,
  * AUDIO_FM1 (rsv[3]) is the FM-1 and wins, neither is the computer (an old project reads as it did: Bluetooth audio

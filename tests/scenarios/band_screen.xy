@@ -14,7 +14,7 @@ turn SELECT -1
 expect page Band
 wait 60
 expect knobval 1 bass
-expect tag bass_16/22
+expect tag bass_16/24
 expect bandsees 1 pip_stairs|pip
 expect bandsees 2 lava_molten|lava
 expect bandsees 3 lava_square|lava
@@ -83,7 +83,7 @@ turn PRESET 1
 wait 60
 expect maindraws >0
 expect bandlooks 1
-expect tag bass_17/22
+expect tag bass_17/24
 expect bandsees 3 lava_growl|lava
 expect bandsees 4 lava_reed|lava
 # the octave: the page drawn again, the list the same
@@ -110,14 +110,14 @@ preset 3 grand
 track 3
 spin K1 -9
 wait 60
-expect tag all_1/173
-expect bandsees 3 haunt_void|haunt
+expect tag all_1/180
+expect bandsees 3 orbit_hole|orbit
 expect bandsees 4 grand|hybrid
 expect bandsees 5 ep200|hybrid
 turn PRESET -1
 wait 60
-expect tag all_173/173
-expect bandsees 4 haunt_void|haunt
+expect tag all_180/180
+expect bandsees 4 orbit_hole|orbit
 expect bandsees 5 grand|hybrid
 
 # ---- a short list shows each sound once
@@ -139,10 +139,12 @@ turn PRESET 1
 expect bandsees 3 pulse_bass|pulse
 expect bandsees 5 squelch|pulse
 
-# ---- the sound not in the list: the rows stay together, none highlighted; the middle one is what a turn right loads, the
+# ---- the sound not in the list (changed elsewhere: a turn of either knob would have loaded one): the rows stay together, none highlighted; the middle one is what a turn right loads, the
 # one over it what a turn left does. Narrowed by ENGINE, by ROLE, and back
 spin K2 -1
 expect knobval 2 pm
+preset 3 pulse_bass
+wait 60
 expect tag bass_-/1
 expect bandsees 3 -
 expect bandsees 4 e-bass|pm
@@ -153,6 +155,8 @@ track 4
 track 3
 spin K1 12
 expect knobval 1 drum
+preset 3 pulse_bass
+wait 60
 expect tag drum_-/2
 expect bandsees 3 -
 expect bandsees 4 noise_perc|lofi
@@ -164,9 +168,9 @@ trkname 3 foo
 track 4
 track 3
 wait 60
-expect tag all_-/173
-expect bandsees 1 haunt_bells|haunt
-expect bandsees 3 haunt_void|haunt
+expect tag all_-/180
+expect bandsees 1 quasar|orbit
+expect bandsees 3 orbit_hole|orbit
 expect bandsees 4 grand|hybrid
 expect bandsees 5 ep200|hybrid
 expect bandsees 7 steel|hybrid
@@ -175,7 +179,7 @@ mainreset
 turn PRESET 1
 wait 60
 expect maindraws >0
-expect tag all_1/173
+expect tag all_1/180
 expect bandsees 4 grand|hybrid
 expect bandsees 5 ep200|hybrid
 
@@ -188,7 +192,7 @@ usersave 3 64
 track 4
 track 3
 wait 60
-expect tag all_175/175
+expect tag all_182/182
 expect bandsees 3 U1_grand|hybrid
 expect bandsees 4 U64_wwwwwwwwwww|urchin
 expect bandsees 5 grand|hybrid
@@ -220,7 +224,7 @@ mainreset
 sysexfile tests/fixtures/presetpack.syx
 wait 60
 expect maindraws >0
-expect tag all_174/178
+expect tag all_181/185
 
 # ---- a kit: the kits, with no engine; its octave is none. Of no kit's name it is found by its sounds, and lost with them;
 # while they move it is not looked for
@@ -302,7 +306,7 @@ shot step_record.png
 tap REC
 wait 60
 expect recstrip 0
-expect tag bass_2/22
+expect tag bass_2/24
 
 # ---- a list closed over it: drawn again
 tap SEL

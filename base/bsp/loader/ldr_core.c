@@ -315,6 +315,10 @@ static uint32_t ldr_crc32_run(uint32_t c, const uint8_t *p, uint32_t n)
     }
     return c;
 }
+#ifdef LDR_CRC32_FAST   /* as ota.c's OTA_CRC16_FAST */
+static uint32_t LDR_CRC32_FAST(uint32_t c, const uint8_t *p, uint32_t n);
+#define ldr_crc32_run(c, p, n) LDR_CRC32_FAST(c, p, n)
+#endif
 static uint32_t ldr_crc32(const uint8_t *p, uint32_t n) { return ~ldr_crc32_run(0xFFFFFFFFu, p, n); }
 
 /* a 32-byte commit record (device/res.c's, storage.c's): its magic first, the CRC-32 of the 28 bytes before it last */

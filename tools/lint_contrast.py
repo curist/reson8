@@ -28,6 +28,11 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import csrc  # noqa: E402
+
+TREE = "app/pages/pages.c"                      # (read whole, its parts in their places: csrc.unit)
+
 NAMES = ("bg", "panel", "panel2", "line", "faint", "dim", "text", "now_m", "rec", "aux")
 NINK = 8
 TEXT, MARK = 4.5, 3.0
@@ -55,12 +60,12 @@ THEME = re.compile(rf'\{{"([^"]+)",((?:{CH},){{{len(NAMES)}}})\{{((?:{CH},){{{NI
 def themes(src):
     m = re.search(r"static const theme_t THEMES\[\] = \{(.*?)\n\};", src, re.S)
     if not m:
-        fail("app/pages.c's THEMES not found")
+        fail("app/pages/'s THEMES not found")
     body, at, out = bare(m.group(1)), 0, {}
     while at < len(body):                            # (all of it is read, or it fails: a theme skipped would pass)
         t = THEME.match(body, at)
         if not t:
-            fail(f"app/pages.c's THEMES is not all themes as it reads them, from {body[at:at + 40]!r} on")
+            fail(f"app/pages/'s THEMES is not all themes as it reads them, from {body[at:at + 40]!r} on")
         name, tint, mid = t.group(1), int(t.group(4)), int(t.group(5))
         c = [tuple(map(int, v)) for v in re.findall(RGB, t.group(2) + t.group(3))]
         if max(max(v) for v in c) > 255 or max(tint, mid) > 16 or name in out:
@@ -73,7 +78,7 @@ def themes(src):
     return out
 
 
-def mix(ink, bg, a):                                 # pages.c ink_mix
+def mix(ink, bg, a):                                 # pages/state.c ink_mix
     return tuple((i * a + b * (16 - a)) // 16 for i, b in zip(ink, bg))
 
 
@@ -91,7 +96,7 @@ def ratio(a, b):
     return max(a, b) / min(a, b)
 
 
-def ink_on(c):                                       # pages.c ink_on, its cubic for the curve
+def ink_on(c):                                       # pages/state.c ink_on, its cubic for the curve
     lum = light(c, lambda x: x * (x * (x * 0.3053 + 0.6822) + 0.0125))
     return (0, 0, 0) if lum * lum > 0.0525 else (31, 63, 31)
 
@@ -183,7 +188,7 @@ PINNED = {                                           # what the numbers above st
 
 def pinned(src):
     code = bare(src)
-    return [f"app/pages.c: {what} is not the code this rule's numbers stand for: change both" for what, c in PINNED.items()
+    return [f"app/pages/: {what} is not the code this rule's numbers stand for: change both" for what, c in PINNED.items()
             if code.count(bare(c)) != 1]
 
 
@@ -191,14 +196,14 @@ def quiet(src):
     """steps_cell_fg's lines with an ink that cell_ink(bg, ..) does not choose: the text's too is lost on the playhead"""
     m = re.search(r"^static void steps_cell_fg\(.*?^\}", src, re.S | re.M)
     if not m:
-        fail("app/pages.c's steps_cell_fg not found")
+        fail("app/pages/'s steps_cell_fg not found")
     at = src[:m.start()].count("\n") + 1
     out = []
     for i, line in enumerate(m.group(0).split("\n")):
         code = re.sub(r"cell_ink\(bg, (?:beat \? K_TEXT : )?K_(?:DIM|TEXT)\)", "", re.sub(r"/\*.*?(\*/|$)", "", line))
         code = code.replace("tc = shown ? fg : cell_ink(bg, K_NOW_M);", "")
         if re.search(r"\bC?K_(TEXT|SEL|DIM|FAINT|NOW_M)\b", code) and not re.search(r"lint_contrast: *\w", line):
-            out.append(f"app/pages.c:{at + i}: an ink on a step's cell not through cell_ink(bg, ..): {line.strip()}")
+            out.append(f"{TREE}:{at + i}: an ink on a step's cell not through cell_ink(bg, ..): {line.strip()}")
     return out
 
 
@@ -209,10 +214,10 @@ def order(src):
     """both of Steps' draws (whole, the playhead's cells alone): the lengths' two passes, then the cells' text over them"""
     m = re.search(r"^static void draw_steps_as\(void\)\n\{.*?^\}", src, re.S | re.M)
     if not m:
-        fail("app/pages.c's draw_steps_as not found")
+        fail("app/pages/'s draw_steps_as not found")
     got = re.findall(r"draw_step_bars\([^;]*,([01]),bg\);|(steps_cell_fg)\(", bare(m[0]))
     if [a or b for a, b in got] != ["0", "1", "steps_cell_fg"] * 2:
-        return ["app/pages.c: draw_steps_as: the length bars (0, then the held, 1) go under steps_cell_fg's text, in both draws"]
+        return ["app/pages/: draw_steps_as: the length bars (0, then the held, 1) go under steps_cell_fg's text, in both draws"]
     return []
 
 
@@ -235,14 +240,15 @@ def faint(src):
                 or re.search(r"lint_contrast: *\w", lines[n])
                 or lines[n].startswith("#define K_FAINT ") or lines[n].startswith("    CK_BG, CK_PANEL, ")):
             continue
-        out.append(f"app/pages.c:{n + 1}: the faint ink is for shapes, K_DIM is the quiet one for text: {lines[n].strip()}")
+        out.append(f"{TREE}:{n + 1}: the faint ink is for shapes, K_DIM is the quiet one for text: {lines[n].strip()}")
     return out
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
-    src = (ap.parse_args().root / "app/pages.c").read_text()
+    root = ap.parse_args().root.resolve()
+    src = csrc.unit(root / TREE)
     bad, least = pinned(src) + quiet(src) + order(src) + faint(src), []
     all_themes = themes(src)
     for name, t in all_themes.items():
@@ -250,7 +256,7 @@ def main():
         bad += b
         least.append((low, name))
     for b in bad:
-        print(f"lint_contrast: {b}")
+        print(f"lint_contrast: {csrc.placed(root, TREE, b)}")
     if not bad:
         print("contrast: %d themes, the least text %.2f:1 (%s)." % (len(all_themes), *min(least)))
     return 1 if bad else 0

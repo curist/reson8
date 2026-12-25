@@ -36,7 +36,8 @@ use the native host compiler. The inherited general-purpose platform remains oth
 `make test` runs the suite's tests in parallel (`tests/run_parallel.py`, every core; `TEST_JOBS=1` for one at a time,
 `tests/run_parallel.py NAME...` for some of them) and keeps the programs they compile under `build/cache/`
 (`tools/hcc`, `tests/host/old_host.sh`): what did not change is not compiled again. `make lint` runs its rules at once
-too (`tools/lint.py`, which lists them). `make test-san` runs every scenario in a simulator built with the address and
+too (`tools/lint.py`, which lists them). `make test-base` runs fm1-base's own suite the same way (`TESTS='NAME...'`
+for some of it). `make test-san` runs every scenario in a simulator built with the address and
 undefined-behaviour sanitizers (`tests/run_sanitized.py`), under `build/san/`: it fails on a memory error alone.
 
 Every build output lives under the repository's `build/`, never under `app/`: what fm1-base's build makes (the image,

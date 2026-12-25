@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """Every factory sound's name fits Band whole: beside its engine's name in the list, and in its track's row.
 
-Why: Band cuts a name to the width its engine's name leaves (app/pages.c cut_to), with no mark and no failure. When the
+Why: Band cuts a name to the width its engine's name leaves (app/pages/draw_page.c cut_to), with no mark and no failure. When the
 rows were measured, `octave keys` and `vowel pluck` on frames fitted with 0 px to spare, so one more name as long, a longer
 engine name, another font or a narrower column would show a cut name and pass every test. The recipes' limit of 11
 letters (tools/presets/lib.py) cannot see it: widths differ by letter and by engine.
@@ -10,7 +10,7 @@ letters (tools/presets/lib.py) cannot see it: widths differ by letter and by eng
 A user preset is not checked: its name is the player's, its U number comes first, and the cut is what is meant for it.
 
 The names: tools/gen_presets.py, tools/gen_kits.py, synth.c's EG_NAME, h1.c's H1_INST_N. The widths: the generated
-FONT_XS of the last build (build/app/gen/felucca_font.h). The columns: pages.c's BAND_NAME_W, BAND_LIST_W and
+FONT_XS of the last build (build/app/gen/felucca_font.h). The columns: pages/draw_page.c's BAND_NAME_W, BAND_LIST_W and
 BAND_LIST_PAD. With no build yet it says so and checks nothing; make test runs it after one.
 
     tools/lint_band_names.py [--root DIR]      (make lint)
@@ -22,6 +22,7 @@ from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent
 sys.path[:0] = [str(TOOLS), str(TOOLS / "presets")]
+import csrc  # noqa: E402
 FONT = "build/app/gen/felucca_font.h"
 
 
@@ -37,8 +38,8 @@ def strings(text, name, path):
 
 
 def columns(root):
-    src = (root / "app/pages.c").read_text()
-    return [int(found(rf"#define {n} (\d+)", src, f"app/pages.c's {n}")) for n in ("BAND_NAME_W", "BAND_LIST_W", "BAND_LIST_PAD")]
+    src = csrc.unit(root / "app/pages/pages.c")
+    return [int(found(rf"#define {n} (\d+)", src, f"app/pages/'s {n}")) for n in ("BAND_NAME_W", "BAND_LIST_W", "BAND_LIST_PAD")]
 
 
 def width(root):
@@ -87,7 +88,7 @@ def main():
     for b in bad:
         print(f"lint_band_names: {b}")
     if bad:
-        print("  a shorter name, or room in app/pages.c's BAND_* columns")
+        print("  a shorter name, or room in app/pages/'s BAND_* columns")
         return 1
     print(f"Band's names: {len(sounds)} factory sounds fit whole, {least[0]} px to spare at least ({least[1]}, {least[2]})")
     return 0

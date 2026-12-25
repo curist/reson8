@@ -123,7 +123,7 @@ def release_all():
     time.sleep(0.2)
 
 
-GLO = ["Mix", "FX I", "FX II", "Master EQ", "Master FX", "Master filter", "Master out", "LFO", "Debug"]   # (app/pages.c GLP)
+GLO = ["Mix", "FX I", "FX II", "Master EQ", "Master FX", "Master filter", "Master out", "LFO", "Debug"]   # (app/pages/ GLP)
 
 
 def glo(page):

@@ -74,7 +74,7 @@ FRAME = W * W * 2                                    # (fbdump: RGB565, high byt
 REC_DEVICE = os.environ.get("FM1_AUDIO", "RESON-8 FM-1")   # (the FM-1 as a Mac audio input; macOS keeps old names)
 TAP_MS, TURN_MS = 80, 30                             # (plat_host.c: a tap runs 80 ms; a turn's detents TURN_MS apart)
 
-# the button each page is under (app/pages.c PAGE_BTN, PAGE_NAME); the page within its group is found by asking
+# the button each page is under (app/pages/state.c PAGE_BTN, PAGE_NAME); the page within its group is found by asking
 # the simulator, since a group's pages depend on the track (a kit's, a drums group's)
 GROUP = {"HOME": ["Arrange", "Song", "Band"], "SEQ": ["Steps", "Bar", "Lanes"],
          "EDIT": ["Engine", "Notes", "Output", "Sub"],

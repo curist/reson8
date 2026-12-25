@@ -3,7 +3,7 @@
 # key held + white keys mutes its keys' audio one by one; HOME + a black key solos (the others muted at the mixer). Scene changes
 # leave them; they are the project's (kept over a save and a restart); Arrange's black keys are still the note mutes.
 # The sound: T2 alone, a held note into FX I: on, wet only (the return alone), muted (silent once FX I rings out)
-# (Large type is gone from this fork, pages.c large_type is 0: upstream's second run of this scenario in it is dropped.)
+# (Large type is gone from this fork, pages/state.c large_type is 0: upstream's second run of this scenario in it is dropped.)
 # The engine side (a kit muted rings out its inserts, the wet loop, no click) is pinned by mixmute_test and engine_slot_test.
 wait 300
 projnew

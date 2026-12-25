@@ -120,7 +120,7 @@ void engine_master_all(void);    /* (ours, S29) every proj.master value again, n
 void engine_fx(int slot, int ef, int mode, const uint8_t knob[4], int hp, int lp, int width, int x2, int x3, int x4);
                                  /* ef: efx.h's id, mode: the reverb's (the project's two bytes, as the page wrote
                                   * them); width: PING WIDTH; x2, x3: a send's second and third extras, the Insert 2
-                                  * ids' X2 and X3 an FX track leaves free (pages.c slot_id) */
+                                  * ids' X2 and X3 an FX track leaves free (pages/slots.c slot_id) */
 #define TP_FX_WIDTH TP_X1               /* an FX track's PING WIDTH (the delay's; 127 full, from format 20) */
 void engine_panic(void);
 /* the Mix page's audio mutes (the UI's, every frame: app.h's MIX_ON, MIX_MUTE, MIX_WET are these): track trk's channel on
@@ -189,7 +189,7 @@ extern volatile uint16_t eng_peak[NALLTRK];              /* meters after the fad
 extern volatile uint8_t eng_kit_silent;   /* bit t: track t is a kit with no drum unit (three at once, engine.c NDL) */
 extern volatile uint8_t eng_drum_hit[NDRUM];             /* eng_hit_trk's last hits (255 = full) */
 extern volatile int8_t eng_hit_trk;                      /* the kit whose hits flash: the selected track, or the kit
-                                                          * whose black key is held on Arrange or Mix (ui.c leds) */
+                                                          * whose black key is held on Arrange or Mix (ui/lights.c leds) */
 extern volatile uint32_t eng_drum_hit_ms[NDRUM];        /* and their moments (plat_ms) */
 extern volatile uint32_t eng_midi_hit_ms[NTRK];          /* when a note last went out on track t's channel (the MIDI
                                                      * page's port light is aged from it, not from when it drew) */

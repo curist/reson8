@@ -57,7 +57,7 @@ wait 600
 listen
 turn SELECT -1
 wait 600
-said Band, page 3 of 3. T3 rubber, octave -2. bass 4/22: ROLE bass, ENGINE all.
+said Band, page 3 of 3. T3 rubber, octave -2. bass 4/24: ROLE bass, ENGINE all.
 # ALGORITHM picks a track: the new one is said, though nothing else on the page may differ
 turn ALGO 1
 wait 600
@@ -96,7 +96,7 @@ wait 600
 said KEEP on
 tap SEL
 wait 600
-said T4 ep200, octave +1, kept. pluck -/
+said T4 nylon, kept. pluck 1/
 # another sound at random: the row is dimmed while the track is kept, and says why
 tap SEL
 wait 600

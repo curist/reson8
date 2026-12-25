@@ -370,7 +370,7 @@ spin K4 -10                       # (the fourth knob: the return, TP_LEVEL)
 expect par11.level 90
 expect par11.cut 117
 # the FX track's own pages (Engine, and its Filter page's HP/LP/TO FX II/WIDTH) are not reachable from the panel
-# (ui.c page_button: FX I and FX II are Mix's strips, so any button but GLO returns to the instrument): this is the
+# (ui/buttons.c page_button: FX I and FX II are Mix's strips, so any button but GLO returns to the instrument): this is the
 # filter's reachable face, and it is the one that must keep reaching the slot
 tap HOME
 # (landing 1b) GLO opens the GLO page last visited, and on a GLO page Mix; FX opens Character as ever. Sends' SEL list

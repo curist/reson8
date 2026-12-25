@@ -1,0 +1,10 @@
+--- a/h1/inst_orbit.c
++++ b/h1/inst_orbit.c
+@@ -585,3 +585,7 @@
+     0.3f,
+     orbit_block, orbit_note, orbit_render, 0, orbit_draw,
+ };
++
++/* (the gate's reference only, tests/host/h1_ref/patches/orbit-reset.patch: ORBIT's two clocks where a case starts them,
++ * 0 as a fresh h1 has them, or the riser's just under its turn for a 'late' row; one process plays every case) */
++void orbit_reset(f32 rise) { spin_ph = 0.0f; rise_ph = rise; }

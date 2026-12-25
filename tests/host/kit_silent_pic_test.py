@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """A silent fourth kit's Engine page, in the pixels tests/scenarios/kits4.xy dumped (fbdump: 240 x 240 RGB565).
 
-The page draws its pads as flat faint rectangles (pages.c pic_drumline PIC_VEILED) behind a SILENT box (kit_silent_veil)
+The page draws its pads as flat faint rectangles (pages/draw_engine.c pic_drumline PIC_VEILED) behind a SILENT box (kit_silent_veil)
 and keeps no red line in the header. The reader names none of this (a SAY is only what changes), so the picture is
 checked: the pads are flat rectangles (a live pad is rounded), the header
 beside the title holds no text, and the box's frame is in K_REC's red, the one colour the page has nowhere else.
@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 W = H = 240
-MAIN_Y = 24                                    # the Engine page's band (pages.c BANDS[0])
+MAIN_Y = 24                                    # the Engine page's band (pages/model.c BANDS[0])
 
 
 def px(b, x, y):

@@ -1,5 +1,5 @@
-# AUDIO TO in SETTINGS (GLO's SEL list, every GLO page; LOOM 8965f3a1 took the Setup page away: app/ui.c setup_knobs,
-# app/pages.c list_settings): its row (FM-1, BT, USB: the shown value at once, the route 750 ms after ALGORITHM rests),
+# AUDIO TO in SETTINGS (GLO's SEL list, every GLO page; LOOM 8965f3a1 took the Setup page away: app/ui/knobs.c setup_knobs,
+# app/pages/lists.c list_settings): its row (FM-1, BT, USB: the shown value at once, the route 750 ms after ALGORITHM rests),
 # the generic hint (the row is a setting's: ALGORITHM changes it, SEL goes back), the destination's own level row (USB
 # AUDIO with USB shown, BT AUDIO with BT shown; neither row on FM-1), BLUETOOTH > AUDIO DEVICE and its refusal, THEME
 # as a row. The arbiter itself is audioto.xy's.

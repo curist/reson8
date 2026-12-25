@@ -35,7 +35,7 @@ fbdump reset_ref.fb              # (settled: what reset_first must equal)
 # pic_clock's speed and phase are keyed on the frame counter too. A reset that finds the track sounding leaves the speed
 # up and the old frame number ahead of the new one, so the delta is negative and enormous — the phase jumped to
 # 4,278,190,080 and took ~255 draws to come back (the ripple's second cycle swinging wildly all the while). The clock is
-# forgotten with the frame count (pages.c bands_forget), so the ripple moves only as long as the sound does.
+# forgotten with the frame count (pages/draw_engine.c bands_forget), so the ripple moves only as long as the sound does.
 knob 1 e1 3
 knob 1 e2 40
 knob 1 e3 20

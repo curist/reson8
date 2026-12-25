@@ -53,6 +53,8 @@ its reserve (`pool_spare`).
 
 - Laying out hot functions next to each other in flash, or rendering voices of one engine back to back: no gain.
 - Building the hot flash code for size: slower.
+- `h1_pulse`'s edge samples in a function of their own, so that its quick arm reads nothing back from the stack: the same at
+  middle notes, 1.1 to 1.4 points slower for eight high ones.
 - Running the application's main loop less often: the slowest blocks stayed the same.
 - Sharing the drums between the cores in short stretches: the second core is busy with voices there.
 

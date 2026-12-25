@@ -77,7 +77,7 @@ typedef char mod_last[(offsetof(patterns_t, hit) - offsetof(patterns_t, weave) +
 /* a PATT length this build reads: its own, the old layout's, the old layout's before MOD (docs/project-format.md) */
 static int patt_len_known(uint32_t n) { return n == RAW_LEN || n == RAW_LEN_NTC || n == RAW_LEN_OLD || n == RAW_LEN31_OLD; }
 _Static_assert(offsetof(patterns_t, scene_mod) == offsetof(patterns_t, mod) + sizeof pats.mod,
-               "the MOD patterns and the scenes' MOD column are one run: ui.c's U_MOD stage holds both as one region");
+               "the MOD patterns and the scenes' MOD column are one run: ui/stages.c's U_MOD stage holds both as one region");
 #ifdef PLAT_HOST
 static uint32_t host_pattlen;                     /* (the host's pattlen: the next save's PATT length in place of
                                                    * RAW_LEN, then forgotten; 0 none. A test hook) */
@@ -209,9 +209,9 @@ static void apply_preset(trk_t *t, int k)
         return;
     for (i = 0; i < NTP_SOUND; i++)
         t->par[i] = pr->par[i];
-    slot1_defaults(t->par);                      /* (Insert 1's six at its effect's defaults, as ui.c load_preset) */
+    slot1_defaults(t->par);                      /* (Insert 1's six at its effect's defaults, as ui/sound.c load_preset) */
     t->par[TP_O2FINE] = 64;
-    t->par[TP_HPF] = 0;                          /* a preset is the sound: no low cut (as ui.c load_preset) */
+    t->par[TP_HPF] = 0;                          /* a preset is the sound: no low cut (as ui/sound.c load_preset) */
     menv_defaults(t->par);                       /* and no mod envelopes */
     for (i = 0; i < NAME_LEN - 1 && pr->name[i]; i++)
         t->name[i] = pr->name[i];
@@ -591,7 +591,7 @@ static int settings_valid(settings_t *s)
 /* the top of an aux track's parameter p as its knob holds it, from 0: the conductor's Engine page (key, scale, link
  * off/T1-T8, SNAP), its Follow page (off/T1-T8) and the shared LFO's page (shape, target: their lists; rate and amount
  * the byte's), THROW's and WEAVE's latch; any other (an effect track's, FX I's and FX II's) 127, set_tp's byte. The
- * one table: the knobs' turns (ui.c aux_knob, glfo_knob, throws_knob), set_tp (every writer's own clamp, the host's
+ * one table: the knobs' turns (ui/knobs.c aux_knob, glfo_knob, throws_knob), set_tp (every writer's own clamp, the host's
  * knob command and a slot page's values included) and lock_range both read it (tools/lint_lock_ranges.py) */
 static int aux_top(int t, int p)
 {
@@ -702,7 +702,7 @@ static void patterns_clamp(void)
                                       l->param == MS_PUMP_ACC
                                     : l->param >= NTP || (tg >= NTRK && tg != AUX_FX1 && tg != AUX_FX2)) ||
                 (l->pat & ~(LANE_GLIDE | LANE_SHAPE | 7u)))
-                l->used = 0;                 /* (pages.c mod_target_ok's master rule and its tracks: T1-T8, FX I/II) */
+                l->used = 0;                 /* (pages/mod_lanes.c mod_target_ok's master rule and its tracks: T1-T8, FX I/II) */
             else {
                 if (tg == MODT_MST)                  /* the master's top; a track's as a lock on it (lock_range) */
                     hi = master_max(l->param);

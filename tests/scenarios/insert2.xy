@@ -187,7 +187,7 @@ expect trk 2
 forget
 tap SEQ
 wait 40
-key w0 down                       # (held through every leg: letting go clears the editor, ui.c's KM_STEP release)
+key w0 down                       # (held through every leg: letting go clears the editor, ui/keys_tick.c's KM_STEP release)
 wait 100
 forget
 tap FX                            # (a kit's editor opens on Sends)

@@ -2125,7 +2125,7 @@ static void t_arp_stopped(void)
 }
 
 /* every arp note on counts an attack, whatever its pitch and however its phrase started: the Players page's light is
- * keyed on the count (app/pages.c pl_light), because a repeated pitch is a new note there and a release and a re-press
+ * keyed on the count (app/pages/drawn.c pl_light), because a repeated pitch is a new note there and a release and a re-press
  * inside one frame is a new phrase -- a position or a pitch alone cannot tell those from a continuation */
 static void t_arp_attack(void)
 {

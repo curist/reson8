@@ -567,7 +567,7 @@ static void guard_log(void)
 }
 
 /* ------------------------------------------------------- command queue --- */
-/* uint32 commands, two producers (the main loop, and the keys' 1 kHz tick, ui.c app_tick, which may come in between:
+/* uint32 commands, two producers (the main loop, and the keys' 1 kHz tick, ui/keys_tick.c app_tick, which may come in between:
  * cq_put takes them one at a time under plat_lock) / one consumer (the audio ISR): type:4 | a:8 | b:8 | c:12 (C_PARAM:
  * b the parameter's low eight bits, c its value and, at bit 8, its ninth: synth.h NTP) */
 enum { C_PARAM, C_ALL, C_KEY, C_KEYS_OFF, C_PUNCH, C_BRAIN_KEY, C_MASTER, C_FX, C_PANIC,
@@ -1128,7 +1128,7 @@ static void s_drum(void *x, int trk, int sound, int vel, int pitch_semi, int sho
     synth_duck_trigger(SY, trk);                       /* duck LFOs listening to this track drop */
     pump_drum(trk, sound, vel);
     if (trk == eng_hit_trk) {                          /* (the pad's flash: its level and its moment, which the page
-                                                        * eases out by its age: pages.c pad_lvl) */
+                                                        * eases out by its age: pages/drawn.c pad_lvl) */
         eng_drum_hit[sound] = (uint8_t)(vel >= 127 ? 255 : vel * 2);
         eng_drum_hit_ms[sound] = plat_ms();
     }

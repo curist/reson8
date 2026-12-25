@@ -42,7 +42,8 @@ ROW = {"fm_exp2f": "m exp2", "fm_exp2_nf": "m exp2", "fm_expf": "m exp", "fm_log
        "qsin4": "m qsin4", "qsin_x4": "m qsin4", "tanh_r": "m div", "exp2fx": "m exp2", "sin_turns": "m sin_turns",
        "tsin": "m qsin", "rsqrtf": "m rsqrt", "sqrtfx": "m rsqrt", "tanfx": "m div", "softclip": "m div",
        "mtof": "m exp2", "onepole_k": "m exp2", "fold_sin": "m qsin", "qsin_fold": "m qsin", "koi_sin": "m qsin"}
-H1_FILES = {"h1.c", "h1_dsp.h", "tide.c", "knot.c", "pip.c", "lava.c", "turbo.c", "koi.c", "urchin.c", "ink.c", "haunt.c"}
+H1_FILES = {"h1.c", "h1_dsp.h", "tide.c", "knot.c", "pip.c", "lava.c", "turbo.c", "koi.c", "urchin.c", "ink.c", "haunt.c",
+            "orbit.c"}
 OUTSIDE = 0xFFFFFFFF
 TICKS_A_POINT = 24e6 / 44100.0 * 256 / 100       # 1 % of a 256-frame block in 24 MHz ticks: 1,393
 TEXT_BASE = 0x100000000                           # the census binary's __TEXT, which nm prints and atos takes (-l)

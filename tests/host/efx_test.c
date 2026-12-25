@@ -1227,7 +1227,7 @@ int main(void)
           efx_need(EF_CHORUS, 0, 0) == 3 && efx_need(EF_LOFI, 0, 0) == 3 && efx_need(EF_PHASER, 0, 0) == 1 &&
           efx_need(EF_CHORUS, 0, 1) == 3);
     {   /* a stored mode past the thirteen is the plate, everywhere: the ask (efx_need), the slot's identity
-         * (efx_slot_set) and so the page, which prints through the same efx_mode_run (pages.c slot_mode, fx_label). The
+         * (efx_slot_set) and so the page, which prints through the same efx_mode_run (pages/slots.c slot_mode, fx_label). The
          * byte itself is never rewritten -- the project keeps what it has (the review, round 2: the Sends label wrapped
          * 127 with NRV and read "PSX half echo" while the audio ran the plate) */
         static const uint8_t rk[4] = {100, 40, 44, 72};

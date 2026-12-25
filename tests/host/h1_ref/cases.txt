@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: MPL-2.0
-# The h1 kernel gate's 553 cases (h1_ref.c: h1's own TIDE, KNOT, PIP, LAVA, TURBO, KOI, URCHIN, INK and HAUNT at c7734d9; h1_match.c: app/dsp/h1/), one row each:
+# The h1 kernel gate's 617 cases (h1_ref.c: h1's own TIDE, KNOT, PIP, LAVA, TURBO, KOI, URCHIN, INK, HAUNT and ORBIT at c7734d9; h1_match.c: app/dsp/h1/), one row each:
 #   name inst algo E1 E2 E3 E4 note vel frames r1 r2 idx event [E1 E2 E3 E4 | A]
-# inst 0 TIDE, 1 KNOT, 2 PIP, 3 LAVA, 4 TURBO, 5 KOI, 6 URCHIN, 7 INK, 8 HAUNT (X1's order); algo h1's index; E1..E4 the knob bytes 0..127, read as byte * (1/127), as synth.c's
+# inst 0 TIDE, 1 KNOT, 2 PIP, 3 LAVA, 4 TURBO, 5 KOI, 6 URCHIN, 7 INK, 8 HAUNT, 9 ORBIT (X1's order); algo h1's index; E1..E4 the knob bytes 0..127, read as byte * (1/127), as synth.c's
 # c.e (the defaults are round(knob0 x 127 / 100)); note and vel the note's; frames rendered from a fresh voice, block()
 # every 32 at h1's step, note() at frame 0 with env 0; r1, r2, idx the voice's fields at the note (the adapter's tests
 # force the same; the rows golden/FULL lists have idx 0, the voice a fresh synth's first note takes). event: '-' none; 'retrig@F' a second note() at frame F with env 1 (h1's warm start), its r1 and r2 the row's swapped; 'knobs@F' the
 # four bytes after it from frame F on; 'off@F' the voice's gate 0 from frame F on (h1's voice_off: the key let go);
 # 'algo@F A' the block at frame F is algorithm A's (the parameters block() derives are the new one's) and a note() goes
-# in warm after it, its r1 and r2 the row's swapped as retrig@'s.
+# in warm after it, its r1 and r2 the row's swapped as retrig@'s; 'late' the riser's clock (ORBIT's) starts at 0.97 of its turn (cases.h H1C_LATE_AT).
 tide_a0_n36 0 0 70 32 44 38 36 100 4096 0.58899069 0.85722679 6 -
 tide_a0_n60 0 0 70 32 44 38 60 100 4096 0.10973811 0.51319259 0 -
 tide_a0_n84 0 0 70 32 44 38 84 100 4096 0.89825106 0.46149039 4 -
@@ -597,3 +597,75 @@ h_a5_toll 8 5 44 38 25 38 60 100 16384 0.30000000 -0.50000000 6 -
 h_a5_off 8 5 44 38 25 38 60 100 16384 0.30000000 -0.50000000 6 off@4096
 h_a3_long 8 3 44 38 25 38 60 100 16384 1.00000000 0.21000000 1 -
 h_a7_long 8 7 44 38 25 38 60 100 16384 0.09000000 0.23000000 2 -
+
+# ORBIT (inst 9; its two clocks, SPIN's and the riser's, are its voices' together, from zero before each case:
+# patches/orbit-reset.patch), the knobs at its defaults 70 38 44 19 (h1's knob0 55 30 35 15, round(byte x 127 / 100)) unless
+# the name says; every algorithm (X2's order: 0 NEBULA, 1 DRIFT, 2 PULSAR, 3 COMET, 4 QUASAR, 5 RADIO, 6 WARP, 7 HOLE) at
+# notes 36, 60 and 84 and at the knobs' two ends (at 0 no shimmer and no fall), and six at note 135, where the octaves above
+# clamp at 0.45; warm notes, warm switches between algorithms that share the filters' states and the phases, knobs moved, keys
+# let go (GRAVITY's fall); PULSAR and RADIO through many of their ticks, and WARP over the end of its riser's turn, where
+# each saw hands its place to the one below.
+o_a0_n36 9 0 70 38 44 19 36 100 4096 0.31000000 0.62000000 0 -
+o_a0_n60 9 0 70 38 44 19 60 100 4096 0.31000000 0.62000000 0 -
+o_a0_n84 9 0 70 38 44 19 84 100 4096 0.31000000 0.62000000 3 -
+o_a1_n36 9 1 70 38 44 19 36 100 4096 0.23000000 0.96000000 1 -
+o_a1_n60 9 1 70 38 44 19 60 100 4096 0.23000000 0.96000000 0 -
+o_a1_n84 9 1 70 38 44 19 84 100 4096 0.23000000 0.96000000 4 -
+o_a2_n36 9 2 70 38 44 19 36 100 4096 0.77000000 0.41000000 2 -
+o_a2_n60 9 2 70 38 44 19 60 100 4096 0.77000000 0.41000000 0 -
+o_a2_n84 9 2 70 38 44 19 84 100 4096 0.77000000 0.41000000 5 -
+o_a3_n36 9 3 70 38 44 19 36 100 4096 0.09000000 0.35000000 3 -
+o_a3_n60 9 3 70 38 44 19 60 100 4096 0.09000000 0.35000000 0 -
+o_a3_n84 9 3 70 38 44 19 84 100 4096 0.09000000 0.35000000 6 -
+o_a4_n36 9 4 70 38 44 19 36 100 4096 0.64000000 0.46000000 4 -
+o_a4_n60 9 4 70 38 44 19 60 100 4096 0.64000000 0.46000000 0 -
+o_a4_n84 9 4 70 38 44 19 84 100 4096 0.64000000 0.46000000 7 -
+o_a5_n36 9 5 70 38 44 19 36 100 4096 0.45000000 0.49000000 5 -
+o_a5_n60 9 5 70 38 44 19 60 100 4096 0.45000000 0.49000000 0 -
+o_a5_n84 9 5 70 38 44 19 84 100 4096 0.45000000 0.49000000 0 -
+o_a6_n36 9 6 70 38 44 19 36 100 4096 0.19000000 0.83000000 6 -
+o_a6_n60 9 6 70 38 44 19 60 100 4096 0.19000000 0.83000000 0 -
+o_a6_n84 9 6 70 38 44 19 84 100 4096 0.19000000 0.83000000 1 -
+o_a7_n36 9 7 70 38 44 19 36 100 4096 0.53000000 0.23000000 7 -
+o_a7_n60 9 7 70 38 44 19 60 100 4096 0.53000000 0.23000000 0 -
+o_a7_n84 9 7 70 38 44 19 84 100 4096 0.53000000 0.23000000 2 -
+o_a0_k0 9 0 0 0 0 0 60 100 4096 0.31000000 0.62000000 0 -
+o_a0_k127 9 0 127 127 127 127 60 100 4096 0.31000000 0.62000000 5 -
+o_a1_k0 9 1 0 0 0 0 60 100 4096 0.23000000 0.96000000 1 -
+o_a1_k127 9 1 127 127 127 127 60 100 4096 0.23000000 0.96000000 6 -
+o_a2_k0 9 2 0 0 0 0 60 100 4096 0.77000000 0.41000000 2 -
+o_a2_k127 9 2 127 127 127 127 60 100 4096 0.77000000 0.41000000 7 -
+o_a3_k0 9 3 0 0 0 0 60 100 4096 0.09000000 0.35000000 3 -
+o_a3_k127 9 3 127 127 127 127 60 100 4096 0.09000000 0.35000000 0 -
+o_a4_k0 9 4 0 0 0 0 60 100 4096 0.64000000 0.46000000 4 -
+o_a4_k127 9 4 127 127 127 127 60 100 4096 0.64000000 0.46000000 1 -
+o_a5_k0 9 5 0 0 0 0 60 100 4096 0.45000000 0.49000000 5 -
+o_a5_k127 9 5 127 127 127 127 60 100 4096 0.45000000 0.49000000 2 -
+o_a6_k0 9 6 0 0 0 0 60 100 4096 0.19000000 0.83000000 6 -
+o_a6_k127 9 6 127 127 127 127 60 100 4096 0.19000000 0.83000000 3 -
+o_a7_k0 9 7 0 0 0 0 60 100 4096 0.53000000 0.23000000 7 -
+o_a7_k127 9 7 127 127 127 127 60 100 4096 0.53000000 0.23000000 4 -
+o_a1_n135 9 1 70 38 44 19 135 100 4096 0.23000000 0.96000000 1 -
+o_a3_n135 9 3 70 38 44 19 135 100 4096 0.09000000 0.35000000 3 -
+o_a4_n135 9 4 70 38 44 19 135 100 4096 0.64000000 0.46000000 4 -
+o_a5_n135 9 5 70 38 44 19 135 100 4096 0.45000000 0.49000000 5 -
+o_a6_n135 9 6 70 38 44 19 135 100 4096 0.19000000 0.83000000 6 -
+o_a7_n135 9 7 70 38 44 19 135 100 4096 0.53000000 0.23000000 7 -
+o_a0_retrig 9 0 70 38 44 19 60 100 4096 0.31000000 0.62000000 0 retrig@2048
+o_a2_retrig 9 2 70 38 44 19 60 100 4096 0.77000000 0.41000000 0 retrig@2048
+o_a5_retrig 9 5 70 38 44 19 60 100 4096 0.45000000 0.49000000 5 retrig@2048
+o_a6_retrig 9 6 70 38 44 19 60 100 4096 0.19000000 0.83000000 6 retrig@2048
+o_a0_algo2 9 0 70 38 44 19 60 100 4096 0.31000000 0.62000000 0 algo@2048 2
+o_a2_algo6 9 2 70 38 44 19 60 100 4096 0.77000000 0.41000000 1 algo@2048 6
+o_a6_algo4 9 6 70 38 44 19 60 100 4096 0.19000000 0.83000000 2 algo@2048 4
+o_a4_algo7 9 4 70 38 44 19 60 100 4096 0.64000000 0.46000000 3 algo@2048 7
+o_a1_knobs 9 1 70 38 44 19 60 100 4096 0.23000000 0.96000000 3 knobs@2048 127 127 127 127
+o_a0_knobs 9 0 70 38 44 19 60 100 4096 0.31000000 0.62000000 4 knobs@2048 0 127 0 0
+o_a5_knobs 9 5 70 38 44 19 60 100 4096 0.45000000 0.49000000 5 knobs@2048 0 0 44 127
+o_a3_off 9 3 70 38 44 19 60 100 4096 0.09000000 0.35000000 6 off@2048
+o_a4_off 9 4 70 38 44 127 60 100 16384 0.64000000 0.46000000 1 off@4096
+o_a2_long 9 2 70 127 44 19 60 100 16384 0.77000000 0.41000000 1 -
+o_a5_long 9 5 70 127 44 19 60 100 16384 0.45000000 0.49000000 2 -
+o_a6_late 9 6 70 38 44 19 60 100 16384 0.19000000 0.83000000 0 late
+o_a6_late127 9 6 127 127 127 127 48 100 16384 0.19000000 0.83000000 5 late
+o_a7_long 9 7 70 38 44 19 60 100 16384 0.53000000 0.23000000 3 -

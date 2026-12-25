@@ -4825,7 +4825,7 @@ static void phys_set(uint32_t *phys, uint8_t *nphys, int note, int on)
 static void rec_write(seq_t *s, int t, step_t *st, int p, int note, int vel, int nudge)
 {
     int i;
-    s->rec_used = 1;                  /* (the take has written something: its REC press is not a tap, ui.c rec_up) */
+    s->rec_used = 1;                  /* (the take has written something: its REC press is not a tap, ui/transport.c rec_up) */
     if (is_drum(s, t)) {
         if (step_blank(st)) {
             st->vel = (uint8_t)vel;

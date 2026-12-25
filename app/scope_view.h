@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* The Engine page's waveform, held still from frame to frame (pages.c pic_scope; no drawing here, so
+/* The Engine page's waveform, held still from frame to frame (pages/draw_engine.c pic_scope; no drawing here, so
  * tests/host/scope_view_test.c runs it alone). A chord has no period near its lowest note's, so a crossing found afresh
  * each frame lands somewhere else each time and the picture flashes. The wave is drawn instead from where it is most like
  * the one on the screen, then eased a little (a frame is four fifths its own: at half, the wave dragged

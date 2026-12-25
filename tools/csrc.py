@@ -11,6 +11,9 @@ never in its call closure and a use of the drums' scratch inside one passed. Her
   functions(code)            {name: (params, body_start, body_end)} for each function defined at the top level
   calls(body)                (callee, [argument texts], offset) for each call in a body
   holds, aliases, line_of, split_top   the helpers the lints share
+  unit(path)                 a file in parts (app/pages/pages.c, app/ui/ui.c) as the compiler reads it: each part beside
+                             it that it includes in its place; placed(root, rel, text) turns `rel:line` of a finding
+                             in that text into the part's own file and line
 
 `defines` is a dict NAME -> 0|1, a build's view (the device's: PLAT_HOST 0, SYNTH_QUICK_CHECK 0, SYNTH_COUNT 0,
 XY_VPROF 0, XY_BENCH 0, AUDIT_ON 0 -- DEVICE_DEFINES). A listed name at 0 is not defined (`#ifdef` false, defined() 0, 0 in `#if`).
@@ -22,6 +25,7 @@ between them go.
 """
 import re
 import sys
+from pathlib import Path
 
 DEVICE_DEFINES = {"PLAT_HOST": 0, "SYNTH_QUICK_CHECK": 0, "SYNTH_COUNT": 0, "XY_VPROF": 0, "XY_BENCH": 0,
                   "AUDIT_ON": 0}
@@ -307,3 +311,33 @@ def aliases(body, names, expr):
         if not got:
             return names
         names |= got
+
+
+_PART = re.compile(r'#include "([^"/]+\.c)"')
+
+
+def _unit(path):
+    """[(line, file, its line number)] of a file and the parts beside it that it includes"""
+    path, out = Path(path), []
+    for n, line in enumerate(path.read_text(errors="replace").split("\n"), 1):
+        m = _PART.match(line)
+        if m and (path.parent / m[1]).is_file():
+            out += _unit(path.parent / m[1])[:-1]   # (its last line's end is this line's)
+        else:
+            out.append((line, path, n))
+    return out
+
+
+def unit(path):
+    """a file's text with the parts beside it (#include "part.c") in their places: what the compiler reads"""
+    return "\n".join(line for line, _, _ in _unit(path))
+
+
+def placed(root, rel, text):
+    """a finding's `rel:line`, a line of unit(root / rel), as the part's own file and line"""
+    at = _unit(Path(root) / rel)
+
+    def there(m):
+        n = int(m[1])
+        return f"{at[n - 1][1].relative_to(root)}:{at[n - 1][2]}" if 0 < n <= len(at) else m[0]
+    return re.sub(rf"{re.escape(rel)}:(\d+)", there, text)

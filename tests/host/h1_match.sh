@@ -13,7 +13,7 @@ $CC -O2 -ffp-contract=off -std=c99 -Wall -Wextra -Wdouble-promotion -Werror -DPL
     -Ibase/include -Ibuild/gen -o build/host/h1_match tests/host/h1_match.c app/dsp/h1/h1.c app/dsp/h1/tide.c \
     app/dsp/h1/knot.c app/dsp/h1/pip.c app/dsp/h1/lava.c \
     app/dsp/h1/turbo.c app/dsp/h1/koi.c app/dsp/h1/urchin.c \
-    app/dsp/h1/ink.c app/dsp/h1/haunt.c
+    app/dsp/h1/ink.c app/dsp/h1/haunt.c app/dsp/h1/orbit.c
 build/host/h1_match tests/host/h1_ref/cases.txt "$O"
 . tests/host/h1_sums.sh
 h1_sums "h1-match" "$O"

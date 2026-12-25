@@ -308,10 +308,10 @@ static void dump_tracks(FILE *f)
                     tr->wv_pat + 1u, WEAVE_NAME[tr->wv_rule % NWV], tr->wv_plays & 1u ? "on weave only" : "always");
         else
             fprintf(f, "%s weave off\n", T);
-        if (tr->par[TP_PLAYER] % NPL == PL_ARP)          /* (wv_plays bit 3: the arp's KEYS, pages.c ARP_CHORDS) */
+        if (tr->par[TP_PLAYER] % NPL == PL_ARP)          /* (wv_plays bit 3: the arp's KEYS, pages/slots.c ARP_CHORDS) */
             fprintf(f, "%s arp keys %s\n", T, tr->wv_plays & 8u ? "chords" : "notes");
         if (t < NTRK && !kit && tr->par[TP_ENGINE] != EG_MIDI && tr->wv_plays >> 1 & 3u)   /* a synth track's group (bits 1-2,
-                                                          * pages.c GRP_SHIFT; the host's `group T drums|melodic`) */
+                                                          * pages/slots.c GRP_SHIFT; the host's `group T drums|melodic`) */
             fprintf(f, "%s group %s\n", T, (tr->wv_plays >> 1 & 3u) == 1u ? "drums" : "melodic");
     }
 }

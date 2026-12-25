@@ -6,6 +6,7 @@
 # is printed and is not a failure. Re-record a deliberate change with --record.
 dry 24-pulse-pulse_lead
 dry 27-pulse-metal_ring
+dry 31-pulse-rave_chord
 dry 36-pulse-pulse_stab
 dry 40-lofi-pulse_ld
 dry 42-lofi-step_lead

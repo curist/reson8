@@ -77,6 +77,10 @@ static uint32_t ota_crc16(const uint8_t *p, uint32_t n, uint32_t c)   /* poly 0x
     }
     return c;
 }
+#ifdef OTA_CRC16_FAST   /* a host test's own, checked there against this one (tests/crc_fast.h) */
+static uint32_t OTA_CRC16_FAST(const uint8_t *p, uint32_t n, uint32_t c);
+#define ota_crc16(p, n, c) OTA_CRC16_FAST(p, n, c)
+#endif
 
 static uint32_t ota_jl_enc_k(uint8_t *p, uint32_t n, uint32_t k)   /* JieLi ENC from key k; -> the next key */
 {

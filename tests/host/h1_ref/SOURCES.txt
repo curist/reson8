@@ -1,8 +1,8 @@
 The h1 gate's reference (tests/host/h1_ref.sh).
 
 Pin:     h1 (https://github.com/jakehandy/h1, MIT, Copyright (c) 2026 Jake Handy) at c7734d9 (0.3.2), ../h1
-Files:   h1/inst_tide.c, inst_knot.c, inst_pip.c, inst_lava.c, inst_turbo.c, inst_koi.c, inst_urchin.c, inst_ink.c, inst_haunt.c, dsp.h, mathx.h, internal.h, h1.h, gfx.h, gfx.c -- core/'s, copied unchanged:
-           for f in inst_tide.c inst_knot.c inst_pip.c inst_lava.c inst_turbo.c inst_koi.c inst_urchin.c inst_ink.c inst_haunt.c dsp.h mathx.h internal.h h1.h gfx.h gfx.c; do
+Files:   h1/inst_tide.c, inst_knot.c, inst_pip.c, inst_lava.c, inst_turbo.c, inst_koi.c, inst_urchin.c, inst_ink.c, inst_haunt.c, inst_orbit.c, dsp.h, mathx.h, internal.h, h1.h, gfx.h, gfx.c -- core/'s, copied unchanged:
+           for f in inst_tide.c inst_knot.c inst_pip.c inst_lava.c inst_turbo.c inst_koi.c inst_urchin.c inst_ink.c inst_haunt.c inst_orbit.c dsp.h mathx.h internal.h h1.h gfx.h gfx.c; do
                git -C ../h1 show c7734d9:core/$f > tests/host/h1_ref/h1/$f; done
          gfx.c only so the pictures' halves link; nothing of it runs.
 Driver:  h1_ref.c -- one voice as h1's voice path plays it (core/synth.c:1594 block, :281 note, :1653-1678
@@ -11,11 +11,12 @@ Driver:  h1_ref.c -- one voice as h1's voice path plays it (core/synth.c:1594 bl
          thrown away, as the port runs it inside the voice (the KOI plan); an 'off@F' row's gate 0 from frame F on
          (h1's voice_off); before each INK case, ink_reset() (patches/ink-reset.patch), as before PIP's and KOI's,
          because h1's ink_last is a file static that would carry between cases (and haunt_reset() before each HAUNT case,
-         patches/haunt-reset.patch, for its hum). It defines sin_tab and h1's own
+         patches/haunt-reset.patch, for its hum, and orbit_reset() before each ORBIT case, patches/orbit-reset.patch, for its
+         two clocks: a 'late' row's riser starts at 0.97 of its turn, to end it inside the row). It defines sin_tab and h1's own
          dsp_init (core/synth.c:127-131, copied: dsp.h declares them; after tsin.patch nothing reads the table);
          opt[] and eng_post are defined only so PIP's picture links, and H1State st (h1's, defined in core/h1.c, not
          linked) so INK's does: it never runs.
-Cases:   cases.txt (553 rows), read by cases.h on both sides.
+Cases:   cases.txt (617 rows), read by cases.h on both sides.
 Goldens: golden/SHA256SUMS (every case), golden/<case>.f32 for the cases listed in golden/FULL (the ones
          tests/host/synth_test.c replays through the voice path). h1_ref.sh --emit is the only writer.
 Patches: patches/*.patch, applied by h1_ref.sh to a scratch copy (build/host/h1_ref.src), never to h1/:
@@ -60,11 +61,28 @@ Patches: patches/*.patch, applied by h1_ref.sh to a scratch copy (build/host/h1_
            haunt-reset.patch  adds haunt_reset() to HAUNT (its hum_ph from zero), which h1_ref.c calls before each HAUNT
                               case: one process plays every case, and that file static would carry over. HAUNT's sound
                               is unchanged; app/dsp/h1/haunt.c keeps the hum per voice, seeded from the track's clock.
+           orbit-reset.patch  adds orbit_reset() to ORBIT (its spin_ph from zero, its rise_ph from zero or a 'late' row's
+                              0.97), which h1_ref.c calls before each ORBIT case: one process plays every case, and those
+                              file statics would carry over. ORBIT's sound is unchanged; app/dsp/h1/orbit.c keeps both per
+                              voice, seeded from the track's clocks.
+           orbit-riser.patch  a fault of h1's put right: WARP's lowest saw moved on by the note's step, wrapped, and was then
+                              taken back by the difference to its own slower step, so for a sample or two a turn its phase
+                              was under 0, where the band-limited step runs away. It moves on by its own step, as the other
+                              two saws do. 11 of ORBIT's goldens change with it, by 43 dB under or more but for note 135
+                              (24 under). The same in app/dsp/h1/orbit.c.
            haunt-turns.patch  HAUNT's sines take their phases past a turn inside a render and wrap them once, p + n d (the
                               pulses of CHOIR wrap a sample at a time as before); the wind's gain, BELLS' three partials'
-                              and VOID's octave with its shadow are one coefficient each. The same as app/dsp/h1/haunt.c's;
+                              and VOID's octave with its shadow are one coefficient each, as are STATIC's two sines'; the
+                              filters are their band-pass alone, twice its size (HAUNT_BP). The same as app/dsp/h1/haunt.c's;
                               HAUNT's goldens change with it, no other instrument's do. Its drift against the reference
                               without it: tests/host/h1_drift.sh.
+           orbit-turns.patch  ORBIT's phases move on once a render, p + n d wrapped, and its sines take them past a turn inside
+                              it (the saws and the pulses wrap a sample at a time as before; HOLE's half-phase sine takes its
+                              size, which is what the wrap made of it); the level, the trim and each source's gain are one
+                              coefficient; the filter is its two states mixed (ORBIT_BP), and RADIO's keeps them where the
+                              others' does. The same as app/dsp/h1/orbit.c's; ORBIT's goldens change with it, no other
+                              instrument's do. After orbit-riser.patch. Its drift against the reference without it:
+                              tests/host/h1_drift.sh.
            qmath.patch        the sweep's cheap maths (app/dsp/qmath.h, the cheap-maths spec's 7.3): mathx.h's exp2fx
                               is qm_exp2_fine (degree 4, rel 2.9e-6: 0.005 cents; h1 compounds its exp2s, where degree 3's 0.18 cents added up to 0.77) by including qmath.h (the builds add
                               -Iapp/dsp -Ibase/include), dsp.h's onepole_k is qm_coef of 1 / (seconds rate), and

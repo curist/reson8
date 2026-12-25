@@ -530,7 +530,7 @@ static void app_sys_text(int32_t x, int32_t y, int face, const char *s, uint16_t
 
 /* large type (upstream's Setup > SEL > LARGE TYPE): gone from this fork (rated-320, 2026-11-03: its three faces' 15.8 KB of
  * the image went to engines since removed). loom_type keeps the regular faces whatever it is asked; the layouts that ask
- * for large type are never chosen (pages.c large_type) */
+ * for large type are never chosen (pages/state.c large_type) */
 static const loom_font_t *const lt_f[3] = {&LFONT_XS, &LFONT_S, &LFONT_B}, *lt_big[2] = {&LFONT_B, &LFONT_B};
 static void loom_bigface(const uint8_t *d)          /* M's and L's glyphs (the region's), or 0: the bold face draws for both */
 {

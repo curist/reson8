@@ -24,14 +24,14 @@ the Lanes page, Arrange's MD row and MOD VIEW draw it (landing 6, S27).
 
 Since 2026-12-05 the copies are one: `drawn`, taken once a frame by drawn_take (ui.c, before the frame's draws) under
 the lock, and what fades (the pads, the MIDI light) worked out from the hit's own moment and the frame's clock, never
-eased by writing the render's value back. So in `app/pages.c` these values may be read only by drawn_take's statements,
+eased by writing the render's value back. So in `app/pages/` these values may be read only by drawn_take's statements,
 and MOD VIEW's lanes by mv_take's (their values and targets one moment's, at MOD VIEW's own pace), each listed below
 with the reason. This is read on the code, not the text: comments and string literals are blanked first, the code is
 tokenised, and a *statement* (the tokens between `;`, `{` and `}`) must equal an entry's statement token for token -- so
 a name split across lines, reached through another expression, or altered by a `++` is a read without a site. The list
 is exact both ways (an entry that finds no statement fails), and one statement found twice is a site twice, which fails.
 
-    tools/lint_band_reads.py [--root DIR]      (make lint; the default is app/pages.c under the repo, or under --root
+    tools/lint_band_reads.py [--root DIR]      (make lint; the default is app/pages/pages.c with its parts under the repo, or under --root
                                                 for a test's copy)
 """
 import re
@@ -39,8 +39,11 @@ import sys
 from collections import namedtuple
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import csrc  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
-TREE = "app/pages.c"
+TREE = "app/pages/pages.c"                      # (read whole, its parts in their places: csrc.unit)
 
 # what the render writes, as tokens: a page that names these names it in code
 NAMES = [("seq", ".", "player"), ("eng_drum_hit",), ("eng_midi_hit_ms",),
@@ -230,9 +233,9 @@ def main(argv):
     for f in files:
         p = Path(f)
         src = str(p.relative_to(root)) if root in p.parents else f
-        found, bad = check(src, p.read_text(errors="replace"))
+        found, bad = check(src, csrc.unit(p))
         for b in bad:
-            print(b)
+            print(csrc.placed(root, src, b) if root in p.parents else b)
         findings += len(bad)
         print(f"Banded reads: {src}: {found} read(s) of the render's state, {found - len(bad) if found >= len(bad) else 0}"
               f" in a sanctioned statement.")

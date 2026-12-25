@@ -7244,7 +7244,7 @@ static const tp_info_t LOFI_X_P[4] = {{"crush", 0, 127, 0, PK_NN, 0},
  * mode the knob reads "-" a position and still turns and still stores its byte - the range and the default stay the
  * knob's own, so nothing clamps a stored value away; the names are a list of hi + 1 dashes, in flash (no ring: a caller
  * holding one of these while asking for another never aliases it). Two readers of the names are not the screen's: the
- * lock editor names a stored lock from the plain list (pages.c lock_knobs: "-" there is "no lock"), and the host's
+ * lock editor names a stored lock from the plain list (pages/knobs.c lock_knobs: "-" there is "no lock"), and the host's
  * scripts name a value through them (host.c value_of: the plain list's names resolve a byte the mode makes inert). No
  * audio path reads them */
 static const char *const LOFI_NONE4[4] = {"-", "-", "-", "-"};
@@ -7919,7 +7919,7 @@ void tp_text_par(int p, int v, const uint8_t *par, char *num, char *unit)
  * drop). The list was `4bit 4b/2 8bit 1bit step` before it, so a byte stored then means one position lower now:
  * 4 was `step`. Every other byte is held to the list's range, as the engine holds a loose one (lofi_clamp).
  *
- * Called where a stored sound enters a track - a user preset (ui.c preset_apply), a project (project.c settings_valid),
+ * Called where a stored sound enters a track - a user preset (ui/sound.c preset_apply), a project (project.c settings_valid),
  * the dump that prints what those would load (dump.c) - and never to a factory preset, which is compiled with the new
  * list and whose `step` is already 3.
  *

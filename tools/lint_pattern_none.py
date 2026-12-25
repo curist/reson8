@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""A UI edit writes a track's pattern only through pat_edit(), never through cur_pat() or tpat() (app/ui.c, pages.c,
+"""A UI edit writes a track's pattern only through pat_edit(), never through cur_pat() or tpat() (app/ui/*.c, app/pages/*.c,
 midicc.c).
 
 What failed, and when: 2026-12-17, landing 4 ("-", no pattern in a scene). A stopped track still has a playing pattern
@@ -27,7 +27,7 @@ A waiver says why on the line itself: `/* lint_none: <why> */`. One with no reas
 with nothing to waive (a stale waiver). The check reads the code, not comments. Each finding is one line:
 file:line: what failed. Exit 1 with them; quiet when clean.
 
-    tools/lint_pattern_none.py [--root DIR] [FILE ...]   (make lint; the default is app/ui.c, pages.c and midicc.c)
+    tools/lint_pattern_none.py [--root DIR] [FILE ...]   (make lint; the default is app/ui/*.c, app/pages/*.c and midicc.c)
 """
 import re
 import sys
@@ -38,7 +38,7 @@ import csrc  # noqa: E402
 from csrc import line_of  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-FILES = ("app/ui.c", "app/pages.c", "app/midicc.c")
+FILES = ("app/ui/*.c", "app/pages/*.c", "app/midicc.c")   # (globs: a new part of ui/ or pages/ is read too)
 GATE = "pat_edit"
 # each primitive that writes a pattern, and the argument naming the pattern it writes (0-based)
 WRITES = {
@@ -149,7 +149,7 @@ def main(argv):
     if args[:1] == ["--root"]:
         root = Path(args[1])
         args = args[2:]
-    files = [Path(a) for a in args] or [root / f for f in FILES]
+    files = [Path(a) for a in args] or [p for f in FILES for p in sorted(root.glob(f))]
     found = []
     for f in files:
         found += check(f, str(f.relative_to(root)) if f.is_absolute() and root in f.parents else str(f))

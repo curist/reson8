@@ -10,7 +10,7 @@
 #include "seq/pattern.h"
 #include "seq/seq.h"
 #include "dsp/synth.h"
-#include "dsp/h1/h1_inst.h"                     /* the h1 engine's instruments: X1's clamp (ui.c eng_entry) */
+#include "dsp/h1/h1_inst.h"                     /* the h1 engine's instruments: X1's clamp (ui/sound.c eng_entry) */
 #include "dsp/fx.h"
 
 #define APP_NAME "RESON-8"
@@ -201,7 +201,7 @@ void app_splash(void);
 enum { AT_FM1, AT_BT, AT_USB };         /* AUDIO TO: the FM-1, Bluetooth, the computer (bt.c) */
 extern volatile uint32_t app_blocks;    /* the audio blocks rendered since the start (app.c app_render; bt.c waits two) */
 #define APP_TICK                        /* 1 kHz, the timer interrupt (nested in the render): the keys read and their
-                                         * notes played on time (ui.c app_tick), whatever the main loop is drawing or
+                                         * notes played on time (ui/keys_tick.c app_tick), whatever the main loop is drawing or
                                          * waiting for (LOOM e8292bc) */
 void app_tick(void);
 #define APP_SPLASH_FRAMES               /* ... then plucked, vibrating and frozen on this boot's emblem by app_frame:
@@ -326,7 +326,7 @@ enum { MIX_ON, MIX_MUTE, MIX_WET };
 #define OTHER_CH_OFF 128u               /* proj.rsv[3]: MIDI on channels no track, FX or master is on is ignored (Setup's
                                          * OTHER CHANNELS; LOOM cf8c86b7, its issue #68) */
 #define USB_HOST_ON 2u                  /* proj.rsv[9]: USB PORT host (LOOM b733cd4c); an older store has no bit: standard */
-#define AUD_ALWAYS 4u                   /* proj.rsv[9]: AUDITION on, 8: off; neither: when stopped (pages.c audition; LOOM 3f5a8341's
+#define AUD_ALWAYS 4u                   /* proj.rsv[9]: AUDITION on, 8: off; neither: when stopped (pages/state.c audition; LOOM 3f5a8341's
                                          * setting; here it governs the kit audition alone, there is no sample audition) */
 #define AUD_NEVER 8u
 #define SYNC_AT 16u                     /* proj.rsv[9] / SYNC_AT (its high four bits): Setup's SYNC, SYNC_MS's index; 0 auto:

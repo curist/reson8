@@ -4,7 +4,7 @@
  * (base/tools/fm1_remote.py: 41 Bluetooth audio, 43 the remote, 44 Bluetooth MIDI devices, 47 the log, 48 the crash
  * history, 53 the debug stats, 57 WiFi; none takes 52, so the platform hands it to app_sysex).
  *   1          get (no value: a get with one is a request not known)
- *   2 v        AUTOSAVE: 0 off, 1 on -- the SETTINGS row's code (ui.c autosave_set): marked, and saved at once when
+ *   2 v        AUTOSAVE: 0 off, 1 on -- the SETTINGS row's code (ui/buttons.c autosave_set): marked, and saved at once when
  *              stopped and the project has a slot, so a stopped set leaves nothing unsaved
  *   3 v        AUDIO TO: 0 FM-1, 1 BT, 2 USB -- the knob's value (bt.c audio_to_pick): the choice 750 ms later, then
  *              the route (the lent block) follows; the answer is "pending", and a get later says it has followed

@@ -254,6 +254,9 @@ else
     # three where a steal happens -- vp steal, vp pm restrike16, vp pad7 restrike16; none added or retired)
     # (HAUNT's eight presets: their eight preset cases were saved and no existing case moved -- 1168 before, the same 1168
     # lines, 1176 after)
+    # (ORBIT, X1's tenth instrument: "set-up locked h1 tide" and "... pip" moved, the two that lock X1 half way up its range
+    # -- 6 of 0..8 was URCHIN, 7 of 0..9 is INK. No other case moved)
+    # (ORBIT's seven presets: their seven preset cases were saved and no existing case moved -- 1176 before, 1183 after)
     [ -f "$REF" ] || { echo "dsp_hash: no reference ($REF: tests/host/dsp_hash.sh save)"; exit 1; }
     awk 'NR == FNR { k = $0; sub(/[ \t]+[^ \t]+[ \t]+[^ \t]+$/, "", k); ref[k] = $0; next }
          { k = $0; sub(/[ \t]+[^ \t]+[ \t]+[^ \t]+$/, "", k); seen[k] = 1; if (!(k in ref)) new++; else if (ref[k] != $0) { print "> " $0; bad++ } }

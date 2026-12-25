@@ -166,6 +166,8 @@ static int ota_prog(uint32_t off, const void *p, uint32_t n) { (void)off; (void)
 static int ota_fread(uint32_t off, void *p, uint32_t n) { memcpy(p, nor + off, n); return 0; }
 static void ota_show(uint32_t step, int32_t code) { (void)step; (void)code; }
 static void ota_commit(const uint8_t *parm) { (void)parm; }
+#define OTA_CRC16_FAST crc16_fast                        /* (crc_fast.h: from tables, or this takes ten minutes) */
+#define LDR_CRC32_FAST crc32_fast
 #include "../chip/ota.c"
 
 /* ---- the flash: every erase / program checked and counted; a cut (longjmp) or a failure at op cut_at / fail_at ---- */
@@ -221,6 +223,7 @@ static uint32_t prog_done, prog_total;                    /* (the bar's last sta
 static void ldr_progress(uint32_t done, uint32_t total) { prog_done = done; prog_total = total; }
 static void viol(const char *why, int kind, uint32_t off, uint32_t n);
 #include "../loader/ldr_core.c"
+#include "crc_fast.h"
 
 #if defined(LDR_SLOT_SWITCH) && LDR_SLOT_SWITCH
 #define SWITCH 1
@@ -1015,6 +1018,10 @@ int main(void)
     pkg_t p = pkg_default(), q;
     const uint32_t same_len = APP_HI - 0x4000u - 0x100u;
     int fast;
+    if (crc_fast_check()) {
+        printf("LDR BOUNDS TEST FAILED: the checksums from tables are not the firmware's\n");
+        return 1;
+    }
     printf("ldr_bounds_test: FL_APP_END %#x, LDR_DATA_LO %#x, slot switch %d", APP_HI, LDR_DATA_LO, SWITCH);
 #ifdef LDR_CLEAR_END
     printf(", LDR_CLEAR_END %#x", (unsigned)LDR_CLEAR_END);

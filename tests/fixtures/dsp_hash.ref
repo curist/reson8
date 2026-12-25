@@ -555,14 +555,21 @@ preset ink whistle / crystal             fce49f53c9a82f8b       1158
 preset theremin / metal gear             132c47c4223e2d74       1049
 preset ink fuzz / chaos                  5a4dc7c1f107fb1c      459.1
 preset ink glitch / ink brush            6981417195948e13        481
-preset seance / ink reed                 d76a68784713ce1b      535.9
-preset crypt / ink flute                 9c2909e5186cc335      773.4
-preset wraith / ink erhu                 14a391da1e9eaa19      434.9
-preset static / ink whistle              7b88edc03add9895      856.2
-preset haunt choir / theremin            29c6569027c8c60d      546.2
-preset haunt bells / ink fuzz            2fa9e9197c3c228c      546.6
-preset haunt deep / ink glitch           7e5797da806d2999       1282
-preset haunt void / seance               5642925d5f32b0f6      86.72
+preset seance / ink reed                 f0b4ef25b5d89274      535.9
+preset crypt / ink flute                 ca028a328dd0df3d      773.4
+preset wraith / ink erhu                 fab054cb334daad2      434.9
+preset static / ink whistle              7c780410cb714857      856.2
+preset haunt choir / theremin            b8f19492f8afd9f9      546.2
+preset haunt bells / ink fuzz            34c195bbc20433f5      546.6
+preset haunt deep / ink glitch           263e7ee37b3af4bf       1282
+preset haunt void / seance               f421cc98104089b7      86.72
+preset nebula / crypt                    d40c82bef332cc2e      480.6
+preset orbit drift / wraith              7d751f956da0bb60      333.5
+preset pulsar / static                   51665d32ac56322f        879
+preset orbit comet / haunt choir         2cb512fb0f181c84      259.5
+preset quasar / haunt bells              43b292ac349552ab        742
+preset orbit radio / haunt deep          06b8d79b7fca14b7       1105
+preset orbit hole / haunt void           cfa6be1cd2250746      276.5
 env long amp R146                        4ef827a0ff4d7f43      227.8
 env long filter A146                     4c7ce27ecbce9e67        222
 lowcut 20 ft 0                           e0e20de55f2346df      172.3
@@ -621,8 +628,8 @@ set-up locked pulse                      266f49c16035cefb       1279
 set-up locked lofi                       67f4de982188cf48      726.2
 set-up locked frames                     502964c98e284ece      464.6
 set-up locked vox                        6856f19d20ddf5d4      20.74
-set-up locked h1 tide                    54513929ea13a127      313.8
-set-up locked h1 pip                     67b766413d1a7816        399
+set-up locked h1 tide                    c7d1fc5d42d5e51c      313.8
+set-up locked h1 pip                     3edb6080268afd26        399
 set-up shared lfo                        06fc7eca1ba9f14c       5030
 set-up thrown                            e7adb8d585be29e3       2969
 vp pm chord16                            2a9dac693c1081ff  1.553e+04

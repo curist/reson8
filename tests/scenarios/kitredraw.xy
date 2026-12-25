@@ -1,9 +1,9 @@
 # a kit's Engine page while it plays: the main band is cleared and drawn again only when something it shows moves. Two
 # things were in its key that the page never draws -- the pictures' clock and the track's level, which the other
 # engines' pictures read and the kit's pads do not -- and the pads' key carried the flash's 0..255 level, where a pad
-# draws one of 17 inks (pages.c pad_a). With a 16th pattern that redrew the page on every frame (387 clears of the
+# draws one of 17 inks (pages/drawn.c pad_a). With a 16th pattern that redrew the page on every frame (387 clears of the
 # main band in the 2 s below), it now stays under. mainreset / expect maindraws: the host's count of begin_main's
-# clears (app/pages.c)
+# clears (app/pages/draw_arrange.c)
 wait 300
 tap SEQ
 tapkey w0

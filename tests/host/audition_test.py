@@ -265,7 +265,7 @@ def t_hold_midway():
 
 
 def t_autosave_toggle():
-    """AUTOSAVE switched in SETTINGS (GLO's list) saves the project at once when stopped (ui.c A_AUTOSAVE), but only with a slot:
+    """AUTOSAVE switched in SETTINGS (GLO's list) saves the project at once when stopped (ui/lists.c A_AUTOSAVE), but only with a slot:
     on an audition (no slot) it saves nothing"""
     toggle = ("tap GLO\ntap SEL\nrow AUTOSAVE\nwait 50\nturn ALGO -1\nwait 100\n"
               "wait 100\ntap GLO\ntap HOME\n")

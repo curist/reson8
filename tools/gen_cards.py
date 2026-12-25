@@ -2,12 +2,12 @@
 # SPDX-License-Identifier: MPL-2.0
 """The help cards and the cold UI / screen-reader strings packed (upstream LOOM c5c2a3b2's unified pool, adapted).
 
-The cards stay written in app/pages.c, between `#if 0 /* CARD rows` and its `#endif`; the cold strings live in ACTIONS,
+The cards stay written in app/pages/cards.c, between `#if 0 /* CARD rows` and its `#endif`; the cold strings live in ACTIONS,
 ABOUT and STRINGS below. The pool is 128-token byte-pair coding plus 2/3-byte LZ back-references and suffix sharing,
 one uint16_t offset a string, decoded on demand by bpe_next in pages.c (zero static RAM). Every chunk is decoded back
 here before the header is written.
 
-  tools/gen_cards.py OUT.h        (the build: app/fm1.toml gen; reads app/pages.c beside this script's repository)
+  tools/gen_cards.py OUT.h        (the build: app/fm1.toml gen; reads app/pages/ beside this script's repository)
 """
 import ast
 import collections
@@ -17,6 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import csrc  # noqa: E402
 import gen_out  # noqa: E402
 
 BEGIN, END = "#if 0 /* CARD rows", "#endif /* CARD rows */"
@@ -70,7 +71,7 @@ def rows(src):
     at = src.find(BEGIN)
     end = src.find(END, at)
     if at < 0 or end < 0:
-        fail(f"app/pages.c has no {BEGIN!r} ... {END!r} block")
+        fail(f"app/pages/ has no {BEGIN!r} ... {END!r} block")
     body = src[src.index("\n", at) + 1:end]
     body = re.sub(r"/\*.*?\*/", " ", body, flags=re.S)
     out = []
@@ -117,7 +118,7 @@ ABOUT = [
     "a distortion pedal", "a dark, ducking tail", "rhythmic chopping",
 ]
 
-# cold strings: (macro, string); the source names S_<MACRO> in pages.c / ui.c
+# cold strings: (macro, string); the source names S_<MACRO> in pages/*.c / ui/*.c
 STRINGS = [
     ("S_SAVED", "SAVED"),
     ("S_CLEARED", "CLEARED"),
@@ -1134,7 +1135,7 @@ def card_text(card):
 
 
 def header():
-    cards = rows((ROOT / "app" / "pages.c").read_text())
+    cards = rows(csrc.unit(ROOT / "app/pages/pages.c"))
     card_chunks = list(dict.fromkeys(card_text(c) for c in cards))   # (two buttons' one card: its text once)
     # named strings + action/about tables
     named = []

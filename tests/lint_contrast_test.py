@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import lint_contrast as L  # noqa: E402
 
-SRC = (ROOT / "app/pages.c").read_text()
+SRC = L.csrc.unit(ROOT / L.TREE)
 
 
 class Contrast(unittest.TestCase):

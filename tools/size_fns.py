@@ -45,7 +45,8 @@ import sys
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[1]
-SIZE_FILES = ["app/ui.c", "app/pages.c", "app/undo.c", "app/project.c", "app/lz.c", "app/samples.c", "app/gfx_loom.c", "app/app.c",
+SIZE_FILES = [*sorted(str(p.relative_to(SRC)) for d in ("app/ui", "app/pages") for p in (SRC / d).glob("*.c")),   # (every part)
+              "app/undo.c", "app/project.c", "app/lz.c", "app/samples.c", "app/gfx_loom.c", "app/app.c",
               "app/plat_loom.c", "base/device/panel.c", "base/device/main_fm1.c", "base/device/gfx.c",
               "base/device/storage.c", "base/bsp/chip/ota.c", "base/device/announce.c", "base/device/backup.c"]
 # (voice_chunk and voice_subblock left it 2026-11-14: a voice's set-up runs every 64 / 16 samples; at -O2 2.9 KB of
@@ -94,7 +95,8 @@ COLD = {
     "dsp/efx_ins.c": ["qm_exp2", "qm_expm1",   # insert coefficients (qmath.h)
                       "efx_gate_levels"],   # (the gate's levels: a pattern or vary change, the page's picture --
                                             # control rate, as upstream's d3c06339 lists it)
-    "dsp/h1/h1.c": ["h1_init"],           # (the h1 engine: its instruments' table, and their tables at boot)
+    "dsp/h1/h1.c": ["h1_init", "h1_bp_set", "h1_draw01", "h1_fresh"],   # (the h1 engine: its instruments' table and their
+                                          # tables at boot, a filter's set-up once a block, a note's start)
     # Flash renders share the block setup polynomials out of line (the linker folds identical bodies).
     # KNOT and KOI run from RAM, where ram_place inlines their helpers.
     "dsp/h1/tide.c": ["tide_note", "qm_exp2_fine"],
@@ -105,7 +107,11 @@ COLD = {
     "dsp/h1/urchin.c": ["urchin_note", "qm_exp2_fine"],
     "dsp/h1/ink.c": ["ink_note", "qm_exp2_fine"],   # (mtof, in the render's set-up once a call: cold as the other
                                                # instruments' copies are, so the linker folds it: h1_dsp.h's mtof, qmath.h)
-    "dsp/h1/haunt.c": ["haunt_note", "haunt_seed", "qm_exp2_fine"],
+    "dsp/h1/haunt.c": ["haunt_note", "haunt_seed", "haunt_knobs", "haunt_setup",
+                       "haunt_start", "qm_exp2_fine"],  # (haunt_setup calls no pass: what only a cold function calls is
+                                               # built for size with it, a loop's noise a call a sample)
+    "dsp/h1/orbit.c": ["orbit_note", "orbit_seed", "orbit_clock", "orbit_block", "orbit_setup", "qm_exp2_fine"],  # (orbit_setup
+                                               # calls no pass, as haunt_setup)
     "dsp/h1/pip.c": ["qm_exp2_fine", "pip_note", "pip_init", "pip_seed"],
     "dsp/vox.c": ["vox_note", "vox_chunk", "vox_tone", "vox_vowel"],   # (VOX: a note's start, a chunk's control and what its knobs
                                               # set, once a chunk at most; vox_run's loops and vox_poles, the three

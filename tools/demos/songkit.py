@@ -71,7 +71,7 @@ Typed fields (each by name, checked when the score is built; `knobs=` and `param
              into steps by the scale; a bar that falls between steps is refused). Paragraph mod: the MOD pattern its
              scene plays (None: none, as a new scene; two paragraphs with the same one carry it on across them, another
              starts it at step 1), modmute: MOD muted in the scene (scenemute's 11th character). A target the panel
-             cannot make a lane of (pages.c mod_target_ok, asked of the host's `modtargets` with the song's tracks set
+             cannot make a lane of (pages/mod_lanes.c mod_target_ok, asked of the host's `modtargets` with the song's tracks set
              up: a choice such as an engine or a type, a player's knob, COND and THROW, the master's effect type, pump
              source and accent), a value outside the target's range, a step past the pattern's length, a ninth lane, a
              ninth MOD pattern, and the locks and MOD lanes together over the project's 96 lanes (the host counts them)
@@ -445,7 +445,7 @@ def engine_of(t: Track) -> str | None:
 
 
 def is_kit(t: Track) -> bool:
-    """the panel's rule (pages.c is_drum: the drumline's engine is the kit), read off the score: the track's engine,
+    """the panel's rule (pages/model.c is_drum: the drumline's engine is the kit), read off the score: the track's engine,
     else T1's (a new project's T1 is the band's kit); a synth track is the rest. A number the host does not name as an
     engine is no engine known"""
     e = engine_of(t)
@@ -516,7 +516,7 @@ MASTERFX: Params = ("color", None, "camount", "ctone", "ck3", "cmix", ("cx1", "c
 
 
 def fx_params(effect: str | None) -> Params:
-    """a send's parameters (pages.c slot_id): a delay's two last knobs are E3 and E4 (its extras the E2, then the ping
+    """a send's parameters (pages/slots.c slot_id): a delay's two last knobs are E3 and E4 (its extras the E2, then the ping
     width, which has no name, then WOBBLE and SMEAR in Insert 2's X3 and X4, free on an FX track); a reverb's extras
     the mode byte and E4; any other's first extra E4"""
     e = norm(effect)
@@ -656,7 +656,7 @@ def lane(target: object, param: str, shape: str = "smooth", steps: Mapping[int, 
         target = "mst"
     elif n not in (*range(1, NTRK + 1), FX1, FX2):
         raise ValueError(f"songkit: no MOD lane on track {n} (T1..T8, FX I {FX1}, FX II {FX2} or the master: "
-                         "pages.c mod_target_ok takes no COND, THROW or WEAVE)")
+                         "pages/mod_lanes.c mod_target_ok takes no COND, THROW or WEAVE)")
     sh = MOD_SHAPES.get(norm(shape).replace(" ", "_"))
     if sh is None:
         raise ValueError(f"songkit: no MOD lane shape {shape!r} (step ramp slow_start slow_end smooth)")
@@ -1190,7 +1190,7 @@ class Song:
 
     def _mod_probe(self, data: list[str], mods: list[ModPat]) -> None:
         """the MOD lanes asked of the host with the song's tracks set up (its data lines): each lane's target and
-        parameter as `modtargets` answers for it (pages.c mod_target_ok, and the knob's range), its number from the host's
+        parameter as `modtargets` answers for it (pages/mod_lanes.c mod_target_ok, and the knob's range), its number from the host's
         `paramno` (never a table's order kept here), then the lanes written, counted with the locks against the 96"""
         n = names()
         for m in mods:
@@ -1374,7 +1374,7 @@ class Song:
             # The knob's key and scale (`knob COND e2`) are written into the scene that is current as they are set,
             # and the sets above went scene by scene. So the score ends with scene 1's own conductor and kit mutes
             # set and scene 1 defined once more: the project is saved on scene 1 with the knob holding scene 1's key
-            # and scale (a load sets the knob from the saved scene's, ui.c apply_brain_loaded). (No `scene 1`
+            # and scale (a load sets the knob from the saved scene's, ui/sound.c apply_brain_loaded). (No `scene 1`
             # gesture: the scene is current already, and song_to_unit.py leaves scene lines out)
             w += set_live(state(self.parts[0]))
             w.append(pats_line(self.parts[0]))

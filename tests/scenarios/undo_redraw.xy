@@ -2,7 +2,7 @@
 # holds only its settings and the pages' numbers: Steps' key, which hashed the tpat_t, missed a change to the notes of
 # a page the pattern already had. A note's key press redrew it anyway (ui.in.held), but an undo of that note, or its
 # redo, rewrote the page in place and left the screen as it was (on unit 1). mainreset /
-# expect maindraws: the host's count of begin_main's clears (app/pages.c)
+# expect maindraws: the host's count of begin_main's clears (app/pages/draw_arrange.c)
 wait 300
 projnew
 turn ALGO 1

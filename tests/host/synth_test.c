@@ -3145,7 +3145,7 @@ static void felt_lists_test(void)
                   PRESETS[k].par[TP_ENGINE] == EG_HYBRID);
         }
     snprintf(what, sizeof what, "felt_lists: \"grand\" is preset %d of %d, the hybrid's first", at + 1, NPRESETS);
-    check(what, at >= 0 && at == 0 && NPRESETS == 173);
+    check(what, at >= 0 && at == 0 && NPRESETS == 180);
     at = -1;
     for (k = 0; k < NPRESETS; k++)
         if (!strcmp(PRESETS[k].name, "nylon")) {
@@ -7540,6 +7540,20 @@ static void h1_names_tests(void)
     for (k = 0; k < 8; k++)
         ok &= !strcmp(x2->names[k], halgos[k]);
     check("h1_names: HAUNT's E1..E4 fog, dread, shiver, depth at 44 38 25 38; X2 its eight, seance..void", ok);
+    static const char *const oknobs[] = {"sweep", "spin", "shimmer", "gravity"};
+    static const int odefaults[] = {70, 38, 44, 19};
+    static const char *const oalgos[] = {"nebula", "drift", "pulsar", "comet", "quasar", "radio", "warp", "hole"};
+    p[TP_X1] = H1_ORBIT;
+    ok = 1;
+    for (k = 0; k < 4; k++) {                    /* (h1's knob0 55 30 35 15, as the byte round(knob0 x 127 / 100)) */
+        const tp_info_t *info = tp_info_par(TP_E1 + k, p);
+        ok &= !strcmp(info->name, oknobs[k]) && info->def == odefaults[k] && info->hi == 127;
+    }
+    x2 = tp_info_par(TP_X2, p);
+    ok &= x2->hi == 7 && x2->kind == PK_NAMES;
+    for (k = 0; k < 8; k++)
+        ok &= !strcmp(x2->names[k], oalgos[k]);
+    check("h1_names: ORBIT's E1..E4 sweep, spin, shimmer, gravity at 70 38 44 19; X2 its eight, nebula..hole", ok);
 }
 
 /* ---- h1 (engine 8): the adapter on the voice path ---- */
@@ -8669,6 +8683,9 @@ static const struct { int inst; uint8_t kept[H1_NALGO]; } KM[] = {
     {H1_LAVA, {0xF, 0xF, 0xF, 0xF, 0xF, 0xF, 0xF, 0xF, 0xF}},
     /* (SHIVER is read every block) */
     {H1_HAUNT, {0xB, 0xB, 0xB, 0xB, 0xB, 0xB, 0xB, 0xB}},
+    /* (SPIN's rate and SWEEP's cutoff are kept; SHIMMER, GRAVITY, SWEEP as a level and SPIN as the riser's rate are read
+     * every block, NEBULA, QUASAR and RADIO have no cutoff, and only DRIFT, PULSAR and QUASAR turn within the run) */
+    {H1_ORBIT, {0x0, 0x3, 0x3, 0x1, 0x2, 0x0, 0x1, 0x1}},
 };
 
 static void h1_knobs_moved_tests(void)
@@ -9681,8 +9698,79 @@ static void h1_haunt_tests(void)
     }
 }
 
+/* ---- h1's ORBIT on the voice path: the ten FULL rows, both its clocks one for the track's voices, two tracks ---- */
+static const int ORBIT_K[4] = {70, 38, 44, 19};      /* (h1's knob0 55 30 35 15) */
+enum { ORBIT_DRIFT = 1, ORBIT_RADIO = 5, ORBIT_WARP = 6 };
+static float orbit_ph(int vi, int k) { return ((const float *)synth_host_h1_par(vi))[k]; }   /* (orbit_par_t's first two:
+                                                                                             * spin_ph, rise_ph) */
+
+static void h1_orbit_tests(void)
+{
+    static const char *const cases[] = {"o_a0_n60", "o_a1_n60", "o_a2_n60", "o_a3_n60", "o_a4_n60", "o_a5_n60",
+                                        "o_a6_n60", "o_a7_n60", "o_a0_algo2", "o_a2_retrig"};
+    char why[200], what[320];
+    int vi, vj = -1, i, k;
+    static const int K2[4] = {70, 70, 44, 19};       /* (SPIN up: 0.75 Hz and 0.17 Hz) */
+
+    for (i = 0; i < (int)(sizeof cases / sizeof cases[0]); i++) {
+        const int same = h1_case_on_path(cases[i], 0, 64, why, sizeof why);
+        snprintf(what, sizeof what, "h1_orbit_voicepath: %s", why);
+        check(what, same);
+    }
+
+    /* the clocks are the track's: a second WARP note takes both where the first one's are, not from their start (a
+     * control block moves them 0.0011 and 0.0001 turns at most; the first note has played 24 blocks of 256) */
+    reset();
+    h1_untap();
+    h1_track(0, H1_ORBIT, ORBIT_WARP, K2, VM_POLY);
+    synth_note_on(S, 0, 60, 100, 0, 1);
+    vi = h1_voice(0);
+    wt_drive(24 * N, 64);
+    synth_note_on(S, 0, 67, 100, 0, 2);
+    wt_drive(N, 64);
+    for (i = 0; i < NVOICE; i++)
+        if (i != vi && synth_host_voice_engine(S, i) == EG_H1 && synth_host_voice_trk(S, i) == 0)
+            vj = i;
+    for (k = 0; k < 2; k++) {
+        const float a = vi >= 0 ? orbit_ph(vi, k) : -1.0f, c = vj >= 0 ? orbit_ph(vj, k) : -1.0f;
+        snprintf(what, sizeof what, "h1_orbit_clocks: two WARP notes on one track share %s (%.4f and %.4f of a turn)",
+                 k ? "the riser" : "SPIN's turn", (double)a, (double)c);
+        check(what, vi >= 0 && vj >= 0 && h1_phase_distance(a, c) < (k ? 0.0003f : 0.0015f) &&
+                        h1_phase_distance(a, 0.0f) > 0.01f);
+    }
+
+    /* two tracks on one ORBIT, different knobs, together: each is h1's own voice for its knobs, byte for byte (the
+     * draws the oracle is given are read back from the voices) */
+    {
+        static float mix[2][H1_SEQ], want[H1_SEQ];
+        static const int KB[4] = {120, 100, 90, 10};
+        h1o_note_t nt[2] = {{0, H1_ORBIT, ORBIT_DRIFT, 60, 0, 0.0f, 0.0f, 0}, {0, H1_ORBIT, ORBIT_RADIO, 67, 1, 0.0f, 0.0f, 0}};
+        int ok, at = -1;
+        reset();
+        h1_untap();
+        h1_track(0, H1_ORBIT, ORBIT_DRIFT, ORBIT_K, VM_POLY);
+        h1_track(1, H1_ORBIT, ORBIT_RADIO, KB, VM_POLY);
+        synth_note_on(S, 0, 60, 100, 0, 1);
+        synth_note_on(S, 1, 67, 100, 0, 2);
+        ok = h1_voice(0) == 0 && h1_voice(1) == 1;
+        for (i = 0; i < 2; i++)
+            synth_host_h1_tap(i, mix[i], H1_SEQ);
+        wt_drive(H1_SEQ, 64);
+        for (i = 0; i < 2 && ok; i++) {
+            const float *r = synth_host_h1_r(i);
+            nt[i].r1 = r[0];
+            nt[i].r2 = r[1];
+            h1_oracle(&nt[i], 1, i ? KB : ORBIT_K, want, H1_SEQ);
+            ok = synth_host_h1_tapped(i) == H1_SEQ && h1_same(mix[i], want, H1_SEQ, &at);
+        }
+        snprintf(what, sizeof what, "h1_orbit_two_tracks: DRIFT on one track and RADIO on another, together: each is "
+                 "h1's own voice for its knobs (first difference at %d)", at);
+        check(what, ok);
+    }
+}
+
 /* ---- frames (engine 7): MOD VIEW's tuple, and the picture's own read ---- */
-/* The picture (pages.c pic_wave) is drawn from one tuple the engine publishes (synth.h synth_mod fr_*), and both the
+/* The picture (pages/draw_engine.c pic_wave) is drawn from one tuple the engine publishes (synth.h synth_mod fr_*), and both the
  * hash and the drawing take it from one copy of that struct: the table, the scan (the frame position over the table's
  * travel, 0..1) and wt_prep's warp point, ripple depth and relative rate. What it must be is the *voice's*, not the
  * knob's, or the picture is a second knob position that disagrees with the sound the moment an envelope or an LFO's
@@ -11761,13 +11849,13 @@ int main(void)
          * in which order is factory_test's */
         static const struct { const char *name; int engine, n; } first[] = {
             {"grand", EG_HYBRID, 10}, {"e-piano", EG_PM, 12}, {"reed", EG_PULSE, 17}, {"pulse ld", EG_LOFI, 11},
-            {"aah pad", EG_VOX, 15}, {"frames", EG_FRAMES, 29}, {"moon", EG_H1, 79}};
-        int ok = NPRESETS == 173, at = 0;
+            {"aah pad", EG_VOX, 15}, {"frames", EG_FRAMES, 29}, {"moon", EG_H1, 86}};
+        int ok = NPRESETS == 180, at = 0;
         for (int e2 = 0; e2 < (int)(sizeof first / sizeof first[0]); e2++) {
             ok &= at < NPRESETS && !strcmp(PRESETS[at].name, first[e2].name) && preset_first(first[e2].engine) == at;
             at += first[e2].n;
         }
-        check("173 factory presets, each engine's from its new-project sound: \"grand\", \"e-piano\", \"reed\", \"pulse ld\", "
+        check("180 factory presets, each engine's from its new-project sound: \"grand\", \"e-piano\", \"reed\", \"pulse ld\", "
               "\"frames\", \"moon\", \"aah pad\"", ok && at == NPRESETS);
     }
     {   /* h1's first twenty-one (tools/presets/h1.py), TIDE's seven, KNOT's eight and PIP's six: each preset's X1 its
@@ -12717,6 +12805,7 @@ int main(void)
     h1_urchin_tests();
     h1_ink_tests();
     h1_haunt_tests();
+    h1_orbit_tests();
     h1_knobs_moved_tests();
     frames_mod_tests();
     frames_mod_exact();

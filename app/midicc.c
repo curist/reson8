@@ -177,7 +177,7 @@ static void cc_scene(int n)                   /* as a white key on Arrange: made
 /* A note for the track on the screen (its own channel, or 12 to 16) does here, in the main loop, what a key on the
  * FM-1's keyboard does beside playing it (engine.c midi_in has played it, and queues it while eng_midi_trk is its
  * track):
- *  - step record (REC tapped while stopped, ui.c rec_tap): it writes the cursor step through step_rec_key /
+ *  - step record (REC tapped while stopped, ui/transport.c rec_tap): it writes the cursor step through step_rec_key /
  *    step_rec_key_up as the keys do: held together, a chord; the last release moves on; the first note's velocity the
  *    step's (the keys write 100); a kit's sounds on notes 36-46 (C1 up);
  *  - chord mode (a step held, SEQ tapped: ui.in.ed ED_CHORD on Steps): it writes the chord onto the selected steps

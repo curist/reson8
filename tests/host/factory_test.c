@@ -246,7 +246,7 @@ int main(int argc, char **argv)
         {"sour pair", 0, 5},
         {"duck dive", 0, 4},
     };
-    enum { H1_CHORDS = (int)(sizeof chords / sizeof chords[0]), FACTORY_COUNT = 132 + H1_CHORDS + 15 + 8 + 8 };
+    enum { H1_CHORDS = (int)(sizeof chords / sizeof chords[0]), FACTORY_COUNT = 132 + H1_CHORDS + 15 + 8 + 8 + 7 };
     /* NPRESETS, spelled with sizeof because this unit links no synth.c (synth.h declares them, the generated header
      * defines the table) */
     int n = (int)(sizeof PRESETS / sizeof PRESETS[0]);
@@ -255,7 +255,7 @@ int main(int argc, char **argv)
          * set's number, which is not its place */
         static const struct { const char *name; int engine, n; } first[] = {
             {"grand", EG_HYBRID, 10}, {"e-piano", EG_PM, 12}, {"reed", EG_PULSE, 17}, {"pulse ld", EG_LOFI, 11},
-            {"aah pad", EG_VOX, 15}, {"frames", EG_FRAMES, 29}, {"moon", EG_H1, 79}};
+            {"aah pad", EG_VOX, 15}, {"frames", EG_FRAMES, 29}, {"moon", EG_H1, 86}};
         static const struct { const char *name; int set; } hyb[] = {
             {"grand", 0}, {"ep200", 6}, {"nylon", 1}, {"steel", 8}, {"bass", 2}, {"harp", 7}, {"violin", 5}, {"cello", 9},
             {"flute", 3}, {"trumpet", 4}};
@@ -375,6 +375,18 @@ int main(int argc, char **argv)
         check("HAUNT's eight presets follow INK, one an algorithm, X2 0..7, and the track filter open", ok);
     }
     {
+        static const struct { const char *name; int algo; } row[] = {
+            {"nebula", 0}, {"orbit drift", 1}, {"pulsar", 2}, {"orbit comet", 3}, {"quasar", 4}, {"orbit radio", 5},
+            {"orbit hole", 7}};
+        int ok = n == FACTORY_COUNT;
+        for (k = 0; k < 7 && at(row[0].name) + k < n; k++) {
+            const preset_t *p = &PRESETS[at(row[0].name) + k];
+            ok &= !strcmp(p->name, row[k].name) && p->par[TP_ENGINE] == EG_H1 && p->par[TP_X1] == 9 &&
+                  p->par[TP_X2] == row[k].algo && p->par[TP_FTYPE] == FT_DYNAMIC && p->par[TP_CTYPE] == CT_OFF;
+        }
+        check("ORBIT's seven presets follow HAUNT, one an algorithm but for WARP, and the track filter open", ok);
+    }
+    {
         int ok = n == FACTORY_COUNT;
         for (k = 0; k < H1_CHORDS; k++) {
             const preset_t *p = named(chords[k].name);
@@ -445,7 +457,8 @@ int main(int argc, char **argv)
             {"noise perc", RL_PLUCK, RL_DRUM}, {"aah pad", RL_PAD, RL_VOICE}, {"ooh choir", RL_PAD, RL_VOICE},
             {"monastery", RL_PAD, RL_VOICE}, {"seraph", RL_PAD, RL_VOICE}, {"hum lead", RL_LEAD, RL_VOICE},
             {"alto", RL_LEAD, RL_VOICE}, {"sour pair", RL_LEAD, RL_STAB}, {"koi bowl", RL_PAD, RL_BELL},
-            {"ink erhu", RL_LEAD, RL_STRINGS}, {"theremin", RL_PAD, RL_LEAD}};
+            {"ink erhu", RL_LEAD, RL_STRINGS}, {"theremin", RL_PAD, RL_LEAD},
+            {"orbit drift", RL_PAD, RL_STRINGS}};
         const int m = (int)(sizeof two / sizeof two[0]);
         int ok = 1, at = 0;
         for (k = 0; k < n; k++) {
@@ -459,7 +472,7 @@ int main(int argc, char **argv)
                 printf("    second role %d: %s\n", at, p->name);
             at++;
         }
-        check("seventeen presets have a second role, each its own", ok && at == m);
+        check("eighteen presets have a second role, each its own", ok && at == m);
     }
     {   /* the scan envelope: the twelve recipes from the fork's 2026-10-29 round carry an x= (TP_X1, the scan env at
          * the note's start), and no frames preset before them does -- the part of the engine no shipped sound had used

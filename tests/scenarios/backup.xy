@@ -46,7 +46,7 @@ expect tempo 140
 # the state a restore puts back: the project's own selected track under whatever page the UI was on. Hardware re-inits
 # the UI after a restore (base/device/main_fm1.c app_ui_init, "the screen again"); the simulator's sim_restore
 # (base/host/plat_host.c) calls app_backup_restored alone, so an effect track saved in Mix comes back on the page an
-# instrument's EDIT opened. The page draws the slot's knobs there (pages.c page_knobs -> aux_engine_knobs ->
+# instrument's EDIT opened. The page draws the slot's knobs there (pages/knobs.c page_knobs -> aux_engine_knobs ->
 # slot_knobs), so a turn is the slot's own: FX I's delay time a click a division, not one byte
 expect trk 1                      # (the project the last good restore loaded: T1 selected)
 tap GLO

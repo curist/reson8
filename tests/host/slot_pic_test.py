@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""The slot page's pictures (pages.c draw_slot_pg), in the pixels the rows' scenarios dumped (fbdump: 240 x 240 RGB565).
+"""The slot page's pictures (pages/draw_slot.c draw_slot_pg), in the pixels the rows' scenarios dumped (fbdump: 240 x 240 RGB565).
 
 Landing 4 (docs/superpowers/specs/2026-12-02-residual-catalog-rows-design.md §7): every row's picture is upstream's
 (origin/main app/pages.c draw_slot), each checked the same way, on frames_pic_test.py's model -- only the picture's box

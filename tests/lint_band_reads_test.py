@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """tools/lint_band_reads.py: a banded page draws the render's state through a once-a-frame copy, never live.
 
-Fixtures are copies of the tree's app/pages.c with one edit each (--root makes the copy the tree, so the rule reads the
+Fixtures are copies of the tree's app/pages/ with one edit each (--root makes the copy the tree, so the rule reads the
 real pages). The rule is held at statement level: a live read fails alone, split across lines, reached through another
 expression, or as an altered sanctioned statement; an entry whose statement is gone fails; and the ways a lint is
 usually fooled do not -- a name in a trailing comment or in a block comment holding a brace, a sanctioned statement
@@ -22,7 +22,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOL = ROOT / "tools/lint_band_reads.py"
-PAGES = ROOT / "app/pages.c"
+sys.path.insert(0, str(ROOT / "tools"))
+import csrc  # noqa: E402
+
+PAGES = ROOT / "app/pages/pages.c"
 
 LIVE_KEY = "    pr = &drawn.pl;\n"
 PAD_COPY = "        drawn.drum_lvl[k] = eng_drum_hit[k];\n"
@@ -60,28 +63,28 @@ RELOCATED_NEW = PAD_IN
 
 
 def lint(text=None):
-    """The lint over the tree, or over a copy of app/pages.c with `text` in place of the real one"""
+    """The lint over the tree, or over a copy of app/pages/ with `text` in place of the real one"""
     if text is None:
         r = subprocess.run([sys.executable, str(TOOL)], cwd=ROOT, capture_output=True, text=True)
         return r.returncode, r.stdout + r.stderr
     with tempfile.TemporaryDirectory(prefix="lint_band_reads_") as d:
-        (Path(d) / "app").mkdir()
-        (Path(d) / "app/pages.c").write_text(text)
+        (Path(d) / "app/pages").mkdir(parents=True)
+        (Path(d) / "app/pages/pages.c").write_text(text)
         r = subprocess.run([sys.executable, str(TOOL), "--root", d], capture_output=True, text=True)
     return r.returncode, r.stdout + r.stderr
 
 
 def relocated():
     """The pads' copy taken out of drawn_take and put in pic_drumline, the band draw"""
-    text = PAGES.read_text()
+    text = csrc.unit(PAGES)
     assert RELOCATED_OLD in text and "        uint32_t a = pad_a(k);" in text
     text = text.replace(RELOCATED_OLD, "", 1)
     return text.replace("        uint32_t a = pad_a(k);", RELOCATED_NEW + "        uint32_t a = pad_a(k);", 1)
 
 
 def edited(old, new):
-    text = PAGES.read_text()
-    assert old in text, f"the fixture's anchor is not in app/pages.c: {old!r}"
+    text = csrc.unit(PAGES)
+    assert old in text, f"the fixture's anchor is not in app/pages/: {old!r}"
     return text.replace(old, new, 1)
 
 
@@ -95,7 +98,7 @@ def case(label, text, want, needle=None, count=None):
         if count is not None:
             assert len(hits) == count, f"{label}: {len(hits)} lines name {needle!r}, wanted {count}: {out}"
         for ln in hits:
-            assert re.match(r"app/pages\.c:\d+: |app/pages\.c: the allowlist", ln), \
+            assert re.match(r"app/pages/pages\.c:\d+: |app/pages/pages\.c: the allowlist", ln), \
                 f"{label}: not a file:line (or a stale entry): {ln}"
     else:
         assert code == 0, f"{label}: expected exit 0, got {code}: {out}"

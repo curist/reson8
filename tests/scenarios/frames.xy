@@ -49,7 +49,7 @@ lock 1 1 2 e2 100
 expect lock 1 1 1 e2 40
 expect lock 1 1 2 e2 100
 expect par1.e2 40
-# ---- the picture (pages.c pic_wave): the table's sixteen frames stacked front (scan 0) to back, faint, and the one
+# ---- the picture (pages/draw_engine.c pic_wave): the table's sixteen frames stacked front (scan 0) to back, faint, and the one
 # the scan reads drawn bright at its place in the stack, bent and rippled. It follows the *voice* while MOD VIEW reads
 # the track (the engine's tuple, synth.h synth_mod fr_*) and the panel's four bytes otherwise, never a mix: the pairs
 # below are what tells those apart, and tests/host/frames_pic_test.py compares them, in the picture's box alone
@@ -153,7 +153,7 @@ wait 500
 fbdump pic_slide_b.fb
 play 1 C4 off
 wait 400
-# ---- what the picture's hash has to see (pages.c draw_engine) ----
+# ---- what the picture's hash has to see (pages/draw_engine.c draw_engine) ----
 # The band is drawn again only when its key moves, so the key has to be the value the drawing takes, to the bit: two
 # scans a fraction of a frame apart are two pictures, and a key that rounds them together leaves the second undrawn.
 # And the table is the one wt_table_of names, since two bytes can name one table.

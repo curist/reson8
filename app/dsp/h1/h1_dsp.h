@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT */
-/* The h1 engine's DSP bricks: what TIDE, KNOT, PIP, LAVA, TURBO, KOI, URCHIN, INK and HAUNT use of h1's core/mathx.h and
- * core/dsp.h (h1 c7734d9), copied as they are, and nothing else of them. Copyright (c) 2026 Jake Handy; MIT,
+/* The h1 engine's DSP bricks: what TIDE, KNOT, PIP, LAVA, TURBO, KOI, URCHIN, INK, HAUNT and ORBIT use of h1's
+ * core/mathx.h and core/dsp.h (h1 c7734d9), copied as they are, and nothing else of them. Copyright (c) 2026 Jake Handy; MIT,
  * app/dsp/h1/LICENSE.
  *
  * One adaptation (docs/upstream/SYNC.md, "h1"): tsin is RESON-8's quick polynomial (app/dsp/qsin.h qsin: a
@@ -9,8 +9,7 @@
  * same substitution (tests/host/h1_ref/patches/tsin.patch).
  *
  * Included by the instruments' files only (tide.c, knot.c, pip.c, lava.c, turbo.c, koi.c, urchin.c, ink.c,
- * haunt.c): its short
- * names (sat, minf, ...) stay out of synth.c. */
+ * haunt.c, orbit.c): its short names (sat, minf, ...) stay out of synth.c. */
 #pragma once
 #include "h1_inst.h"                   /* f32 */
 #include "../qsin.h"                   /* tsin */
@@ -19,20 +18,22 @@
 /* ---- core/mathx.h ---- */
 #define H1_PI 3.14159265f
 #define H1_TAU 6.28318531f
-static inline f32 clampf(f32 x, f32 lo, f32 hi) { return x < lo ? lo : (x > hi ? hi : x); }
-static inline f32 sat(f32 x) { return x < 0.0f ? 0.0f : (x > 1.0f ? 1.0f : x); }
-static inline f32 lerpf(f32 a, f32 b, f32 t) { return a + (b - a) * t; }
+/* (a call costs more than any of these, also in what is built for size) */
+#define H1_IN static inline __attribute__((always_inline))
+H1_IN f32 clampf(f32 x, f32 lo, f32 hi) { return x < lo ? lo : (x > hi ? hi : x); }
+H1_IN f32 sat(f32 x) { return x < 0.0f ? 0.0f : (x > 1.0f ? 1.0f : x); }
+H1_IN f32 lerpf(f32 a, f32 b, f32 t) { return a + (b - a) * t; }
 static inline f32 absf(f32 x) { return x < 0.0f ? -x : x; }
-static inline f32 minf(f32 a, f32 b) { return a < b ? a : b; }
+H1_IN f32 minf(f32 a, f32 b) { return a < b ? a : b; }
 static inline f32 maxf(f32 a, f32 b) { return a > b ? a : b; }
 static inline int32_t iclamp(int32_t x, int32_t lo, int32_t hi) { return x < lo ? lo : (x > hi ? hi : x); }
 
-static inline int32_t ifloor(f32 x)
+H1_IN int32_t ifloor(f32 x)
 {
     int32_t i = (int32_t)x;
     return (f32)i > x ? i - 1 : i;
 }
-static inline f32 fractf(f32 x) { return x - (f32)ifloor(x); }
+H1_IN f32 fractf(f32 x) { return x - (f32)ifloor(x); }
 
 /* 1/sqrt(x), x > 0: the bit trick and two Newton steps (rel. error ~5e-6), h1's (core/mathx.h:29-40). URCHIN's is
  * the first port to need it (index = k1 x sqrt(k1) x idx), and it is h1's seed, not fm_rsqrtf's (base/include/
@@ -146,6 +147,19 @@ static inline void tsin_two(f32 x, f32 *s1, f32 *s2)
 #endif
 }
 
+/* g2 tsin(x) + g3 tsin(1.5 x): the second and third partials of a sine at x / 2 (the device: one copex, sin 2a = 2 s c and
+ * sin 3a = s (4 c c - 1)) */
+static inline f32 tsin_two_three(f32 x, f32 g2, f32 g3)
+{
+#ifdef __PI32V2__
+    f32 s, c;
+    fm1_cx_sincospi(fm1_cx_own(x), &s, &c);
+    return s * ((4.0f * g3 * c + 2.0f * g2) * c - g3);
+#else
+    return g2 * tsin(x) + g3 * tsin(x * 1.5f);
+#endif
+}
+
 /* tsin of a doubled phase: x is 2 t, exact in a float, and what copex takes. On the device x is copied first, so a phase
  * a loop carries keeps one register: copex wants a register pair with 0 in its other half, and phases left in pairs of
  * their own cost a loop of three sines two registers, which it then spills */
@@ -192,6 +206,13 @@ void h1_pulse(f32 *restrict out, f32 *ph, f32 dt, f32 duty, f32 g, int add);
 /* a phase nobody plays, moved on a control block: h1 moves every phase in every algorithm, and a later one reads it */
 void h1_turns(f32 *ph, f32 dt);
 
+/* two samples a turn, where the registers hold them */
+#define H1_TWO(i, j) for (int i = 0; i < H1_CTRL; i += 2) for (int j = i; j < i + 2; j++)
+
+/* g x a sine onto out, a control block: the phase x and its step d doubled (tsin_x2), taken past a turn (the sine takes
+ * any), so whoever calls wraps its phase once a block */
+void h1_sine(f32 *restrict out, f32 x, f32 d, f32 g);
+
 /* white noise from a 32-bit state */
 static inline f32 noise_s(uint32_t *s) { return (f32)(int32_t)rng_next(s) * (1.0f / 2147483648.0f); }
 
@@ -224,3 +245,23 @@ static inline void svf_set(Svf *f, f32 fc, f32 q, f32 isr)
         (s)[1] = 2.0f * v2_ - (s)[1]; \
         (lp) = v2_; (bp) = v1_; \
     } while (0)
+
+/* The same filter's two states alone, for who reads no low-pass or mixes the two itself: the band-pass comes out twice its
+ * size, n0 + s0, and the low-pass is n1 + s1, twice too */
+typedef struct { f32 c1, c2, c3; } h1_bp_t;
+void h1_bp_set(h1_bp_t *bp, f32 fc, f32 q, f32 isr);
+#define H1_BP(f, s0, s1, x, bp2) do { \
+        const f32 v3_ = (x) - (s1), n0_ = (f).c1 * (s0) + (f).c2 * v3_; \
+        (s1) += (f).c2 * (s0) + (f).c3 * v3_; \
+        (bp2) = (s0) + n0_; \
+        (s0) = n0_; \
+    } while (0)
+#define H1_NZ 2147483648.0f                      /* a pass takes the noise as the generator's integer: what hears it is this */
+                                                 /* much larger inside (a power of two: exact) */
+/* a wind, a control block: noise through that band-pass (twice its size), times g, onto out */
+void h1_wind(f32 *restrict out, uint32_t *u, f32 s[2], const h1_bp_t *f, f32 g);
+
+/* a draw, 0..1, for what runs once a block */
+f32 h1_draw01(uint32_t *u);
+/* a note's start: the noise's seed the first time, and from silence the states at 0 and the phases apart by spread */
+void h1_fresh(h1_voice_t *v, uint32_t seed, f32 spread);

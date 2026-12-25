@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """The wavetable engine's picture, in the pixels tests/scenarios/frames.xy dumped (fbdump: 240 x 240 RGB565).
 
-The picture is drawn from one moment's four values (pages.c pic_wave, synth.h synth_mod fr_*): the voice's while MOD VIEW
+The picture is drawn from one moment's four values (pages/draw_engine.c pic_wave, synth.h synth_mod fr_*): the voice's while MOD VIEW
 reads the track, the panel's four bytes otherwise. A picture that took the panel's bytes unconditionally would pass every
 weaker case — identical when silent, a different one when a knob turns, the knob's with MOD VIEW off — so the pairs here
 are the ones that tell the two apart: the live scan against the knob's with the knob held still (and its control, the
@@ -13,7 +13,7 @@ Only the picture's box is compared. The engine's name (10, 2) and the track's na
 band's top rows, the knobs' band starts at y 158 and the tag at 144; the picture's own ink is x 20..222, y 51..134 in the
 dumps, so the box below holds all of it and none of the rest.
 
-The last three pairs are the hash's own edges (pages.c draw_engine): the key is the value the drawing consumes, to the
+The last three pairs are the hash's own edges (pages/draw_engine.c draw_engine): the key is the value the drawing consumes, to the
 bit — a fraction of a frame of live scan between two dumps must be drawn, and a rounded key leaves the pair identical
 (0 bytes) — and the table is the one wt_table_of names, so bytes 8 and 9 are one picture. The pixels cannot see a key
 that is too *fine* (a needless redraw draws the same picture); the canonical table's key is pinned directly instead

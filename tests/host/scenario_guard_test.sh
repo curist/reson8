@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: MPL-2.0
 # The undo guard fails the run (tests/host/scenario_run.sh): a scenario that marks a saved change with no undo stage
-# (app/ui.c mark_dirty_at's "PROBE unsaved with no stage") must FAIL, naming the probe's file:line; a PASSING scenario
+# (app/ui/say.c mark_dirty_at's "PROBE unsaved with no stage") must FAIL, naming the probe's file:line; a PASSING scenario
 # cannot show that a probe line is caught, so this runs the deliberately wrong one (guard_unstaged.xy, the host's
 # `dirtymark`) and requires the failure, and setup_cmds.xy (the simulator's setting shortcuts, which allow their mark)
 # to pass with no probe line.

@@ -41,7 +41,7 @@ static uint16_t uh_used;                     /* bytes held */
 static uint8_t uh_nst, uh_undone;            /* stages held; the undone ones among them (at the top) */
 static uint8_t uh_pushed;                    /* the open stage's opening pushed older ones out */
 static uint8_t uh_keep;                      /* (the caller's, around a close) a stage that changed nothing is kept too:
-                                              * a browse's (ui.c band_preset), whose BR_TOP says the newest stage is its
+                                              * a browse's (ui/presets.c band_preset), whose BR_TOP says the newest stage is its
                                               * own. Dropped, the next turn would take back the step before it */
 
 static uint32_t uh_size(uint32_t at) { return (uint32_t)(uh_buf[at + 4] | (uh_buf[at + 5] & 0x3f) << 8); }

@@ -2,7 +2,11 @@
 # SPDX-License-Identifier: MPL-2.0
 # Copyright (C) 2026 Kerem Kilic (Ellic Studio)
 # USB_TEST_SANITIZE= (empty) builds without the sanitizers (on a Mac where ASan hangs at start-up).
+# USB_TEST_PART: a part alone, for a suite that runs them side by side -- host (the drivers, the #error, the network
+# adapter), uac-N (the N-th USB audio configuration), descriptors (the check over every uac-N's output, kept in
+# USB_UAC_OUT); count says how many uac-N there are
 set -eu
+part=${USB_TEST_PART:-}
 cd "$(dirname "$0")/.."
 USB_TEST_DIR=$(mktemp -d)
 trap 'rm -rf "$USB_TEST_DIR"' EXIT HUP INT TERM
@@ -10,6 +14,7 @@ SANITIZE=${USB_TEST_SANITIZE--fsanitize=address,undefined}
 D="-DTEST_HOST=0 -DTEST_UAC=1"
 # desc-*: the device descriptors in an option set. TEST_GOLDEN_* are the CRC-32s the bsp built before
 # FELUCCA_UAC_MIDI_LAST (with it and FELUCCA_UAC_IAD 0, a build's descriptors stay byte for byte).
+modes() {
 for mode in host host-audio host-name host-msc host-msc-name host-msc-noraw host-msc-only host-two host-two-msc \
         device loader \
         desc-midi desc-in desc-in-cdc desc-in-cdc1 desc-in-48k desc-asfirst desc-out desc-out-asfirst-cdc \
@@ -63,6 +68,8 @@ for mode in host host-audio host-name host-msc host-msc-name host-msc-noraw host
     echo "$mode:"
     "$USB_TEST_DIR/$mode"
 done
+}
+case "$part" in ""|host) modes ;; esac
 # USB audio (tests/uac_test.c): the default configuration (byte for byte the descriptors before FELUCCA_UAC_CH and
 # FELUCCA_UAC_24), the input alone, and the channel counts and sample sizes around it, with and without the console;
 # on the host's clock (FELUCCA_UAC_HOST_CLOCK, TEST_HC: minutes of a model host and crystal) by default, in 4 channels
@@ -75,30 +82,77 @@ done
 # RESON-8's 10 without it; the stereo input as a capture, and the streaming interfaces first (FELUCCA_UAC_AS_FIRST), for the check below.
 # Each run prints its bcdDevice and a CRC of its descriptors (bcdDevice and the serial string's index left out): two
 # configurations with one bcdDevice must have the same descriptors, so a host never takes two for one
-for flags in "" "-DTEST_OUT=0" "-DTEST_CH=4" "-DTEST_CH=4 -DTEST_24=1" "-DTEST_CH=4 -DTEST_24=1 -DTEST_CDC=1" "-DTEST_CH=4 -DTEST_TAP=1 -DTEST_OUT=0" "-DTEST_CH=8 -DTEST_TAP=1 -DTEST_OUT=0" \
-             "-DTEST_CH=2 -DTEST_24=1" "-DTEST_CH=8" "-DTEST_HC=1" "-DTEST_HC=1 -DTEST_CH=4 -DTEST_24=1" \
-             "-DTEST_HC=1 -DTEST_CH=8 -DTEST_OUT=0" "-DTEST_FB=1" "-DTEST_FB=1 -DTEST_CH=4 -DTEST_24=1" \
-             "-DTEST_FB=1 -DTEST_HC=1 -DTEST_CH=4 -DTEST_24=1" "-DTEST_O24=1" "-DTEST_FB=1 -DTEST_O24=1" \
-             "-DTEST_FB=1 -DTEST_O24=1 -DTEST_HC=1 -DTEST_CH=4 -DTEST_24=1" "-DTEST_SPLIT=1" \
-             "-DTEST_SPLIT=1 -DTEST_NAMES=1" "-DTEST_SPLIT=1 -DTEST_OUT=0" "-DTEST_SPLIT=1 -DTEST_NAMEFN=1" \
-             "-DTEST_SPLIT=1 -DTEST_NAMEFN=1 -DTEST_OUT=0 -DTEST_CH=4" "-DTEST_NAMEFN=1" "-DTEST_NAMEFN=1 -DTEST_SERIAL=1" \
-             "-DTEST_SPLIT=1 -DTEST_NAMES=1 -DTEST_NAMEFN=1 -DTEST_SERIAL=1 -DTEST_CH=4" \
-             "-DTEST_SPLIT=1 -DTEST_NAMES=1 -DTEST_FB=1 -DTEST_O24=1 -DTEST_HC=1 -DTEST_CH=4 -DTEST_24=1" \
-             "-DTEST_MEM=1" "-DTEST_MEM=1 -DTEST_OUT=0" "-DTEST_MEM=1 -DTEST_CH=4 -DTEST_24=1 -DTEST_HC=1 -DTEST_FB=1 -DTEST_O24=1" \
-             "-DTEST_MEM=1 -DTEST_CH=8 -DTEST_OUT=0" \
-             "-DTEST_MEM=1 -DTEST_CH=4 -DTEST_TAP=1" \
-             "-DTEST_MEM=1 -DTEST_CH=10 -DTEST_TAP=1 -DTEST_OUT=0 -DFELUCCA_UAC_DEEP=1" \
-             "-DFELUCCA_UAC_CAPTURE=1 -DTEST_GOLDEN=0" "-DFELUCCA_UAC_AS_FIRST=1 -DTEST_GOLDEN=0"; do
+uac_flags() {   # one configuration a line, the first with no option
+    cat <<'EOF'
+
+-DTEST_OUT=0
+-DTEST_CH=4
+-DTEST_CH=4 -DTEST_24=1
+-DTEST_CH=4 -DTEST_24=1 -DTEST_CDC=1
+-DTEST_CH=4 -DTEST_TAP=1 -DTEST_OUT=0
+-DTEST_CH=8 -DTEST_TAP=1 -DTEST_OUT=0
+-DTEST_CH=2 -DTEST_24=1
+-DTEST_CH=8
+-DTEST_HC=1
+-DTEST_HC=1 -DTEST_CH=4 -DTEST_24=1
+-DTEST_HC=1 -DTEST_CH=8 -DTEST_OUT=0
+-DTEST_FB=1
+-DTEST_FB=1 -DTEST_CH=4 -DTEST_24=1
+-DTEST_FB=1 -DTEST_HC=1 -DTEST_CH=4 -DTEST_24=1
+-DTEST_O24=1
+-DTEST_FB=1 -DTEST_O24=1
+-DTEST_FB=1 -DTEST_O24=1 -DTEST_HC=1 -DTEST_CH=4 -DTEST_24=1
+-DTEST_SPLIT=1
+-DTEST_SPLIT=1 -DTEST_NAMES=1
+-DTEST_SPLIT=1 -DTEST_OUT=0
+-DTEST_SPLIT=1 -DTEST_NAMEFN=1
+-DTEST_SPLIT=1 -DTEST_NAMEFN=1 -DTEST_OUT=0 -DTEST_CH=4
+-DTEST_NAMEFN=1
+-DTEST_NAMEFN=1 -DTEST_SERIAL=1
+-DTEST_SPLIT=1 -DTEST_NAMES=1 -DTEST_NAMEFN=1 -DTEST_SERIAL=1 -DTEST_CH=4
+-DTEST_SPLIT=1 -DTEST_NAMES=1 -DTEST_FB=1 -DTEST_O24=1 -DTEST_HC=1 -DTEST_CH=4 -DTEST_24=1
+-DTEST_MEM=1
+-DTEST_MEM=1 -DTEST_OUT=0
+-DTEST_MEM=1 -DTEST_CH=4 -DTEST_24=1 -DTEST_HC=1 -DTEST_FB=1 -DTEST_O24=1
+-DTEST_MEM=1 -DTEST_CH=8 -DTEST_OUT=0
+-DTEST_MEM=1 -DTEST_CH=4 -DTEST_TAP=1
+-DTEST_MEM=1 -DTEST_CH=10 -DTEST_TAP=1 -DTEST_OUT=0 -DFELUCCA_UAC_DEEP=1
+-DFELUCCA_UAC_CAPTURE=1 -DTEST_GOLDEN=0
+-DFELUCCA_UAC_AS_FIRST=1 -DTEST_GOLDEN=0
+EOF
+}
+n_uac=$(uac_flags | wc -l | tr -d ' ')
+UAC_OUT=${USB_UAC_OUT:-$USB_TEST_DIR}                    # (a part's output, for the descriptors' check)
+uac() {   # uac N: the N-th configuration
+    flags=$(uac_flags | sed -n "$1p")
+    rm -f "$UAC_OUT/uac-$1.run"
+    echo "uac_test $flags:"
     # Word splitting is intentional for the fixed compiler options above.
-    "${CC:-cc}" -std=c11 -O1 -Wall -Wextra -Werror -Wno-unused-function \
+    "${CC:-cc}" -std=c11 -O2 -Wall -Wextra -Werror -Wno-unused-function \
         -Wno-unused-variable -Wno-missing-field-initializers \
         -fsanitize=address,undefined -Ichip $flags tests/uac_test.c -o "$USB_TEST_DIR/uac" -lm
-    "$USB_TEST_DIR/uac" > "$USB_TEST_DIR/uac.run"       # (not through a pipe: its exit status is the test's)
+    "$USB_TEST_DIR/uac" > "$USB_TEST_DIR/uac.run" || { cat "$USB_TEST_DIR/uac.run"; exit 1; }
     cat "$USB_TEST_DIR/uac.run"
-    cat "$USB_TEST_DIR/uac.run" >> "$USB_TEST_DIR/uac.out"
-done
-awk '/^bcdDevice /{ if ($2 in crc && crc[$2] != $3) { print "bcdDevice " $2 " is shared by two different descriptors"; bad = 1 } crc[$2] = $3; n++ }
-     END { if (bad || !n) exit 1; print "bcdDevice: " n " configurations, each bcdDevice has one set of descriptors: OK" }' "$USB_TEST_DIR/uac.out"
+    mv "$USB_TEST_DIR/uac.run" "$UAC_OUT/uac-$1.run"
+}
+descriptors() {   # over every configuration's output
+    i=1
+    while [ $i -le "$n_uac" ]; do
+        [ -f "$UAC_OUT/uac-$i.run" ] || { echo "no output of the USB audio configuration $i"; exit 1; }
+        cat "$UAC_OUT/uac-$i.run"
+        i=$((i + 1))
+    done > "$USB_TEST_DIR/uac.out"
+    awk '/^bcdDevice /{ if ($2 in crc && crc[$2] != $3) { print "bcdDevice " $2 " is shared by two different descriptors"; bad = 1 } crc[$2] = $3; n++ }
+         END { if (bad || !n) exit 1; print "bcdDevice: " n " configurations, each bcdDevice has one set of descriptors: OK" }' "$USB_TEST_DIR/uac.out"
+}
+case "$part" in
+    count) echo "$n_uac"; exit 0 ;;
+    uac-*) uac "${part#uac-}"; exit 0 ;;
+    descriptors) descriptors; exit 0 ;;
+    "") i=1
+        while [ $i -le "$n_uac" ]; do uac $i; i=$((i + 1)); done
+        descriptors ;;
+esac
 # A combination that cannot be built says so (#error), instead of failing in the middle of the driver:
 # FELUCCA_UAC_CAPTURE is 2, 4 or 8 channels
 for flags in "-DTEST_CH=6:FELUCCA_UAC_CAPTURE: FELUCCA_UAC_CH is 2, 4 or 8"; do

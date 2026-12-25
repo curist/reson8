@@ -17,16 +17,16 @@ snap 1
 
 # ---- pulse, pulse, then lofi, which drops the engine's locks: seconds apart, one step
 turn PRESET 1
-expect msg BASS_5/22_SQUELCH
+expect msg BASS_5/24_SQUELCH
 expect lanes 3
 expect undos 2
 wait 1300
 turn PRESET 1
-expect msg BASS_6/22_WAVE_BASS
+expect msg BASS_6/24_WAVE_BASS
 expect lanes 1
 wait 2500
 turn PRESET 1
-expect msg BASS_7/22_UNDERTONE
+expect msg BASS_7/24_UNDERTONE
 expect lanes 1
 snap 2
 wait 1300
@@ -49,7 +49,7 @@ expect lock 3 2 2 e2 33
 
 # ---- an undo in the middle, then a turn: a browse of its own, from the sound the undo gave; nothing left to redo
 turn PRESET 1
-expect msg BASS_5/22_SQUELCH
+expect msg BASS_5/24_SQUELCH
 expect redos 0
 wait 1300
 turn PRESET 1
@@ -65,7 +65,7 @@ release GLO
 expect lanes 1
 snap 3
 turn PRESET 1
-expect msg BASS_7/22_UNDERTONE
+expect msg BASS_7/24_UNDERTONE
 wait 1300
 turn PRESET 1
 press GLO
@@ -81,7 +81,7 @@ expect snap 1
 wait 1300
 turn PRESET 7
 turn PRESET 1
-expect msg BASS_12/22_ABYSS
+expect msg BASS_12/24_ABYSS
 expect lanes 1
 expect par3.engine 8
 turn PRESET -1
@@ -91,7 +91,7 @@ turn PRESET -1
 turn PRESET -1
 turn PRESET -1
 turn PRESET -1
-expect msg BASS_5/22_SQUELCH
+expect msg BASS_5/24_SQUELCH
 expect lanes 3
 expect lock 3 1 1 e1 90
 expect lock 3 1 5 cut 40
@@ -105,13 +105,13 @@ preset 3 bass
 lock 3 1 3 e1 70
 wait 1300
 turn PRESET -1
-expect msg BASS_22/22_URCHIN_BASS
+expect msg BASS_24/24_ORBIT_HOLE
 expect par3.engine 8
 turn PRESET -1
 expect par3.engine 8
 turn PRESET 1
 turn PRESET 1
-expect msg BASS_1/22_BASS
+expect msg BASS_1/24_BASS
 expect par3.engine 2
 expect lock 3 1 3 e1 70
 # round to where it began, its undo is still the browse's: it changes nothing, and the step before it is the one after
@@ -133,7 +133,7 @@ snap 4
 turn PRESET 1
 wait 1300
 turn PRESET 1
-expect msg BASS_6/22_WAVE_BASS
+expect msg BASS_6/24_WAVE_BASS
 snap 5
 tap OCT+
 snap 6
@@ -436,25 +436,25 @@ turn PRESET -1
 turn PRESET -1
 turn PRESET -1
 turn PRESET -1
-expect bandat 174
+expect bandat 181
 tap OCT+
-expect bandat 174
+expect bandat 181
 wait 1300
 press GLO
 tap OCT-
 release GLO
-expect bandat 174
+expect bandat 181
 press GLO
 tap OCT+
 release GLO
-expect bandat 174
+expect bandat 181
 press GLO
 tap OCT-
 release GLO
 turn PRESET 1
-expect msg KEYS_1/174_GRAND
+expect msg KEYS_1/181_GRAND
 turn PRESET -1
-expect bandat 174
+expect bandat 181
 press GLO
 tap OCT-
 release GLO
@@ -462,7 +462,7 @@ expect bandat 5
 press GLO
 tap OCT+
 release GLO
-expect bandat 174
+expect bandat 181
 press GLO
 tap OCT-
 release GLO
@@ -479,7 +479,7 @@ turn PRESET -1
 turn PRESET -1
 turn PRESET -1
 turn PRESET -1
-expect bandat 174
+expect bandat 181
 press GLO
 tap OCT-
 release GLO
@@ -501,7 +501,7 @@ expect bandat 5
 press GLO
 tap OCT+
 release GLO
-expect bandat 174
+expect bandat 181
 
 # ---- user presets the flash does not give back, passed in a browse: the browse goes on over them
 storesave build/gen/band_undo_store.bin
@@ -518,7 +518,7 @@ wait 1300
 turn PRESET -1
 wait 1300
 turn PRESET -1
-expect msg PRESET_174/176_U1_BASS
+expect msg PRESET_181/183_U1_BASS
 press GLO
 tap OCT-
 release GLO
@@ -571,7 +571,7 @@ turn PRESET 1
 expect undos 16
 wait 1300
 turn PRESET 1
-expect msg BASS_6/22_WAVE_BASS
+expect msg BASS_6/24_WAVE_BASS
 wait 1300
 turn PRESET 1
 tap OCT+
@@ -657,7 +657,7 @@ expect undos 1
 projsave 1 BAND
 snap 24
 turn PRESET 1
-expect msg BASS_6/22_WAVE_BASS
+expect msg BASS_6/24_WAVE_BASS
 expect lanes 24
 press GLO
 tap OCT-
@@ -684,11 +684,11 @@ expect bandat 5
 expect redos 2
 # one that drops none loads; a refusal after it leaves that sound and the browse, which goes on: one undo
 turn PRESET -1
-expect msg BASS_4/22_RUBBER
+expect msg BASS_4/24_RUBBER
 expect undos 2
 wait 1300
 turn PRESET -1
-expect msg BASS_3/22_PULSE_BASS
+expect msg BASS_3/24_PULSE_BASS
 expect lanes 27
 expect undos 2
 snap 26
@@ -701,7 +701,7 @@ expect undos 2
 expect redos 0
 wait 1300
 turn PRESET 1
-expect msg BASS_4/22_RUBBER
+expect msg BASS_4/24_RUBBER
 expect bandat 4
 expect undos 2
 wait 1300
@@ -784,5 +784,5 @@ expect msg CAN'T_LOAD_CLEAR_LOCKS_FIRST
 expect snap 29
 expect undos 0
 turn PRESET -1
-expect msg BASS_4/22_RUBBER
+expect msg BASS_4/24_RUBBER
 expect undos 1

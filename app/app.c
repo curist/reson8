@@ -2,7 +2,7 @@
 /* LOOM-8 on fm1-base: the app's unity build (compiled into fm1-base's device/unity.c after the platform, and into its
  * simulator host/plat_host.c) and the glue between fm1-base's contract (app.h) and LOOM-8's parts: its drawing
  * (gfx_loom.c), the engine (engine.c; the DSP and the sequencer in dsp/ and seq/, their own -O2 units), the project
- * (project.c), the pages (pages.c), the input (ui.c), the SysEx diagnostics (samples.c), and on the FM-1 its
+ * (project.c), the pages (pages/pages.c, its parts beside it), the input (ui/ui.c, its parts beside it), the SysEx diagnostics (samples.c), and on the FM-1 its
  * platform extras (plat_loom.c: the second core, the profiler's clock, the supplies). */
 #include "instruments.h"                        /* the region's directory: instr_find, instr_ok (app_init's log, app_ui_init's
                                              * notice; instruments.c is below, in this same build) */
@@ -15,8 +15,8 @@
 #include "splash.c"
 #include "engine.c"
 #include "project.c"
-#include "pages.c"
-#include "ui.c"
+#include "pages/pages.c"
+#include "ui/ui.c"
 #include "midicc.c"
 #include "samples.c"
 #include "settings_sx.c"
@@ -142,7 +142,7 @@ void app_panic(void)
 {
     engine_transport(0);
     engine_panic();
-    ui_keys_quiet();                         /* (the platform's own screens run now: no key plays, ui.c tk_predict) */
+    ui_keys_quiet();                         /* (the platform's own screens run now: no key plays, ui/keys_tick.c tk_predict) */
 }
 #ifndef PLAT_HOST
 /* the voices that may hold a parsed set, cut, and the render that cut them waited out (spec 4.6; the forget is before
@@ -262,7 +262,7 @@ int app_sysex(const uint8_t *p, uint32_t n) { return smp_frame(p, n) || set_fram
  * still at power-on (app_splash), then from the main loop's first frame on (app_frame) plucked, vibrating and frozen
  * on this boot's emblem; no skip: what is pressed meanwhile does nothing (ui_input_swallow). The name is drawn once:
  * the strings stay in the rows under it (tests/host/splash_test.c name_kept), the frames redraw only those */
-#define SP_BG RGB(0, 0, 0)                          /* b/w (pages.c THEMES[THEME_BW]: bg, text) */
+#define SP_BG RGB(0, 0, 0)                          /* b/w (pages/state.c THEMES[THEME_BW]: bg, text) */
 #define SP_INK RGB(235, 235, 238)
 #define SP_CY (SP_NAME_INK + 1)                     /* the frames' canvas: rows SP_CY .. 185, columns SP_X0 .. +SP_W */
 #define SP_CH (186 - SP_CY)

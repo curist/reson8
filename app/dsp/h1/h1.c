@@ -1,11 +1,12 @@
 /* SPDX-License-Identifier: MIT */
-/* The h1 engine's instruments' table, in X1's order (saved: only ever appended), and the oscillators they share. Copyright (c) 2026 Jake Handy (the
+/* The h1 engine's instruments' table, in X1's order (saved: only ever appended), and the oscillators and passes they share. Copyright (c) 2026 Jake Handy (the
  * instruments); MIT, app/dsp/h1/LICENSE. */
 #include "h1_dsp.h"
 
 const h1_inst_t *const H1_INST[H1_NINST] = {&h1_tide, &h1_knot, &h1_pip, &h1_lava, &h1_turbo, &h1_koi, &h1_urchin,
-                                            &h1_ink, &h1_haunt};
-const char *const H1_INST_N[H1_NINST] = {"tide", "knot", "pip", "lava", "turbo", "koi", "urchin", "ink", "haunt"};
+                                            &h1_ink, &h1_haunt, &h1_orbit};
+const char *const H1_INST_N[H1_NINST] = {"tide", "knot", "pip", "lava", "turbo", "koi", "urchin", "ink", "haunt",
+                                        "orbit"};
 
 void h1_init(void)
 {
@@ -81,4 +82,52 @@ void h1_turns(f32 *ph, f32 dt)
             }
     }
     *ph = p;
+}
+
+void h1_sine(f32 *restrict out, f32 x, f32 d, f32 g)
+{
+    H1_TWO(i, j) {
+        out[j] += g * tsin_x2(x);
+        x += d;
+    }
+}
+
+void h1_wind(f32 *restrict out, uint32_t *seed, f32 s[2], const h1_bp_t *f, f32 g)
+{
+    const h1_bp_t fw = *f;
+    f32 s0 = s[0] * H1_NZ, s1 = s[1] * H1_NZ;
+    uint32_t u = *seed;
+    g *= 1.0f / H1_NZ;
+    H1_TWO(i, j) {
+        const f32 nz = (f32)(int32_t)rng_next(&u);
+        f32 bp;
+        H1_BP(fw, s0, s1, nz, bp);
+        out[j] += bp * g;
+    }
+    s[0] = s0 * (1.0f / H1_NZ);
+    s[1] = s1 * (1.0f / H1_NZ);
+    *seed = u;
+}
+
+void h1_bp_set(h1_bp_t *bp, f32 fc, f32 q, f32 isr)
+{
+    Svf f;
+    svf_set(&f, fc, q, isr);
+    bp->c1 = 2.0f * f.a1 - 1.0f;
+    bp->c2 = 2.0f * f.a2;
+    bp->c3 = 2.0f * f.a3;
+}
+
+f32 h1_draw01(uint32_t *u) { return rng_f(u); }
+
+void h1_fresh(h1_voice_t *v, uint32_t seed, f32 spread)
+{
+    int i;
+    if (!v->u[0]) v->u[0] = seed + v->idx * 7919u;
+    if (v->env < 0.001f) {
+        for (i = 0; i < 14; i++)
+            v->s[i] = 0.0f;
+        for (i = 0; i < 6; i++)
+            v->ph[i] = fractf(v->r1 * (f32)(i + 1) * spread);
+    }
 }

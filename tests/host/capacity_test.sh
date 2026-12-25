@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: MPL-2.0
 # A project whose packed tracks do not fit the SETG section (format v1): SAVE says MEMORY FULL, and the store is
-# exactly as it was -- a capacity refusal writes nothing (app/project.c project_write, app/ui.c save_project). The hook
+# exactly as it was -- a capacity refusal writes nothing (app/project.c project_write, app/ui/saves.c save_project). The hook
 # (host.c paramfill) fills the tracks' saved parameters, because a real project reaches the ceiling only there.
 #
 # Then the room a save keeps for the sections it does not know. A kept section is admitted only while SETG's head and

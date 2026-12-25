@@ -1,5 +1,5 @@
 # the trick chances' seven entries and the undo history (ours: upstream's one undo stage image is a history here, ui.c
-# tc_index counts every stage's steps, pages.c undo_tconds): seven different chances in use, one of them taken off a step
+# tc_index counts every stage's steps, pages/hits.c undo_tconds): seven different chances in use, one of them taken off a step
 # (its entry no step names now, only the undo stage of the change) and an eighth asked for -- the entry must not be
 # reused under that stage -- then two undos: the first step's chance comes back as it was, 1 %
 wait 300

@@ -20,7 +20,6 @@ What is known to be wrong, and what could come next. A finished item is removed.
 - **Heavy songs.** The heaviest demo, Halation, still has blocks a few points over 100 %. The output ring covers them, so nothing drops out. Notes starting, drums, the
   sequencer and the effects all land in the same block there. LFO voices on some `pulse` sounds also cost more than the simulator explains.
 - **LOOP BAR on Steps**, from LOOM-8: repeat one bar while it is edited.
-- **One more h1 instrument**, ORBIT.
 - **Resting the cores when idle.** Measure the current first ([performance](performance.md#idle)).
 - **Screen brightness** as a setting. The platform can already dim the panel.
 - **More room.** `cache_ram_ways` in `app/fm1.toml` would turn 24 KB of cache into RAM; it needs a long test with saves during playback. The flash

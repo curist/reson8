@@ -22,10 +22,9 @@ FONT_PY=$PY
 OUT=template/build/tests
 FAIL=0
 mkdir -p "$OUT"
-# (RESON-8: the make rules drive this file rather than replacing it -- `make test-base`, `make -j4 test-base`, one test
-# with `make base-test NAME`, all of them real targets with the builds as their prerequisites, base/tests/tests.mk.
-# LIST=1 prints the test names in this file's order, loops and conditionals included, without running any; ONLY=NAME
-# runs that one and nothing else. Both are the same code path the suite takes, so a name here is a name make knows.)
+# (RESON-8: `make test-base` runs these side by side, tests/run_parallel.py --base; the order between tests that share
+# files is there. LIST=1 prints the test names in this file's order, loops and conditionals included, without running
+# any; ONLY=NAME runs that one and nothing else.)
 run() {
     name="$1"; shift
     if [ "${LIST:-0}" = 1 ]; then echo "$name"; return 0; fi
@@ -90,12 +89,24 @@ run build-stale sh tests/build_stale_test.sh
 # the USB device's and host's own tests (bsp/tests/usb_host_test.c, every option set): the descriptors, the ring the host
 # enumeration walks, and the three fixes taken on 2026-11-20 -- a bulk MIDI endpoint declaring a high-speed size taken as
 # 64, a device answering after its third root reset, and the optional serial number's descriptors (desc-serial).
-[ -f bsp/tests/run_usb_host_tests.sh ] && run bsp-usb-host env CC="$CC" USB_TEST_SANITIZE= \
-    sh bsp/tests/run_usb_host_tests.sh
-# the update loader's write windows (bsp/tests/ldr_bounds_test.c, five configs): the app area and the resource region,
+# Then USB audio's configurations (bsp/tests/uac_test.c), one test each, and the check over all their descriptors
+U="env CC=$CC USB_TEST_SANITIZE= USB_UAC_OUT=$PWD/$OUT/uac"
+mkdir -p "$OUT/uac"
+run bsp-usb-host $U USB_TEST_PART=host sh bsp/tests/run_usb_host_tests.sh
+n=$(USB_TEST_PART=count sh bsp/tests/run_usb_host_tests.sh); i=1
+while [ $i -le "$n" ]; do
+    run bsp-usb-uac-$i $U USB_TEST_PART=uac-$i sh bsp/tests/run_usb_host_tests.sh
+    i=$((i + 1))
+done
+run bsp-usb-descriptors $U USB_TEST_PART=descriptors sh bsp/tests/run_usb_host_tests.sh
+# the update loader's write windows (bsp/tests/ldr_bounds_test.c, five configurations, one test each): the app area and the resource region,
 # every extra region's window, and the one RESON-8's build closes -- the radio VM band and PLAT_XDATA0 untouched by a
 # package's type-102 entries on both install paths (docs/upstream/SYNC.md)
-[ -f bsp/tests/run_ldr_bounds_test.sh ] && run bsp-ldr-bounds env CC="$CC" LDR_BOUNDS_SAN=none sh bsp/tests/run_ldr_bounds_test.sh
+n=$(LDR_BOUNDS_CONFIG=count sh bsp/tests/run_ldr_bounds_test.sh); i=1
+while [ $i -le "$n" ]; do
+    run bsp-ldr-bounds-$i env CC="$CC" LDR_BOUNDS_SAN=none LDR_BOUNDS_CONFIG=$i sh bsp/tests/run_ldr_bounds_test.sh
+    i=$((i + 1))
+done
 # the static stack check (tools/stack_depth.py, stack_ir.py): frames, the interrupts nested, indirect calls on the IR
 run stack_depth "$PY" tests/stack_depth_test.py
 # plat_console_* (device/console.c) over the CDC rings, the interrupt's side simulated; and without the console
@@ -341,8 +352,7 @@ run headphones template/build/host/template_host tests/hp.txt template/build/hos
 # app drives it: the descriptor, the screen, a chord, the reader over SysEx, the flash image booted from again. Its source
 # address is a placeholder: a checkout without an origin remote has none, and the package is not for anyone
 if command -v emcc >/dev/null 2>&1 && command -v node >/dev/null 2>&1; then
-    rm -f template/build/rfm1/*.rfm1
-    run rfm1 sh -c "FM1B_SOURCE_URL=https://example.invalid/test $PY tools/build.py template --rfm1 && node tests/rfm1_test.mjs template/build/rfm1/*.rfm1"
+    run rfm1 sh -c "rm -f template/build/rfm1/*.rfm1; FM1B_SOURCE_URL=https://example.invalid/test $PY tools/build.py template --rfm1 && node tests/rfm1_test.mjs template/build/rfm1/*.rfm1"
 else
     echo "  skip rfm1 (no emcc or node)"
 fi
@@ -455,7 +465,7 @@ fi
 # network in the host simulator
 # (RESON-8, docs/upstream/SYNC.md) one target, as the Bluetooth sub-suite is: its own names (wifi_sta,
 # wifi_ap, ...) stay in its log. Called unconditionally, every ONLY=... run of another test ran the whole sub-suite too
-# -- eighteen builds, and under `make test-base -j` several targets writing the one template/build/tests/wifi
+# -- eighteen builds, and with tests side by side several of them writing the one template/build/tests/wifi
 # directory at once, which made both of them fail
 run wifi sh tests/wifi/run.sh
 [ $FAIL -eq 0 ] && echo "all tests passed" || echo "TESTS FAILED"

@@ -10,7 +10,7 @@
 | `app/seq/` | the sequencer: patterns, chords, timing |
 | `app/dsp/` | the voices (`synth.c`), the engines, the kit (`drumline.c`), the effects (`efx.c`, `efx_ins.c`, `fx.c`) and the master (`fx.c`) |
 | `app/project.c`, `app/container.h`, `app/lz.c` | saving and loading ([project format](project-format.md)) |
-| `app/pages.c`, `app/ui.c`, `app/undo.c` | the screen, the buttons and knobs, undo |
+| `app/pages/`, `app/ui/`, `app/undo.c` | the screen, the buttons and knobs, undo |
 | `app/host.c` | the simulator: the same firmware as a program on a computer, played by scripts in `tests/scenarios/` and `tools/demos/` |
 | `app/fm1.toml` | the build's settings, each with its reason |
 | `base/`, `base/bsp/` | the platform: fm1-base and felucca-bsp |
@@ -62,7 +62,7 @@ Two things keep a heavy song from dropping out:
 | 5 | lofi | early chips' waveforms, stepped and coarse |
 | 6 | vox | a sung vowel, made with a source and filters |
 | 7 | frames | wavetables; LOOM-8's jacquard, adapted |
-| 8 | h1 | nine instruments ported from [h1](https://github.com/jakehandy/h1): tide, knot, pip, lava, turbo, koi, urchin, ink, haunt |
+| 8 | h1 | ten instruments ported from [h1](https://github.com/jakehandy/h1): tide, knot, pip, lava, turbo, koi, urchin, ink, haunt, orbit |
 
 A project saves the number, so a number never changes meaning without a converter ([project format](project-format.md)). A voice of any
 engine then goes through the same envelopes, filter, character and sends.

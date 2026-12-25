@@ -7,7 +7,7 @@ set -eu
 cd "$(dirname "$0")/../.."
 CC="${CC:-cc}"
 mkdir -p build/host
-# the app's own floor is 2 (app/pages.c UNDO_FLOOR) and this harness's default 3: both, as the plan asks
+# the app's own floor is 2 (app/pages/state.c UNDO_FLOOR) and this harness's default 3: both, as the plan asks
 for floor in 3 2; do
     printf 'floor %s\n' "$floor"
     $CC -O2 -std=c99 -Wall -Wextra -Werror -DPLAT_HOST -DUH_BYTES=256 -DPLAT_POOL= -DUNDO_FLOOR=$floor \

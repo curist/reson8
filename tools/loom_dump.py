@@ -31,7 +31,7 @@ import fm1_backup as B  # noqa: E402
 
 HOST = ROOT / "build/app/host/reson8_host"
 # what the dump's words come from: the app, its generated tables' scripts (the factory presets, kits ...), the platform
-SOURCES = ["app/*.c", "app/*.h", "app/fm1.toml", "app/seq/*", "app/dsp/*", "app/dsp/*/*",   # (the engines' own trees)
+SOURCES = ["app/*.c", "app/*.h", "app/ui/*.c", "app/pages/*.c", "app/fm1.toml", "app/seq/*", "app/dsp/*", "app/dsp/*/*",   # (the engines' own trees)
            "tools/*.py", "tools/presets/*.py", "base/host/*", "base/lib/*", "base/include/*", "base/device/*",
            "tests/host/*.h",                      # (instr_count.h: app/host.c includes it)
            "build/app/gen/*.h"]                   # (the tables the build generates: compiled into both)

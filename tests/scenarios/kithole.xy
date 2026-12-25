@@ -1,5 +1,5 @@
 # a kit's key saved on a model this build does not play: 10, the sample model the sampler's removal left as a hole.
-# SAVE KIT keeps what par[] holds, and loading the kit fixes it (app/ui.c kit_apply -> project.c kit_models_fix): the
+# SAVE KIT keeps what par[] holds, and loading the kit fixes it (app/ui/saves.c kit_apply -> project.c kit_models_fix): the
 # key becomes the kick at the kick's own defaults, not at the values it was saved with, and the kit sounds again
 wait 300
 listen

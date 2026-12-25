@@ -3,7 +3,7 @@
 """Check full-width lines, independent playheads and pattern occupancy in arrange_bars.xy's RGB565 captures.
 
 The eight tracks sit 12 px apart, each bar at x 54, 82 px wide (Arrange's BAR_X and BAR_W); COND, THROW and the
-MOD track share one row under them in three cells 53 px apart, 39 px wide (pages.c draw_arrange). A pattern with
+MOD track share one row under them in three cells 53 px apart, 39 px wide (pages/draw_arrange.c draw_arrange). A pattern with
 stored steps colours its line in the track's ink; an assigned pattern with none stays a dim rail. There is no dot
 and the selected row's highlight is whole."""
 from pathlib import Path

@@ -7,7 +7,7 @@ PYTHON ?= $(WORKSPACE)/tools/py-raqm.sh
 PI32V2_LLVM ?= $(ROOT)/build/pi32v2-llvm-23.1.8-5
 UV ?= uv
 PORT ?=
-JOBS ?= 4
+TESTS ?=
 export AC79_SDK PYTHON PI32V2_LLVM WORKSPACE
 
 .PHONY: help setup build host compdb web test test-san test-base check lint lint-demos lint-headroom docs-check repo-check env info backup flash
@@ -39,11 +39,9 @@ test:
 # what a scenario expects is make test's. Not beside make test in one tree: the scenarios write the same build/gen files
 test-san:
 	$(UV) run --no-project python tests/run_sanitized.py
-# the base suite: make rules in base/tests/tests.mk, one target a test, the vendored script as the executor
-# (JOBS=1 for one at a time; `make -j8 test-base` caps at JOBS, so set JOBS=8 for that)
+# fm1-base's own suite, the same way (TESTS='NAME...' for some of it)
 test-base:
-	+@$(MAKE) --no-print-directory -k -j$(JOBS) base-tests
-include base/tests/tests.mk
+	$(UV) run --no-project python tests/run_parallel.py --base $(TESTS)
 check: repo-check docs-check lint
 	git diff --check
 lint:

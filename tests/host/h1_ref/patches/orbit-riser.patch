@@ -1,0 +1,13 @@
+--- a/h1/inst_orbit.c
++++ b/h1/inst_orbit.c
+@@ -168,8 +168,8 @@
+         if (tw > 0.001f)
+             y += tw * (0.22f * tsin(p4) + 0.12f * tsin(p4 * 1.5f));
+         out[i] = y * amp * trim;
+-        p0 += d0; if (p0 >= 1.0f) p0 -= 1.0f;
+-        if (algo == 6) { p0 += w0 - d0; p1 += w1; p3 += w2; }
++        p0 += algo == 6 ? w0 : d0; if (p0 >= 1.0f) p0 -= 1.0f;
++        if (algo == 6) { p1 += w1; p3 += w2; }
+         else { p1 += d1; p3 += d0 * 0.5f; }
+         if (p1 >= 1.0f) p1 -= 1.0f;
+         if (p3 >= 1.0f) p3 -= 1.0f;

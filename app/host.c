@@ -51,7 +51,7 @@
  *                                guard, overrun (the guard's longest run of over-budget blocks since the last read, reset
  *                                by the read: the margin), trims (release tails the guard trimmed), cores, recarmed (step record armed), recstrip (its 16 cells in the tag's place), oct (the keyboard's octave, -4..4), listrow.NAME (the open list's rows of that name), listsel (the row picked
  *                                in the open list, '_' for a space), dirty, dirtywarn (local fork: saved changes no undo stage
- *                                recorded, ui.c mark_dirty_at), quant (the selected pattern's record
+ *                                recorded, ui/say.c mark_dirty_at), quant (the selected pattern's record
  *                                quantise), msg TEXT (the message on screen now, both parts, '_' for a space; an expired one
  *                                fails), slot PLACE WHICH (a place's memory: a track's number, fx1, fx2, mstr; 1 or 2 -- a
  *                                place no track or send is fails the run), slotmode PLACE WHICH (the mode its slot is
@@ -1352,7 +1352,7 @@ int app_expect(const char *what, int *got)
         *got = ui_dirty();
     else if (!strcmp(what, "quant"))                /* (local fork) the selected track's pattern's record quantise */
         *got = is_seqt(sel_trk()) ? tpat(sel_trk())->quant : -1;
-    else if (!strcmp(what, "dirtywarn"))            /* (local fork) the undo guard's count (ui.c mark_dirty_at) */
+    else if (!strcmp(what, "dirtywarn"))            /* (local fork) the undo guard's count (ui/say.c mark_dirty_at) */
         *got = dirty_warns;
     else if (!strcmp(what, "ask"))
         *got = ui_asking();
@@ -3169,7 +3169,7 @@ static void names_list(void)
     for (int k = in->lo; in->kind == PK_NAMES && k <= in->hi; k++)
         printf("insert2 %s\n", in->names[k]);
     for (int k = 0; k < NEF; k++)                   /* (the effects that run on a synth track's voices: its Insert 2 does
-                                                     * not offer them, pages.c slot_offers, and runs them as off) */
+                                                     * not offer them, pages/slots.c slot_offers, and runs them as off) */
         if (EFX[k].voice)
             printf("voicefx %s\n", EF_NAME[k]);
     for (int k = 0; k < NEF; k++)
@@ -3399,7 +3399,7 @@ static int song_cmd(const char *cmd)
             host_die("dlen: no lane", w[1]);
     } else if (!strcmp(cmd, "pdir")) {             /* pdir T PAT forward|reverse|pingpong|random: the pattern's play direction (Steps'
                                                      * KNOB 4, PLAY DIR; pattern.h DIR_*, the scale byte's bits 4-5) */
-        static const char *const DN[NDIR] = {"forward", "reverse", "pingpong", "random"}   /* (pages.c DIR_NAME, the dump's) */;
+        static const char *const DN[NDIR] = {"forward", "reverse", "pingpong", "random"}   /* (pages/state.c DIR_NAME, the dump's) */;
         tpat_t *tp = pat_or_die(w[1], w[2]);
         for (k = 0; k < NDIR && (n < 4 || strcmp(w[3], DN[k])); k++)
             ;

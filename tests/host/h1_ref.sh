@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: MPL-2.0
-# The h1 gate's reference: h1's own TIDE, KNOT, PIP, LAVA, TURBO, KOI, URCHIN, INK and HAUNT, frozen at c7734d9 (tests/host/h1_ref/h1, copied unchanged), played
+# The h1 gate's reference: h1's own TIDE, KNOT, PIP, LAVA, TURBO, KOI, URCHIN, INK, HAUNT and ORBIT, frozen at c7734d9 (tests/host/h1_ref/h1, copied unchanged), played
 # through tests/host/h1_ref/cases.txt and compared byte for byte with golden/SHA256SUMS (every case) and the full
 # samples of the cases synth_test replays (golden/*.f32, listed in golden/FULL).
 #   tests/host/h1_ref.sh           render and compare (exit 1 on any difference), then the control
@@ -23,7 +23,7 @@ done
 # (h1's own flags, its tools/build_host.sh: no FMA; its files build as they are, warnings and all)
 $CC -std=c99 -O2 -ffp-contract=off -fno-fast-math -w -I$R -Iapp/dsp -Ibase/include -o build/host/h1_ref $R/h1_ref.c "$W/h1/inst_tide.c" \
     "$W/h1/inst_knot.c" "$W/h1/inst_pip.c" "$W/h1/inst_lava.c" "$W/h1/inst_turbo.c" "$W/h1/inst_koi.c" \
-    "$W/h1/inst_urchin.c" "$W/h1/inst_ink.c" "$W/h1/inst_haunt.c" "$W/h1/gfx.c"
+    "$W/h1/inst_urchin.c" "$W/h1/inst_ink.c" "$W/h1/inst_haunt.c" "$W/h1/inst_orbit.c" "$W/h1/gfx.c"
 build/host/h1_ref $R/cases.txt "$O"
 if [ "${1:-}" = "--emit" ]; then
     (cd "$O" && shasum -a 256 *.f32) > $R/golden/SHA256SUMS

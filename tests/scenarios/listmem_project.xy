@@ -1,5 +1,5 @@
 # A project row picked on HOME's Song list and loaded: SEL opens the list on that row again, now naming it "(OPEN)".
-# The row is found again by kind and id, not its label (app/ui.c list_open): loading the slot changes the row from
+# The row is found again by kind and id, not its label (app/ui/lists.c list_open): loading the slot changes the row from
 # the compressed "PROJ 1" to PROJ_OPEN's "PROJ 1 (OPEN)".
 wait 300
 projsave 1

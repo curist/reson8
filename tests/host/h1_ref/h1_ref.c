@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* The h1 gate's reference: h1's own TIDE, KNOT, PIP, LAVA, TURBO, KOI, URCHIN, INK and HAUNT (h1/, copied unchanged
+/* The h1 gate's reference: h1's own TIDE, KNOT, PIP, LAVA, TURBO, KOI, URCHIN, INK, HAUNT and ORBIT (h1/, copied unchanged
  * from h1 c7734d9) played through cases.txt, each case's samples written to OUT/<name>.f32. h1's synth.c is not linked (its
  * engine, sequencer and state are not the kernel's): this driver does what its voice path does for one voice
  * (synth.c:1594 block, :281 note, :1653-1678 voice_block), and holds the one thing of synth.c the kernels read, the
@@ -9,7 +9,8 @@
  * URCHIN has neither of those — no post, no clock, no state of its own beyond the voice — so its row is h1's render
  * alone; INK has no post and no clock either, but its ink_last (where the next stroke slides from) is a file static
  * that carries between the cases one process plays, so ink_reset() puts it back at h1's 60 before each INK case
- * (patches/ink-reset.patch); HAUNT's hum_ph is another, and haunt_reset() puts it back at 0. An 'off@F' row's gate is 0 from frame F on (h1's voice_off); an 'algo@F A' row's block
+ * (patches/ink-reset.patch); HAUNT's hum_ph is another, and haunt_reset() puts it back at 0; ORBIT's
+ * two clocks are too, and orbit_reset() sets them: at 0, or a 'late' row's riser at H1C_LATE_AT, just under its turn. An 'off@F' row's gate is 0 from frame F on (h1's voice_off); an 'algo@F A' row's block
  * at frame F is algorithm A's and a warm note() goes in after it. PIP's picture names two things of h1's main loop
  * (opt[], eng_post: its hidden one-up cue) and INK's reads st, h1's one global state (core/h1.c, which this does not
  * link), all defined below only so they link: nothing calls a picture here.
@@ -38,9 +39,10 @@ void turbo_reset(void);
 void koi_reset(void);                            /* (patches/koi-reset.patch: SINK's water from zero) */
 void ink_reset(void);                            /* (patches/ink-reset.patch: INK's stroke start at h1's 60) */
 void haunt_reset(void);                          /* (patches/haunt-reset.patch: HAUNT's hum from its start) */
+void orbit_reset(f32 rise);                      /* (patches/orbit-reset.patch: ORBIT's clocks, the riser's at rise) */
 
 static const InstDef *const REF[] = {&inst_tide, &inst_knot, &inst_pip, &inst_lava, &inst_turbo, &inst_koi,
-                                     &inst_urchin, &inst_ink, &inst_haunt};
+                                     &inst_urchin, &inst_ink, &inst_haunt, &inst_orbit};
 
 static void play(const h1c_t *c, f32 *out)
 {
@@ -128,6 +130,8 @@ int main(int argc, char **argv)
             ink_reset();
         if (rows[i].inst == 8)
             haunt_reset();
+        if (rows[i].inst == 9)
+            orbit_reset(rows[i].ev == H1C_LATE ? H1C_LATE_AT : 0.0f);
         play(&rows[i], out);
         if (h1c_write(argv[2], &rows[i], out))
             return 1;

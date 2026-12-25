@@ -8,7 +8,7 @@ expect page Band
 preset 3 violin
 track 3
 expect knobval 1 strings
-expect bandlen 7
+expect bandlen 8
 expect bandat 1
 expect bandrow 1 violin|hybrid
 expect bandrow 2 cello|hybrid
@@ -17,19 +17,22 @@ expect bandrow 4 ensemble|pulse
 expect bandrow 5 string_box|pulse
 expect bandrow 6 low_strings|tide
 expect bandrow 7 ink_erhu|ink
+expect bandrow 8 orbit_drift|orbit
 turn PRESET 2
-expect msg STRINGS_3/7_WIDE_PAD
+expect msg STRINGS_3/8_WIDE_PAD
 wait 60
-expect tag strings_3/7
+expect tag strings_3/8
 expect bandsees 4 wide_pad|pulse
 expect bandsees 7 low_strings|tide
 turn PRESET 1
-expect msg STRINGS_4/7_ENSEMBLE
+expect msg STRINGS_4/8_ENSEMBLE
 turn PRESET 3
-expect msg STRINGS_7/7_INK_ERHU
+expect msg STRINGS_7/8_INK_ERHU
 expect knobval 1 strings
-# ENGINE's entries are those of either role: ink, for its erhu alone
+# ENGINE's entries are those of either role: ink, for its erhu alone (orbit after it, for its drift)
 spin K2 9
+expect knobval 2 orbit
+spin K2 -1
 expect knobval 2 ink
 expect bandlen 1
 expect bandat 1
@@ -43,19 +46,19 @@ expect bandlen 35
 expect bandat >0
 spin K1 1
 expect knobval 1 pad
-expect bandlen 28
-expect bandat 0
+expect bandlen 31
+expect bandat 1
 spin K1 -9
 expect knobval 1 all
-expect bandlen 173
+expect bandlen 180
 expect bandat >0
 # each of the other lists that second roles made longer; the ones they did not are as they were
 spin K1 1
 expect knobval 1 bass
-expect bandlen 22
+expect bandlen 24
 spin K1 3
 expect knobval 1 keys
-expect bandlen 18
+expect bandlen 20
 spin K1 1
 expect knobval 1 pluck
 expect bandlen 16
@@ -85,6 +88,12 @@ expect knobval 1 drum
 expect bandlen 2
 expect bandrow 1 noise_perc|lofi
 expect bandrow 2 pip_noise|pip
+# (the strings' erhu again, for what follows)
+spin K1 -20
+spin K1 8
+preset 3 violin
+turn PRESET -2
+expect msg STRINGS_7/8_INK_ERHU
 
 # ---- arrived on again, from another track or from EDIT: the role it was picked under, not its main one
 track 4
@@ -122,7 +131,7 @@ expect knobval 1 strings
 # ---- undo and redo: each sound by the role picked last if it has it, else its own
 wait 1300
 turn PRESET -4
-expect msg STRINGS_3/7_WIDE_PAD
+expect msg STRINGS_3/8_WIDE_PAD
 wait 1300
 spin K1 -9
 spin K1 3
@@ -177,27 +186,27 @@ bandkeep 1
 preset 2 violin
 track 2
 turn PRESET 2
-expect msg STRINGS_3/7_WIDE_PAD
+expect msg STRINGS_3/8_WIDE_PAD
 preset 3 violin
 track 3
 turn PRESET 2
-expect msg STRINGS_3/7_WIDE_PAD
+expect msg STRINGS_3/8_WIDE_PAD
 preset 4 violin
 track 4
 turn PRESET 2
-expect msg STRINGS_3/7_WIDE_PAD
+expect msg STRINGS_3/8_WIDE_PAD
 preset 5 violin
 track 5
 turn PRESET 2
-expect msg STRINGS_3/7_WIDE_PAD
+expect msg STRINGS_3/8_WIDE_PAD
 preset 6 violin
 track 6
 turn PRESET 2
-expect msg STRINGS_3/7_WIDE_PAD
+expect msg STRINGS_3/8_WIDE_PAD
 preset 7 violin
 track 7
 turn PRESET 2
-expect msg STRINGS_3/7_WIDE_PAD
+expect msg STRINGS_3/8_WIDE_PAD
 preset 8 wide_pad
 track 8
 expect knobval 1 pad
@@ -209,27 +218,27 @@ expect msg RANDOMIZED_T2_TO_T8
 track 2
 expect knobval 1 strings
 expect bandat >0
-expect bandlen 7
+expect bandlen 8
 track 3
 expect knobval 1 strings
 expect bandat >0
-expect bandlen 7
+expect bandlen 8
 track 4
 expect knobval 1 strings
 expect bandat >0
-expect bandlen 7
+expect bandlen 8
 track 5
 expect knobval 1 strings
 expect bandat >0
-expect bandlen 7
+expect bandlen 8
 track 6
 expect knobval 1 strings
 expect bandat >0
-expect bandlen 7
+expect bandlen 8
 track 7
 expect knobval 1 strings
 expect bandat >0
-expect bandlen 7
+expect bandlen 8
 track 8
 expect knobval 1 pad
 expect bandat >0
@@ -241,27 +250,27 @@ expect msg RANDOMIZED_T2_TO_T8
 track 2
 expect knobval 1 strings
 expect bandat >0
-expect bandlen 7
+expect bandlen 8
 track 3
 expect knobval 1 strings
 expect bandat >0
-expect bandlen 7
+expect bandlen 8
 track 4
 expect knobval 1 strings
 expect bandat >0
-expect bandlen 7
+expect bandlen 8
 track 5
 expect knobval 1 strings
 expect bandat >0
-expect bandlen 7
+expect bandlen 8
 track 6
 expect knobval 1 strings
 expect bandat >0
-expect bandlen 7
+expect bandlen 8
 track 7
 expect knobval 1 strings
 expect bandat >0
-expect bandlen 7
+expect bandlen 8
 track 8
 tap SEL
 row RANDOMIZE T2 TO T8
@@ -271,27 +280,27 @@ expect msg RANDOMIZED_T2_TO_T8
 track 2
 expect knobval 1 strings
 expect bandat >0
-expect bandlen 7
+expect bandlen 8
 track 3
 expect knobval 1 strings
 expect bandat >0
-expect bandlen 7
+expect bandlen 8
 track 4
 expect knobval 1 strings
 expect bandat >0
-expect bandlen 7
+expect bandlen 8
 track 5
 expect knobval 1 strings
 expect bandat >0
-expect bandlen 7
+expect bandlen 8
 track 6
 expect knobval 1 strings
 expect bandat >0
-expect bandlen 7
+expect bandlen 8
 track 7
 expect knobval 1 strings
 expect bandat >0
-expect bandlen 7
+expect bandlen 8
 track 8
 # a sound that lacks it: that sound's own role, in the roll too
 preset 7 rubber
@@ -310,7 +319,7 @@ expect bandat >0
 preset 3 violin
 track 3
 turn PRESET 6
-expect msg STRINGS_7/7_INK_ERHU
+expect msg STRINGS_7/8_INK_ERHU
 track 4
 track 3
 expect knobval 1 strings
@@ -326,7 +335,7 @@ spin K1 8
 expect knobval 1 strings
 turn PRESET 1
 turn PRESET -1
-expect msg STRINGS_7/7_INK_ERHU
+expect msg STRINGS_7/8_INK_ERHU
 track 4
 track 3
 expect knobval 1 strings

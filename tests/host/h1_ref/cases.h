@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define H1C_MAX 576
+#define H1C_MAX 640
 #define H1C_FRAMES 16384                         /* (the longest case: TURBO's long rows, 0.37 s, reach
                                                   * ARCADE's octave and LEAD's vibrato, and KOI's, RAIN's drops
                                                   * and BOWL's ring, and URCHIN's at TAIL 0, and INK's long rows
@@ -14,7 +14,9 @@
                                                   * 4096) */
 #define H1C_SR 44100.0f
 
-enum { H1C_NONE, H1C_RETRIG, H1C_KNOBS, H1C_OFF, H1C_ALGO };
+enum { H1C_NONE, H1C_RETRIG, H1C_KNOBS, H1C_OFF, H1C_ALGO, H1C_LATE };
+#define H1C_LATE_AT 0.97f                        /* where a 'late' row starts ORBIT's riser, whose turn takes 3.6 s or
+                                                  * more: it then ends inside the row */
 
 typedef struct {
     char name[32];
@@ -56,6 +58,8 @@ static inline int h1c_read(const char *path, h1c_t *c, int max)
         }
         if (!strcmp(ev, "-"))
             r->ev = H1C_NONE;
+        else if (!strcmp(ev, "late"))
+            r->ev = H1C_LATE;
         else if (sscanf(ev, "retrig@%d", &r->ev_at) == 1)
             r->ev = H1C_RETRIG;
         else if (sscanf(ev, "knobs@%d", &r->ev_at) == 1)
@@ -76,7 +80,7 @@ static inline int h1c_read(const char *path, h1c_t *c, int max)
             fclose(f);
             return -1;
         }
-        if (r->ev != H1C_NONE && (r->ev_at % 32 || r->ev_at <= 0 || r->ev_at >= r->frames)) {
+        if (r->ev != H1C_NONE && r->ev != H1C_LATE && (r->ev_at % 32 || r->ev_at <= 0 || r->ev_at >= r->frames)) {
             fprintf(stderr, "h1 cases: an event off the 32-frame grid: %s", line);
             fclose(f);
             return -1;

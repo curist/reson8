@@ -7,7 +7,7 @@ row that could not do what it was asked closed every list: `action_run` ended in
 saves each closed the list themselves, and `ask_end(1)` closed it before running the operation the question was about.
 A refused paste, a full lane pool, a write that failed and a slot left alone by STOP FIRST all lost the rows they were
 picked from, so the player had to find them again; and a completed load could not land where its own rule says.
-The rule: `list_end()` is the caller's, and only the caller knows what the row did (ui.c list_done). So it is not called
+The rule: `list_end()` is the caller's, and only the caller knows what the row did (ui/keys.c list_done). So it is not called
 inside `action_run` (the row dispatch), `ask_end` (the confirmation: the operation runs first), or the save helpers
 (`save_user_preset`, `do_save_preset`, `act_save_preset`, `do_save_kit`, `act_save_kit`, `do_save_slot`, `act_save_slot`,
 `save_project`). A list that a change of context does close (a page button, the route leaving Bluetooth) is another
@@ -15,7 +15,7 @@ function's, not one of these. An exception says why on the line or the one befor
 The check reads the code, not comments. Each finding is one line: file:line: what failed. Exit 1 with them; quiet when
 clean.
 
-    tools/lint_sel_exits.py [--root DIR] [FILE ...]   (make lint; the default is app/ui.c)
+    tools/lint_sel_exits.py [--root DIR] [FILE ...]   (make lint; the default is app/ui/*.c)
 """
 import re
 import sys
@@ -75,7 +75,7 @@ def check(path, shown):
                 continue
             if CALL.search(code[n]):
                 found.append(f"{shown}:{n + 1}: {name} closes the SEL list itself: its row's result (a refusal, a "
-                             f"question's answer, a project's landing) is the caller's to act on (ui.c list_done); a "
+                             f"question's answer, a project's landing) is the caller's to act on (ui/keys.c list_done); a "
                              f"change of context closes lists elsewhere, or waive it with /* sel-exits: own -- why */")
     return found
 
@@ -86,7 +86,7 @@ def main(argv):
     if args[:1] == ["--root"]:
         root = Path(args[1])
         args = args[2:]
-    files = [Path(a) for a in args] or [root / "app" / "ui.c"]
+    files = [Path(a) for a in args] or sorted((root / "app/ui").glob("*.c"))
     found = []
     for f in files:
         found += check(f, str(f.relative_to(root)) if f.is_absolute() and root in f.parents else str(f))

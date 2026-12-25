@@ -71,8 +71,9 @@ typedef struct {
     void (*render)(h1_voice_t *v, const void *par, const h1_blk_t *b, f32 *restrict out, int n);
 } h1_inst_t;
 
-enum { H1_TIDE, H1_KNOT, H1_PIP, H1_LAVA, H1_TURBO, H1_KOI, H1_URCHIN, H1_INK, H1_HAUNT, H1_NINST };   /* X1's order: saved in projects, so only ever appended (INK 7, HAUNT 8) */
-extern const h1_inst_t h1_tide, h1_knot, h1_pip, h1_lava, h1_turbo, h1_koi, h1_urchin, h1_ink, h1_haunt;
+enum { H1_TIDE, H1_KNOT, H1_PIP, H1_LAVA, H1_TURBO, H1_KOI, H1_URCHIN, H1_INK, H1_HAUNT, H1_ORBIT,
+       H1_NINST };                                 /* X1's order: saved in projects, so only ever appended (HAUNT 8, ORBIT 9) */
+extern const h1_inst_t h1_tide, h1_knot, h1_pip, h1_lava, h1_turbo, h1_koi, h1_urchin, h1_ink, h1_haunt, h1_orbit;
 extern const h1_inst_t *const H1_INST[H1_NINST];
 extern const char *const H1_INST_N[H1_NINST];     /* X1's names: each instrument's own (h1.c) */
 void h1_init(void);                                /* the instruments' tables, once, on one core (synth_init) */

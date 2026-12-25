@@ -2,7 +2,7 @@
 # 32 steps, T3 at 16. From T2's bar 2, T3 shows bar 1 (it showed steps 17-32, and a tap there made it 32: a tester's
 # T2, 2026-12-04), a step tapped there is step 1, and T4 shows bar 2 again; back through T3 to T2, bar 2 still. A bar
 # moved on the shorter track is the one chosen from then on. (Upstream's LOOM 7575d0a/55332d1 runs T1..T3; here the
-# bar is the content kind's (ui.c track_select, kinds[]) and T1 is a kit, so the three are note tracks, T2..T4)
+# bar is the content kind's (ui/keys.c track_select, kinds[]) and T1 is a kit, so the three are note tracks, T2..T4)
 wait 300
 tap EDIT
 tap SEQ

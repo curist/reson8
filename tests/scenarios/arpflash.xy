@@ -1,7 +1,7 @@
 # (local fork) the arp's light on the Players page: the key the arp sounds eases out over 200 ms instead of cutting back
 # to the key's held ink, so an arp at 1/16 does not strobe the page. The sequencer zeroes the arp's note at each note's
 # gate and sets it at the next -- two hard switches a note, the same shape the pads' flashes were fixed from -- and the
-# page draws the note's key from a light eased by the clock, advanced once a frame (app/pages.c pl_light, from drawn_take's copy). arlitN is that
+# page draws the note's key from a light eased by the clock, advanced once a frame (app/pages/drawn.c pl_light, from drawn_take's copy). arlitN is that
 # light on the key showing note N: 0 dark, ARP_LIT_STEPS full, -1 off the keys shown. The attack it is lit by is counted
 # in the sequencer (player_t's arp_att, one a note whatever the pitch or the phrase's start): tests/host/seq_test.c's
 # arp-attack holds that end, where the timing is exact.

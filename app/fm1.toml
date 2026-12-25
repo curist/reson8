@@ -31,7 +31,7 @@ words = "words.tsv"
 boot_pack = "upkr"             # .ram_text and .data UPKR-packed in the image, unpacked at boot (CRC16 per section)
 cpu2 = true                    # the second core: fm1-base's (felucca-bsp's chip/fm1_cpu1.h, Melodee's), plat_cpu2_*
 # the DSP and the sequencer at -O2, apart (as LOOM-8's own build had them); bench.c: the profiler, empty unless XY_BENCH is set (1, 3, 4, 5 or 6)
-o2 = ["dsp/synth.c", "dsp/drumline.c", "dsp/digisophie.c", "dsp/sample.c", "dsp/fx.c", "dsp/efx.c", "dsp/efx_ins.c", "dsp/hybrid.c", "dsp/bench.c", "dsp/fixq.c", "dsp/audit.c", "dsp/h1/h1.c", "dsp/h1/tide.c", "dsp/h1/knot.c", "dsp/h1/pip.c", "dsp/h1/lava.c", "dsp/h1/turbo.c", "dsp/h1/koi.c", "dsp/h1/urchin.c", "dsp/h1/ink.c", "dsp/h1/haunt.c", "dsp/vox.c", "seq/pattern.c", "seq/seq.c"]
+o2 = ["dsp/synth.c", "dsp/drumline.c", "dsp/digisophie.c", "dsp/sample.c", "dsp/fx.c", "dsp/efx.c", "dsp/efx_ins.c", "dsp/hybrid.c", "dsp/bench.c", "dsp/fixq.c", "dsp/audit.c", "dsp/h1/h1.c", "dsp/h1/tide.c", "dsp/h1/knot.c", "dsp/h1/pip.c", "dsp/h1/lava.c", "dsp/h1/turbo.c", "dsp/h1/koi.c", "dsp/h1/urchin.c", "dsp/h1/ink.c", "dsp/h1/haunt.c", "dsp/h1/orbit.c", "dsp/vox.c", "seq/pattern.c", "seq/seq.c"]
 # (trial, upstream LOOM f92d5b37) the sequencer at -Os on the device (the host keeps -O2), its COLD functions minsize
 # as before: upstream measured 5.3 % against 5.5 % of the render budget, and 2.4 KB of flash
 os = ["seq/pattern.c", "seq/seq.c"]

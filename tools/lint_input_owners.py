@@ -21,8 +21,9 @@ from pathlib import Path
 R = Path(__file__).resolve().parents[1]
 # (path, what it is) -- a call to plat_buttons() in one of these files is allowed
 OWNERS = [
-    ("app/ui.c", "the owner: input() reads the port once a frame and turns it into presses, releases and holds; "
-                 "ui_init/ui_input_swallow re-baseline it (a screen starting again takes what is held as already used)"),
+    ("app/ui/input.c", "the owner: input() reads the port once a frame and turns it into presses, releases and holds"),
+    ("app/ui/frame.c", "the owner's re-baseline: ui_init and ui_input_swallow (a screen starting again takes what is "
+                       "held as already used)"),
     ("base/device/unity.c", "the restore's question (rs_ask): the hand's buttons only, its own edge state, and the "
                             "screen starts again after it (app_ui_init -> ui_init takes what is held as used)"),
     ("base/device/mirror.c", "the mirror: what the viewer's own buttons ask for, merged into the port by plat_fm1.c"),
@@ -32,7 +33,7 @@ OWNERS = [
 ]
 # files where the name may appear without being a read of the port (the declaration, a comment, a doc)
 SKIP = re.compile(r"^\s*(?:\*|//|/\*)")
-SCAN = ["app", "base/device", "base/host"]
+SCAN = ["app", "app/ui", "app/pages", "base/device", "base/host"]
 
 
 def main():
@@ -49,7 +50,7 @@ def main():
                     continue
                 print(f"lint_input_owners: {rel}:{n}: reads plat_buttons() and is not a listed reader\n"
                       f"    {line.strip()}\n"
-                      f"    the buttons have one owner (app/ui.c input) and a press is acted on at its release: a reader "
+                      f"    the buttons have one owner (app/ui/input.c input) and a press is acted on at its release: a reader "
                       f"that takes a press without the screen starting again makes the app act on it too. Add {rel} to "
                       f"tools/lint_input_owners.py OWNERS with what it does and how it gives the input back, or read the "
                       f"owner's state instead.")
