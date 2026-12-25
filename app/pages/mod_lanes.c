@@ -181,7 +181,9 @@ static void mod_knob_v(knob_t *k, int tgt, int p, int v)
         kn(k, MS_NAME[p % NMS], v, master_max(p));
 }
 /* its name: "T2 cutoff", "T1 hat decay", "FX I time", "master mix" (the knob's name: drum LP / HP, mix LP / HP
- * name the filter's side now; the lane's is the knob's: "master melodic") */
+ * name the filter's side now; the lane's is the knob's: "master melodic"). MOD_NAME: room for any, 19 characters at the
+ * longest ("T1 shaker mod decay") and the end; tests/host/mod_targets_test.py holds every name to it */
+#define MOD_NAME 24
 static void mod_tgt_name(int tgt, int p, char *t)
 {
     knob_t k;

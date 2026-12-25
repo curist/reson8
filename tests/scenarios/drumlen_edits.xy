@@ -1,6 +1,6 @@
 # A drum's own length through the pattern's edits (plan 5): undo and redo; COPY PATTERN and PASTE take it along, CLEAR
-# locks leaves it, CLEAR notes empties it with the steps; with every lane taken a length is refused; past UNDO_LANES (26)
-# a pattern's undo leaves its lanes, the lengths with the locks; a hat played in from MIDI (note 38) lands on its own
+# locks leaves it, CLEAR notes empties it with the steps; with every lane taken a length is refused; past 26 lanes
+# (all the undo held once) it is undone as before; a hat played in from MIDI (note 38) lands on its own
 # step; the light goes round the hat's own steps
 wait 300
 expect trk 1
@@ -109,8 +109,7 @@ wait 400
 said NO LANE LEFT
 expect dlen 1 3 0
 key b2 up
-# the undo's lanes: a pattern's undo holds up to 26 of them (UNDO_LANES). 24 locks and the length: undone; two locks
-# more, and the undo holds none of the pattern's lanes, so the length stays as it is (its locks with it)
+# the undo's lanes: 24 locks and the length, then 26 lanes, then 27: undone each time
 projnew
 wait 100
 hits 1 1 3 x...............
@@ -177,4 +176,4 @@ expect dlen 1 3 11
 press GLO
 tap OCT-
 release GLO
-expect dlen 1 3 11
+expect dlen 1 3 12

@@ -156,8 +156,7 @@ static int cued_pat(int trk)                     /* the pattern cued to come nex
 }
 /* the track's pattern in this scene d on (Arrange's KNOB 4, Steps' KNOB 1, PRESET on Steps out of "-"); below P1 on
  * tracks 1..8 "-": none, the track stopped from the next bar, and out of it that pattern from step 1. Adapted: a pick
- * is performance here, so "-" too takes no stage (undo_aside for upstream's undo_arr), and a take on the track goes on
- * into the pattern picked as pattern_pick's does */
+ * is performance here, so "-" too takes no stage (undo_aside for upstream's undo_arr) */
 static __attribute__((noinline)) void pattern_step(int trk, int d)
 {
     uint8_t *sp = &pats.scene[cur_scene()].pat[trk];
@@ -169,10 +168,6 @@ static __attribute__((noinline)) void pattern_step(int trk, int d)
         return;
     }
     undo_aside();
-    if (to >= 0 && rec_live() && trk == undo_rec_trk) {   /* (local fork) the take goes on into the pattern picked */
-        undo_take_more(trk, to, 1);
-        undo_rec_pat = (uint8_t)to;
-    }
     *sp = (uint8_t)(to < 0 ? PAT_NONE : to);
     seq.pcue[trk] = 0xFF;
     if (to >= 0 && to != cur_pat(trk))
@@ -201,11 +196,6 @@ static void pattern_pick(int trk, int p)
     if (p == cued_pat(trk))
         return;
     undo_aside();
-    if (rec_live() && trk == undo_rec_trk) {      /* (local fork) a take goes on into the pattern picked: its own
-                                                  * stage, joined to the take's */
-        undo_take_more(trk, p, 1);
-        undo_rec_pat = (uint8_t)p;
-    }
     pattern_pick_do(trk, p);
 }
 /* the pattern's notes N semitones up or down: a kit's (its sounds) and THROW's (effects) not, and nothing when a note
@@ -664,8 +654,8 @@ static void slot_turn(int pg, int j, int32_t e)
     slot_put(pg, j, n);
     if (j == SL_MODE && ef == EF_REVERB)
         rv_defaults(pg, n);                      /* (a type starts at its own settings: upstream's, LOOM ui.c slot_turn) */
-    else if (seq.rec && playing() && trk == sel_trk() && !is_aux(trk) && slot_id(pg, ef, j) >= 0 && !no_lock(proj.trk[trk].par, slot_id(pg, ef, j)))
-        seq_rec_knob(&seq, trk, slot_id(pg, ef, j), proj.trk[trk].par[slot_id(pg, ef, j)]);
+    else if (trk == sel_trk())
+        rec_lock(trk, slot_id(pg, ef, j));
 }
 /* a slot page's knob k turned: its three and the mix (a send's fourth is its return level). A knob the effect has not
  * -- the character's third, off's three -- is empty on the page and inert here */
@@ -1096,10 +1086,9 @@ static void knob_do(int k, int32_t e)
         int m = proj.trk[trk].par[TP_LDEST], x = proj.trk[trk].par[TP_LX];
         lfo_turn(proj.trk[trk].par, p, e, &m, &x);
         lfo_put(trk, m, x);
-        if (p == TP_LX && seq.rec && playing() && !is_aux(sel_trk()))
-            seq_rec_knob(&seq, trk, TP_LDEST, proj.trk[trk].par[TP_LDEST]);
+        if (p == TP_LX)
+            rec_lock(trk, TP_LDEST);
     } else
         set_tp(trk, p, tp_turn(trk, p, k, e));
-    if (seq.rec && playing() && !is_aux(sel_trk()) && !no_lock(proj.trk[trk].par, p))
-        seq_rec_knob(&seq, trk, p, proj.trk[trk].par[p]);
+    rec_lock(trk, p);
 }

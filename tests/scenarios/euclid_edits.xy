@@ -109,7 +109,7 @@ said KEPT AS P3
 expect euc 1 2 3 0 4
 expect lanes 1
 
-# ---- seam 18: the undo holds 26 lanes: 24 locks, the drum length and the Euclid --------------------------------
+# ---- seam 18: the undo of 26 lanes: 24 locks, the drum length and the Euclid -----------------------------------
 projnew
 wait 100
 hits 1 1 1 x...............
@@ -179,7 +179,7 @@ wait 100
 expect rot 1
 expect euc 1 1 3 2 1
 
-# a sound change of the same kind keeps Euclid out of the U_XL room: 19 locks and Euclid on 8 patterns (27 lanes)
+# a sound change of the same kind keeps Euclid out of the U_XL stage: 19 locks and Euclid on 8 patterns (27 lanes)
 # on a synth track; a synth preset drops the locks, and the undo restores all 19 (Euclid was never dropped)
 projnew
 wait 100

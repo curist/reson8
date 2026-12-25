@@ -82,8 +82,15 @@ time within a frame**: an animation advances once a frame, never in a draw call.
 
 ## Undo
 
-Up to 16 steps, kept as the bytes that changed. The newest two are always kept; older ones go when the memory is full. Mutes, picking a
-pattern, the tempo and settings, and saving or loading are not undoable, and loading a project clears the history.
+Up to 16 steps, kept as the bytes that changed. The newest two are always kept; older ones go when the memory is full. A
+step also holds the lanes its edit changed, each up to its last value, and undo and redo trade them with the project's.
+While a step is open it holds every lane of its pattern, so the memory is sized for a pattern that has all 96, and an edit
+of very many long lanes can fill it alone, older steps gone.
+A recording is one step, however many tracks, patterns and scenes it reaches: each step, WEAVE step, length and lane it
+writes, as it was before the first write. The audio interrupt puts the old value in a ring of 32 (`take_t`,
+`seq/seq.h`) before it writes, and the main loop, which alone touches the history, takes it from there every frame and
+before any step opens, closes or is undone. A step opened meanwhile (a knob, an edit) lies above it.
+Mutes, picking a pattern, the tempo and settings, and saving or loading are not undoable, and loading a project clears the history.
 
 ## Audio over Bluetooth and USB
 

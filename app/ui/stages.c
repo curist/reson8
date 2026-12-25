@@ -3,105 +3,140 @@
 
 /* ------------------------------------------------------------- undo --- */
 #define UNDO_RUN_MS 1000u
-#define UNDO_REC_MS 3000u
 static uint32_t undo_t;                          /* (local fork) the stage open: its last touch */
-static uint8_t undo_take;                        /* (local fork) the stage open is a take's (rec_begin) */
-static uint8_t undo_rec_trk, undo_rec_pat;       /* (local fork) the pattern the take records into (rec_begin) */
-static uint8_t undo_rec_mod, undo_rec_mpat;      /* (ours, S22) a MOD take's stage the newest of its own, and its MOD
-                                                  * pattern (opened by a move: mod_knob; gone with an undo or redo,
-                                                  * do_undo, or any other stage opened above it, undo_run) */
-static uint8_t undo_rec_own;                     /* (ours, S22) mod_knob's REC move opening its own stages (the
-                                                  * take's, the knob's): they leave undo_rec_mod be */
-static uint8_t undo_notes_only;                  /* (local fork) the next pattern stage holds its notes, not its
-                                                  * lanes (a throw's: it writes notes alone, and a stage that small
-                                                  * leaves the take its room) */
+enum { TAKE_NEW, TAKE_ON, TAKE_LOST };
+static uint8_t undo_take;                        /* the take's stage: it opens at the next thing written; it is the history's
+                                                  * newest U_TAKE and grows; none for this take, it did not fit */
+static uint8_t undo_rec_own;                     /* (ours, S22) mod_knob's REC move opening the knob's own stage */
 static uint8_t undo_t_xl;                        /* (local fork) undo_one's banner in t is a U_XL stage's */
-static int lanes_get(int trk, int pt, lane_t *out, int max)   /* a pattern's lanes: how many (-1: more than max) */
+/* ---- a stage's lanes: its records (pages/state.c lane_rec) ---- */
+static unsigned lane_owner(const lane_t *l)      /* the pattern, or the MOD pattern, a lane is of */
 {
-    int n = 0;
-    for (int k = 0; k < NLANE; k++)
-        if (pats.lane[k].used && pats.lane[k].trk == trk && pats.lane[k].pat == pt) {
-            if (n < max)
-                out[n] = pats.lane[k];
-            n++;
-        }
-    return n > max ? -1 : n;
+    return lane_is_mod(l) ? 0xFF00u | (unsigned)lane_mod_pat(l) : (unsigned)l->trk << 8 | l->pat;
 }
-static void lanes_set(int trk, int pt, const lane_t *src, int n)   /* a pattern's lanes become these */
+static int lane_of(const lane_t *l, const uh_key_t *k)   /* a lane of stage k's pattern */
 {
-    for (int k = 0; k < NLANE; k++)
-        if (pats.lane[k].used && pats.lane[k].trk == trk && pats.lane[k].pat == pt) {
-            int keep = 0;
-            for (int i = 0; i < n; i++)
-                keep |= src[i].param == pats.lane[k].param && lane_page(&src[i]) == lane_page(&pats.lane[k]);   /* (S9) */
-            if (!keep)
-                lclear(k);
-        }
-    for (int i = 0; i < n; i++) {
-        int k = lalloc(trk, pt, src[i].param, lane_page(&src[i]) * PAGE_STEPS);
-        if (k >= 0)
-            memcpy(pats.lane[k].val, src[i].val, PAGE_STEPS);
-    }
+    return l->used && lane_owner(l) == (k->kind == U_MOD ? 0xFF00u | k->pt : (unsigned)k->trk << 8 | k->pt);
 }
-_Static_assert(NLANE <= 255, "an undo image's gen holds a lane's place in the pool (mod_lanes_get, undo_regs)");
-/* (ours, S22) a MOD pattern's lanes: how many (-1: more than max); each lane's trk (its target) and pat (its pattern
- * and shape) as they are, and its gen, in the image, its place in the pool (the interrupt's generation is the live
- * lane's alone, lane_alloc's to bump): put back there, the page numbers the lanes as it did (mod_lanes_set) */
-static int mod_lanes_get(int pt, lane_t *out, int max)
+static int lane_noted(int i, int q)              /* stage i has a record for place q of the pool */
 {
-    int n = 0;
-    for (int k = 0; k < NLANE; k++)
-        if (pats.lane[k].used && lane_is_mod(&pats.lane[k]) && lane_mod_pat(&pats.lane[k]) == pt) {
-            if (n < max) {
-                out[n] = pats.lane[k];
-                out[n].gen = (uint8_t)k;
-            }
-            n++;
-        }
-    return n > max ? -1 : n;
-}
-static void mod_lanes_set(int pt, const lane_t *src, int n)   /* (ours, S22) a MOD pattern's lanes become these */
-{
-    for (int k = 0; k < NLANE; k++)
-        if (pats.lane[k].used && lane_is_mod(&pats.lane[k]) && lane_mod_pat(&pats.lane[k]) == pt) {
-            int keep = 0;
-            for (int i = 0; i < n; i++)
-                keep |= src[i].trk == pats.lane[k].trk && src[i].param == pats.lane[k].param &&
-                        lane_page(&src[i]) == lane_page(&pats.lane[k]);   /* (S9: a lane by its page too) */
-            if (!keep)
-                lclear(k);
-        }
-    for (int i = 0; i < n; i++) {                /* (a lane kept: its shape and values put back where it is) */
-        int k = mod_lane_find(pats.lane, pt, lane_mod_tgt(&src[i]), src[i].param);
-        if (k < 0)                               /* (a lane gone: back at its place in the pool when it is free) */
-            k = lane_alloc_at(pats.lane, src[i].gen, src[i].trk, src[i].pat, src[i].param,
-                              lane_page(&src[i]) * PAGE_STEPS);
-        if (k >= 0) {
-            pats.lane[k].pat = src[i].pat;
-            memcpy(pats.lane[k].val, src[i].val, PAGE_STEPS);
-        }
-    }
-}
-/* (ours, S23; landing 6's final review) U_XL's room for MOD lanes: what the tracks' lanes (the locks, and across
- * kinds the Euclid lanes with them) leave of the image's UNDO_LANES, -1 when they alone overflow it. The locks come
- * first, so a change whose locks fit undoes them all whatever MOD lanes the tracks have (as before landing 6); the
- * MOD lanes then fill what is left in the pool's order.
- * Between a U_XL stage's two sides MOD lanes are only dropped, never added: an undo adds back the image's MOD lanes
- * not there (a kept one is left as it is), a redo drops those of the window not in the image (xl_mod_in) */
-static int xl_room(uh_key_t k)
-{
-    int n = 0;
-    for (int q = 0; q < NLANE; q++)
-        n += xl_in(&pats.lane[q], k.trk, k.n, k.pt) && !lane_is_mod(&pats.lane[q]);
-    return n > UNDO_LANES ? -1 : UNDO_LANES - n;
-}
-static int xl_mod_in(const lane_t *img, int n, const lane_t *l)   /* MOD lane l among an image's n lanes */
-{
-    for (int i = 0; i < n; i++)
-        if (lane_is_mod(&img[i]) && img[i].trk == l->trk && img[i].param == l->param &&
-            lane_mod_pat(&img[i]) == lane_mod_pat(l) && lane_page(&img[i]) == lane_page(l))
+    const uint8_t *p;
+    for (uint32_t o = 0; (p = uh_rec(i, o)) != 0; o += UH_RLEN(p))
+        if (REC_LANE(p) && p[offsetof(lane_t, gen)] == q)
             return 1;
     return 0;
+}
+static uint8_t lane_room(const lane_t *l)        /* a record's first byte for l: its page, and room up to its last value */
+{
+    int n = l->used ? PAGE_STEPS : 0;
+    while (n && l->val[n - 1] == LOCK_NONE)
+        n--;
+    return (uint8_t)((n + 3) / 4 << 3 | l->used);
+}
+/* a record of place q for stage i: its lane, or (was 0) that there was none. take: a take's stage, with room for any
+ * values, and those the interrupt changed since (still in seq's ring) as they were. 0: no room for it */
+static int lane_note(int i, int q, int was, int take)
+{
+    const uint32_t irq = plat_lock();
+    lane_t l;
+    uint8_t *p;
+    take_ahead(1);
+    l = pats.lane[q];
+    take_ahead(0);
+    plat_unlock(irq);
+    l.gen = (uint8_t)q;
+    if (!was)
+        l.used = 0;
+    l.used = take ? l.used | PAGE_STEPS / 4 << 3 : lane_room(&l);
+    p = uh_rec_size(i, uh_recs(uh_at(i)), 0, UH_RLEN(&l.used));
+    if (p)
+        memcpy(p, &l, UH_RLEN(&l.used));
+    return p != 0;
+}
+static void lanes_note(const uh_key_t *k, int was)   /* the lanes of its pattern it has no record of: as it opens (was),
+                                                  * and those there since (was 0) */
+{
+    for (int q = 0; q < NLANE; q++)
+        if (lane_of(&pats.lane[q], k) && !lane_noted(uh_next(), q))
+            lane_note(uh_next(), q, was, 0);
+}
+static int lane_place(int i, const lane_t *l);
+/* the records of the stage the next undo takes made ready for it: the lanes made since it opened noted (as it closes),
+ * each record with room for the lane now in its place; closing, those the change left as they were go. All before the
+ * undo moves anything */
+static void lanes_since(const uh_key_t *k, int close)
+{
+    lane_t l, now;
+    uint8_t *p;
+    uint32_t at = 0, o = 0;
+    if (close)
+        lanes_note(k, 0);
+    for (; (p = lane_rec(uh_next(), &o, &l)) != 0; at = o) {
+        const int q = lane_place(uh_next(), &l);
+        const uint32_t n = o - at;
+        uint8_t room;
+        if (q < 0)
+            continue;
+        now = pats.lane[q];
+        now.gen = l.gen;
+        room = lane_room(&now);
+        if (close && !memcmp(&now, &l, sizeof l)) {
+            uh_rec_size(uh_next(), at, n, 0);
+            o = at;
+        } else if (room >> 3 > p[0] >> 3) {
+            l.used |= room & 0xF8u;
+            o = at + UH_RLEN(&l.used);
+            memcpy(uh_rec_size(uh_next(), at, n, UH_RLEN(&l.used)), &l, UH_RLEN(&l.used));
+        }
+    }
+}
+/* where stage i's record l goes: its place in the pool; the place of the same lane, if a write no stage holds made it
+ * again elsewhere; the first free one, if such a write put another pattern's lane there. -1: nowhere (none was there,
+ * and none of this pattern's is now; or none is free) */
+static int lane_place(int i, const lane_t *l)
+{
+    int q = l->used ? lane_find(pats.lane, l->trk, l->pat, l->param, lane_page(l) * PAGE_STEPS) : -1;
+    if (q >= 0 && !lane_noted(i, q))
+        return q;
+    q = l->gen;
+    if (!pats.lane[q].used || lane_owner(&pats.lane[q]) == lane_owner(l))
+        return q;
+    for (q = l->used ? 0 : NLANE; q < NLANE && pats.lane[q].used; q++)
+        ;
+    return q < NLANE ? q : -1;
+}
+static int lanes_fit(int i)                      /* each lane stage i brings back has a place in the pool, and each it
+                                                  * takes away room in its record */
+{
+    lane_t l;
+    const uint8_t *p;
+    int need = 0;
+    for (uint32_t o = 0; (p = lane_rec(i, &o, &l)) != 0;) {
+        const int q = lane_place(i, &l);
+        need += l.used && pats.lane[l.gen].used && lane_owner(&pats.lane[l.gen]) != lane_owner(&l);
+        if (q >= 0 && lane_room(&pats.lane[q]) >> 3 > p[0] >> 3)
+            return 0;
+    }
+    return need <= NLANE - lane_count(pats.lane);
+}
+static void lanes_swap(int i)                    /* stage i's lanes and the pool's change places: an undo, a redo */
+{
+    lane_t l, was;
+    uint8_t *p;
+    for (uint32_t o = 0; (p = lane_rec(i, &o, &l)) != 0;) {
+        const int q = lane_place(i, &l);
+        if (q < 0)
+            continue;
+        was = pats.lane[q];
+        if (!was.used) {                         /* (none there: whose place it is stays known) */
+            was = l;
+            was.used = 0;
+        }
+        lane_put(pats.lane, q, &l);
+        was.gen = (uint8_t)q;
+        was.used |= p[0] & 0xF8u;                /* (its room stays) */
+        memcpy(p, &was, UH_RLEN(p));
+    }
 }
 /* (ours, S1) a pattern's stage images it in proj_stage: its eight setting bytes, then its 256 steps through pat_st (a
  * quarter with no page reads as zeros; UNDO_PAT, pages.c). proj_stage is free here: every use is inside one call of the
@@ -120,14 +155,15 @@ static void undo_img_fill(int trk, int pt)
             memset(d, 0, sizeof(page_t));
     }
 }
-static int undo_q_empty(int q)                   /* the image's quarter q holds nothing: it needs no page */
+static int page_zero(const void *p)              /* 64 steps that hold nothing: they need no page */
 {
-    const uint8_t *d = proj_stage + TPAT_SET + q * sizeof(page_t);
-    for (unsigned i = 0; i < sizeof(page_t); i++)
-        if (d[i])
+    const uint32_t *w = p;
+    for (unsigned i = 0; i < sizeof(page_t) / 4u; i++)
+        if (w[i])
             return 0;
     return 1;
 }
+static int undo_q_empty(int q) { return page_zero(proj_stage + TPAT_SET + q * sizeof(page_t)); }   /* the image's quarter q */
 static int undo_img_fits(int trk, int pt)        /* the pages the image needs (a quarter it fills that has none) are
                                                   * free, past another pattern's length (pat_pages_room), or are
                                                   * this pattern's own, an empty quarter's, let go */
@@ -140,16 +176,23 @@ static int undo_img_fits(int trk, int pt)        /* the pages the image needs (a
         need -= undo_q_empty(q) && pat_has(tp, q * PAGE_STEPS);
     return need <= pat_pages_room(&pats, tp);
 }
+static void pages_go(tpat_t *tp, uint32_t set)   /* the pages of the pattern's quarters in set are free again */
+{
+    for (int q = 0; q < NQUART; q++)
+        if (set >> q & 1u)
+            pat_free_q(&pats, tp, q);
+}
 static void undo_img_put(int trk, int pt)        /* after an apply: the image back into the pattern, its settings never
                                                   * its page list, a quarter with steps through pat_stw, an empty one's
                                                   * page let go (pat_free_q zeroes it) */
 {
     tpat_t *tp = &pats.pat[trk][pt];
+    uint32_t empty = 0;
     for (unsigned i = 0; i < TPAT_SET; i++)
         ((uint8_t *)tp)[i] = proj_stage[i];
     for (int q = 0; q < NQUART; q++)
-        if (undo_q_empty(q))
-            pat_free_q(&pats, tp, q);
+        empty |= (uint32_t)undo_q_empty(q) << q;
+    pages_go(tp, empty);
     for (int q = 0; q < NQUART; q++)
         if (!undo_q_empty(q)) {
             step_t *d = pstw(tp, q * PAGE_STEPS);
@@ -161,91 +204,99 @@ static void undo_img_put(int trk, int pt)        /* after an apply: the image ba
 #define UARR_METER 2                              /* (ours) U_ARR's key n: the time signature, with every length */
 static lens_t met_lens;                          /* TIME SIGNATURE: every pattern's length as the list opened, and */
 static uint8_t met_from = 0xFF;                  /* the signature then (0xFF: not changed since; list_open, an undo) */
-static int undo_regs(uh_key_t k, uh_reg_t r[3], lane_t *lanes)   /* (local fork) a stage's regions (the same at open,
-                                         * close and apply); a pattern's lanes, live as they are, into lanes' image */
+static int undo_regs(uh_key_t k, uh_reg_t r[3])  /* (local fork) a stage's regions (the same at open, close and apply) */
 {
-    uint8_t *img = UNDO_CNT(lanes);
-    int nl;
     switch (k.kind) {
     case U_PAT:
         undo_img_fill(k.trk, k.pt);
-        r[0] = (uh_reg_t){proj_stage, UNDO_PAT, 0};
-        if (!k.n)                                /* (more than UNDO_LANES at the start: the locks stay out of it) */
-            return 1;
-        memset(img, 0, UNDO_IMG);
-        nl = lanes_get(k.trk, k.pt, lanes + 1, UNDO_LANES);
-        img[0] = (uint8_t)nl;
-        img[1 + (nl < 0 ? UNDO_LANES : nl) * sizeof(lane_t)] = 0xFFu;
-        r[1] = (uh_reg_t){img, UNDO_IMG, 1};     /* (whole: a lane set comes back as it was, never mixed) */
-        return 2;
+        r[0] = (uh_reg_t){proj_stage, UNDO_PAT};
+        return 1;
     case U_SOUND:
-        r[0] = (uh_reg_t){&proj.trk[k.trk], (uint16_t)(k.n * sizeof(trk_t)), 0};
+        r[0] = (uh_reg_t){&proj.trk[k.trk], (uint16_t)(k.n * sizeof(trk_t))};
         return 1;
     case U_MASTER:
-        r[0] = (uh_reg_t){proj.master, NMS, 0};
+        r[0] = (uh_reg_t){proj.master, NMS};
         return 1;
-    case U_XL: {                                 /* (local fork) the lanes a sound change clears: every lock or POOL
-                                                  * lane of the tracks (k.pt UXL_POOL: the pools alone; UXL_KIND:
-                                                  * across kinds, the Euclid lanes too), as one image (count
-                                                  * first, 255: more than UNDO_LANES - a track with more locks
-                                                  * than that has them in no stage); (ours, S23) then the MOD lanes on
-                                                  * them in the pool's order while room is left (xl_room) */
-        int nl = 0, room = xl_room(k), left = room;
-        memset(img, 0, UNDO_IMG);
-        for (int q = 0; room >= 0 && q < NLANE; q++) {
-            const lane_t *l = &pats.lane[q];
-            if (xl_in(l, k.trk, k.n, k.pt) && (!lane_is_mod(l) || left-- > 0)) {
-                lanes[1 + nl] = *l;
-                lanes[1 + nl].gen = (uint8_t)q;   /* (its place in the pool: mod_lanes_get's) */
-                nl++;
-            }
-        }
-        img[0] = (uint8_t)(room < 0 ? 255 : nl);
-        img[1 + (room < 0 ? UNDO_LANES : nl) * sizeof(lane_t)] = 0xFFu;
-        r[0] = (uh_reg_t){img, UNDO_IMG, 1};
-        return 1;
-    }
+    case U_XL:                                   /* (its lanes alone: undo_lanes) */
+    case U_TAKE:                                 /* (its records alone: take_swap) */
+        return 0;
     case U_MOD:                                  /* (ours, S22) the MOD patterns and the scenes' MOD column (one run:
-                                                  * project.c's assert), and MOD pattern k.pt's lanes when k.n */
-        r[0] = (uh_reg_t){pats.mod, (uint16_t)(sizeof pats.mod + sizeof pats.scene_mod), 0};
-        if (!k.n)
-            return 1;
-        memset(img, 0, UNDO_IMG);
-        nl = mod_lanes_get(k.pt, lanes + 1, UNDO_LANES);
-        img[0] = (uint8_t)nl;
-        img[1 + (nl < 0 ? UNDO_LANES : nl) * sizeof(lane_t)] = 0xFFu;
-        r[1] = (uh_reg_t){img, UNDO_IMG, 1};     /* (whole, as U_PAT's: a lane set comes back as it was) */
-        return 2;
+                                                  * project.c's assert) */
+        r[0] = (uh_reg_t){pats.mod, (uint16_t)(sizeof pats.mod + sizeof pats.scene_mod)};
+        return 1;
     default:
         if (k.kind == U_ARR && k.n == UARR_METER) {   /* (ours) every length as it is, then the song (its meter),
-                                                  * both in the lanes image (UNDO_CNT(lanes): they fit), never the live
-                                                  * song: an apply then changes no live byte, and undo_one writes the
+                                                  * both in proj_stage (as undo_img_fill), never the live song: an
+                                                  * apply then changes no live byte, and undo_one writes the
                                                   * lengths before the meter (the sequencer's latch reads them) */
-            lens_get(&pats, (lens_t *)img);
-            memcpy(img + sizeof(lens_t), &pats.song, sizeof pats.song);
-            r[0] = (uh_reg_t){img, sizeof(lens_t) + sizeof pats.song, 0};
+            _Static_assert(sizeof(lens_t) + sizeof pats.song <= sizeof proj_stage, "the time signature's image fits proj_stage");
+            lens_get(&pats, (lens_t *)proj_stage);
+            memcpy(proj_stage + sizeof(lens_t), &pats.song, sizeof pats.song);
+            r[0] = (uh_reg_t){proj_stage, sizeof(lens_t) + sizeof pats.song};
             return 1;
         }
-        r[0] = (uh_reg_t){&pats.song, sizeof pats.song, 0};
-        r[1] = (uh_reg_t){pats.scene, sizeof pats.scene, 0};
-        r[2] = (uh_reg_t){pats.weave, sizeof pats.weave, 0};
+        r[0] = (uh_reg_t){&pats.song, sizeof pats.song};
+        r[1] = (uh_reg_t){pats.scene, sizeof pats.scene};
+        r[2] = (uh_reg_t){pats.weave, sizeof pats.weave};
         return 3;
     }
 }
-static int undo_close(lane_t *lanes)              /* (local fork) the stage open, done: what it changed is kept (lanes:
-                                                   * UNDO_BUF, the caller's, so the stack holds one); a take still
-                                                   * recording stays whole (its undo takes all of it). 0: it changed
-                                                   * nothing and is gone */
+/* a thing a take writes and the bytes noted for it (a take_t, or its record) change places. 0: a step on no page, and
+ * none is free: neither changed */
+static int take_xch(uint8_t *p)
+{
+    uint8_t *x = &pats.lane[p[1]].val[p[2]];
+    int n = 1;
+    if (p[0] >= TK_STEP) {
+        tpat_t *tp = &pats.pat[p[1] / NPATT][p[1] % NPATT];
+        x = &tp->nst;
+        if (p[0] == TK_STEP) {
+            n = sizeof(step_t);
+            if (!pat_has(tp, p[2])) {
+                if (!memcmp(p + offsetof(take_t, was), &STEP_NONE, sizeof(step_t)))
+                    return 1;
+                if (!pat_pages_free(&pats))
+                    return 0;
+            }
+            x = (uint8_t *)pstw(tp, p[2]);
+        } else if (p[0] == TK_WEAVE) {
+            x = (uint8_t *)&pats.weave[p[1]].st[p[2]];
+            n = sizeof(wv_step_t);
+        }
+    }
+    uh_xch(x, p + offsetof(take_t, was), (uint32_t)n);
+    return 1;
+}
+/* what is still in seq's ring as it was before, from the newest to the oldest, and (back 0) as it is again: under the lock */
+static void take_ahead(int back)
+{
+    uint8_t n = (uint8_t)(seq.tk_w - seq.tk_r), i = back ? seq.tk_w : seq.tk_r;
+    for (; n--; i = (uint8_t)(i + !back))
+        (void)take_xch(&seq.tk[(i = (uint8_t)(i - !!back)) % TK_RING].what);
+}
+static int undo_shut(void)                        /* (local fork) the stage open, done: what it changed is kept, without what
+                                                   * a take wrote since. 0: it changed nothing and is gone */
 {
     uh_key_t k;
     uh_reg_t r[3];
+    uint32_t irq;
+    int kept;
     if (!uh_open_key(&k))
         return 1;
-    if (undo_take && rec_live()) {
-        uh_keep_full();
-        return 1;
-    }
-    return uh_close(r, undo_regs(k, r, lanes));
+    if (k.n & UH_REC)
+        lanes_since(&k, 1);
+    irq = plat_lock();
+    take_ahead(1);
+    kept = uh_close(r, undo_regs(k, r));
+    take_ahead(0);
+    plat_unlock(irq);
+    return kept;
+}
+static void take_drain(void);
+static int undo_close(void)                       /* the same, a take's writes until now out of it */
+{
+    take_drain();
+    return undo_shut();
 }
 /* ROTATE's count and what it turns. rot_snd: a kit's sound shown alone, else (0xFF) the whole pattern. rot_c is the
  * count for the pattern and sound whose key is rot_k (rot_key): kept through other edits (a changed length: on from
@@ -286,10 +337,10 @@ static void mv_stop(void)                    /* (the preview ends; the open stag
     smv.on = 0;
 }
 static void mv_forget(void) { memset(&smv, 0, sizeof smv); }   /* (the gesture is over: nothing of it outlasts it) */
-/* a write the open stage did not make (a take's, from the interrupt: seq.note_dirty) ends its preview: the stage stays
- * open and holds the write, and the next click or OCT starts from the pattern as it is (mv_put rebuilds from the
- * stage's image, which has none of it). Final review C1: a ROTATE click made during a take kept its stage open past
- * the take's end, and the next click rebuilt the pattern without what was recorded since */
+/* a write the open stage did not make (a take's, from the interrupt: seq.note_dirty) ends its preview: the next click or
+ * OCT starts from the pattern as it is (mv_put rebuilds from the stage's image, which has none of it). Final review C1: a
+ * ROTATE click made during a take kept its stage open past the take's end, and the next click rebuilt the pattern without
+ * what was recorded since */
 static void mv_written(void)
 {
     if (smv.on && seq.note_dirty)
@@ -303,12 +354,156 @@ static void mv_end(void)                     /* (a move/paste preview commits: i
         smv.on = 0;
         if (back)                                /* (back at its offset zero: nothing to undo; the stage goes) */
             (void)uh_abort();
-        else {
-            lane_t lanes[UNDO_BUF];
-            (void)undo_close(lanes);
-        }
+        else
+            (void)undo_close();
     }
     mv_forget();
+}
+/* ---- a take's stage (U_TAKE): everything a recording wrote, on any track, pattern and scene, one undo. The interrupt puts
+ * what a thing was in seq's ring before it writes it (seq.h take_t); the main loop, whose the history is, takes it from
+ * there: before any stage opens, closes or is applied, and every frame. The first note of a thing is what was there before
+ * the take. The stage opens at the first and grows where it is, under those opened since: a sound turned in the take is
+ * a step of its own above it. After an undo, or an edit by hand that may hold the same thing, the take goes on in
+ * another stage, on top: undone in the order they were made, each gives back what it found */
+static int take_apart(const uh_key_t *k, int what, int who)   /* stage k may hold it too */
+{
+    return what == TK_LOCK    ? k->n & UH_REC
+           : k->kind == U_ARR ? what != TK_STEP
+                              : k->kind == U_PAT && k->trk * NPATT + k->pt == who;
+}
+static void take_lose(void)                      /* no room for it (or for what a frame wrote): it goes whole, half a take
+                                                  * undone being worse than none; said once */
+{
+    int i = undo_take == TAKE_ON ? uh_next() : -1;
+    while (i >= 0 && uh_buf[uh_at(i)] != U_TAKE)
+        i--;
+    if (i >= 0)
+        uh_drop(i);
+    if (undo_take != TAKE_LOST)
+        say_no_bb(S_NO_UNDO, S_FOR_THIS_RECORDING);
+    undo_take = TAKE_LOST;
+}
+static int take_top(void)                        /* the next undo's is a take's stage */
+{
+    uh_key_t k;
+    return uh_peek(0, &k) && k.kind == U_TAKE;
+}
+static void browse_end(void)                     /* (another stage is the newest from here) */
+{
+    if (undo_browse != BR_LOAD)
+        undo_browse = 0;
+}
+static int take_into(int what, int who)          /* the stage a thing the take writes goes into; -1: the take has none */
+{
+    uh_key_t k;
+    int i = uh_next(), under;
+    if (undo_take == TAKE_ON) {
+        for (; i >= 0; i--) {
+            uh_key(i, &k);
+            if (k.kind == U_TAKE)
+                return i;
+            if (take_apart(&k, what, who))
+                break;
+        }
+        if (i < 0)                               /* (pushed out) */
+            take_lose();
+    }
+    if (undo_take == TAKE_LOST)
+        return -1;
+    under = uh_open_key(&k) && (k.kind == U_SOUND || k.kind == U_MASTER) && !uh_joined(0);   /* (a knob being turned: its
+                                                  * step stays the newest, open, however the take's writes fall among its
+                                                  * clicks) */
+    if (!under) {
+        if (smv.on)
+            mv_stop();
+        (void)undo_shut();
+        browse_end();
+    }
+    undo_take = TAKE_ON;
+    return uh_slip((uh_key_t){U_TAKE, 0, UH_REC, 0}, under);
+}
+static void take_keep(const uint8_t *e, int was)   /* what a take_t says a thing was, kept unless it is already (a lane whole;
+                                                  * was 0: there was none) */
+{
+    const int i = take_into(e[0], e[1]);
+    const uint8_t *p;
+    uint32_t o = 0;
+    if (i < 0)
+        return;
+    if (e[0] == TK_LOCK) {
+        if (lane_noted(i, e[1]) || lane_note(i, e[1], was, 1))
+            return;
+    } else {
+        for (; (p = uh_rec(i, o)) != 0; o += UH_RLEN(p))
+            if (!memcmp(p, e, offsetof(take_t, was)))
+                return;
+        if ((p = uh_rec_size(i, o, 0, UH_RLEN(e))) != 0) {
+            memcpy((uint8_t *)p, e, UH_RLEN(e));
+            return;
+        }
+    }
+    take_lose();
+}
+static void take_drain(void)
+{
+    const int n = uh_nst;
+    if (seq.tk_lost) {                           /* (one did not fit: what the others were is no use without it) */
+        seq.tk_r = seq.tk_w;
+        seq.tk_lost = 0;
+        take_lose();
+    }
+    while (seq.tk_r != seq.tk_w) {
+        take_keep(&seq.tk[seq.tk_r % TK_RING].what, 1);
+        seq.tk_r = (uint8_t)(seq.tk_r + 1u);     /* (the interrupt writes over it from here) */
+    }
+    kaud.nst = (uint8_t)(kaud.nst + uh_nst - n); /* (a kit being heard: its step is still the newest, kit_unvisit) */
+}
+/* the lane a take's lock goes on, for the caller to write: q, or (-1) one made for step of trk's pattern pat; noted first.
+ * -1: none left */
+static int take_lane(int q, int trk, int pat, int param, int step)
+{
+    uint8_t e[2] = {TK_LOCK};
+    const int was = q >= 0;
+    take_drain();
+    if (!was) {
+        if (lane_count(pats.lane) >= NLANE)
+            return -1;
+        (void)take_into(TK_LOCK, 0);             /* (a stage that closes for it closes before the lane is there) */
+        q = lalloc(trk, pat, param, step);
+    }
+    e[1] = (uint8_t)q;
+    take_keep(e, was);
+    dirty_allow();
+    return q;
+}
+static void rec_lock(int trk, int param)         /* a knob or a CC while a take plays: its value a lock on the step playing */
+{
+    const uint8_t *par = proj.trk[trk].par;
+    int p, q;
+    if (!seq.rec || !playing() || is_aux(trk) || param < 0 || no_lock(par, param) ||
+        (p = seq_rec_at(&seq, trk, param)) < 0 ||
+        (q = take_lane(lfind(trk, seq.ppat[trk], param, p), trk, seq.ppat[trk], param, p)) < 0)   /* lint_none: the take's, on "-" seq_rec_at says -1 */
+        return;
+    pats.lane[q].val[LV(p)] = par[param] > 254 ? 254 : par[param];
+    seq.rec_used = 1;                            /* (a knob's motion in the take: its REC press is not a tap either) */
+}
+/* stage i's steps, weave steps and lengths and the live ones change places: an undo, a redo; the same again takes it
+ * back. Its lanes are lanes_swap's. 0: it needs more pages than are free */
+static int take_swap(int i)
+{
+    uint8_t *p;
+    int ok = 1;
+    for (uint32_t o = 0; (p = uh_rec(i, o)) != 0; o += UH_RLEN(p))
+        if (!REC_LANE(p))
+            ok &= take_xch(p);
+    return ok;
+}
+static void take_pages(void)                     /* the pages it left empty are free again */
+{
+    for (tpat_t *tp = pats.pat[0]; tp < pats.pat[NSEQT]; tp++)
+        for (int q = 0; q < NQUART; q++)
+            if (pat_has(tp, q * PAGE_STEPS) && page_zero(pst(tp, q * PAGE_STEPS)))
+                pat_free_q(&pats, tp, q);
 }
 static uint8_t undo_join_next;               /* (local fork) the next stage opened joins the one open now */
 static void undo_join(void)   /* (local fork) the next stage opened is joined to the one open (one undo takes both;
@@ -317,47 +512,47 @@ static void undo_join(void)   /* (local fork) the next stage opened is joined to
     undo_join_next = 1;
 }
 static void undo_run(int kind, int trk, int n, int pt, uint32_t ms)   /* before a change: the stage open goes on (the
-                                                  * same, touched within ms), or a new one starts */
+                                                  * same, touched within ms), or a new one starts. n: UH_REC, one that
+                                                  * holds lanes */
 {
-    uint32_t now = plat_ms();
-    lane_t lanes[UNDO_BUF];
+    uint32_t now = plat_ms(), irq;
     uh_reg_t r[3];
     uh_key_t k;
     int join = undo_join_next, nr, below;
-    if (undo_browse != BR_LOAD)                  /* (another edit: a browse ends) */
-        undo_browse = 0;
+    if (!join)                                   /* (a take's stage never comes between two joined ones) */
+        take_drain();
+    browse_end();
     const int moved = smv.on;                    /* (steps moved: their stage is theirs alone) */
     if (moved)
         mv_stop();
     undo_join_next = 0;                          /* (merged into the open stage, or spent below) */
-    if (!moved && uh_open_key(&k) && k.kind == kind && k.trk == trk && (kind == U_PAT || k.n == n) && k.pt == pt &&
-        (now - undo_t < ms || (undo_rec_own && undo_rec_mod))) {   /* (ours, S22: a MOD take's knob, its own stage
-                                                  * open: the take's whole, however long between its moves) */
+    if (!moved && uh_open_key(&k) && k.kind == kind && k.trk == trk && k.n == n && k.pt == pt &&
+        (now - undo_t < ms || undo_rec_own)) {   /* (ours, S22: a MOD take's knob: one step however
+                                                  * long between its moves) */
         undo_t = now;
-        undo_notes_only = 0;
         dirty_allow();
         return;
     }
-    below = undo_close(lanes);                   /* (0: it changed nothing and is gone) */
-    undo_take = 0;
-    if (!undo_rec_own)                           /* (ours, S22) another edit's stage above a MOD take's: the take's
-                                                  * next write opens a stage of its own (mod_knob) */
-        undo_rec_mod = 0;
+    below = undo_shut();                         /* (0: it changed nothing and is gone) */
     k = (uh_key_t){(uint8_t)kind, (uint8_t)trk, (uint8_t)n, (uint8_t)pt};
-    if (kind == U_PAT)                           /* n: the stage has the pattern's locks */
-        k.n = !undo_notes_only && lanes_get(trk, pt, lanes + 1, UNDO_LANES) >= 0;
-    undo_notes_only = 0;
-    nr = undo_regs(k, r, lanes);
+    irq = plat_lock();
+    take_ahead(1);                               /* (a take's note since the drain: after this stage opened) */
+    nr = undo_regs(k, r);
     if (join && below)                           /* (the stage below went: no group to join) */
         k.kind |= UH_JOIN;
     uh_open(k, r, nr);
+    take_ahead(0);
+    plat_unlock(irq);
+    k.kind = (uint8_t)kind;
+    if (kind == U_PAT || (kind == U_MOD && n))
+        lanes_note(&k, 1);
     undo_t = now;
     dirty_allow();
 }
 static void undo_pat(int trk, int pt, uint32_t ms)
 {
     if (is_seqt(trk))
-        undo_run(U_PAT, trk, 0, pt, ms);
+        undo_run(U_PAT, trk, UH_REC, pt, ms);
 }
 /* "-" (no pattern) said, with where the pattern is picked from the page shown: Steps' KNOB 1, Arrange's KNOB 4 (a
  * sound page's KNOB 1 is a sound's) */
@@ -395,50 +590,11 @@ static int pat_edit(int trk, uint32_t ms)
 static uint8_t undo_kit_load;                     /* (a kit load's stage, and any sound's Band loads: its key's pt 1, so no
                                                    * knob's stage runs on from it, nor it from one: custom is that step's
                                                    * kit) */
-static void undo_sounds(int first, int n)         /* tracks first.. (n of them) before a change to their sound (a
-                                                  * take's stage stays whole: undo_close keeps it, so one undo takes
-                                                  * all of the take) */
+static void undo_sounds(int first, int n)         /* tracks first.. (n of them) before a change to their sound */
 {
     undo_run(U_SOUND, first, n, undo_kit_load || undo_browse == BR_LOAD, UNDO_RUN_MS);
 }
 static void undo_sound(int trk) { undo_sounds(trk, 1); }
-/* (local fork) the stage the next undo takes is the take's own pattern: open, kept whole, or under undone stages
- * (an undo mid-take leaves it undone, and then nothing may join it) */
-static int undo_newest_is_take(void)
-{
-    uh_key_t k;
-    return uh_peek(0, &k) && k.kind == U_PAT && k.trk == undo_rec_trk && k.pt == undo_rec_pat;
-}
-/* (local fork) a stage for what a take writes besides its first pattern (a throw's pattern, the pattern a pick or a
- * scene change moved it to): joined to the take's when that is the newest stage, so one undo takes both; its own
- * level otherwise. take: the take goes on here (kept whole); 0: it does not (a throw's: it closes into a small
- * patch as soon as the throw is let go, so the take keeps its room) */
-static void undo_take_more(int trk, int pt, int take)
-{
-    int theirs = undo_newest_is_take();
-    if (take)
-        undo_take = 0;                           /* (the pattern it leaves gets no more writes: it closes into a
-                                                  * patch, not a whole copy) */
-    else
-        undo_notes_only = 1;                     /* (a throw's stage: its notes alone, 782 B not 2,534) */
-    if (theirs)
-        undo_join();
-    undo_pat(trk, pt, UNDO_REC_MS);              /* lint_none: a take's own pattern, named by its caller */
-    if (take)
-        undo_take = 1;                           /* (the take goes on here: kept whole while it does) */
-}
-static void undo_shut(void)                      /* (local fork) a throw's stage, closed here: its notes alone (one
-                                                  * region: no lanes buffer, so the input frame stays small), so it
-                                                  * shrinks to its patch at once and the take keeps its room */
-{
-    uh_key_t k;
-    uh_reg_t r[1];
-    if (!uh_open_key(&k) || k.kind != U_PAT || !k.n || k.trk != AUX_PUNCH)
-        return;
-    undo_img_fill(k.trk, k.pt);
-    r[0] = (uh_reg_t){proj_stage, UNDO_PAT, 0};
-    uh_close(r, 1);
-}
 static void undo_master(void)
 {
     undo_run(U_MASTER, 0, 0, 0, UNDO_RUN_MS);
@@ -450,7 +606,7 @@ static void undo_arr(void)                        /* before a change to the song
 static void undo_mod(int pt, int lanes, uint32_t ms)   /* (ours, S22) before a MOD edit: MOD pattern pt, with its lanes
                                                   * (lanes 1) or the patterns and the scenes' column alone (0) */
 {
-    undo_run(U_MOD, 0, lanes, pt, ms);
+    undo_run(U_MOD, 0, lanes ? UH_REC : 0, pt, ms);
 }
 static void undo_handover(int from, int to)       /* before a clear of the scene playing, which hands over to scene to
                                                   * at once: U_ARR's key trk and pt, from + 1 and to + 1 (0: no
@@ -459,12 +615,18 @@ static void undo_handover(int from, int to)       /* before a clear of the scene
 {
     undo_run(U_ARR, from + 1, 0, to + 1, UNDO_RUN_MS);
 }
-static void undo_xl(int first, int n, int mode)   /* (local fork) before the lanes a sound change clears (undo_join
-                                                  * first: one undo takes both): a sound taking the tracks' (a lock or
-                                                  * a pool; across kinds, its Euclid too) or a track leaving the random
-                                                  * player's (UXL_POOL) */
+static void undo_lanes(int trk, const uint32_t *set)   /* the lanes of set (xl_mark) cleared, in a stage that holds
+                                                  * those alone, however many they are (undo_join first: one undo takes
+                                                  * both): a sound taking a track clears the locks and MOD lanes it
+                                                  * can't read, a track leaving the random player its pools */
 {
-    undo_run(U_XL, first, n, mode, UNDO_RUN_MS);
+    undo_run(U_XL, trk, UH_REC, 0, 0);
+    for (int q = 0; q < NLANE; q++)
+        if (set[q / 32] >> q % 32 & 1u) {
+            lane_note(uh_next(), q, 1, 0);
+            lclear(q);
+        }
+    uh_close(0, 0);
 }
 static void undo_cond(void)                       /* (local fork) before the conductor's key or scale: they are the
                                                   * scene's (apply_brain writes them there), so the scene undoes */
@@ -483,16 +645,32 @@ static void undo_meter(void)
 static void undo_aside(void)                      /* (local fork) before a saved change the history leaves out (a
                                                   * mute, a kit sound's mute, a pattern pick: performance, owner
                                                   * 2026-11-12): the stage open is done first, so its diff never holds
-                                                  * this change (a take recording stays open: no scene bytes in it) */
+                                                  * this change */
 {
-    lane_t lanes[UNDO_BUF];
     if (smv.on)
         mv_stop();
     ui.in.held_pg = 0;
-    (void)undo_close(lanes);
+    (void)undo_close();
     dirty_allow();
 }
 static void weave_apply(int t);
+static void scene_to(int n, int when)             /* the engine and the project go to scene n */
+{
+    engine_scene(n, when);
+    proj.scene = (uint8_t)n;
+}
+static int scene_heir(int n)                      /* the scene that plays once scene n is gone: the one its key was pressed
+                                                  * from (or it was made from), else the nearest in use; -1 none */
+{
+    if (ui.scene_from < NSCENE && ui.scene_from != n && pats.scene[ui.scene_from].used)
+        return ui.scene_from;
+    for (int d = 1; d < NSCENE; d++)
+        if (n - d >= 0 && pats.scene[n - d].used)
+            return n - d;
+        else if (n + d < NSCENE && pats.scene[n + d].used)
+            return n + d;
+    return -1;
+}
 /* (local fork) after a U_ARR undo or redo: the engine follows the fields of the playing scene the stage changed
  * (was: the scene before it). The rest play on as they are: a stage's diff holds only what its own edit changed
  * (a mute or a pick closes the stage open first, undo_aside), so nothing made since is taken back. Upstream copied
@@ -535,7 +713,7 @@ static void scene_follow(const scene_t *was)
 /* (local fork) one stage of the history: peek it, apply it, run its follow-up, and write its banner into t (a
  * group's lower stage is what it says: undoing, that one comes last and overwrites; redoing, it comes first and the
  * upper's does not) */
-static int undo_one(int redo, lane_t *lanes, char *t)   /* 1: it needed pages that are not free, and changed nothing */
+static int undo_one(int redo, char *t)            /* 1: it needed pages or lanes that are not free, and changed nothing */
 {
     char b[24];
     uh_reg_t r[3];
@@ -543,31 +721,45 @@ static int undo_one(int redo, lane_t *lanes, char *t)   /* 1: it needed pages th
     scene_t live;
     uint32_t used_was = 0;                       /* (the scenes that exist, before the undo or redo: a redo of a
                                                   * key's scene plays it) */
-    int nr, cn;
+    uint32_t irq;
+    int nr, i, no = 0;
     if (!uh_peek(redo, &k))
         return 0;
     b[0] = 0;
     live = pats.scene[cur_scene()];
     for (int i = 0; i < NSCENE; i++)
         used_was |= (uint32_t)pats.scene[i].used << i;
-    nr = undo_regs(k, r, lanes);                 /* (the lanes live first: a swap stage takes them) */
-    cn = ((k.kind == U_PAT || k.kind == U_MOD) && k.n) || k.kind == U_XL ? *UNDO_CNT(lanes) : 0;
-    uh_apply(redo, r, nr);
-    if (k.kind == U_PAT && !undo_img_fits(k.trk, k.pt)) {   /* (ours, S1) the stage applied to the image needs more
-                                                  * pages than the pool has: applied back the other way, so its bytes and
-                                                  * the cursor are as they were */
-        uh_apply(!redo, r, nr);
+    if (!redo && (k.n & UH_REC))
+        lanes_since(&k, 0);
+    i = uh_next() + redo;
+    if (!lanes_fit(i))
         return 1;
-    }
-    switch (k.kind) {
-    case U_PAT: {
-        int nl = *UNDO_CNT(lanes);
+    irq = plat_lock();                           /* (one moment's: a take's note since the drain lands after it) */
+    take_ahead(1);
+    nr = undo_regs(k, r);
+    uh_apply(redo, r, nr);
+    if (k.kind == U_PAT ? !undo_img_fits(k.trk, k.pt) : k.kind == U_TAKE && !take_swap(i)) {
+        uh_apply(!redo, r, nr);                  /* (ours, S1) it needs more pages than the pool has: applied back the other
+                                                  * way, so its bytes and the cursor are as they were */
+        no = 1;
+        if (k.kind == U_TAKE)
+            (void)take_swap(i);
+    } else if (k.kind == U_PAT)
         undo_img_put(k.trk, k.pt);
-        if (k.n && cn <= UNDO_LANES && nl <= UNDO_LANES)   /* (more than UNDO_LANES now: the locks left as they are) */
-            lanes_set(k.trk, k.pt, lanes + 1, nl);
+    if (k.kind == U_TAKE)
+        take_pages();
+    take_ahead(0);
+    plat_unlock(irq);
+    if (no)
+        return 1;
+    lanes_swap(i);
+    switch (k.kind) {
+    case U_PAT:
         trk_pat(b, k.trk, k.pt);
         break;
-    }
+    case U_TAKE:
+        bpe_cat(b, S_RECORDING);
+        break;
     case U_SOUND:
         proj.trk[AUX_BRAIN].par[TP_E2] = pats.scene[cur_scene()].brain_key % 12u;   /* (the key and scale are the
                                                   * scene's: apply_brain below must not write a restored one into it) */
@@ -598,41 +790,13 @@ static int undo_one(int redo, lane_t *lanes, char *t)   /* 1: it needed pages th
         engine_master_all();
         bpe_cat(b, S_MASTER);
         break;
-    case U_XL: {                                 /* the lanes the sound change cleared: cleared first, so a redo is
-                                                  * exact too (it only re-adds); (ours, S23) a MOD lane only as
-                                                  * xl_room says: never one the change kept */
-        int nx = *UNDO_CNT(lanes);
-        if (cn <= UNDO_LANES && nx <= UNDO_LANES) {
-            int room = xl_room(k);               /* (the pool as the image read it before it was applied) */
-            for (int q = 0; q < NLANE; q++) {
-                const lane_t *l = &pats.lane[q];
-                if (!xl_in(l, k.trk, k.n, k.pt))
-                    continue;
-                if (!lane_is_mod(l) || (room-- > 0 && redo && !xl_mod_in(lanes + 1, nx, l)))
-                    lclear(q);
-            }
-            for (int i = 0; i < nx; i++) {
-                const lane_t *l = lanes + 1 + i;
-                int q;
-                if (lane_is_mod(l) && mod_lane_find(pats.lane, lane_mod_pat(l), lane_mod_tgt(l), l->param) >= 0)
-                    continue;                    /* (a MOD lane the change kept: as it is) */
-                q = lane_alloc_at(pats.lane, l->gen, l->trk, l->pat, l->param, lane_page(l) * PAGE_STEPS);
-                if (q >= 0)
-                    memcpy(pats.lane[q].val, l->val, PAGE_STEPS);
-            }
-        }
+    case U_XL:                                   /* the lanes a sound change cleared */
         bpe_cat(s_cat(b, TRACK_NAME[k.trk]), S_LOCKS_2);
         break;
-    }
-    case U_MOD: {                                /* (ours, S22) the lanes through lane_alloc / lane_clear (lane_epoch),
-                                                  * and the engine plans them again from where the pattern is */
-        int nl = *UNDO_CNT(lanes);
-        if (k.n && cn <= UNDO_LANES && nl <= UNDO_LANES)
-            mod_lanes_set(k.pt, lanes + 1, nl);
+    case U_MOD:                                  /* (ours, S22) the engine plans the lanes again from where the pattern is */
         seq.mod_edit = 1;
         num_s((uint32_t)k.pt % NPATT + 1u, bpe_cat(b, S_MOD_P_2));
         break;
-    }
     default: {
         int cur = cur_scene(), was = (int)(used_was >> cur & 1u), to = cur;
         scene_t *c = &pats.scene[cur];
@@ -642,7 +806,7 @@ static int undo_one(int redo, lane_t *lanes, char *t)   /* 1: it needed pages th
                                                   * (seq.c meter_latch, in the audio interrupt on this core: a compiler
                                                   * barrier orders the stores for it) reads the lengths. No scene bytes
                                                   * in the stage, nothing for the scene to follow */
-            const uint8_t *im = UNDO_CNT(lanes), *sg = im + sizeof(lens_t);
+            const uint8_t *im = proj_stage, *sg = im + sizeof(lens_t);
             const size_t mo = offsetof(song_t, meter);
             lens_set(&pats, (const lens_t *)im);
             __asm__ volatile("" ::: "memory");
@@ -659,25 +823,16 @@ static int undo_one(int redo, lane_t *lanes, char *t)   /* 1: it needed pages th
         if (k.trk) {                             /* a clear's handover: the scene it left plays again, at once (the
                                                   * redo: the one it handed over to) */
             to = (redo ? k.pt : k.trk) - 1;
-            if (to < NSCENE && pats.scene[to].used) {
-                engine_scene(to, SCENE_NOW);
-                proj.scene = (uint8_t)to;
-            } else
+            if (to < NSCENE && pats.scene[to].used)
+                scene_to(to, SCENE_NOW);
+            else
                 to = cur;
         } else if (was && !c->used) {            /* a scene the change made is gone with it: the one it was made
                                                   * over plays again, as a cleared scene's key hands over */
-            to = -1;
-            if (ui.scene_from < NSCENE && ui.scene_from != cur && pats.scene[ui.scene_from].used)
-                to = ui.scene_from;              /* (the scene it was made from) */
-            for (int d = 1; d < NSCENE && to < 0; d++)
-                if (cur - d >= 0 && pats.scene[cur - d].used)
-                    to = cur - d;
-                else if (cur + d < NSCENE && pats.scene[cur + d].used)
-                    to = cur + d;
-            if (to >= 0) {
-                engine_scene(to, SCENE_NOW);
-                proj.scene = (uint8_t)to;
-            } else
+            to = scene_heir(cur);
+            if (to >= 0)
+                scene_to(to, SCENE_NOW);
+            else
                 to = cur;                        /* (nothing to hand over to: the only scene back, or none) */
         } else if (was)                          /* the engine follows what the stage changed in the scene playing */
             scene_follow(&live);                                        /* (the scene playing didn't exist before: the stage's own restore
@@ -691,8 +846,7 @@ static int undo_one(int redo, lane_t *lanes, char *t)   /* 1: it needed pages th
                 if (pats.scene[i].used && !(used_was >> i & 1u))
                     n = i, cnt++;
             if (cnt == 1) {
-                engine_scene(n, playing() ? SCENE_AT[scene_at()] : SCENE_NOW);
-                proj.scene = (uint8_t)n;
+                scene_to(n, playing() ? SCENE_AT[scene_at()] : SCENE_NOW);
             }
         }
         if (ui.name_slot > pats.song.len)
@@ -718,25 +872,25 @@ static void browse_back(void)                    /* before a sound loads: in a t
                                                   * still playing, the last one tried; the load ends that. What it leaves
                                                   * to redo goes as the load's stage opens */
 {
-    lane_t lanes[UNDO_BUF];
     uh_reg_t r[3];
     uh_key_t k;
     char t[24];
-    const int was = undo_browse;
-    if (!(was & BR_TURN))
+    int was;
+    if (!(undo_browse & BR_TURN))
         return;
+    take_drain();
+    was = undo_browse;
     undo_browse = BR_LOAD;
     if (was & BR_TOP && uh_peek(0, &k)) {
         const int locks = uh_joined(0);
-        uh_apply(0, r, undo_regs(k, r, lanes));
+        uh_apply(0, r, undo_regs(k, r));
         if (locks)
-            undo_one(0, lanes, t);
+            undo_one(0, t);
     }
 }
 static void do_undo(int redo)
 {
     char t[24];
-    lane_t lanes[UNDO_BUF];
     uh_key_t k;
     if (smv.on && !redo)
         smv.d = 0;                               /* (the open preview undone: its steps are back where this stage began) */
@@ -746,7 +900,7 @@ static void do_undo(int redo)
     mv_stop();                               /* (an open move/paste preview's stage is this undo's, closed here) */
     if (!smv.keys)
         mv_forget();                             /* (no original key down: the gesture, a paste's too, is over) */
-    (void)undo_close(lanes);
+    (void)undo_close();
     if (!uh_peek(redo, &k)) {
         say_no_bs(redo ? S_NOTHING_TO_REDO : S_NOTHING_TO_UNDO, 0);
         return;
@@ -757,7 +911,7 @@ static void do_undo(int redo)
         do {                                     /* undoing: the upper stage first, then the one it is joined to; redoing:
                                                   * the lower first, then any joined to it */
             more = redo ? 0 : uh_joined(0);
-            no = undo_one(redo, lanes, t);
+            no = undo_one(redo, t);
             done += !no;
             if (redo)
                 more = uh_joined(1);
@@ -766,13 +920,14 @@ static void do_undo(int redo)
                                                   * stage already applied is taken back */
             char u[24];
             if (done)
-                undo_one(!redo, lanes, u);
+                undo_one(!redo, u);
             say_no_bb(S_NO_ROOM, S_THE_PATTERNS_ARE_FULL);
             return;
         }
     }
+    if (undo_take == TAKE_ON)                    /* (a take going on: what it writes next is a stage of its own) */
+        undo_take = TAKE_NEW;
     undo_t = 0;                                  /* (no edit goes on with it) */
-    undo_rec_mod = 0;                            /* (ours, S22) a MOD take's next move opens a stage of its own */
     undo_browse = 0;
     dirty_allow();
     mark_dirty();

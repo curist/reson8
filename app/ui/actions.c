@@ -13,26 +13,13 @@ static int action_run(int a)
     song_t *sg = &pats.song;
     int cur = ui.name_slot <= sg->len ? ui.name_slot : sg->len;
     switch (a) {
-    case A_MOD_REMOVE: case A_MOD_CLEAR: {       /* the lane picked: gone, or its values */
-        const int l = mod_lane_now();
-        char t[24];
-        if (l < 0)
+    case A_MOD_REMOVE: case A_MOD_CLEAR:
+        if (!mod_lane_gone(a == A_MOD_CLEAR))
             return AR_STAY;
-        mod_tgt_name(lane_mod_tgt(&pats.lane[l]), pats.lane[l].param, t);
-        undo_mod(lane_mod_pat(&pats.lane[l]), 1, UNDO_RUN_MS);   /* (ours, S22) */
-        if (a == A_MOD_REMOVE) {
-            lclear(l);
-            if (ui.mod_lane)
-                ui.mod_lane--;
-        } else
-            memset(pats.lane[l].val, LOCK_NONE, PAGE_STEPS);
-        mod_edited();
-        say_bs(a == A_MOD_REMOVE ? S_REMOVED : S_CLEARED, t);
         break;
-    }
     case A_MOD_LANE: {                           /* SEL on a lane's row: that lane picked (its REMOVE and CLEAR) */
         uint8_t ix[NMODL];
-        char t[24], w[8];
+        char t[MOD_NAME], w[8];
         const int i = mod_row_lane(), n = mod_lanes_now(ix);
         if (i >= n)
             return AR_STAY;
@@ -95,21 +82,9 @@ static int action_run(int a)
         const int trk = sel_trk(), pt = cur_pat(trk), snd = ui.in.dsound % NDRUM;
         tpat_t *tp = &pats.pat[trk][pt];
         const int own = drum_len(pats.lane, trk, pt, snd), len = own > tp_len(tp) ? own : tp_len(tp);
-        int n = 0, lanes = 0, mine = 0;
+        int n = 0;
         if (!is_drum(trk))
             break;
-        for (int k = 0; k < NLANE; k++)          /* the undo's room: a pattern past UNDO_LANES has a stage without its
-                                                  * locks, so the sound's settings and pitch would not come back (the
-                                                  * paste's CAP_UNDO) */
-            if (pats.lane[k].used && pats.lane[k].trk == trk && pats.lane[k].pat == pt) {
-                lanes++;
-                mine |= pats.lane[k].param == LANE_HIT0 + (unsigned)snd || pats.lane[k].param == LANE_TUNE0 + (unsigned)snd;
-            }
-        if (mine && lanes > UNDO_LANES) {
-            say_no_bb(S_CAN_T_CLEAR, S_CLEAR_LOCKS_FIRST);
-            act_res = -1;
-            return AR_STAY;
-        }
         if (pat_edit(trk, UNDO_RUN_MS) < 0) {     /* (pt: the pattern it returns, read before it for the preflight) */
             act_res = -1;
             return AR_STAY;

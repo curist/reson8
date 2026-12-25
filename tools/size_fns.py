@@ -128,7 +128,7 @@ COLD = {
                     "synth_note_on", "find_voice", "find_taken", "voice_begin", "voice_take", "voice_request", "pend_put",
                     "note_mono", "note_carried", "lfo_restart", "retrig_key", "h1_stroke", "vox_legato"],
     "seq/pattern.c": ["pattern_init", "patterns_init", "lane_alloc", "lane_clear", "lane_count", "lane_pool_set",
-                      "lane_pool_free", "step_clear_locks", "pattern_clear_locks", "step_set_notes", "step_toggle_note",
+                      "step_clear_locks", "pattern_clear_locks", "step_set_notes", "step_toggle_note",
                       "kit_set", "kit_toggle", "kit_add", "pattern_woven", "weave_step",
                       "notes_cross", "step_hit",
                       # (upstream LOOM 2df5732; the step pages: taken, freed, copied, counted; a write, never a read)

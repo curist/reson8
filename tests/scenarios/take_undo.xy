@@ -1,0 +1,597 @@
+# one undo takes back everything a recording wrote, on every track and pattern, and one redo puts it back; what is older,
+# and what the recording did not write, stays (docs/superpowers/specs/2026-12-25-take-undo-design.md). snap N is the
+# project before the take and after it
+wait 300
+bpm 120
+master 0
+# another track picked with REC still on
+projnew
+wait 40
+track 2
+step 3 1 1 48 100
+tap EDIT
+tap SEQ
+snap 1
+press REC
+tap PLAY
+release REC
+wait 480
+tapkey w3
+wait 300
+turn ALGO 1
+wait 40
+expect trk 3
+tapkey w5
+wait 300
+tap PLAY
+wait 100
+expect filled2 1
+expect filled3 2
+expect undos 1
+turn ALGO -1
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+expect dirtywarn 0
+expect undos 0
+# an older step, then a take in which KNOB 1 picks two patterns on: one undo, and the older step has its own (the pick
+# itself is performance: P3 stays picked)
+projnew
+wait 40
+track 3
+tap EDIT
+tap SEQ
+tapkey w0
+wait 3500
+track 2
+press REC
+tap PLAY
+release REC
+wait 480
+tapkey w3
+wait 300
+turn K1 2
+wait 2200
+expect pat2 3
+tapkey w4
+wait 300
+tap PLAY
+wait 100
+expect filled2 1
+expect undos 2
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect filled2 0
+turn K1 -2
+expect pat2 1
+expect filled2 0
+expect filled3 1
+turn K1 2
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect filled3 0
+expect undos 0
+# a scene cued in the take: what is played before the bar line goes into the old scene's pattern, after it into the new's
+projnew
+wait 40
+scenedef 1 1 1
+scenedef 2 2 2
+track 2
+tap EDIT
+tap SEQ
+press REC
+tap PLAY
+release REC
+wait 480
+tapkey w3
+wait 200
+press HOME
+turn PRESET 1
+release HOME
+wait 100
+expect scene 1
+tapkey w5
+wait 1600
+expect scene 2
+tapkey w7
+wait 300
+tap PLAY
+wait 100
+snap 2
+expect undos 1
+expect note 2 1 9 62
+expect filled2 1
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect note 2 1 9 0
+expect filled2 0
+expect note 2 1 5 0
+expect undos 0
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+# a keyboard on another track's channel, and a controller's CC there: a note and a lock on T3, whose cutoff the CC
+# moved has its own step above the take's
+projnew
+wait 40
+track 2
+tap EDIT
+tap SEQ
+snap 1
+press REC
+tap PLAY
+release REC
+wait 480
+tapkey w3
+wait 300
+midi 92 43 50
+wait 200
+midi 82 43 00
+wait 300
+tap PLAY
+wait 100
+expect filled2 1
+expect filled3 1
+expect undos 1
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+expect dirtywarn 0
+projnew
+wait 40
+track 2
+tap EDIT
+tap SEQ
+snap 1
+press REC
+tap PLAY
+release REC
+wait 480
+tapkey w3
+wait 300
+midi B2 4A 20
+wait 200
+midi B2 4A 58
+wait 300
+tap PLAY
+wait 100
+expect lanes 1
+expect filled2 1
+expect undos 2
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect lanes 1
+expect filled2 1
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+expect undos 0
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect lanes 1
+expect filled2 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+# a step written right before the take is not the take's
+projnew
+wait 40
+track 2
+tap EDIT
+tap SEQ
+tapkey w1
+wait 500
+snap 1
+press REC
+tap PLAY
+release REC
+wait 480
+tapkey w3
+wait 300
+tap PLAY
+wait 100
+expect filled2 2
+expect undos 2
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+expect dirtywarn 0
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect filled2 0
+# a take that writes nothing leaves no step, and what was undone before it can be redone
+projnew
+wait 40
+track 2
+tap EDIT
+tap SEQ
+tapkey w1
+wait 50
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect redos 1
+press REC
+tap PLAY
+release REC
+wait 900
+tap PLAY
+wait 100
+expect undos 0
+expect redos 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect filled2 1
+# an undo in the take takes what was played until then; what is played after it is a step of its own, and the redo goes.
+# A redo before anything more is played brings the first back
+projnew
+wait 40
+track 2
+tap EDIT
+tap SEQ
+snap 1
+press REC
+tap PLAY
+release REC
+wait 480
+tapkey w3
+wait 300
+expect filled2 1
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect filled2 0
+expect redos 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect filled2 1
+press GLO
+tap OCT-
+release GLO
+wait 50
+tapkey w5
+wait 300
+tap PLAY
+wait 100
+expect filled2 1
+expect redos 0
+expect undos 1
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+expect dirtywarn 0
+# REC held, then PLAY under it (the take is latched): the same take
+projnew
+wait 40
+track 2
+tap EDIT
+tap SEQ
+snap 1
+tap PLAY
+wait 480
+press REC
+tapkey w3
+wait 300
+tap PLAY
+release REC
+wait 100
+expect rec 1
+tapkey w5
+wait 300
+tap PLAY
+wait 100
+expect filled2 2
+expect undos 1
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+expect dirtywarn 0
+# an edit by hand of the pattern in the take divides it: three steps, undone in the order they were made
+projnew
+wait 40
+track 2
+tap EDIT
+tap SEQ
+snap 1
+press REC
+tap PLAY
+release REC
+wait 480
+tapkey w3
+wait 300
+snap 2
+tap SEL
+row CLEAR
+tap SEL
+wait 100
+expect filled2 0
+tapkey w5
+wait 300
+tap PLAY
+wait 100
+expect filled2 1
+expect undos 3
+snap 3
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect filled2 0
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+press GLO
+tap OCT+
+release GLO
+wait 50
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 3
+# a kit's knob turned slowly through the take: its own step, however the locks fall among its clicks; and twenty turns on
+# another track, each a step, push out one another, never the take
+projnew
+wait 40
+track 2
+tap EDIT
+snap 1
+press REC
+tap PLAY
+release REC
+wait 480
+tapkey w3
+wait 300
+turn K2 1
+wait 200
+turn K2 1
+wait 200
+turn K2 1
+wait 100
+expect undos 2
+knob 3 cut 20
+wait 40
+knob 4 cut 30
+wait 40
+knob 3 cut 22
+wait 40
+knob 4 cut 32
+wait 40
+knob 3 cut 24
+wait 40
+knob 4 cut 34
+wait 40
+knob 3 cut 26
+wait 40
+knob 4 cut 36
+wait 40
+knob 3 cut 28
+wait 40
+knob 4 cut 38
+wait 40
+knob 3 cut 30
+wait 40
+knob 4 cut 40
+wait 40
+knob 3 cut 32
+wait 40
+knob 4 cut 42
+wait 40
+knob 3 cut 34
+wait 40
+knob 4 cut 44
+wait 40
+knob 3 cut 36
+wait 40
+knob 4 cut 46
+wait 40
+knob 3 cut 38
+wait 40
+knob 4 cut 48
+wait 40
+knob 3 cut 40
+wait 40
+knob 4 cut 50
+wait 40
+knob 3 cut 42
+wait 40
+knob 4 cut 52
+wait 40
+knob 3 cut 44
+wait 40
+knob 4 cut 54
+wait 40
+knob 3 cut 46
+wait 40
+knob 4 cut 56
+wait 40
+knob 3 cut 48
+wait 40
+knob 4 cut 58
+wait 40
+knob 3 cut 50
+wait 40
+knob 4 cut 60
+wait 40
+knob 3 cut 52
+wait 40
+knob 4 cut 62
+wait 40
+knob 3 cut 54
+wait 40
+knob 4 cut 64
+wait 40
+knob 3 cut 56
+wait 40
+knob 4 cut 66
+wait 40
+knob 3 cut 58
+wait 40
+knob 4 cut 68
+wait 40
+tapkey w5
+wait 300
+tap PLAY
+wait 100
+expect undos 16
+snap 2
+expect filled2 2
+press GLO
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+release GLO
+wait 50
+expect undos 1
+expect filled2 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect filled2 0
+expect lanes 0
+expect undos 0
+press GLO
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+release GLO
+wait 50
+expect snap 2

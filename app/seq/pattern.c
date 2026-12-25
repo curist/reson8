@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* LOOM-8 pattern store: the plain-data helpers of pattern.h (main loop side; the sequencer only reads). */
+#include <string.h>
 #include "pattern.h"
 
 /* the value a component starts with (the notebook p. 139, 0-based): pulse 4, hold 4, multiply 2, velocity 64,
@@ -334,23 +335,13 @@ volatile uint16_t lane_epoch;
 
 int lane_alloc(lane_t *L, int trk, int pat, int param, int step)
 {
-    return lane_alloc_at(L, -1, trk, pat, param, step);
-}
-
-/* (ours, S22) lane_alloc's, in slot at when that is free (an undo putting a lane back where it was: a MOD pattern's
- * lanes are in the pool's order, the page's lane numbers); at -1, or taken: the first free, as lane_alloc */
-int lane_alloc_at(lane_t *L, int at, int trk, int pat, int param, int step)
-{
     int k, i;
     k = lane_find(L, trk, pat, param, step);
     if (k >= 0)
         return k;
-    if (at >= 0 && at < NLANE && !L[at].used)
-        k = at;
-    else
-        for (k = 0; k < NLANE; k++)
-            if (!L[k].used)
-                break;
+    for (k = 0; k < NLANE; k++)
+        if (!L[k].used)
+            break;
     if (k == NLANE)
         return -1;
     L[k].trk = (uint8_t)trk;
@@ -369,6 +360,28 @@ void lane_clear(lane_t *L, int k)
 {
     if (k >= 0 && k < NLANE) {
         L[k].used = 0;
+        lane_epoch++;
+    }
+}
+
+/* (ours) slot k becomes l, its values and all (l->used 0: free), whatever it held: an undo's, which puts a lane back
+ * where it was (a MOD pattern's lanes are in the pool's order, the page's lane numbers). The same lane there: its
+ * values and its shape alone, its runtime going on */
+void lane_put(lane_t *L, int k, const lane_t *l)
+{
+    lane_t *d = &L[k];
+    if (d->used != l->used || d->trk != l->trk || d->param != l->param) {
+        lane_clear(L, k);                 /* (gone for the interrupt while it changes) */
+        __asm__ volatile("" ::: "memory");
+        d->trk = l->trk;
+        d->param = l->param;
+        d->gen++;
+    }
+    d->pat = l->pat;
+    memcpy(d->val, l->val, PAGE_STEPS);
+    __asm__ volatile("" ::: "memory");
+    if (d->used != l->used) {
+        d->used = l->used;
         lane_epoch++;
     }
 }
@@ -460,15 +473,6 @@ int lane_pool_set(lane_t *L, int trk, int pat, uint16_t mask)
     L[k].val[0] = (uint8_t)mask;
     L[k].val[1] = (uint8_t)(mask >> 8);
     return 0;
-}
-
-/* a track leaves the random player: its pools (one lane per pattern) go, so no lane stays taken that nothing shows */
-void lane_pool_free(lane_t *L, int trk)
-{
-    int k;
-    for (k = 0; k < NLANE; k++)
-        if (L[k].used && L[k].trk == trk && L[k].param == LANE_POOL)   /* (a kit's drum lengths are not a pool) */
-            lane_clear(L, k);
 }
 
 void step_clear_locks(lane_t *L, int trk, int pat, int step)

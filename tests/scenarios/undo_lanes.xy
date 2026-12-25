@@ -1,0 +1,1095 @@
+# An undo brings back every lane its edit changed, however many the pattern has, and leaves the others alone; a redo the
+# edit's. Until this file a pattern's stage held its lanes only up to 26 of them (a lane is 64 steps of one parameter):
+# past that CLEAR LOCKS and REMOVE LANE left nothing to undo, a 27th lane stayed, and other edits were refused
+wait 300
+# ---- 28 lanes, 256 steps: CLEAR, its locks; undone and redone twice
+preset 2 bass
+pat 2 1 256
+notes 2 1 1 4 100 60
+lock 2 1 1 e1 20
+lock 2 1 65 e1 21
+lock 2 1 129 e1 22
+lock 2 1 193 e1 23
+lock 2 1 1 e2 20
+lock 2 1 65 e2 21
+lock 2 1 129 e2 22
+lock 2 1 193 e2 23
+lock 2 1 1 e3 20
+lock 2 1 65 e3 21
+lock 2 1 129 e3 22
+lock 2 1 193 e3 23
+lock 2 1 1 e4 20
+lock 2 1 65 e4 21
+lock 2 1 129 e4 22
+lock 2 1 193 e4 23
+lock 2 1 1 cut 20
+lock 2 1 65 cut 21
+lock 2 1 129 cut 22
+lock 2 1 193 cut 23
+lock 2 1 1 res 20
+lock 2 1 65 res 21
+lock 2 1 129 res 22
+lock 2 1 193 res 23
+lock 2 1 1 pan 20
+lock 2 1 65 pan 21
+lock 2 1 129 pan 22
+lock 2 1 193 pan 23
+track 2
+tap SEQ
+expect lanes 28
+snap 1
+tap SEL
+row CLEAR
+turn ALGO 1
+tap SEL
+wait 1300
+expect lanes 0
+snap 2
+listen
+press GLO
+tap OCT-
+release GLO
+wait 50
+said UNDO
+expect lanes 28
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+# a lock in a 29th lane; then four more new ones within one stage, one of them turned twice
+key w0 down
+wait 40
+tap FX
+key w0 up
+turn K1 6
+tap HOME
+wait 1300
+expect lanes 29
+snap 3
+key w0 down
+wait 40
+tap FX
+turn SELECT 2
+key w0 up
+turn K1 5
+turn K2 5
+turn K3 5
+turn K1 2
+turn K4 5
+tap HOME
+wait 1300
+snap 4
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 3
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 3
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 4
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 3
+# another track's lock, in no stage, is left alone by the undo and the redo of these
+lock 3 1 1 e1 77
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect lock 3 1 1 e1 77
+expect lanes 29
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect lock 3 1 1 e1 77
+expect lanes 30
+# ---- 26 lanes: one more set by hand
+projnew
+tap HOME
+wait 100
+preset 2 bass
+pat 2 1 256
+notes 2 1 1 4 100 60
+lock 2 1 1 e1 20
+lock 2 1 65 e1 21
+lock 2 1 129 e1 22
+lock 2 1 193 e1 23
+lock 2 1 1 e2 20
+lock 2 1 65 e2 21
+lock 2 1 129 e2 22
+lock 2 1 193 e2 23
+lock 2 1 1 e3 20
+lock 2 1 65 e3 21
+lock 2 1 129 e3 22
+lock 2 1 193 e3 23
+lock 2 1 1 e4 20
+lock 2 1 65 e4 21
+lock 2 1 129 e4 22
+lock 2 1 193 e4 23
+lock 2 1 1 cut 20
+lock 2 1 65 cut 21
+lock 2 1 129 cut 22
+lock 2 1 193 cut 23
+lock 2 1 1 res 20
+lock 2 1 65 res 21
+lock 2 1 129 res 22
+lock 2 1 193 res 23
+lock 2 1 1 pan 20
+lock 2 1 65 pan 21
+track 2
+tap SEQ
+expect lanes 26
+snap 1
+key w0 down
+wait 40
+tap FX
+key w0 up
+turn K1 6
+tap HOME
+wait 1300
+expect lanes 27
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+# ---- 27 lanes: cleared with the notes, whole
+projnew
+tap HOME
+wait 100
+preset 2 bass
+pat 2 1 256
+notes 2 1 1 4 100 60
+lock 2 1 1 e1 20
+lock 2 1 65 e1 21
+lock 2 1 129 e1 22
+lock 2 1 193 e1 23
+lock 2 1 1 e2 20
+lock 2 1 65 e2 21
+lock 2 1 129 e2 22
+lock 2 1 193 e2 23
+lock 2 1 1 e3 20
+lock 2 1 65 e3 21
+lock 2 1 129 e3 22
+lock 2 1 193 e3 23
+lock 2 1 1 e4 20
+lock 2 1 65 e4 21
+lock 2 1 129 e4 22
+lock 2 1 193 e4 23
+lock 2 1 1 cut 20
+lock 2 1 65 cut 21
+lock 2 1 129 cut 22
+lock 2 1 193 cut 23
+lock 2 1 1 res 20
+lock 2 1 65 res 21
+lock 2 1 129 res 22
+lock 2 1 193 res 23
+lock 2 1 1 pan 20
+lock 2 1 65 pan 21
+lock 2 1 129 pan 22
+track 2
+tap SEQ
+expect lanes 27
+snap 1
+tap SEL
+row CLEAR
+turn ALGO 2
+tap SEL
+wait 1300
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+# ---- the whole pool, 96 lanes of one kit pattern of 64 steps, each to its last step: as large as a stage gets
+projnew
+tap HOME
+wait 100
+track 1
+tap SEQ
+pat 1 1 64
+hits 1 1 1 x...x...x...x...
+hits 1 1 3 ..x...x...x...x.
+hits 1 2 1 x...............
+lock 1 1 63 100 30
+lock 1 1 1 100 20
+lock 1 1 64 101 31
+lock 1 1 2 101 21
+lock 1 1 63 102 32
+lock 1 1 3 102 22
+lock 1 1 64 103 33
+lock 1 1 4 103 23
+lock 1 1 63 104 34
+lock 1 1 5 104 24
+lock 1 1 64 105 35
+lock 1 1 6 105 25
+lock 1 1 63 106 36
+lock 1 1 7 106 26
+lock 1 1 64 107 37
+lock 1 1 8 107 27
+lock 1 1 63 108 38
+lock 1 1 9 108 28
+lock 1 1 64 109 39
+lock 1 1 10 109 29
+lock 1 1 63 110 40
+lock 1 1 11 110 30
+lock 1 1 64 111 41
+lock 1 1 12 111 31
+lock 1 1 63 112 42
+lock 1 1 13 112 32
+lock 1 1 64 113 43
+lock 1 1 14 113 33
+lock 1 1 63 114 44
+lock 1 1 15 114 34
+lock 1 1 64 115 45
+lock 1 1 16 115 35
+lock 1 1 63 116 46
+lock 1 1 1 116 36
+lock 1 1 64 117 47
+lock 1 1 2 117 37
+lock 1 1 63 118 48
+lock 1 1 3 118 38
+lock 1 1 64 119 49
+lock 1 1 4 119 39
+lock 1 1 63 120 50
+lock 1 1 5 120 40
+lock 1 1 64 121 51
+lock 1 1 6 121 41
+lock 1 1 63 122 52
+lock 1 1 7 122 42
+lock 1 1 64 123 53
+lock 1 1 8 123 43
+lock 1 1 63 124 54
+lock 1 1 9 124 44
+lock 1 1 64 125 55
+lock 1 1 10 125 45
+lock 1 1 63 126 56
+lock 1 1 11 126 46
+lock 1 1 64 127 57
+lock 1 1 12 127 47
+lock 1 1 63 128 58
+lock 1 1 13 128 48
+lock 1 1 64 129 59
+lock 1 1 14 129 49
+lock 1 1 63 130 60
+lock 1 1 15 130 50
+lock 1 1 64 131 61
+lock 1 1 16 131 51
+lock 1 1 63 132 62
+lock 1 1 1 132 52
+lock 1 1 64 133 63
+lock 1 1 2 133 53
+lock 1 1 63 134 64
+lock 1 1 3 134 54
+lock 1 1 64 135 65
+lock 1 1 4 135 55
+lock 1 1 63 136 66
+lock 1 1 5 136 56
+lock 1 1 64 137 67
+lock 1 1 6 137 57
+lock 1 1 63 138 68
+lock 1 1 7 138 58
+lock 1 1 64 139 69
+lock 1 1 8 139 59
+lock 1 1 63 140 70
+lock 1 1 9 140 60
+lock 1 1 64 141 71
+lock 1 1 10 141 61
+lock 1 1 63 142 72
+lock 1 1 11 142 62
+lock 1 1 64 143 73
+lock 1 1 12 143 63
+lock 1 1 63 144 74
+lock 1 1 13 144 64
+lock 1 1 64 145 75
+lock 1 1 14 145 65
+lock 1 1 63 146 76
+lock 1 1 15 146 66
+lock 1 1 64 147 77
+lock 1 1 16 147 67
+lock 1 1 63 148 78
+lock 1 1 1 148 68
+lock 1 1 64 149 79
+lock 1 1 2 149 69
+lock 1 1 63 150 80
+lock 1 1 3 150 20
+lock 1 1 64 151 81
+lock 1 1 4 151 21
+lock 1 1 63 152 82
+lock 1 1 5 152 22
+lock 1 1 64 153 83
+lock 1 1 6 153 23
+lock 1 1 63 154 84
+lock 1 1 7 154 24
+lock 1 1 64 155 85
+lock 1 1 8 155 25
+lock 1 1 63 156 86
+lock 1 1 9 156 26
+lock 1 1 64 157 87
+lock 1 1 10 157 27
+lock 1 1 63 158 88
+lock 1 1 11 158 28
+lock 1 1 64 159 89
+lock 1 1 12 159 29
+lock 1 1 63 160 30
+lock 1 1 13 160 30
+lock 1 1 64 161 31
+lock 1 1 14 161 31
+lock 1 1 63 162 32
+lock 1 1 15 162 32
+lock 1 1 64 163 33
+lock 1 1 16 163 33
+lock 1 1 63 164 34
+lock 1 1 1 164 34
+lock 1 1 64 165 35
+lock 1 1 2 165 35
+lock 1 1 63 166 36
+lock 1 1 3 166 36
+lock 1 1 64 167 37
+lock 1 1 4 167 37
+lock 1 1 63 168 38
+lock 1 1 5 168 38
+lock 1 1 64 169 39
+lock 1 1 6 169 39
+lock 1 1 63 170 40
+lock 1 1 7 170 40
+lock 1 1 64 171 41
+lock 1 1 8 171 41
+lock 1 1 63 172 42
+lock 1 1 9 172 42
+lock 1 1 64 173 43
+lock 1 1 10 173 43
+lock 1 1 63 174 44
+lock 1 1 11 174 44
+lock 1 1 64 175 45
+lock 1 1 12 175 45
+lock 1 1 63 176 46
+lock 1 1 13 176 46
+lock 1 1 64 177 47
+lock 1 1 14 177 47
+lock 1 1 63 178 48
+lock 1 1 15 178 48
+lock 1 1 64 179 49
+lock 1 1 16 179 49
+lock 1 1 63 180 50
+lock 1 1 1 180 50
+lock 1 1 64 181 51
+lock 1 1 2 181 51
+lock 1 1 63 182 52
+lock 1 1 3 182 52
+lock 1 1 64 183 53
+lock 1 1 4 183 53
+lock 1 1 63 184 54
+lock 1 1 5 184 54
+lock 1 1 64 185 55
+lock 1 1 6 185 55
+lock 1 1 63 186 56
+lock 1 1 7 186 56
+lock 1 1 64 187 57
+lock 1 1 8 187 57
+lock 1 1 63 188 58
+lock 1 1 9 188 58
+lock 1 1 64 189 59
+lock 1 1 10 189 59
+lock 1 1 63 190 60
+lock 1 1 11 190 60
+lock 1 1 64 191 61
+lock 1 1 12 191 61
+lock 1 1 63 192 62
+lock 1 1 13 192 62
+lock 1 1 64 193 63
+lock 1 1 14 193 63
+lock 1 1 63 194 64
+lock 1 1 15 194 64
+lock 1 1 64 195 65
+lock 1 1 16 195 65
+expect lanes 96
+snap 1
+tap SEL
+row CLEAR
+turn ALGO 1
+tap SEL
+wait 1300
+expect lanes 0
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+# ROTATE, three clicks and back, and SEL's ROTATE
+turn SELECT 1
+expect page Feel
+spin K3 1
+spin K3 1
+spin K3 1
+wait 1300
+expect lanes 96
+snap 3
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 3
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+# a step moved with its 6 locks and back to where it was (no edit), then moved for good
+turn SELECT -1
+expect page Steps
+key w4 down
+wait 40
+tap OCT+
+tap OCT+
+key w4 up
+wait 1300
+snap 4
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 4
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+# ---- CLEAR HAT past 26 lanes, with its own trick and pitch: refused until this file
+projnew
+tap HOME
+wait 100
+track 1
+tap SEQ
+hits 1 1 1 x...x...x...x...
+hits 1 1 3 x.x.x.x.x.x.x.x.
+chance 1 1 3 50 3
+chance 1 1 7 1:2 3
+lock 1 1 1 100 30
+lock 1 1 2 101 31
+lock 1 1 3 102 32
+lock 1 1 4 103 33
+lock 1 1 5 104 34
+lock 1 1 6 105 35
+lock 1 1 7 106 36
+lock 1 1 8 107 37
+lock 1 1 9 108 38
+lock 1 1 10 109 39
+lock 1 1 11 110 40
+lock 1 1 12 111 41
+lock 1 1 13 112 42
+lock 1 1 14 113 43
+lock 1 1 15 114 44
+lock 1 1 16 115 45
+lock 1 1 1 116 46
+lock 1 1 2 117 47
+lock 1 1 3 118 48
+lock 1 1 4 119 49
+lock 1 1 5 120 50
+lock 1 1 6 121 51
+lock 1 1 7 122 52
+lock 1 1 8 123 53
+lock 1 1 9 124 54
+lock 1 1 10 125 55
+lock 1 1 11 126 56
+lock 1 1 12 127 57
+lock 1 1 13 128 58
+lock 1 1 14 129 59
+tapkey b2
+wait 1300
+expect dsound 3
+snap 1
+tap SEL
+row CLEAR HAT
+tap SEL
+wait 1300
+expect smask 1 1 1
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+# ROTATE by a click, its settings with it: CLEAR LOCKS FIRST until this file
+turn SELECT 1
+spin K3 1
+wait 1300
+snap 3
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 3
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+# ---- a ROTATE all the way round takes nothing with it: the lock before it still goes with its undo (the lane it
+projnew
+tap HOME
+wait 100
+# was in, made again at another place of the pool, stayed until this file's change)
+preset 2 bass
+pat 2 1 16
+lock 2 1 10 send1 7
+track 2
+tap SEQ
+wait 1300
+tap SEL
+row CLEAR BAR
+tap SEL
+wait 1300
+tapkey w5
+wait 1300
+snap 1
+key w12 down
+wait 40
+tap FX
+key w12 up
+turn K3 9
+tap SEQ
+expect page Steps
+wait 1300
+snap 2
+turn SELECT 1
+expect page Feel
+spin K3 64
+spin K3 64
+wait 40
+turn SELECT -1
+wait 1300
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+# ---- PASTE PATTERN: 36 lanes over 36 others, all changed
+projnew
+tap HOME
+wait 100
+preset 2 bass
+preset 3 bass
+pat 2 1 256
+pat 3 1 256
+notes 2 1 1 4 100 60
+notes 3 1 9 4 100 62
+notes 3 1 200 4 100 62
+lock 2 1 1 e1 20
+lock 2 1 65 e1 21
+lock 2 1 129 e1 22
+lock 2 1 193 e1 23
+lock 2 1 1 e2 20
+lock 2 1 65 e2 21
+lock 2 1 129 e2 22
+lock 2 1 193 e2 23
+lock 2 1 1 e3 20
+lock 2 1 65 e3 21
+lock 2 1 129 e3 22
+lock 2 1 193 e3 23
+lock 2 1 1 e4 20
+lock 2 1 65 e4 21
+lock 2 1 129 e4 22
+lock 2 1 193 e4 23
+lock 2 1 1 cut 20
+lock 2 1 65 cut 21
+lock 2 1 129 cut 22
+lock 2 1 193 cut 23
+lock 2 1 1 res 20
+lock 2 1 65 res 21
+lock 2 1 129 res 22
+lock 2 1 193 res 23
+lock 2 1 1 pan 20
+lock 2 1 65 pan 21
+lock 2 1 129 pan 22
+lock 2 1 193 pan 23
+lock 2 1 1 send1 20
+lock 2 1 65 send1 21
+lock 2 1 129 send1 22
+lock 2 1 193 send1 23
+lock 2 1 1 send2 20
+lock 2 1 65 send2 21
+lock 2 1 129 send2 22
+lock 2 1 193 send2 23
+lock 3 1 1 e1 60
+lock 3 1 65 e1 61
+lock 3 1 129 e1 62
+lock 3 1 193 e1 63
+lock 3 1 1 e2 60
+lock 3 1 65 e2 61
+lock 3 1 129 e2 62
+lock 3 1 193 e2 63
+lock 3 1 1 e3 60
+lock 3 1 65 e3 61
+lock 3 1 129 e3 62
+lock 3 1 193 e3 63
+lock 3 1 1 e4 60
+lock 3 1 65 e4 61
+lock 3 1 129 e4 62
+lock 3 1 193 e4 63
+lock 3 1 1 cut 60
+lock 3 1 65 cut 61
+lock 3 1 129 cut 62
+lock 3 1 193 cut 63
+lock 3 1 1 res 60
+lock 3 1 65 res 61
+lock 3 1 129 res 62
+lock 3 1 193 res 63
+lock 3 1 1 pan 60
+lock 3 1 65 pan 61
+lock 3 1 129 pan 62
+lock 3 1 193 pan 63
+lock 3 1 1 send1 60
+lock 3 1 65 send1 61
+lock 3 1 129 send1 62
+lock 3 1 193 send1 63
+lock 3 1 1 send2 60
+lock 3 1 65 send2 61
+lock 3 1 129 send2 62
+lock 3 1 193 send2 63
+expect lanes 72
+track 2
+tap SEQ
+tap SEL
+row COPY PATTERN
+tap SEL
+wait 1300
+track 3
+snap 1
+tap SEL
+row PASTE
+tap SEL
+wait 1300
+expect lanes 72
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+# and small edits keep their steps: five of them on 36 lanes, then CLEAR
+tapkey w4
+wait 1300
+snap 4
+tapkey w5
+wait 1300
+snap 5
+tapkey w6
+wait 1300
+snap 6
+tapkey w7
+wait 1300
+snap 7
+tapkey w8
+wait 1300
+snap 8
+tap SEL
+row CLEAR
+tap SEL
+wait 1300
+snap 9
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 8
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 7
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 6
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 5
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 4
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 4
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 5
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 6
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 7
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 8
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 9
+# ---- COPY TO EMPTY fills the pool: 48 lanes, all in the copy's step, with the pick it makes
+projnew
+tap HOME
+wait 100
+preset 2 bass
+pat 2 1 256
+notes 2 1 1 4 100 60
+lock 2 1 1 e1 20
+lock 2 1 65 e1 21
+lock 2 1 129 e1 22
+lock 2 1 193 e1 23
+lock 2 1 1 e2 20
+lock 2 1 65 e2 21
+lock 2 1 129 e2 22
+lock 2 1 193 e2 23
+lock 2 1 1 e3 20
+lock 2 1 65 e3 21
+lock 2 1 129 e3 22
+lock 2 1 193 e3 23
+lock 2 1 1 e4 20
+lock 2 1 65 e4 21
+lock 2 1 129 e4 22
+lock 2 1 193 e4 23
+lock 2 1 1 cut 20
+lock 2 1 65 cut 21
+lock 2 1 129 cut 22
+lock 2 1 193 cut 23
+lock 2 1 1 res 20
+lock 2 1 65 res 21
+lock 2 1 129 res 22
+lock 2 1 193 res 23
+lock 2 1 1 pan 20
+lock 2 1 65 pan 21
+lock 2 1 129 pan 22
+lock 2 1 193 pan 23
+lock 2 1 1 send1 20
+lock 2 1 65 send1 21
+lock 2 1 129 send1 22
+lock 2 1 193 send1 23
+lock 2 1 1 send2 20
+lock 2 1 65 send2 21
+lock 2 1 129 send2 22
+lock 2 1 193 send2 23
+lock 2 1 1 lspeed 20
+lock 2 1 65 lspeed 21
+lock 2 1 129 lspeed 22
+lock 2 1 193 lspeed 23
+lock 2 1 1 lx 20
+lock 2 1 65 lx 21
+lock 2 1 129 lx 22
+lock 2 1 193 lx 23
+lock 2 1 1 lamt 20
+lock 2 1 65 lamt 21
+lock 2 1 129 lamt 22
+lock 2 1 193 lamt 23
+lock 2 1 64 cut 90
+lock 2 1 128 cut 90
+lock 2 1 192 cut 90
+lock 2 1 256 cut 90
+track 2
+tap SEQ
+expect lanes 48
+snap 1
+tap SEL
+row COPY TO EMPTY
+tap SEL
+wait 1300
+expect lanes 96
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+# ---- a take over 28 lanes: a new lane and a changed one while it records; one undo takes both
+projnew
+tap HOME
+wait 100
+preset 2 bass
+pat 2 1 256
+notes 2 1 1 4 100 60
+lock 2 1 1 e1 20
+lock 2 1 65 e1 21
+lock 2 1 129 e1 22
+lock 2 1 193 e1 23
+lock 2 1 1 e2 20
+lock 2 1 65 e2 21
+lock 2 1 129 e2 22
+lock 2 1 193 e2 23
+lock 2 1 1 e3 20
+lock 2 1 65 e3 21
+lock 2 1 129 e3 22
+lock 2 1 193 e3 23
+lock 2 1 1 e4 20
+lock 2 1 65 e4 21
+lock 2 1 129 e4 22
+lock 2 1 193 e4 23
+lock 2 1 1 cut 20
+lock 2 1 65 cut 21
+lock 2 1 129 cut 22
+lock 2 1 193 cut 23
+lock 2 1 1 res 20
+lock 2 1 65 res 21
+lock 2 1 129 res 22
+lock 2 1 193 res 23
+lock 2 1 1 pan 20
+lock 2 1 65 pan 21
+lock 2 1 129 pan 22
+lock 2 1 193 pan 23
+track 2
+tap EDIT
+wait 1300
+snap 1
+tap FX
+snap 2
+tap PLAY
+wait 100
+press REC
+turn K1 5
+wait 200
+release REC
+tap PLAY
+wait 1300
+expect lanes 29
+# (the knobs' sound is a step of its own)
+press GLO
+tap OCT-
+release GLO
+wait 50
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect lanes 28
+expect snap 1
+# ---- a MOD pattern of 28 lanes: one removed (four pages), one cleared, one added
+projnew
+tap HOME
+wait 100
+preset 2 bass
+preset 3 bass
+modpat 1 256
+scenemod 1 1
+modlane 1 2 cut linear
+modval 1 2 cut 1 20 65 30 129 40 193 50
+modlane 1 2 e1 linear
+modval 1 2 e1 1 20 65 30 129 40 193 50
+modlane 1 3 cut linear
+modval 1 3 cut 1 20 65 30 129 40 193 50
+modlane 1 3 e2 linear
+modval 1 3 e2 1 20 65 30 129 40 193 50
+modlane 1 mst comp linear
+modval 1 mst comp 1 20 65 30 129 40 193 50
+modlane 1 2 pan linear
+modval 1 2 pan 1 20 65 30 129 40 193 50
+modlane 1 3 res linear
+modval 1 3 res 1 20 65 30 129 40 193 50
+track 14
+tap SEQ
+expect lanes 28
+snap 1
+tap SEL
+row REMOVE LANE
+tap SEL
+wait 1300
+expect lanes 24
+snap 2
+listen
+press GLO
+tap OCT-
+release GLO
+wait 50
+said UNDO
+expect lanes 28
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+tap SEL
+row CLEAR LANE
+tap SEL
+wait 1300
+snap 3
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 3
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+# a value tapped, another lane's shape beside it
+tapkey w3
+wait 1300
+snap 4
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 4
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1

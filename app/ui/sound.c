@@ -55,9 +55,8 @@ static void undo_cond(void);
 static void undo_aside(void);
 static void browse_back(void);
 static int act_res;
-static void undo_xl(int first, int n, int mode);
+static void undo_lanes(int trk, const uint32_t *set);
 static void undo_join(void);
-static void undo_take_more(int trk, int pt, int take);
 static void cc_in_drain(void);                    /* midicc.c: MIDI in's CCs, Program Changes, scene notes */
 static void cc_out_param(int trk, int p);         /* midicc.c: a parameter changed (sent when by hand, CC OUT on) */
 static void cc_out_master(int m);
@@ -97,39 +96,17 @@ static int same_param_info(unsigned p, const uint8_t *a_par, const uint8_t *b_pa
     return !s_eq(a->name, "-") && !s_eq(b->name, "-") && s_eq(a->name, b->name) && a->lo == b->lo &&
            a->hi == b->hi && a->kind == b->kind && a->names == b->names;
 }
-#define UXL_SOUND 0                              /* undo_xl's pt: the lanes a sound taking a track clears (same kind) */
-#define UXL_POOL 1                               /* ...: the pools alone (a track leaving the random player) */
-#define UXL_KIND 2                               /* ...: across sound kinds, the pattern's Euclid with the locks */
-static int xl_kind_mode(int trk, const uint8_t *to_par)   /* (ours) UXL_KIND when the sound's kind changes: its
-                                                           * Euclid entry 0 is the kick on a kit and the note on a synth */
-{
-    return (to_par[TP_ENGINE] == EG_DRUMLINE) != is_drum(trk) ? UXL_KIND : UXL_SOUND;
-}
-static int xl_lane(const lane_t *l, int mode)   /* a lane such a change clears: a lock's (a param under NTP: its
-                                                  * meaning is the sound's), a random pattern's pool, or with UXL_KIND
-                                                  * a pattern's Euclid (ours, LANE_EUC: the sound's kind owns it and the
-                                                  * U_XL stage holds it so an undo brings it back); UXL_POOL: the pools
-                                                  * alone */
-{
-    return l->used && (l->param == LANE_POOL ||   /* (a kit's drum lengths, the other pattern-wide lane, are the
-                                                  * pattern's: no sound or player clears them) */
-                       (mode != UXL_POOL && ((int)l->param < NTP || (mode == UXL_KIND && l->param == LANE_EUC))));
-}
-static int pool_any(int trk)                     /* a pool lane of this track (its player changing frees them) */
-{
-    for (int k = 0; k < NLANE; k++)
-        if (pats.lane[k].trk == trk && xl_lane(&pats.lane[k], UXL_POOL))
-            return 1;
-    return 0;
-}
 /* (local fork, rated-320: the Jacquard plan of 2026-10-28) a lock belongs to the sound it was made under: a param's
  * meaning is the engine's, the player's or a MIDI CC's, so a sound taking a track drops every lock of it that the
  * other side does not name the same way, every pattern's (an undo of the change brings the sound and those lanes
  * back). to_par: that other side's par - the sound about to take the track, laid on the par it has now. (ours, S23)
- * A MOD lane on the track the same way: its knob is a param of the track's sound */
+ * A MOD lane on the track the same way: its knob is a param of the track's sound. No to_par: the track leaves the random
+ * player, and only its pools go */
 static int xl_dead(const lane_t *l, int trk, const uint8_t *to_par)
 {
-    if (l->used && l->param == LANE_EUC && l->trk == trk && xl_kind_mode(trk, to_par) == UXL_KIND)
+    if (!to_par)
+        return l->used && l->trk == trk && l->param == LANE_POOL;
+    if (l->used && l->param == LANE_EUC && l->trk == trk && (to_par[TP_ENGINE] == EG_DRUMLINE) != is_drum(trk))
         return 1;                                  /* (ours) Euclid's entry 0 is the kick on a kit and the note on a synth:
                                                     * a sound of the other kind drops it (LOOM leaves it) */
     if (!(l->used && (l->trk == trk || (lane_is_mod(l) && lane_mod_tgt(l) == trk)) && (int)l->param < NTP))
@@ -152,31 +129,17 @@ static int xl_dead(const lane_t *l, int trk, const uint8_t *to_par)
                                                   * types they keep, as before */
     return !same_param_info(l->param, proj.trk[trk].par, to_par);
 }
-/* (ours, S23) a lane U_XL's stage holds: xl_lane's of tracks first.. (n of them), and with a sound's (UXL_SOUND or
- * UXL_KIND, the Euclid lanes with the kind's) the MOD lanes on them (each pattern's, by its target) */
-static int xl_in(const lane_t *l, int first, int n, int mode)
+#define XL_SET ((NLANE + 31) / 32)               /* a set of lanes: a bit each, by their places in the pool */
+static int xl_mark(uint32_t *set, int trk, const uint8_t *to_par)   /* the lanes the track loses to to_par, into set: 0
+                                                  * when none (then no stage: the sound still merges) */
 {
-    int t = l->trk;
-    if (lane_is_mod(l)) {
-        if (mode == UXL_POOL)
-            return 0;
-        t = lane_mod_tgt(l);
-    }
-    return xl_lane(l, mode) && t >= first && t < first + n;
-}
-static int xl_drops(int trk, const uint8_t *to_par)   /* would it leave a lock behind? (the locks' stage opens
-                                                  * only then: none to drop, no stage, so the sound still merges) */
-{
+    int any = 0;
     for (int k = 0; k < NLANE; k++)
-        if (xl_dead(&pats.lane[k], trk, to_par))
-            return 1;
-    return 0;
-}
-static void x_locks_drop(int trk, const uint8_t *to_par)
-{
-    for (int k = 0; k < NLANE; k++)
-        if (xl_dead(&pats.lane[k], trk, to_par))
-            lclear(k);
+        if (xl_dead(&pats.lane[k], trk, to_par)) {
+            set[k / 32] |= 1u << k % 32;
+            any = 1;
+        }
+    return any;
 }
 /* A browse: PRESETS, ROLE and ENGINE turned on Band on one track, however slowly, one undo step. Its step is the
  * history's newest (a sound's stage, the dropped locks' joined under it), closed at once, so no edit runs on into it; the
@@ -185,30 +148,16 @@ static void x_locks_drop(int trk, const uint8_t *to_par)
  * arrived on, a project loaded there), so a step not its own is never taken back. No stage is evicted from the top */
 enum { BR_TOP = 1, BR_TURN = 2, BR_LOAD = 4 };   /* BR_TURN: a turn of it, nothing loaded yet; BR_LOAD: its sound loading */
 static uint8_t undo_browse;
-/* (ours) the U_XL stage for the locks a sound change drops (no stage when none go: the sound still merges). In a turn of a
- * browse the browse's step is taken back first (browse_back), or the load refused: 0, said, nothing written. That is when it
- * drops a lock and the track has more lanes than a stage holds (its MOD lanes with them), so an undo would not bring them all
- * back. Judged with nothing taken back yet: on such a track no turn has dropped any, so the lanes are those the browse
- * started with, and the sound now reads each as that one did */
-static int xl_stage(int trk, const uint8_t *to_par)
+/* (ours) the locks a sound change drops, in a stage the sound's is joined to (no stage when none go: the sound still
+ * merges). In a turn of a browse the browse's step is taken back first (browse_back) */
+static void xl_stage(int trk, const uint8_t *to_par)
 {
-    if (undo_browse & BR_TURN) {
-        int n = 0;
-        for (int q = 0; q < NLANE; q++)
-            n += xl_in(&pats.lane[q], trk, 1, xl_kind_mode(trk, to_par));
-        if (n > UNDO_LANES && xl_drops(trk, to_par)) {
-            say_no_bb(S_CAN_T_LOAD, S_CLEAR_LOCKS_FIRST);
-            act_res = -1;                        /* (RANDOMIZE PRESET's row stays) */
-            return 0;
-        }
-        browse_back();
-    }
-    if (xl_drops(trk, to_par)) {
-        undo_xl(trk, 1, xl_kind_mode(trk, to_par));
-        x_locks_drop(trk, to_par);
+    uint32_t set[XL_SET] = {0};
+    browse_back();
+    if (xl_mark(set, trk, to_par)) {
+        undo_lanes(trk, set);
         undo_join();
     }
-    return 1;
 }
 /* the track's par with a sound's kept range (NTP_SOUND) laid over its own: the par that sound leaves it with, or - the
  * range it had, over the par it has now - the par it had before (a preset writes that range alone, a track's sound
@@ -436,11 +385,11 @@ static void set_tp(int trk, int p, int v)
         engine_set(trk, TP_LX, 0);
     }
     if (was_rand && (is_drum(trk) || par[TP_PLAYER] % NPL != PL_RAND)) {
-        if (pool_any(trk)) {                     /* (its pool's lane: joined to the sound change's stage) */
+        uint32_t set[XL_SET] = {0};
+        if (xl_mark(set, trk, 0)) {              /* (its pools: joined to the sound change's stage) */
             undo_join();
-            undo_xl(trk, 1, UXL_POOL);
+            undo_lanes(trk, set);
         }
-        lane_pool_free(pats.lane, trk);          /* (another player, or an engine without one) */
     }
     if (is_aux(trk))
         apply_aux(trk);
@@ -595,9 +544,8 @@ static int mix_kit_hold(void)
 static void load_preset(int trk, const preset_t *pr)
 {
     uint8_t *par = proj.trk[trk].par, to[NTP];
-    if (!xl_stage(trk, par_sound(to, trk, pr->par, 0)))   /* (the locks it drops go in a stage below the sound's;
+    xl_stage(trk, par_sound(to, trk, pr->par, 0));   /* (the locks it drops go in a stage below the sound's;
                                                   * none to drop: no stage, so the sound still merges) */
-        return;
     undo_sound(trk);
     memcpy(par, pr->par, NTP_SOUND);
     slot1_defaults(par);                         /* (Insert 1's six: the preset keeps none, its effect's defaults) */
@@ -765,8 +713,7 @@ static void preset_say(int trk, int i)           /* the track's preset i, where 
     const int at = preset_walk(-1, trk_entry(trk), i, 0, &n);
     preset_say_at(i, -1, at, n);
 }
-static int preset_apply(int trk, int i)          /* 0: this build or the flash does not give it (a refused one, 1:
-                                                  * xl_stage said why) */
+static int preset_apply(int trk, int i)          /* 0: this build or the flash does not give it */
 {
     if (i < NPRESETS) {
         if (!preset_at(i))
@@ -784,8 +731,7 @@ static int preset_apply(int trk, int i)          /* 0: this build or the flash d
         par_sound(to, trk, snd, up.me);
         to[TP_ENGINE] = up.engine;
         memcpy(to + TP_S1MODE, &up.s1mode, NTP_S1);   /* (Insert 1's six, as the preset keeps them) */
-        if (!xl_stage(trk, to))                  /* (the locks it drops, in a stage below the sound's) */
-            return 1;
+        xl_stage(trk, to);                       /* (the locks it drops, in a stage below the sound's) */
         undo_sound(trk);
         memcpy(proj.trk[trk].par, snd, NTP_SOUND);
         memcpy(proj.trk[trk].par + TP_S1MODE, &up.s1mode, NTP_S1);   /* (Insert 1's six: user_preset_t keeps them) */

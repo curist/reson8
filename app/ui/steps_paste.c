@@ -118,45 +118,25 @@ static void src_live(step_src_t *S, const step_t *a, const lane_t *L, int n, int
         if (L[k].used && lane_on(&L[k], as) && L[k].trk == at && L[k].pat == ap)
             src_lane(S, L[k].param, L[k].val[LV(as)]);
 }
-/* the bounded read of the open U_PAT stage's raw body: its key, region sizes and lane count checked here; the body
+/* the bounded read of the open U_PAT stage's raw body: its key and size checked here; the body
  * lives in uh_buf, so copy what is needed before an allocation may evict and keep no pointer across events */
-static const uint8_t *mv_img, *mv_img_l;     /* (final review m1) a click's trial (mv_trial): the images pat_stage reads
-                                              * in place of the open stage's, the pattern's and its lanes' */
-static const uint8_t *stage_im(const uint8_t *body) { return mv_img ? mv_img_l : body + UNDO_PAT; }   /* the lanes' */
-static int pat_stage(int trk, int pt, const uint8_t **body, int *nl)
+static const uint8_t *pat_stage(int trk, int pt)   /* (its steps from TPAT_SET; its lanes: lane_rec of stage uh_next()) */
 {
-    const uh_key_t want = {(uint8_t)U_PAT, (uint8_t)trk, 1, (uint8_t)pt};
-    const uint8_t *b = mv_img ? mv_img : uh_open_body(&want, UNDO_PAT, UNDO_IMG), *im;
-    int n;
-    if (!b)
-        return 0;
-    im = stage_im(b);
-    n = im[0];
-    if (n < 0 || n > UNDO_LANES || im[1u + (unsigned)n * sizeof(lane_t)] != 0xFFu)
-        return 0;
-    for (unsigned i = 2u + (unsigned)n * sizeof(lane_t); i < UNDO_IMG; i++)
-        if (im[i])
-            return 0;
-    *body = b;
-    *nl = n;
-    return 1;
+    const uh_key_t want = {(uint8_t)U_PAT, (uint8_t)trk, 0, (uint8_t)pt};
+    return uh_open_body(&want, UNDO_PAT);
 }
 static int src_stage(step_src_t *S, int trk, int pt, int as)
 {
-    const uint8_t *body, *im;
-    int nl;
-    if (as < 0 || as >= NSTEP || !pat_stage(trk, pt, &body, &nl))
+    const uint8_t *body;
+    lane_t l;
+    if (as < 0 || as >= NSTEP || !(body = pat_stage(trk, pt)))
         return 0;
     step_t a;
     memcpy(&a, body + TPAT_SET + (unsigned)as * sizeof(step_t), sizeof a);
     src_init(S, &a);
-    im = stage_im(body);
-    for (int k = 0; k < nl; k++) {
-        lane_t l;
-        memcpy(&l, im + 1u + (unsigned)k * sizeof(lane_t), sizeof l);
-        if (l.trk == trk && l.pat == pt && lane_on(&l, as))
+    for (uint32_t o = 0; lane_rec(uh_next(), &o, &l);)
+        if (lane_on(&l, as))
             src_lane(S, l.param, l.val[LV(as)]);
-    }
     return 1;
 }
 /* a source with something for snd (0xFF: any) to carry: ROTATE passes every step of the pattern, a blank one by */
@@ -268,15 +248,14 @@ static int step_add(int trk, int pt, int s, const step_t *a, const lane_t *L, in
 }
 /* the capacity a merge needs, read only: 0 refuse (why: CAP_*), 1 it fits. Pages the writes need, lanes the merge
  * makes (a lane the destination already has on that step is no new one), distinct hit records (the destination's own
- * settings, where hit_put splits them, too) against the entries no lane and no stage holds -- the history's pinned
- * entries stay -- and the undo's lane image on both sides of the edit. A split's temporary lane counts against the
- * pool but not against the image: hit_put may free it again in the same merge. */
-enum { CAP_OK, CAP_ROOM, CAP_LANES, CAP_UNDO };
+ * settings, where hit_put splits them, too) against the entries no lane and no stage holds: the history's pinned
+ * entries stay. A split's temporary lane counts against the pool too. */
+enum { CAP_OK, CAP_ROOM, CAP_LANES };
 typedef struct { uint16_t param; uint8_t page; } lane_key_t;
 typedef struct {
     lane_key_t pl[NLANE];                 /* the lanes the merge would make, once each */
     hit_t need[NHIT];                     /* the distinct hit records it needs */
-    int npl, newl, keep, nneed, pages;    /* planned; new lanes at the peak; lanes left at the end; records; pages */
+    int npl, newl, nneed, pages;          /* planned; new lanes at the peak; records; pages */
     int tune[NQUART];                     /* the shared tune the simulation leaves each quarter (-1: not written) */
     uint32_t qmask;                       /* the target quarters with no page, one bit each */
 } cap_plan_t;
@@ -294,14 +273,13 @@ static int cap_lane(cap_plan_t *c, unsigned p, int s)   /* 0: the plan's own arr
     c->pl[c->npl++] = (lane_key_t){(uint16_t)p, (uint8_t)((unsigned)s / PAGE_STEPS % NQUART)};
     return 1;
 }
-static int plan_lane(cap_plan_t *c, int trk, int pt, unsigned p, int s, int keep)
+static int plan_lane(cap_plan_t *c, int trk, int pt, unsigned p, int s)
 {
     if (lfind(trk, pt, (int)p, s) >= 0 || lane_planned(c->pl, c->npl, p, s))
         return 1;
     if (!cap_lane(c, p, s))
         return 0;
     c->newl++;
-    c->keep += keep;
     return 1;
 }
 static int plan_tune(const cap_plan_t *c, int trk, int pt, int s)   /* the shared tune the merge has written so far */
@@ -329,22 +307,16 @@ static int cap_locks(cap_plan_t *c, int trk, int pt, int s, const step_src_t *S,
         const unsigned p = S->lk[k].param;
         if ((snd != 0xFF && tp_dkey((int)p) != snd) || (at != trk && (int)p < NTP && !lock_portable(p, at, trk)))
             continue;
-        if (!plan_lane(c, trk, pt, p, s, 1))
+        if (!plan_lane(c, trk, pt, p, s))
             return 0;
     }
     return 1;
 }
-/* the verdict on the plan as the store stands now: the lanes the target pattern holds on both sides of UNDO_LANES,
- * the pool's free lanes against the merge's peak, the pages the target quarters need, and the records it needs against
+/* the verdict on the plan as the store stands now: the pool's free lanes against the merge's peak, the pages the target quarters need, and the records it needs against
  * the entries no lane or stage holds. Nothing is written. */
 static int cap_verdict(int trk, int pt, const cap_plan_t *c)
 {
-    int lanes = 0, fresh = 0;
-    for (int k = 0; k < NLANE; k++)
-        if (pats.lane[k].used && pats.lane[k].trk == trk && pats.lane[k].pat == pt)
-            lanes++;
-    if (lanes > UNDO_LANES || lanes + c->keep > UNDO_LANES)
-        return CAP_UNDO;
+    int fresh = 0;
     if (c->newl > NLANE - lane_count(pats.lane))
         return CAP_LANES;
     if (c->pages > pat_pages_room(&pats, &pats.pat[trk][pt]))
@@ -361,10 +333,7 @@ static int cap_verdict(int trk, int pt, const cap_plan_t *c)
         return CAP_ROOM;
     return CAP_OK;
 }
-static void cap_refuse(int why)
-{
-    say_no_bb(S_CAN_T_PASTE, why == CAP_UNDO ? S_CLEAR_LOCKS_FIRST : S_NO_ROOM);
-}
+static void cap_refuse(void) { say_no_bb(S_CAN_T_PASTE, S_NO_ROOM); }
 static int step_add_plan(int trk, int pt, const int *ts, int nt, const step_src_t *S, int at, int snd, cap_plan_t *c)
 {
     const tpat_t *tp = &pats.pat[trk][pt];
@@ -411,7 +380,7 @@ static int step_add_plan(int trk, int pt, const int *ts, int nt, const step_src_
                 else
                     hit_of_step(a, &h);
                 if (empty) {                     /* the first sound fills the step: its settings become the step's */
-                    if (tu != LOCK_NONE && !plan_lane(c, trk, pt, LANE_TUNE, s, 1)) {
+                    if (tu != LOCK_NONE && !plan_lane(c, trk, pt, LANE_TUNE, s)) {
                         why = CAP_LANES;
                         goto done;
                     }
@@ -427,28 +396,27 @@ static int step_add_plan(int trk, int pt, const int *ts, int nt, const step_src_
                     cap_hits(c->need, &c->nneed, &sh);
                     for (uint32_t q = emask; q; q &= q - 1u) {
                         const int j = __builtin_ctz((int)q);
-                        const int keep = !(j == (int)k && hit_plain(&h));   /* (a plain new sound's lane goes again) */
-                        if (!plan_lane(c, trk, pt, LANE_HIT0 + (unsigned)j, s, keep)) {
+                        if (!plan_lane(c, trk, pt, LANE_HIT0 + (unsigned)j, s)) {
                             why = CAP_LANES;
                             goto done;
                         }
                     }
                     split = 1;
                 }
-                if (v != bvel && !plan_lane(c, trk, pt, LANE_VEL0 + k, s, 1)) {
+                if (v != bvel && !plan_lane(c, trk, pt, LANE_VEL0 + k, s)) {
                     why = CAP_LANES;
                     goto done;
                 }
                 {
                     const int tv = tu == t0 ? LOCK_NONE : tu == LOCK_NONE ? TUNE_0 : tu;
-                    if (tv != LOCK_NONE && !plan_lane(c, trk, pt, LANE_TUNE0 + k, s, 1)) {
+                    if (tv != LOCK_NONE && !plan_lane(c, trk, pt, LANE_TUNE0 + k, s)) {
                         why = CAP_LANES;
                         goto done;
                     }
                 }
                 if (!hit_plain(&h)) {
                     cap_hits(c->need, &c->nneed, &h);
-                    if (!plan_lane(c, trk, pt, LANE_HIT0 + k, s, 1)) {
+                    if (!plan_lane(c, trk, pt, LANE_HIT0 + k, s)) {
                         why = CAP_LANES;
                         goto done;
                     }
@@ -474,7 +442,7 @@ static int step_add_fits(int trk, int pt, const int *ts, int nt, int at, int ap,
     src_live(&S, a, pats.lane, NLANE, at, ap, as);
     why = step_add_plan(trk, pt, ts, nt, &S, at, snd, c);
     if (why != CAP_OK) {
-        cap_refuse(why);
+        cap_refuse();
         return 0;
     }
     return 1;

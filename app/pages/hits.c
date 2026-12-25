@@ -56,45 +56,16 @@ static int hit_same(const hit_t *a, const hit_t *b)
 {
     return a->cond == b->cond && a->comp == b->comp && a->cval == b->cval && a->comp2 == b->comp2 && a->cval2 == b->cval2;
 }
-/* (local fork) the hit entries a lane image points at: img's n bytes (a count, then the lanes; cut short at a run's
- * end, the rest zeros) */
-static uint64_t hits_img(const uint8_t *img, uint32_t n)
-{
-    uint64_t used = 0;
-    if (!n || img[0] > UNDO_LANES)
-        return 0;
-    for (uint32_t k = 0, at = 1; k < img[0] && at < n; k++, at += sizeof(lane_t)) {
-        lane_t l;
-        memset(&l, 0, sizeof l);
-        memcpy(&l, img + at, n - at < sizeof l ? n - at : sizeof l);
-        if (lane_is_hit(l.param))
-            for (int i = 0; i < PAGE_STEPS; i++)
-                if (l.val[i] < NHIT)
-                    used |= 1ull << l.val[i];
-    }
-    return used;
-}
-/* (local fork) the hit entries stage i's lanes point at: its copy's, or its lane run's both sides */
+/* (local fork) the hit entries stage i's lanes point at */
 static uint64_t undo_hits(int i)
 {
-    uint32_t n, b = 0;
-    int st;
-    uh_key_t k;
-    const uint8_t *p = uh_body(i, &n, &st, &k);
     uint64_t used = 0;
-    if (!p || k.kind != U_PAT || !k.n)
-        return 0;
-    if (st != UH_PATCH)
-        return n >= UNDO_PAT + UNDO_IMG ? hits_img(p + UNDO_PAT, UNDO_IMG) : 0;
-    while (b + UH_RUN <= n) {
-        uint32_t off = p[b] | p[b + 1] << 8, len = p[b + 2] | p[b + 3] << 8;
-        if (off < UNDO_PAT) {
-            b += UH_RUN + len;
-            continue;
-        }
-        used |= hits_img(p + b + UH_RUN, len) | hits_img(p + b + UH_RUN + len, len);   /* (after, before) */
-        b += UH_RUN + 2 * len;
-    }
+    lane_t l;
+    for (uint32_t o = 0; lane_rec(i, &o, &l);)
+        if (l.used && lane_is_hit(l.param))
+            for (int s = 0; s < PAGE_STEPS; s++)
+                if (l.val[s] < NHIT)
+                    used |= 1ull << l.val[s];
     return used;
 }
 /* (ours) the trick chances (TC_OF: pats.tcond entries) the steps in stage i's image name: an undo brings those steps back,
@@ -114,36 +85,45 @@ static uint32_t tcond_img(const uint8_t *img, uint32_t off, uint32_t n)
     }
     return used;
 }
+static uint32_t tcond_step(const step_t *st) { return 1u << TC_OF(st->comp) | 1u << TC_OF(st->comp2); }
 static uint32_t undo_tconds(int i)
 {
     uint32_t n, b = 0, used = 0;
     int st;
     uh_key_t k;
     const uint8_t *p = uh_body(i, &n, &st, &k);
-    if (!p || k.kind != U_PAT || !k.n)
+    if (!p)
         return 0;
+    for (uint32_t o = 0; k.kind == U_TAKE && (p = uh_rec(i, o)) != 0; o += UH_RLEN(p))
+        if (p[0] == TK_STEP)
+            used |= tcond_step((const step_t *)(p + offsetof(take_t, was)));
+    if (k.kind != U_PAT)
+        return used;
     if (st != UH_PATCH)
-        return tcond_img(p, 0, n < UNDO_PAT ? n : UNDO_PAT);
+        return tcond_img(p, 0, n);
     while (b + UH_RUN <= n) {
         uint32_t off = p[b] | p[b + 1] << 8, len = p[b + 2] | p[b + 3] << 8;
-        if (off < UNDO_PAT) {
-            used |= tcond_img(p + b + UH_RUN, off, len);
-            b += UH_RUN + len;
-        } else
-            b += UH_RUN + 2 * len;
+        used |= tcond_img(p + b + UH_RUN, off, len);
+        b += UH_RUN + len;
     }
     return used;
 }
 /* the hit entries a lane or the undo history still names (hits_gc's set, read only: the paste's preflight asks it
- * before a command opens a stage; lanes and hit records are the main loop's alone) */
+ * before a command opens a stage; a take in the interrupt only takes hits away, and what it took is in seq's ring until
+ * its stage has it) */
+static void take_ahead(int back);                /* (ui/stages.c) */
 static uint64_t hits_used(void)
 {
+    const uint32_t irq = plat_lock();
     uint64_t used = 0;
+    take_ahead(1);
     for (int k = 0; k < NLANE; k++)
         if (pats.lane[k].used && lane_is_hit(pats.lane[k].param))
             for (int i = 0; i < PAGE_STEPS; i++)
                 if (pats.lane[k].val[i] < NHIT)
                     used |= 1ull << pats.lane[k].val[i];
+    take_ahead(0);
+    plat_unlock(irq);
     for (int i = 0; i < uh_count(); i++)        /* (local fork) every stage, to undo and to redo */
         used |= undo_hits(i);
     return used;

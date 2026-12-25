@@ -72,7 +72,7 @@ expect msg UNDO_T3_SOUND
 expect snap 3
 expect knobval 1 lead
 
-# ---- too many locks for an undo: refused and said, the sound stays, the knob where it was turned to
+# ---- more locks than a pattern's undo holds: ENGINE's first sound loads all the same, and one undo brings the 27 back
 projnew
 wait 50
 preset 3 squelch
@@ -115,9 +115,13 @@ snap 4
 spin K2 4
 expect knobval 1 bass
 expect knobval 2 lofi
-expect msg CAN'T_LOAD_CLEAR_LOCKS_FIRST
+expect msg BASS_1/1_WAVE_BASS
+expect lanes 24
+expect bandat 1
+press GLO
+tap OCT-
+release GLO
 expect snap 4
-expect bandat 0
 spin K2 -20
 expect knobval 2 all
 expect snap 4

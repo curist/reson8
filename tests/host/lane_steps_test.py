@@ -26,7 +26,7 @@ REVIEWED = {
     "app/pages/knob_text.c": {"kv_bar": 2},                       # text
     "app/pages/knobs.c": {"draw_knobs": 2},                       # text
     "app/pages/lists.c": {"list_add_raw": 2},                     # text
-    "app/pages/hits.c": {"hits_used": 2, "hits_img": 2, "lane_drop_empty": 1},   # own (every value of every lane)
+    "app/pages/hits.c": {"hits_used": 2, "undo_hits": 2, "lane_drop_empty": 1},   # own (every value of every lane)
     "app/project.c": {"patterns_clamp": 15},                      # own (each lane's 64 values, whatever its page; a
                                                                   #  drum lengths lane's: a sound's byte, st < NDRUM; a
                                                                   #  Euclid lane's: its field, st < PAGE_STEPS)
@@ -34,11 +34,13 @@ REVIEWED = {
                                                                   #  pattern.h LANE_DLEN, never a step)
                         "eu_v": 2},                               # own (a Euclid lane's field, i <= EU_NOTE, never a step:
                                                                   #  its test and its read)
-    "app/seq/pattern.c": {"lane_alloc_at": 1,                     # own (a new lane's 64 values to none)
+    "app/seq/pattern.c": {"lane_alloc": 1,                        # own (a new lane's 64 values to none)
                           "mod_lane_drop": 1,                     # own (a page's lane wiped)
                           "step_clear_notes": 1},                 # own (is any value of the lane left)
     "app/ui/edits.c": {"pat_copy_lanes": 2,                        # own (a lane copied as its page)
                        "act_double": 3},                           # own (Euclid's field, EU_AT(e) + a field, never a step)
+    "app/ui/stages.c": {"lane_room": 1,                            # own (a lane's last value, from its end)
+                        "take_xch": 1},                            # own (a take_t's at: seq.c noted it as LV(step))
     "app/ui/mod.c": {"mod_retarget": 3},                           # own (each page's lane, clamped)
 }
 

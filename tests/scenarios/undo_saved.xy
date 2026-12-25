@@ -235,7 +235,7 @@ release GLO
 wait 40
 expect filled2 0
 
-# a pattern's locks undo whole up to 26 lanes (G8: 13 before)
+# a pattern's locks undo whole: 26 lanes (more: undo_lanes.xy)
 projnew
 wait 40
 step 2 1 1 60 100
@@ -353,7 +353,7 @@ expect pat2 2
 expect note 2 2 1 60
 expect lane 2 2 e1 1
 
-# a WEAVE take is one level: its stage is the arrangement's, which holds the weave (G5)
+# a WEAVE take is one level (G5)
 projnew
 wait 40
 step 2 1 1 60 100
@@ -378,12 +378,12 @@ press GLO
 tap OCT-
 release GLO
 wait 40
-said UNDO song and scenes
+said UNDO RECORDING
 expect weave 1 8 0 0
 expect note 2 1 1 60
 expect dirtywarn 0
 
-# a throw thrown during a take undoes with it (joined to the take's stage)
+# a throw thrown during a take undoes with it: one level
 projnew
 wait 40
 turn ALGO 1
@@ -408,7 +408,7 @@ tap PLAY
 wait 40
 expect filled2 1
 expect note 10 1 10 1
-expect undos 2
+expect undos 1
 press GLO
 tap OCT-
 release GLO
@@ -423,8 +423,8 @@ expect filled2 1
 expect note 10 1 10 1
 expect dirtywarn 0
 
-# a take whose pattern changes mid-way keeps both patterns in its undo (8d): the pick's stage joined to the
-# take's, the pick itself out of the history as ever
+# a take whose pattern changes mid-way keeps both patterns in its undo (8d): one level, the
+# pick itself out of the history as ever
 projnew
 wait 40
 turn ALGO 1
@@ -452,7 +452,7 @@ key 1 up
 wait 400
 tap PLAY
 wait 40
-expect undos 2
+expect undos 1
 expect filled2 3
 expect pat2 2
 press GLO

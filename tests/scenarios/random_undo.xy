@@ -1,0 +1,580 @@
+# RANDOMIZE T2 TO T8 and the locks the new sounds can't use: one undo brings them all back however many they are, a redo
+# drops them again, and what it didn't drop is not touched. The LFO is off on each track, so its five knobs mean nothing
+# there and a lock on one goes whatever sound is drawn; a lock on the pan stays under any
+wait 300
+preset 2 rubber
+param 2 ltype 0
+preset 3 ep200
+param 3 ltype 0
+preset 4 pm_pad
+param 4 ltype 0
+preset 5 saw_lead
+param 5 ltype 0
+preset 6 nylon
+param 6 ltype 0
+preset 7 cut_glass
+param 7 ltype 0
+preset 8 violin
+param 8 ltype 0
+wait 1300
+expect page Arrange
+
+# ---- 35 locks to drop, seven that stay, T4 kept on Band; MOD lanes on T2's LFO speed (two pages) and pan, and the master's
+lock 2 1 1 lspeed 91
+lock 2 1 2 lamt 41
+lock 2 1 3 ldest 3
+lock 2 1 4 lx 2
+lock 2 1 5 lx2 4
+lock 2 1 9 pan 32
+lock 3 1 1 lspeed 90
+lock 3 1 2 lamt 40
+lock 3 1 3 ldest 2
+lock 3 1 4 lx 1
+lock 3 1 5 lx2 3
+lock 3 1 9 pan 33
+lock 4 1 1 lspeed 91
+lock 4 1 2 lamt 41
+lock 4 1 3 ldest 3
+lock 4 1 4 lx 2
+lock 4 1 5 lx2 4
+lock 4 1 9 pan 34
+lock 5 1 1 lspeed 90
+lock 5 1 2 lamt 40
+lock 5 1 3 ldest 2
+lock 5 1 4 lx 1
+lock 5 1 5 lx2 3
+lock 5 1 9 pan 35
+lock 6 1 1 lspeed 91
+lock 6 1 2 lamt 41
+lock 6 1 3 ldest 3
+lock 6 1 4 lx 2
+lock 6 1 5 lx2 4
+lock 6 1 9 pan 36
+lock 7 1 1 lspeed 90
+lock 7 1 2 lamt 40
+lock 7 1 3 ldest 2
+lock 7 1 4 lx 1
+lock 7 1 5 lx2 3
+lock 7 1 9 pan 37
+lock 8 1 1 lspeed 91
+lock 8 1 2 lamt 41
+lock 8 1 3 ldest 3
+lock 8 1 4 lx 2
+lock 8 1 5 lx2 4
+lock 8 1 9 pan 38
+bandkeep 8
+modlane 1 2 lspeed smooth
+modval 1 2 lspeed 1 30 70 50
+modlane 1 2 pan step
+modval 1 2 pan 1 20
+expect lanes 45
+snap 1
+wait 1300
+tap SEL
+row RANDOMIZE T2 TO T8
+tap SEL
+tap SEL
+expect msg RANDOMIZED_T2_TO_T8
+expect lanes 13
+expect lock 2 1 1 lspeed -1
+expect lock 2 1 9 pan 32
+expect lock 4 1 1 lspeed 91
+expect modlanes 1 1
+snap 2
+press GLO
+tap OCT-
+release GLO
+expect msg UNDO_T2_TO_T8
+expect lanes 45
+expect lock 2 1 1 lspeed 91
+expect lock 2 1 2 lamt 41
+expect lock 2 1 3 ldest 3
+expect lock 2 1 4 lx 2
+expect lock 2 1 5 lx2 4
+expect lock 8 1 1 lspeed 91
+expect lock 8 1 2 lamt 41
+expect lock 8 1 3 ldest 3
+expect lock 8 1 4 lx 2
+expect lock 8 1 5 lx2 4
+expect modvals 1 2 lspeed 2
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+expect msg REDO_T2_TO_T8
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+expect snap 1
+
+# ---- a new project, few locks: the same
+bandkeep 0
+projnew
+wait 50
+preset 2 rubber
+param 2 ltype 0
+preset 3 ep200
+param 3 ltype 0
+preset 4 pm_pad
+param 4 ltype 0
+preset 5 saw_lead
+param 5 ltype 0
+preset 6 nylon
+param 6 ltype 0
+preset 7 cut_glass
+param 7 ltype 0
+preset 8 violin
+param 8 ltype 0
+lock 2 1 1 lspeed 91
+lock 3 1 1 lspeed 90
+lock 4 1 1 lspeed 91
+lock 5 1 1 lspeed 90
+lock 6 1 1 lspeed 91
+expect lanes 5
+snap 3
+wait 1300
+tap SEL
+row RANDOMIZE T2 TO T8
+tap SEL
+tap SEL
+expect msg RANDOMIZED_T2_TO_T8
+expect lanes 0
+snap 4
+press GLO
+tap OCT-
+release GLO
+expect snap 3
+press GLO
+tap OCT+
+release GLO
+expect snap 4
+press GLO
+tap OCT-
+release GLO
+expect snap 3
+
+# ---- 40 on one track alone, over two patterns' four pages: RANDOMIZE, then a sound picked for that track
+projnew
+wait 50
+preset 2 rubber
+param 2 ltype 0
+preset 3 ep200
+param 3 ltype 0
+preset 4 pm_pad
+param 4 ltype 0
+preset 5 saw_lead
+param 5 ltype 0
+preset 6 nylon
+param 6 ltype 0
+preset 7 cut_glass
+param 7 ltype 0
+preset 8 violin
+param 8 ltype 0
+lock 3 1 64 lspeed 90
+lock 3 1 64 lamt 40
+lock 3 1 64 ldest 2
+lock 3 1 64 lx 1
+lock 3 1 64 lx2 3
+lock 3 1 128 lspeed 90
+lock 3 1 128 lamt 40
+lock 3 1 128 ldest 2
+lock 3 1 128 lx 1
+lock 3 1 128 lx2 3
+lock 3 1 192 lspeed 90
+lock 3 1 192 lamt 40
+lock 3 1 192 ldest 2
+lock 3 1 192 lx 1
+lock 3 1 192 lx2 3
+lock 3 1 256 lspeed 90
+lock 3 1 256 lamt 40
+lock 3 1 256 ldest 2
+lock 3 1 256 lx 1
+lock 3 1 256 lx2 3
+lock 3 2 64 lspeed 91
+lock 3 2 64 lamt 41
+lock 3 2 64 ldest 3
+lock 3 2 64 lx 2
+lock 3 2 64 lx2 4
+lock 3 2 128 lspeed 91
+lock 3 2 128 lamt 41
+lock 3 2 128 ldest 3
+lock 3 2 128 lx 2
+lock 3 2 128 lx2 4
+lock 3 2 192 lspeed 91
+lock 3 2 192 lamt 41
+lock 3 2 192 ldest 3
+lock 3 2 192 lx 2
+lock 3 2 192 lx2 4
+lock 3 2 256 lspeed 91
+lock 3 2 256 lamt 41
+lock 3 2 256 ldest 3
+lock 3 2 256 lx 2
+lock 3 2 256 lx2 4
+expect lanes 40
+snap 5
+wait 1300
+tap SEL
+row RANDOMIZE T2 TO T8
+tap SEL
+tap SEL
+expect msg RANDOMIZED_T2_TO_T8
+expect lanes 0
+snap 6
+press GLO
+tap OCT-
+release GLO
+expect snap 5
+press GLO
+tap OCT+
+release GLO
+expect snap 6
+press GLO
+tap OCT-
+release GLO
+expect snap 5
+wait 1300
+preset 3 growl
+expect lanes 0
+snap 7
+press GLO
+tap OCT-
+release GLO
+expect msg UNDO_T3_SOUND
+expect snap 5
+press GLO
+tap OCT+
+release GLO
+expect snap 7
+press GLO
+tap OCT-
+release GLO
+expect snap 5
+
+# ---- the pool full, 96 lanes, all but one to drop, each at its longest (a value on its last step)
+projnew
+wait 50
+preset 2 rubber
+param 2 ltype 0
+preset 3 ep200
+param 3 ltype 0
+preset 4 pm_pad
+param 4 ltype 0
+preset 5 saw_lead
+param 5 ltype 0
+preset 6 nylon
+param 6 ltype 0
+preset 7 cut_glass
+param 7 ltype 0
+preset 8 violin
+param 8 ltype 0
+lock 2 1 64 lspeed 91
+lock 2 1 64 lamt 41
+lock 2 1 64 ldest 3
+lock 2 1 64 lx 2
+lock 2 1 64 lx2 4
+lock 2 1 128 lspeed 91
+lock 2 1 128 lamt 41
+lock 2 1 128 ldest 3
+lock 2 1 128 lx 2
+lock 2 1 128 lx2 4
+lock 2 1 192 lspeed 91
+lock 2 1 192 lamt 41
+lock 2 1 192 ldest 3
+lock 2 1 192 lx 2
+lock 2 1 192 lx2 4
+lock 2 1 256 lspeed 91
+lock 2 1 256 lamt 41
+lock 2 1 256 ldest 3
+lock 2 1 256 lx 2
+lock 2 1 256 lx2 4
+lock 5 1 64 lspeed 90
+lock 5 1 64 lamt 40
+lock 5 1 64 ldest 2
+lock 5 1 64 lx 1
+lock 5 1 64 lx2 3
+lock 5 1 128 lspeed 90
+lock 5 1 128 lamt 40
+lock 5 1 128 ldest 2
+lock 5 1 128 lx 1
+lock 5 1 128 lx2 3
+lock 5 1 192 lspeed 90
+lock 5 1 192 lamt 40
+lock 5 1 192 ldest 2
+lock 5 1 192 lx 1
+lock 5 1 192 lx2 3
+lock 5 1 256 lspeed 90
+lock 5 1 256 lamt 40
+lock 5 1 256 ldest 2
+lock 5 1 256 lx 1
+lock 5 1 256 lx2 3
+lock 8 1 64 lspeed 91
+lock 8 1 64 lamt 41
+lock 8 1 64 ldest 3
+lock 8 1 64 lx 2
+lock 8 1 64 lx2 4
+lock 8 1 128 lspeed 91
+lock 8 1 128 lamt 41
+lock 8 1 128 ldest 3
+lock 8 1 128 lx 2
+lock 8 1 128 lx2 4
+lock 8 1 192 lspeed 91
+lock 8 1 192 lamt 41
+lock 8 1 192 ldest 3
+lock 8 1 192 lx 2
+lock 8 1 192 lx2 4
+lock 8 1 256 lspeed 91
+lock 8 1 256 lamt 41
+lock 8 1 256 ldest 3
+lock 8 1 256 lx 2
+lock 8 1 256 lx2 4
+lock 2 2 64 lspeed 90
+lock 2 2 64 lamt 40
+lock 2 2 64 ldest 2
+lock 2 2 64 lx 1
+lock 2 2 64 lx2 3
+lock 2 2 128 lspeed 90
+lock 2 2 128 lamt 40
+lock 2 2 128 ldest 2
+lock 2 2 128 lx 1
+lock 2 2 128 lx2 3
+lock 2 2 192 lspeed 90
+lock 2 2 192 lamt 40
+lock 2 2 192 ldest 2
+lock 2 2 192 lx 1
+lock 2 2 192 lx2 3
+lock 2 2 256 lspeed 90
+lock 2 2 256 lamt 40
+lock 2 2 256 ldest 2
+lock 2 2 256 lx 1
+lock 2 2 256 lx2 3
+lock 5 2 64 lspeed 91
+lock 5 2 64 lamt 41
+lock 5 2 64 ldest 3
+lock 5 2 64 lx 2
+lock 5 2 64 lx2 4
+lock 5 2 128 lspeed 91
+lock 5 2 128 lamt 41
+lock 5 2 128 ldest 3
+lock 5 2 128 lx 2
+lock 5 2 128 lx2 4
+lock 5 2 192 lspeed 91
+lock 5 2 192 lamt 41
+lock 5 2 192 ldest 3
+lock 5 2 192 lx 2
+lock 5 2 192 lx2 4
+lock 6 1 1 pan 20
+expect lanes 96
+snap 8
+wait 1300
+tap SEL
+row RANDOMIZE T2 TO T8
+tap SEL
+tap SEL
+expect msg RANDOMIZED_T2_TO_T8
+expect lanes 1
+snap 9
+press GLO
+tap OCT-
+release GLO
+expect snap 8
+press GLO
+tap OCT+
+release GLO
+expect snap 9
+press GLO
+tap OCT-
+release GLO
+expect snap 8
+# (a stage that large leaves no room under a pattern's: an edit after it is undone, RANDOMIZE no longer)
+press GLO
+tap OCT+
+release GLO
+expect snap 9
+wait 1300
+track 1
+tap SEQ
+expect page Steps
+snap 14
+tapkey w0
+expect undos 1
+press GLO
+tap OCT-
+release GLO
+expect snap 14
+expect undos 0
+press GLO
+tap OCT-
+release GLO
+expect msg NOTHING_TO_UNDO_
+expect snap 14
+tap HOME
+expect page Arrange
+
+# ---- 95 again, in 16-step patterns: the step before RANDOMIZE and the one after it are there too
+projnew
+wait 50
+preset 2 rubber
+param 2 ltype 0
+preset 3 ep200
+param 3 ltype 0
+preset 4 pm_pad
+param 4 ltype 0
+preset 5 saw_lead
+param 5 ltype 0
+preset 6 nylon
+param 6 ltype 0
+preset 7 cut_glass
+param 7 ltype 0
+preset 8 violin
+param 8 ltype 0
+wait 1300
+lock 2 1 16 lspeed 91
+lock 2 1 16 lamt 41
+lock 2 1 16 ldest 3
+lock 2 1 16 lx 2
+lock 2 1 16 lx2 4
+lock 5 1 16 lspeed 90
+lock 5 1 16 lamt 40
+lock 5 1 16 ldest 2
+lock 5 1 16 lx 1
+lock 5 1 16 lx2 3
+lock 8 1 16 lspeed 91
+lock 8 1 16 lamt 41
+lock 8 1 16 ldest 3
+lock 8 1 16 lx 2
+lock 8 1 16 lx2 4
+lock 2 2 16 lspeed 90
+lock 2 2 16 lamt 40
+lock 2 2 16 ldest 2
+lock 2 2 16 lx 1
+lock 2 2 16 lx2 3
+lock 5 2 16 lspeed 91
+lock 5 2 16 lamt 41
+lock 5 2 16 ldest 3
+lock 5 2 16 lx 2
+lock 5 2 16 lx2 4
+lock 8 2 16 lspeed 90
+lock 8 2 16 lamt 40
+lock 8 2 16 ldest 2
+lock 8 2 16 lx 1
+lock 8 2 16 lx2 3
+lock 2 3 16 lspeed 91
+lock 2 3 16 lamt 41
+lock 2 3 16 ldest 3
+lock 2 3 16 lx 2
+lock 2 3 16 lx2 4
+lock 5 3 16 lspeed 90
+lock 5 3 16 lamt 40
+lock 5 3 16 ldest 2
+lock 5 3 16 lx 1
+lock 5 3 16 lx2 3
+lock 8 3 16 lspeed 91
+lock 8 3 16 lamt 41
+lock 8 3 16 ldest 3
+lock 8 3 16 lx 2
+lock 8 3 16 lx2 4
+lock 2 4 16 lspeed 90
+lock 2 4 16 lamt 40
+lock 2 4 16 ldest 2
+lock 2 4 16 lx 1
+lock 2 4 16 lx2 3
+lock 5 4 16 lspeed 91
+lock 5 4 16 lamt 41
+lock 5 4 16 ldest 3
+lock 5 4 16 lx 2
+lock 5 4 16 lx2 4
+lock 8 4 16 lspeed 90
+lock 8 4 16 lamt 40
+lock 8 4 16 ldest 2
+lock 8 4 16 lx 1
+lock 8 4 16 lx2 3
+lock 2 5 16 lspeed 91
+lock 2 5 16 lamt 41
+lock 2 5 16 ldest 3
+lock 2 5 16 lx 2
+lock 2 5 16 lx2 4
+lock 5 5 16 lspeed 90
+lock 5 5 16 lamt 40
+lock 5 5 16 ldest 2
+lock 5 5 16 lx 1
+lock 5 5 16 lx2 3
+lock 8 5 16 lspeed 91
+lock 8 5 16 lamt 41
+lock 8 5 16 ldest 3
+lock 8 5 16 lx 2
+lock 8 5 16 lx2 4
+lock 2 6 16 lspeed 90
+lock 2 6 16 lamt 40
+lock 2 6 16 ldest 2
+lock 2 6 16 lx 1
+lock 2 6 16 lx2 3
+lock 5 6 16 lspeed 91
+lock 5 6 16 lamt 41
+lock 5 6 16 ldest 3
+lock 5 6 16 lx 2
+lock 5 6 16 lx2 4
+lock 8 6 16 lspeed 90
+lock 8 6 16 lamt 40
+lock 8 6 16 ldest 2
+lock 8 6 16 lx 1
+lock 8 6 16 lx2 3
+lock 2 7 16 lspeed 91
+lock 2 7 16 lamt 41
+lock 2 7 16 ldest 3
+lock 2 7 16 lx 2
+lock 2 7 16 lx2 4
+expect lanes 95
+track 1
+tap SEQ
+expect page Steps
+snap 10
+tapkey w0
+expect undos 8
+snap 11
+tap HOME
+expect page Arrange
+wait 1300
+tap SEL
+row RANDOMIZE T2 TO T8
+tap SEL
+tap SEL
+expect msg RANDOMIZED_T2_TO_T8
+expect lanes 0
+snap 12
+wait 1300
+tap SEQ
+tapkey w4
+snap 13
+press GLO
+tap OCT-
+release GLO
+expect snap 12
+press GLO
+tap OCT-
+release GLO
+expect snap 11
+press GLO
+tap OCT-
+release GLO
+expect snap 10
+press GLO
+tap OCT+
+release GLO
+expect snap 11
+press GLO
+tap OCT+
+release GLO
+expect snap 12
+press GLO
+tap OCT+
+release GLO
+expect snap 13
+press GLO
+tap OCT-
+release GLO
+press GLO
+tap OCT-
+release GLO
+expect snap 11
+expect dirtywarn 0

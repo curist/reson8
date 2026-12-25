@@ -1,0 +1,23 @@
+# (ours) the Lanes list with the longest name a lane can have: a kit sound's knob, "T1 shaker mod decay" (the x FM
+# model's), and "slow start" after it, 31 characters. They were joined in 24: make test-san names a write past the end.
+# The row keeps 27, as every list's
+wait 300
+param 1 d9.model 17
+param 1 d10.model 17
+modpat 1 16
+scenemod 1 1
+modlane 1 1 d9.k4 ease_in
+modlane 1 1 d10.k4 ease_in
+track 14
+tap SEQ
+expect page Lanes
+expect tag MOD>P1>S1>T1_shaker_mod_decay
+tap SEL
+wait 100
+expect rowval LANE_1 T1_shaker_mod_decay,_slow_s
+expect rowval LANE_2 T1_string_mod_decay,_slow_s
+expect rowval TARGET_KNOB shaker_mod_decay
+row REMOVE LANE
+tap SEL
+wait 50
+expect modlanes 1 1

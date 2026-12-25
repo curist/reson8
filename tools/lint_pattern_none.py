@@ -43,12 +43,12 @@ GATE = "pat_edit"
 # each primitive that writes a pattern, and the argument naming the pattern it writes (0-based)
 WRITES = {
     "pat_stw": 1, "pat_free": 1, "pat_free_q": 1, "pat_copy": 1, "pattern_woven": 1, "tp_len_set": 0, "step_put": 0,
-    "lane_alloc": 2, "lane_alloc_at": 3, "lane_pool_set": 2, "step_clear_locks": 2, "step_clear_notes": 2,
+    "lane_alloc": 2, "lane_pool_set": 2, "step_clear_locks": 2, "step_clear_notes": 2,
     "pattern_clear_locks": 2, "hit_put": 1, "hit_sound_off": 1, "step_val_put": 1, "step_add": 1, "step_add_core": 1,
     "step_wipe": 1, "step_vals_off": 1, "paste_steps": 1, "mv_restore": 1, "kit_pitch": 1, "kit_vel": 1,
     "step_pitch": 1, "drum_len_put": 0, "undo_pat": 1,
     # the move helpers (re-review 1, I-A: mv_trial wrote pattern 1 through them) and the undo's own apply
-    "mv_apply": 1, "mv_reset": 1, "step_back": 1, "mv_restore_lanes": 1, "lanes_set": 1, "undo_img_put": 1,
+    "mv_apply": 1, "mv_reset": 1, "step_back": 1, "mv_restore_lanes": 1, "undo_img_put": 1,
 }
 # the pattern a track plays, as the screen names it: cur_pat(), tpat(), or seq.ppat[] read straight
 SHOWN = re.compile(r"\b(?:cur_pat|tpat)\s*\(|\bseq\s*\.\s*ppat\s*\[")

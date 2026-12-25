@@ -71,8 +71,7 @@ static void cc_par(int t, int p, int v)       /* a track's parameter from a CC (
         set_tp(t, p, v);                       /* an FX track's knobs: 0..127 as they come */
     else
         set_tp(t, p, cc_to(v, in->lo, in->hi > 127 ? 127 : in->hi));   /* (a knob past 127, the envelopes': CCs as before) */
-    if (seq.rec && playing() && !is_aux(t) && !no_lock(proj.trk[t].par, p))
-        seq_rec_knob(&seq, t, p, proj.trk[t].par[p]);
+    rec_lock(t, p);
 }
 static void cc_master(int m, int v)
 {

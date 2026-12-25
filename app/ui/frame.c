@@ -138,6 +138,7 @@ void ui_frame(void)
     if (seq.note_dirty) {                        /* (local fork) a take wrote notes or the weave */
         mv_written();                            /* (an open move/rotate preview: the write is not its) */
         seq.note_dirty = 0;
+        take_drain();                            /* (into its undo stage) */
         dirty_allow();
         mark_dirty();
     }

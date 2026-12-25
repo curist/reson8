@@ -125,6 +125,16 @@ typedef struct {
 #define OFF_NO_MIDI 0x80u
 enum { OFF_NOTE, OFF_PUNCH, OFF_DRUM, OFF_ARP, OFF_STEPARP, OFF_SROLL };
 
+/* what a take is about to write, as it was: the interrupt puts it in seq_t's take ring first, the main loop keeps it in
+ * the take's undo stage (ui/stages.c take_drain). what: TK_LOCK a kit sound's own setting (who its lane's place in the
+ * pool, at in val[]), TK_STEP a step and TK_LEN the length (tpat_t nst) of pattern who (track * NPATT + pattern),
+ * TK_WEAVE step at of WEAVE's pattern who. The last three are the stage's records as they are (undo.c: their first byte is
+ * past a lane's 0..NQUART, TK_STEP's UH_R15) */
+enum { TK_LOCK, TK_STEP = 5, TK_WEAVE, TK_LEN };
+typedef struct { uint8_t what, who, at, was[sizeof(step_t)]; } take_t;
+#define TK_RING 32u                   /* what a take writes between two frames, many times over (a key is two at most
+                                       * but on a kit, five); a power of two */
+
 typedef struct {                      /* one track's runtime (interrupt only) */
     uint8_t pos;                      /* the step playing */
     uint8_t started;
@@ -379,6 +389,9 @@ typedef struct {
                                        * time, where it would be had it never looped) */
     volatile uint8_t note_dirty;      /* (local fork) a take wrote a pattern or the weave: the main loop marks the
                                        * project unsaved (autosave keeps the take) */
+    take_t tk[TK_RING];               /* the take's writes not in its undo stage yet: tk_w the interrupt's, tk_r the */
+    volatile uint8_t tk_w, tk_r;      /* main loop's, both running on; tk_lost: one did not fit */
+    volatile uint8_t tk_lost;
     volatile uint8_t pcue[NSEQT];     /* a pattern cued per track, 0xFF none */
     volatile uint8_t req_scene;       /* seq_set_scene: apply now, 0xFF none */
     volatile int8_t req_song;         /* seq_song_start: the slot to start the song from, -1 none (applied with the
@@ -422,7 +435,7 @@ typedef struct {
     uint8_t ext_ok, ext_noted;        /* (ext_noted: a note recorded into rec_target in this take: only then does a
                                        * pattern grow, it loops at its length till you play) */
     uint8_t rec_used;                 /* the take has written something (a note, rec_write; a knob's motion,
-                                       * seq_rec_knob): the UI's REC tap latches only when it wrote nothing, so a note
+                                       * ui/stages.c rec_lock): the UI's REC tap latches only when it wrote nothing, so a note
                                        * or a knob moved under the press makes it a held take, not a tap. Cleared
                                        * before rec is published, so a block's write cannot be cleared after it */
     uint32_t rec_written[NSEQT][2];   /* steps written since the playhead last passed them (by step mod 64: a step 64 on
@@ -569,7 +582,8 @@ uint32_t seq_punch_mask(const seq_t *s, int trk);   /* the 12 PX_* bits in force
  * live recording); count_in (bars) stays as an option on top */
 void seq_rec(seq_t *s, int on);
 static inline int seq_rec_used(const seq_t *s) { return s->rec_used; }   /* (the take has written something) */
-void seq_rec_knob(seq_t *s, int trk, int param, int val);   /* REC held + a knob: a lock on the step playing */
+int seq_rec_at(const seq_t *s, int trk, int param);   /* REC + a knob of track 1..8 while playing: the step
+                                                     * its lock goes on, of the pattern playing (ppat). -1 none */
 int seq_rec_pos(const seq_t *s, int trk);           /* the step live keys land on now */
 int seq_step_rec(seq_t *s, int trk, int step, int note, int vel);   /* step record: the note into the step of the
                                                      * track's pattern (overdubs; the UI moves its cursor); 1 = written */

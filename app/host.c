@@ -29,6 +29,7 @@
  *   storesave FILE, storeload FILE   the simulated flash's store to a file, and back (an old build's projects)
  *   dump OUT [open|N|all]        (local fork) the store as text: the open project, slot N, or all and the user presets
  *                                (dump.c; tools/loom_dump.py)
+ *   takelost                     (ours) a take wrote more in a frame than its undo ring holds
  *   snap N                       (ours, landing 6) the project in memory as the dump reads it, kept as N (1..32);
  *                                expect snap N: the project dumps the same now (the first line that differs)
  *   cores N                      the second core on (1) or off (0): its job then runs in place
@@ -3626,21 +3627,24 @@ static int song_cmd(const char *cmd)
         if (n < 2 || hnum(w[1]) < 0 || hnum(w[1]) > NQUART)
             host_die("pastesteal N: 0..4", n > 1 ? w[1] : "");
         host_paste_steal = hnum(w[1]);
-    } else if (!strcmp(cmd, "rawlane")) {          /* rawlane TRK PAT PARAM V..: a lane written as it is, unchecked (a
-                                                     * test hook: the bytes a bad store would hold, for patterns_clamp;
-                                                     * numbers as C writes them) */
+    } else if (!strcmp(cmd, "rawlane")) {          /* rawlane TRK PAT PARAM[/PAGE] V..: a lane written as it is,
+                                                     * unchecked (a test hook: the bytes a bad store would hold, for
+                                                     * patterns_clamp; numbers as C writes them; PAGE 1..4, 1 with none) */
+        char *pg = n > 3 ? strchr(w[3], '/') : 0;
         lane_t *l = pats.lane;
         while (l < pats.lane + NLANE && l->used)
             l++;
         if (n < 4 || l == pats.lane + NLANE)
             host_die("rawlane TRK PAT PARAM V..: no lane left, or too few words", "");
+        if (pg)
+            *pg++ = 0;
         l->trk = (uint8_t)hnumx(w[1]);
         l->pat = (uint8_t)hnumx(w[2]);
         l->param = (uint16_t)hnumx(w[3]);
         for (k = 0; k < PAGE_STEPS; k++)
             l->val[k] = k + 4 < n ? (uint8_t)hnumx(w[k + 4]) : LOCK_NONE;
         l->gen++;
-        l->used = 1;
+        l->used = (uint8_t)(pg ? 1 + (hnumx(pg) - 1) % NQUART : 1);
         lane_epoch++;
     } else if (!strcmp(cmd, "rawpg")) {            /* rawpg T PAT Q PAGE: a pattern's page number for quarter Q (1..4) as it is,
                                                      * unchecked (a test hook beside rawlane: what patterns_clamp drops) */
@@ -4211,6 +4215,9 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         ring_force = hnum(a);
     else if (!strcmp(cmd, "steps"))
         steps_print(hnum(a), hnum(b));
+    else if (!strcmp(cmd, "takelost"))              /* takelost: a take wrote more in a frame than its ring holds (seq.h
+                                                     * TK_RING; a test hook: a script's keys come a frame apart) */
+        seq.tk_lost = seq.note_dirty = 1;
     else if (!strcmp(cmd, "undostats")) {           /* (local fork) undostats: the undo history's stages, bytes, largest */
         int d, u;
         uint32_t used, big;

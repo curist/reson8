@@ -46,13 +46,6 @@ static void punch_key(int k, int on)
     const uint32_t was = px_both(ui.px_held);
     if (fx < 0 && k != PXB_KEY)
         return;
-    if (rec_live()) {                            /* (local fork) it writes the throw track's pattern during a take:
-                                                  * a level joined to the take's, closed as soon as it is let go */
-        if (on)
-            undo_take_more(AUX_PUNCH, cur_pat(AUX_PUNCH), 0);
-        else
-            undo_shut();
-    }
     if (k == PXB_KEY) {
         if (on) {
             ui.px_mode = (uint8_t)((ui.px_mode & PXB_ON) | PXB_HELD | (ui.px_held ? PXB_USED : 0));
@@ -125,16 +118,7 @@ static void scene_go(int n, int when)
         num_s((uint32_t)n + 1u, bpe_cat(t, S_S));
         say_bs(S_NEW_SCENE, t);
     }
-    engine_scene(n, playing() ? when : SCENE_NOW);
-    proj.scene = (uint8_t)n;
-    if (rec_live() && undo_take && undo_rec_trk < NSEQT) {   /* (local fork) the take goes on into the new scene's
-                                                  * pattern for its track: its own stage, joined to the take's.
-                                                  * engine_scene only queues the change, so cur_pat is the old one) */
-        int np = pats.scene[n].pat[undo_rec_trk] < NPATT ? pats.scene[n].pat[undo_rec_trk] : 0;   /* ("-": 0, the
-                                                  * sequencer's mapping) */
-        undo_take_more(undo_rec_trk, np, 1);
-        undo_rec_pat = (uint8_t)np;
-    }
+    scene_to(n, playing() ? when : SCENE_NOW);
 }
 static int scene_when(void)                      /* SWITCH SCENES AT (HOME + PRESETS and the knob too, as the white
                                                   * keys: #54) */
@@ -178,15 +162,14 @@ static int scene_hold(int w)
     int from = ui.scene_from;
     char t[8];
     if (seq.cue == w) {
-        engine_scene(cur_scene(), SCENE_BAR);    /* (the scene playing again: the cue is off) */
-        proj.scene = (uint8_t)cur_scene();       /* (and the project's: scene_go set it at the press; left there, a
-                                                  * clear of the scene cued left it on a cleared scene) */
+        scene_to(cur_scene(), SCENE_BAR);        /* (the scene playing again: the cue is off; and the project's, which
+                                                  * scene_go set at the press: left there, a clear of the scene cued
+                                                  * left it on a cleared scene) */
     }
     if (!ui.scene_made)
         return 0;
     if (cur_scene() == w && from < NSCENE && from != w) {
-        engine_scene(from, SCENE_NOW);           /* (a copy of it: nothing changes to the ear) */
-        proj.scene = (uint8_t)from;
+        scene_to(from, SCENE_NOW);               /* (a copy of it: nothing changes to the ear) */
     }
     pats.scene[w].used = 0;
     num_s((uint32_t)w + 1u, bpe_cat(t, S_S));

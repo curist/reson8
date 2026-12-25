@@ -264,11 +264,9 @@ static void act_paste(int locks_only)
                         failed = 1;
                 }
             if (failed) {
-                for (int q = 0; q < NQUART; q++)
-                    if (reserved >> q & 1u)
-                        pat_free_q(&pats, tp, q);
+                pages_go(tp, reserved);
                 pat_no_room = 0;                /* (the failed reservation's banner: the refusal speaks instead) */
-                cap_refuse(CAP_ROOM);
+                cap_refuse();
                 act_res = -1;
                 return;
             }
@@ -414,8 +412,9 @@ static void act_copy_empty(void)
         act_res = -1;
         return;
     }
-    /* (local fork) the copy and the pick it makes are one edit: the pattern's stage, the pick's joined to it */
-    undo_pat(trk, to, UNDO_RUN_MS);              /* lint_none: the destination, an empty pattern, then picked */
+    /* (local fork) the copy and the pick it makes are one edit: the pattern's stage, one of its own (with the pick's it
+     * fits the history: state.c's assert), the pick's joined to it */
+    undo_pat(trk, to, 0);                        /* lint_none: the destination, an empty pattern, then picked */
     full = pat_copy_lanes(trk, from, trk, to, 0);
     undo_join();                                 /* (the pick's stage: the arrangement's, joined to the copy's) */
     undo_arr();

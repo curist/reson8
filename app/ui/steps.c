@@ -162,7 +162,11 @@ static int tc_index(int c)
             used |= undo_tconds(i);
         for (int p = 0; p < NPAGE; p++)
             for (int s = 0; s < PAGE_STEPS; s++)
-                used |= 1u << TC_OF(pats.page[p].st[s].comp) | 1u << TC_OF(pats.page[p].st[s].comp2);
+                used |= tcond_step(&pats.page[p].st[s]);
+        for (uint8_t r = seq.tk_r; r != seq.tk_w; r++)   /* (after the steps: what a take
+                                                  * wrote since is here) */
+            if (seq.tk[r % TK_RING].what == TK_STEP)
+                used |= tcond_step((const step_t *)seq.tk[r % TK_RING].was);
         for (int h = 0; h < NHIT; h++)
             used |= 1u << TC_OF(pats.hit[h].comp) | 1u << TC_OF(pats.hit[h].comp2);
         for (int i = 0; i < NTCOND; i++)

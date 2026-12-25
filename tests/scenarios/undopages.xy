@@ -442,7 +442,7 @@ wait 60
 expect noteat 2 1 65 1 60
 expect pagesfree 2
 # ---- additive PASTE STEP's lanes (plan 1): a full lane pool refuses the whole paste; a target pattern of 26 lanes
-# (the undo's image holds no more) refuses the paste that would make 27, before a stage opens, and the redo stays
+# (all the undo held once) takes a paste that makes 28, undone and redone
 projnew
 wait 300
 tap SEQ
@@ -505,7 +505,7 @@ expect redos 1
 expect note 2 1 65 0
 expect lock 2 1 1 cut 40
 expect lock 2 1 65 cut -1
-# 26 lanes on the target pattern: the paste that needs a 27th is refused, the source and target as they were
+# 26 lanes on the target pattern: the paste that needs a 27th is one edit more, undone and redone
 projnew
 wait 300
 tap EDIT
@@ -568,29 +568,15 @@ row PASTE STEP
 tap SEL
 key w2 up
 wait 60
-said clear locks first
-expect listopen 1                    # (the refusal stays on its row: the list and the row survive it)
-expect listsel PASTE_STEP
-expect note 2 1 3 0
-expect lock 2 1 1 1 40
-expect lock 2 1 1 25 40
+said PASTED
+expect listopen 0
+expect note 2 1 3 60
+expect lock 2 1 3 pan 20
 expect lock 2 1 1 26 40
 expect noteat 3 1 1 1 60
 expect lock 3 1 1 pan 20
-expect lanes 27
-expect redos 1
-# the redo replays the prior edit, the undo puts it back: the source and target stay as they were
-press GLO
-tap OCT+
-release GLO
-wait 60
+expect lanes 28
 expect redos 0
-expect note 2 1 3 0
-expect lock 2 1 1 1 40
-expect lock 2 1 1 25 40
-expect lock 2 1 1 26 40
-expect noteat 3 1 1 1 60
-expect lock 3 1 1 pan 20
 press GLO
 tap OCT-
 release GLO
@@ -600,5 +586,14 @@ expect note 2 1 3 0
 expect lock 2 1 1 1 40
 expect lock 2 1 1 25 40
 expect lock 2 1 1 26 40
-expect noteat 3 1 1 1 60
 expect lock 3 1 1 pan 20
+expect lanes 27
+press GLO
+tap OCT+
+release GLO
+wait 60
+expect redos 0
+expect note 2 1 3 60
+expect lock 2 1 3 pan 20
+expect lock 2 1 1 26 40
+expect lanes 28

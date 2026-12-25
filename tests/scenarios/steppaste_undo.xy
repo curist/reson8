@@ -32,8 +32,8 @@ expect noteat 2 1 16 1 0
 expect noteat 2 1 15 1 60
 undostats
 
-# a step pressed before a take started belongs to the take: its release neither writes nor pastes, and the take
-# keeps the one stage it opened
+# a step pressed before a take started belongs to the take: its release neither writes nor pastes, and the take,
+# which writes nothing, has no stage
 key w0 down
 wait 800
 expect head *|S1:_C4_E4
@@ -49,6 +49,6 @@ key w15 up
 wait 30
 unsaid PASTED
 expect noteat 2 1 16 1 0
-expect undos 8
+expect undos 7
 tap PLAY
 wait 60

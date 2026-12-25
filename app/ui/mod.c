@@ -10,7 +10,7 @@ static void mod_edited(void)                     /* a lane's values or kind, the
 static void mod_set_shape(int l, int sh)         /* lane l (a pool index): its shape (LS_*) */
 {
     static const char *const SAY[NLS] = {"STEP", "RAMP", "SLOW START", "SLOW END", "SMOOTH"};   /* (pages/mod_lanes.c LANE_SHAPE_NAME) */
-    char t[24];
+    char t[MOD_NAME];
     if (sh < 0 || sh >= NLS || lane_shape(&pats.lane[l]) == sh)
         return;
     undo_mod(lane_mod_pat(&pats.lane[l]), 1, UNDO_RUN_MS);   /* (ours, S22) */
@@ -81,8 +81,7 @@ static void mod_knob(int k, int32_t e)
     default: {                                   /* the lane's value on the step last tapped; REC while playing:
                                                   * the target's own knob, its moves written into the lane */
         lane_t *L;
-        int tg, p, hi, n, st, at;
-        uh_key_t ok;
+        int tg, p, hi, n, st, at, w = -1;
         if (l < 0)
             return;
         if (!(seq.rec && playing())) {           /* (setting a value, not playing the parameter) */
@@ -105,29 +104,20 @@ static void mod_knob(int k, int32_t e)
             at = seq.mod_pat == pt ? seq.mod_pos : NSTEP;
             plat_unlock(irq);
         }
-        if (at < NSTEP && (!undo_rec_mod || undo_rec_mpat != pt)) {   /* (ours, S22) the take's stage, at its
-                                                  * first move on this MOD pattern, before the knob's own: kept whole
-                                                  * while it records (undo_close), so it holds every value the take
-                                                  * writes there. Another pattern (a scene change mid-take), or after
-                                                  * an undo or another edit's stage: a stage of its own, joined to the
-                                                  * take's when that is the newest, as a pattern take's
-                                                  * (undo_take_more) */
-            if (undo_rec_mod && uh_peek(0, &ok) && ok.kind == U_MOD && ok.n && ok.pt == undo_rec_mpat)
-                undo_join();
-            undo_rec_own = 1;
-            undo_mod(pt, 1, UNDO_REC_MS);
-            undo_rec_own = 0;
-            undo_take = 1;
-            undo_rec_mod = 1;
-            undo_rec_mpat = (uint8_t)pt;
+        if (at < NSTEP) {                        /* (ours, S22) the lane it writes, in the take's stage before the
+                                                  * knob's own is open (take_lane), so the first knob's joins it: one
+                                                  * undo takes both. After another edit's stage the take goes on in one
+                                                  * of its own, above it, its knob's joined to that */
+            if (undo_take != TAKE_LOST && !take_top() && !uh_joined(0)) {
+                (void)undo_close();
+                undo_take = TAKE_NEW;
+            }
+            w = take_lane(mlpg(l, at), L->trk, L->pat, p, at);
         }
         n = seq_mod_value(&seq, tg, p);          /* (from the value playing: the knob takes over from there) */
         n = clampi((n >= 0 ? n : mod_val(tg, p)) + (hi < 16 ? (e > 0 ? 1 : -1) : (int)e), mod_lo(tg, p), hi);
         undo_rec_own = at < NSTEP;               /* (ours, S22: the knob's own stage, part of the take's move) */
-        if (at < NSTEP && uh_peek(0, &ok) && ok.kind == U_MOD && ok.n && ok.pt == pt)   /* (ours, S22: the take's
-                                                  * stage the newest, the knob's first stage joined to it, so one
-                                                  * undo takes the take and the knob it moved; a stage of the knob's
-                                                  * open already takes the move, undo_run) */
+        if (at < NSTEP && take_top())
             undo_join();
         if (tg == MODT_MST)
             master_to(p, n);
@@ -135,10 +125,8 @@ static void mod_knob(int k, int32_t e)
             set_tp(tg, p, n);
         undo_join_next = 0;                      /* (the knob at its end: no stage of its own, nothing to join) */
         undo_rec_own = 0;
-        if (seq.rec && playing() && at < NSTEP && mlpgw(l, at) >= 0) {   /* REC: written as it turns */
-            dirty_allow();                       /* (ours, S22: the take's stage, opened at its first move and kept
-                                                  * whole, holds this write, as a pattern take's: seq.note_dirty) */
-            pats.lane[mlpgw(l, at)].val[LV(at)] = (uint8_t)n;
+        if (w >= 0) {                            /* REC: written as it turns */
+            pats.lane[w].val[LV(at)] = (uint8_t)n;
             seq.mod_edit = 1;
         } else
             return;
@@ -196,6 +184,23 @@ static void mod_clear_held(void)                 /* SEL with steps held: their v
     mod_edited();
     say_bb(S_CLEARED, S_STEP_VALUES);
 }
+/* REMOVE LANE and CLEAR LANE: the lane picked gone, or (wipe) its values, every page's. 0: none picked. (noinline: in
+ * action_run it took that function's jump table past its two-byte entries, 250 B) */
+static __attribute__((noinline)) int mod_lane_gone(int wipe)
+{
+    const int l = mod_lane_now();
+    char t[MOD_NAME];
+    if (l < 0)
+        return 0;
+    mod_tgt_name(lane_mod_tgt(&pats.lane[l]), pats.lane[l].param, t);
+    undo_mod(lane_mod_pat(&pats.lane[l]), 1, UNDO_RUN_MS);   /* (ours, S22) */
+    mod_lane_drop(pats.lane, l, wipe);
+    if (!wipe && ui.mod_lane)
+        ui.mod_lane--;
+    mod_edited();
+    say_bs(wipe ? S_CLEARED : S_REMOVED, t);
+    return 1;
+}
 static int mod_row_lane(void)                    /* the SEL list's row picked: which of the pattern's lanes */
 {
     int i = 0;
@@ -207,7 +212,7 @@ static int mod_row_lane(void)                    /* the SEL list's row picked: w
  * let go (its knob's value back). 0: the pattern has a lane on it already */
 static int mod_retarget(int l, int tg, int p)
 {
-    char t[24];
+    char t[MOD_NAME];
     const int lo = mod_lo(tg, p), hi = mod_hi(tg, p), o = mod_lane_find(pats.lane, lane_mod_pat(&pats.lane[l]), tg, p);
     if (o >= 0 && o != l)                        /* (ours, S22: mod_lane_retarget's refusal, before the stage) */
         return 0;
@@ -282,7 +287,7 @@ static int mod_add(int tg, int p)
     uint8_t ix[NMODL];
     const int pt = mod_pat_now(), had = mod_lane_find(pats.lane, pt, tg, p) >= 0;
     int l;
-    char t[24];
+    char t[MOD_NAME];
     if (!had && mod_lanes(pats.lane, pt, ix) >= NMODL) {   /* (ours, S22: mod_lane_add's two refusals, before the
                                                   * stage: -2, then the pool's -1) */
         say_no_bb(S_EIGHT_LANES, S_A_PATTERN_S_MOST);   /* (ours: upstream's "the most per pattern" is wider than our header) */

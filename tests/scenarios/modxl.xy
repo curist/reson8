@@ -1,8 +1,7 @@
-# (ours, S23; landing 6's final review, I2) a sound change's undo stage (U_XL) holds the track's locks first, all of
-# them while they fit the image's 26 (more: none, as before landing 6), then the MOD lanes on the track in the pool's
-# order while room is left; its undo brings back the locks and the MOD lanes it dropped that are in the image, never
-# clearing a MOD lane the change kept; its redo drops again the ones the image held. T2's bass (hybrid) to MIDI: its
-# locks and MOD lanes on knobs MIDI names otherwise go (the LFO's), the cutoff's stay
+# (ours, S23) a sound change's undo stage (U_XL) holds every lock and MOD lane on the track that the change drops, however
+# many: its undo brings those back and never clears a MOD lane the change kept, its redo drops them again. (Until it held
+# only those, it was an image of 26 lanes, the locks first, and (4) lost one.) T2's bass (hybrid) to MIDI: its locks and MOD
+# lanes on knobs MIDI names otherwise go (the LFO's), the cutoff's stay
 # (1) 18 locks, no MOD lane: all come back (the control: as before landing 6)
 wait 100
 preset 2 bass
@@ -42,8 +41,8 @@ release GLO
 wait 50
 expect par2.engine 0
 expect snap 2
-# (2) the same 18 locks and 8 MOD lanes on the cutoff (26 lanes, the image's fill), the MOD lanes kept: the
-# locks all come back (before the fix: none), the MOD lanes untouched
+# (2) the same 18 locks and 8 MOD lanes on the cutoff (26 lanes), the MOD lanes kept: the
+# locks all come back, the MOD lanes untouched
 projnew
 wait 100
 preset 2 bass
@@ -91,9 +90,7 @@ release GLO
 wait 50
 expect par2.engine 0
 expect snap 2
-# (3) 10 locks and 16 MOD lanes (26, the image's fill), the MOD lanes on T2's LFO speed dropped with 9 of the
-# locks, those on its cutoff kept: the image holds the locks and the MOD lanes in the pool's order, so every lane
-# comes back
+# (3) 10 locks and 16 MOD lanes (26), the MOD lanes on T2's LFO speed dropped with 9 of the locks, those on its cutoff kept
 projnew
 wait 100
 preset 2 bass
@@ -144,9 +141,8 @@ release GLO
 wait 50
 expect par2.engine 0
 expect snap 2
-# (4) the same 18 locks and 8 MOD lanes on T2's LFO speed, and one lock more (27 lanes, one past the image), all
-# dropped: the image holds 19 locks first and the first 7 MOD lanes, which come back (the 8th past the room, lost:
-# the image's limit); the redo drops them again
+# (4) the same 18 locks and 8 MOD lanes on T2's LFO speed, and one lock more (27 lanes), all dropped: all come back; the
+# redo drops them again
 projnew
 wait 100
 preset 2 bass
@@ -178,6 +174,7 @@ modlane 6 2 lspeed smooth
 modlane 7 2 lspeed smooth
 modlane 8 2 lspeed smooth
 expect lanes 27
+snap 1
 knob 2 engine midi
 expect par2.engine 0
 expect lanes 0
@@ -187,12 +184,32 @@ tap OCT-
 release GLO
 wait 50
 expect par2.engine 2
-expect lanes 26
-expect modlanes 7 1
-expect modlanes 8 0
+expect lanes 27
+expect modlanes 8 1
+expect snap 1
 press GLO
 tap OCT+
 release GLO
 wait 50
 expect par2.engine 0
+expect snap 2
+# (5) a MOD lane over two of its pages (steps 1 and 70): both come back
+projnew
+wait 100
+preset 2 bass
+modlane 1 2 lspeed smooth
+modval 1 2 lspeed 1 30 70 50
+expect lanes 2
+snap 1
+knob 2 engine midi
+expect lanes 0
+snap 2
+press GLO
+tap OCT-
+release GLO
+expect modvals 1 2 lspeed 2
+expect snap 1
+press GLO
+tap OCT+
+release GLO
 expect snap 2

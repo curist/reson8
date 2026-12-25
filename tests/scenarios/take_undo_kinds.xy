@@ -1,0 +1,807 @@
+# one undo for a recording (take_undo.xy), of every kind of thing a take writes: each record mode, eight tracks at once,
+# drums with a length and settings of their own, WEAVE, throws, a MOD lane; and what it cannot undo: NO ROOM changes
+# nothing, and a take past the history's room or its ring's is said and leaves the older steps
+wait 300
+master 0
+# eight tracks over MIDI, their notes in one moment, and again let go
+projnew
+wait 40
+track 2
+tap EDIT
+tap SEQ
+snap 1
+press REC
+tap PLAY
+release REC
+wait 300
+midi 90 28 64
+midi 91 29 64
+midi 92 2A 64
+midi 93 2B 64
+midi 94 2C 64
+midi 95 2D 64
+midi 96 2E 64
+midi 97 2F 64
+wait 170
+midi 80 28 00
+midi 81 29 00
+midi 82 2A 00
+midi 83 2B 00
+midi 84 2C 00
+midi 85 2D 00
+midi 86 2E 00
+midi 87 2F 00
+wait 130
+midi 90 2B 64
+midi 91 2C 64
+midi 92 2D 64
+midi 93 2E 64
+midi 94 2F 64
+midi 95 30 64
+midi 96 31 64
+midi 97 32 64
+wait 170
+midi 80 2B 00
+midi 81 2C 00
+midi 82 2D 00
+midi 83 2E 00
+midi 84 2F 00
+midi 85 30 00
+midi 86 31 00
+midi 87 32 00
+wait 130
+midi 90 2E 64
+midi 91 2F 64
+midi 92 30 64
+midi 93 31 64
+midi 94 32 64
+midi 95 33 64
+midi 96 34 64
+midi 97 35 64
+wait 170
+midi 80 2E 00
+midi 81 2F 00
+midi 82 30 00
+midi 83 31 00
+midi 84 32 00
+midi 85 33 00
+midi 86 34 00
+midi 87 35 00
+wait 130
+tap PLAY
+wait 100
+expect filled1 3
+expect filled2 3
+expect filled3 3
+expect filled4 3
+expect filled5 3
+expect filled6 3
+expect filled7 3
+expect filled8 3
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+expect undos 0
+expect dirtywarn 0
+# auto: over notes already there, 5 s (a bar is 1 s)
+projnew
+wait 40
+track 2
+tap EDIT
+tap SEQ
+step 2 1 1 49 90
+step 2 1 4 52 90
+step 2 1 7 55 90
+step 2 1 11 59 90
+step 2 1 16 64 90
+recmode auto
+snap 1
+press REC
+tap PLAY
+release REC
+wait 260
+key w3 down
+wait 150
+key w3 up
+wait 1700
+key w4 down
+key b1 down
+wait 400
+key w4 up
+key b1 up
+wait 2500
+tap PLAY
+wait 100
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+expect undos 0
+expect dirtywarn 0
+# overdub: over notes already there, 5 s (a bar is 1 s)
+projnew
+wait 40
+track 2
+tap EDIT
+tap SEQ
+step 2 1 1 49 90
+step 2 1 4 52 90
+step 2 1 7 55 90
+step 2 1 11 59 90
+step 2 1 16 64 90
+recmode overdub
+snap 1
+press REC
+tap PLAY
+release REC
+wait 260
+key w3 down
+wait 150
+key w3 up
+wait 1700
+key w4 down
+key b1 down
+wait 400
+key w4 up
+key b1 up
+wait 2500
+expect plen2 16
+tap PLAY
+wait 100
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+expect undos 0
+expect dirtywarn 0
+# replace: over notes already there, 5 s (a bar is 1 s)
+projnew
+wait 40
+track 2
+tap EDIT
+tap SEQ
+step 2 1 1 49 90
+step 2 1 4 52 90
+step 2 1 7 55 90
+step 2 1 11 59 90
+step 2 1 16 64 90
+recmode replace
+snap 1
+press REC
+tap PLAY
+release REC
+wait 260
+key w3 down
+wait 150
+key w3 up
+wait 1700
+key w4 down
+key b1 down
+wait 400
+key w4 up
+key b1 up
+wait 2500
+expect filled2 <5
+tap PLAY
+wait 100
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+expect undos 0
+expect dirtywarn 0
+# extend: over notes already there, 5 s (a bar is 1 s)
+projnew
+wait 40
+track 2
+tap EDIT
+tap SEQ
+step 2 1 1 49 90
+step 2 1 4 52 90
+step 2 1 7 55 90
+step 2 1 11 59 90
+step 2 1 16 64 90
+recmode extend
+snap 1
+press REC
+tap PLAY
+release REC
+wait 260
+key w3 down
+wait 150
+key w3 up
+wait 1700
+key w4 down
+key b1 down
+wait 400
+key w4 up
+key b1 up
+wait 2500
+expect plen2 >16
+tap PLAY
+wait 100
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+expect undos 0
+expect dirtywarn 0
+# a kit whose drums have lengths of their own, over a hit with a chance: overdubbed, then replaced
+projnew
+wait 40
+track 1
+tap EDIT
+tap SEQ
+hits 1 1 1 x...x...x...x...
+hits 1 1 4 x.x.x.x.x.x.x.x.
+dlen 1 1 4 12
+chance 1 1 5 40 1
+recmode overdub
+snap 1
+press REC
+tap PLAY
+release REC
+wait 200
+key w0 down
+wait 60
+key w0 up
+wait 190
+key w2 down
+wait 60
+key w2 up
+wait 40
+key w0 down
+wait 60
+key w0 up
+wait 1500
+tap PLAY
+wait 100
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+expect undos 0
+expect dirtywarn 0
+projnew
+wait 40
+track 1
+tap EDIT
+tap SEQ
+hits 1 1 1 x...x...x...x...
+hits 1 1 4 x.x.x.x.x.x.x.x.
+dlen 1 1 4 12
+chance 1 1 5 40 1
+recmode replace
+snap 1
+press REC
+tap PLAY
+release REC
+wait 200
+key w0 down
+wait 60
+key w0 up
+wait 190
+key w2 down
+wait 60
+key w2 up
+wait 40
+key w0 down
+wait 60
+key w0 up
+wait 1500
+tap PLAY
+wait 100
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+expect undos 0
+expect dirtywarn 0
+# the hit's setting the take cleared stays the take's to give back, the table filled with others after it
+projnew
+wait 40
+bpm 240
+track 1
+tap EDIT
+tap SEQ
+hits 1 1 1 x...xx..x...x...
+chance 1 1 6 40 1
+step 1 1 6 0 0
+hits 1 1 2 xxxxxxxxxxxxxxxx
+hits 1 1 3 xxxxxxxxxxxxxxxx
+hits 1 1 4 xxxxxxxxxxxxxxxx
+snap 1
+press REC
+tap PLAY
+release REC
+wait 240
+key w0 down
+wait 60
+key w0 up
+wait 100
+tap PLAY
+wait 100
+expect kcond1.1.6.1 0
+chance 1 1 1 41 2
+chance 1 1 2 42 2
+chance 1 1 3 43 2
+chance 1 1 4 44 2
+chance 1 1 5 45 2
+chance 1 1 6 46 2
+chance 1 1 7 47 2
+chance 1 1 8 48 2
+chance 1 1 9 49 2
+chance 1 1 10 50 2
+chance 1 1 11 51 2
+chance 1 1 12 52 2
+chance 1 1 13 53 2
+chance 1 1 14 54 2
+chance 1 1 15 55 2
+chance 1 1 16 56 2
+chance 1 1 1 57 3
+chance 1 1 2 58 3
+chance 1 1 3 59 3
+chance 1 1 4 60 3
+chance 1 1 5 61 3
+chance 1 1 6 62 3
+chance 1 1 7 63 3
+chance 1 1 8 64 3
+chance 1 1 9 65 3
+chance 1 1 10 66 3
+chance 1 1 11 67 3
+chance 1 1 12 68 3
+chance 1 1 13 69 3
+chance 1 1 14 70 3
+chance 1 1 15 71 3
+chance 1 1 16 72 3
+chance 1 1 1 73 4
+chance 1 1 2 74 4
+chance 1 1 3 75 4
+chance 1 1 4 76 4
+chance 1 1 5 77 4
+chance 1 1 6 78 4
+chance 1 1 7 79 4
+chance 1 1 8 80 4
+chance 1 1 9 81 4
+chance 1 1 10 82 4
+chance 1 1 11 83 4
+chance 1 1 12 84 4
+chance 1 1 13 85 4
+chance 1 1 14 86 4
+chance 1 1 15 87 4
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect kcond1.1.6.1 40
+expect kcond1.1.1.2 41
+expect kcond1.1.15.4 87
+# the length turned by hand as the take sets it too: each has what it found, and all undone it is as before
+projnew
+wait 40
+track 1
+tap EDIT
+tap SEQ
+recmode auto
+snap 1
+press REC
+tap PLAY
+release REC
+midi 90 28 64
+wait 154
+turn K2 -3
+wait 300
+tap PLAY
+wait 100
+snap 2
+expect undos >1
+press GLO
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+release GLO
+wait 50
+expect undos 0
+expect snap 1
+press GLO
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+projnew
+wait 40
+track 1
+tap EDIT
+tap SEQ
+recmode extend
+snap 1
+press REC
+tap PLAY
+release REC
+midi 90 28 64
+wait 154
+turn K2 -3
+wait 300
+tap PLAY
+wait 100
+snap 2
+expect undos >1
+press GLO
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+release GLO
+wait 50
+expect undos 0
+expect snap 1
+press GLO
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+# a WEAVE take, and a throw in a take on T2
+projnew
+wait 40
+step 2 1 1 60 100
+track 13
+tap EDIT
+wait 600
+snap 1
+press REC
+tap PLAY
+release REC
+wait 300
+key w0 down
+wait 400
+key w0 up
+key w2 down
+wait 1500
+key w2 up
+wait 200
+tap PLAY
+wait 100
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+expect undos 0
+expect dirtywarn 0
+projnew
+wait 40
+track 2
+tap EDIT
+snap 1
+press REC
+tap PLAY
+release REC
+wait 300
+tapkey w3
+wait 100
+forget
+tap FX
+turn SELECT 3
+wait 160
+expect page Throws
+key 0 down
+wait 300
+key 0 up
+wait 200
+forget
+tap EDIT
+tapkey w5
+wait 200
+tap PLAY
+wait 100
+expect filled2 2
+expect filled10 >0
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+expect undos 0
+expect dirtywarn 0
+# a MOD lane written with REC, the knob's own moves with it
+projnew
+wait 40
+param 2 cut 40
+modlane 1 2 cut smooth
+modval 1 2 cut 1 40 9 100
+scenemod 1 1
+wait 100
+track 14
+tap SEQ
+expect page Lanes
+snap 1
+press REC
+tap PLAY
+release REC
+wait 200
+turn K4 -10 100
+wait 1200
+turn K4 5 100
+tap PLAY
+wait 100
+expect modvals 1 2 cut >3
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+expect undos 0
+expect dirtywarn 0
+# NO ROOM: the redo needs a page no pattern can give; nothing changes until one can
+projnew
+wait 40
+track 2
+tap EDIT
+tap SEQ
+snap 1
+press REC
+tap PLAY
+release REC
+wait 300
+tapkey w3
+wait 100
+midi 92 43 50
+wait 100
+midi 82 43 00
+wait 100
+tap PLAY
+wait 100
+snap 2
+listen
+press GLO
+tap OCT-
+release GLO
+wait 50
+said UNDO RECORDING
+expect snap 1
+listen
+press GLO
+tap OCT+
+release GLO
+wait 50
+said REDO RECORDING
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+pagefill 80
+expect pagesfree 0
+snap 3
+listen
+press GLO
+tap OCT+
+release GLO
+wait 50
+said NO ROOM
+expect snap 3
+expect undos 0
+expect redos 1
+# more in one frame than its ring holds: the notes stay, the take has no undo, the step before it has, and the next take
+# its own
+projnew
+wait 40
+track 2
+tap EDIT
+tap SEQ
+tapkey w1
+wait 500
+snap 1
+press REC
+tap PLAY
+release REC
+wait 300
+tapkey w3
+wait 100
+expect undos 2
+listen
+takelost
+wait 200
+said NO UNDO
+tapkey w5
+wait 100
+tap PLAY
+wait 100
+expect filled2 >2
+expect undos 1
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect filled2 >1
+expect undos 0
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+press REC
+tap PLAY
+release REC
+wait 300
+tapkey w3
+wait 100
+tap PLAY
+wait 100
+expect undos 2
+snap 3
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 2
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 3
+# more steps than the history holds (three patterns of 256 replaced); it has pushed the older step out by then
+projnew
+wait 40
+track 2
+tap EDIT
+tap SEQ
+tapkey w1
+wait 500
+param 3 engine 1
+param 4 engine 1
+param 5 engine 1
+pat 3 1 256
+pat 4 1 256
+pat 5 1 256
+hits 3 1 1 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+hits 4 1 1 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+hits 5 1 1 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+recmode replace
+bpm 300
+track 3
+listen
+press REC
+tap PLAY
+release REC
+wait 17000
+turn ALGO 1
+wait 17000
+turn ALGO 1
+wait 17000
+tap PLAY
+wait 100
+said NO UNDO for this recording
+expect filled3 <20
+expect filled4 <20
+expect undos 0
+expect filled2 1

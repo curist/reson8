@@ -701,8 +701,10 @@ static void patterns_clamp(void)
             if ((tg == MODT_MST ? l->param >= NMS || l->param == MS_CTYPE || l->param == MS_PUMP_BY ||
                                       l->param == MS_PUMP_ACC
                                     : l->param >= NTP || (tg >= NTRK && tg != AUX_FX1 && tg != AUX_FX2)) ||
-                (l->pat & ~(LANE_GLIDE | LANE_SHAPE | 7u)))
-                l->used = 0;                 /* (pages/mod_lanes.c mod_target_ok's master rule and its tracks: T1-T8, FX I/II) */
+                (l->pat & ~(LANE_GLIDE | LANE_SHAPE | 7u)) ||
+                (lane_page(l) && mod_lane_find(pats.lane, lane_mod_pat(l), tg, l->param) < 0))
+                l->used = 0;                 /* (pages/mod_lanes.c mod_target_ok's master rule and its tracks: T1-T8, FX I/II;
+                                              * a later page whose first is gone: no row reaches it, REMOVE LANE left it) */
             else {
                 if (tg == MODT_MST)                  /* the master's top; a track's as a lock on it (lock_range) */
                     hi = master_max(l->param);

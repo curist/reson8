@@ -33,6 +33,7 @@
  * Throws (punch-in FX) that change the sequence run here (mute, stutter, repeat, echo, the fills, octave,
  * chop and ring); the engine gets the union of held and sequenced FX through the sink (and seq_punch_mask per
  * track) and does the rest (wobble, pan). */
+#include <string.h>
 #include "seq.h"
 #include "chords.h"
 #include "../dsp/divs.h"                       /* the arp's speeds: ARP_DIV into the division list */
@@ -2944,6 +2945,45 @@ static int dir_after(seq_t *s, int t, int pos, int *wrapped, int commit)
     return n;
 }
 
+/* ---- what a take writes, noted first (seq.h take_t) ---- */
+/* the same one again, not taken yet, adds nothing: the first says what was there. (seq_rec's ext_trim aside, which locks
+ * it out, the interrupt alone writes the ring) */
+#define TK(what, who, at) ((uint32_t)(what) | (uint32_t)(who) << 8 | (uint32_t)(at) << 16)   /* a take_t's first three */
+static __attribute__((noinline)) void take_note(seq_t *s, uint32_t key, const void *was, uint32_t n)
+{
+    const uint8_t w = s->tk_w, r = s->tk_r;
+    const take_t *p = &s->tk[(w - 1u) % TK_RING];
+    take_t *e = &s->tk[w % TK_RING];
+    s->note_dirty = 1;
+    if (w != r && TK(p->what, p->who, p->at) == key)
+        return;
+    if ((uint8_t)(w - r) >= TK_RING) {
+        s->tk_lost = 1;
+        return;
+    }
+    e->what = (uint8_t)key;
+    e->who = (uint8_t)(key >> 8);
+    e->at = (uint8_t)(key >> 16);
+    memcpy(e->was, was, n);
+    __asm__ volatile("" ::: "memory");
+    s->tk_w = (uint8_t)(w + 1u);
+}
+/* step p of track t's pattern pat for a take to write (no page free: pat_stw's scratch, nothing written) */
+static __attribute__((noinline)) step_t *rec_st(seq_t *s, int t, int pat, int p)
+{
+    tpat_t *tp = &s->P->pat[t][pat];
+    step_t *st = pat_stw(s->P, tp, p);
+    if (pat_has(tp, p))
+        take_note(s, TK(TK_STEP, t * NPATT + pat, p), st, sizeof *st);
+    return st;
+}
+static void rec_len(seq_t *s, int t, int pat, int n)   /* a take makes the pattern n steps long */
+{
+    tpat_t *tp = &s->P->pat[t][pat];
+    take_note(s, TK(TK_LEN, t * NPATT + pat, 0), &tp->nst, 1);
+    tp_len_set(tp, n);
+}
+
 /* the next step: a jump, the punch loop's span, or the next one; wrapped = a new pass begins (the
  * pattern's end, the loop going back to its start, or a jump back or stay: a jump loop counts its passes, so
  * the conditions, skips and ramps keep moving inside it) */
@@ -2973,7 +3013,7 @@ static int next_pos(seq_t *s, int t, int *wrapped, int commit)
                     s->ext_pat = s->ppat[t];
                 }
                 const int b = bar_steps(s, tp), n = len / b * b + b;
-                tp_len_set(tp, n > NSTEP ? NSTEP : n);
+                rec_len(s, t, s->ppat[t] % NPATT, n > NSTEP ? NSTEP : n);
             }
             return p + 1;
         }
@@ -3033,8 +3073,11 @@ static void kit_rec_fresh(seq_t *s, int t, int p, int sound)
         lane_t *l = &s->P->lane[k];
         if (lane_on(l, p) && l->trk == t && l->pat == s->ppat[t] &&
             (l->param == LANE_HIT0 + (unsigned)(sound - 1) || l->param == LANE_VEL0 + (unsigned)(sound - 1) ||
-             l->param == LANE_TUNE0 + (unsigned)(sound - 1)))
+             l->param == LANE_TUNE0 + (unsigned)(sound - 1)) &&
+            l->val[LV(p)] != LOCK_NONE) {
+            take_note(s, TK(TK_LOCK, k, LV(p)), &l->val[LV(p)], 1);
             l->val[LV(p)] = LOCK_NONE;
+        }
     }
 }
 
@@ -3393,10 +3436,9 @@ static uint32_t rec_own_pass(seq_t *s, int t, int dk, uint32_t n)
         sp = (int)(n % (uint32_t)len);
         w = &s->rec_dw[i][sp >> 5 & 1];
         b = 1u << (sp & 31);
-        if (rec_replacing(s, t) && !(*w & b) && pat_has(tp, sp) && kit_has(pat_st(s->P, tp, sp), i + 1)) {
-            step_t *cl = pat_stw(s->P, tp, sp);
+        if (rec_replacing(s, t) && !(*w & b) && kit_has(pat_st(s->P, tp, sp), i + 1)) {
+            step_t *cl = rec_st(s, t, s->ppat[t] % NPATT, sp);
             kit_set(cl, kit_mask(cl) & ~(1u << i));
-            s->note_dirty = 1;
         }
         *w &= ~b;
     }
@@ -3407,14 +3449,13 @@ static uint32_t rec_own_pass(seq_t *s, int t, int dk, uint32_t n)
 static void rec_step_pass(seq_t *s, int t, int p, uint32_t own)
 {
     if (rec_replacing(s, t) && !(s->rec_written[t][p >> 5 & 1] >> (p & 31) & 1u) &&
-        pat_has(&s->P->pat[t][s->ppat[t] % NPATT], p)) {
-        step_t *cl = pat_stw(s->P, &s->P->pat[t][s->ppat[t] % NPATT], p);   /* (no page: nothing there to clear) */
+        !step_blank(pat_st(s->P, tpat(s, t), p))) {
+        step_t *cl = rec_st(s, t, s->ppat[t] % NPATT, p);
         if (own)
             kit_set(cl, kit_mask(cl) & own);
         else
             for (int j = 0; j < SN; j++)
                 cl->note[j] = 0;
-        s->note_dirty = 1;
     }
     s->rec_written[t][p >> 5 & 1] &= ~(1u << (p & 31));
 }
@@ -4907,8 +4948,7 @@ static void rec_key_on(seq_t *s, int t, int note, int vel)
         if (t == s->rec_target)
             s->rec_dw[note - 1][p >> 5 & 1] |= 1u << (p & 31);
     }
-    st = pat_stw(s->P, tp, p);
-    s->note_dirty = 1;
+    st = rec_st(s, t, s->ppat[t] % NPATT, p);
     if (own_p < 0 && !(s->rec_written[t][p >> 5 & 1] >> (p & 31) & 1u) &&
         (t == AUX_BRAIN || (s->rec_replace && t == s->rec_target))) {
         const uint32_t keep = is_drum(s, t) ? drum_own(s, t, dlen_lane(s, t)) : 0;
@@ -4937,18 +4977,15 @@ static void rec_key_off(seq_t *s, int t, int note)
             tpat_t *tp = &s->P->pat[t][pat];
             if (!pat_has(tp, s->rec_step[i]))
                 return;                          /* (a page cleared meanwhile stays free) */
-            step_t *st = pat_stw(s->P, tp, s->rec_step[i]);
+            const step_t *st = pat_st(s->P, tp, s->rec_step[i]);
             uint32_t L = s->ppat[t] == pat && s->t[t].step_q8 ? s->t[t].step_q8 : seq_step_q8_tp(s, tp);
             int len = (int)((s->rec_age[i] + L / 8u) / (L / 4u)), most = pat_len(tp) * 4;   /* quarter steps, rounded */
             len = step_len_code(len > most ? most : len);   /* (as long as the pattern at most) */
-            s->note_dirty = 1;
-            if (is_drum(s, t)) {
-                if (kit_has(st, note))
-                    st->len = (uint8_t)len;
-            } else
-                for (j = 0; j < SN; j++)
-                    if (st->note[j] == note)
-                        st->len = (uint8_t)len;
+            for (j = 0; j < SN; j++)
+                if (is_drum(s, t) ? kit_has(st, note) : st->note[j] == note) {
+                    rec_st(s, t, pat, s->rec_step[i])->len = (uint8_t)len;
+                    break;
+                }
         }
         return;
     }
@@ -4989,14 +5026,11 @@ static void tracks_go(seq_t *s, int own, int cont)
  * fires right after and skips this note: the key itself is its sound) */
 static void rec_step1(seq_t *s, int t, int note, int vel, int nudge)   /* the note onto step 1, sounding once */
 {
-    tpat_t *tp = tpat(s, t);
     if (trk_off(s, t))
         return;                       /* (its scene's "-": nothing written; rec_go's transport starts all the same) */
     if (t == s->rec_target)
         s->ext_noted = 1;              /* (the take has a note: rec_key_on) */
-    step_t *st = pat_stw(s->P, tp, 0);
-    s->note_dirty = 1;
-    rec_write(s, t, st, 0, note, vel, nudge);
+    rec_write(s, t, rec_st(s, t, s->ppat[t] % NPATT, 0), 0, note, vel, nudge);
     skip_add(&s->t[t], 0, note, is_drum(s, t));
 }
 
@@ -5043,13 +5077,12 @@ static void rec_count_in(seq_t *s, int t, int note, int vel)
         } else {
             if (s->rec_replace && t == s->rec_target && !(s->rec_written[t][0] & 1u)) {   /* replace: step 1's old notes
                                                       * go (a kit: those that go with the pattern) */
-                step_t *st = pat_stw(s->P, tp, 0);
+                step_t *st = rec_st(s, t, s->ppat[t] % NPATT, 0);
                 if (keep)
                     kit_set(st, kit_mask(st) & keep);
                 else
                     for (int i = 0; i < SN; i++)
                         st->note[i] = 0;
-                s->note_dirty = 1;
             }
             s->rec_written[t][0] |= 1u;
         }
@@ -5076,6 +5109,9 @@ static void key_in(seq_t *s, int t, int note, int on, int vel, int raw, const se
         phys_set(pl->phys, &pl->nphys, note, 0);
         return;
     }
+    if (on && note > NDRUM && is_drum(s, t))
+        return;                       /* (no sound of a kit's: COND's key to the track that follows its keys, or one sent
+                                       * as the track turned kit) */
     if (on && s->rec && s->playing && !s->count_in) {
         if (s->rec_wait)
             rec_go(s, t, note, vel, o);
@@ -5601,7 +5637,7 @@ static void ext_trim(seq_t *s)
     if (keep < s->ext_len0)
         keep = s->ext_len0;
     if (keep < tp_len(tp))
-        tp_len_set(tp, keep);
+        rec_len(s, s->ext_trk % NSEQT, s->ext_pat % NPATT, keep);
     s->ext_len0 = 0;
 }
 
@@ -5692,8 +5728,8 @@ static void weave_tick(seq_t *s)
         if (s->wv_left[t])
             rec |= 1u << t;
         if (writing && (s->wv_live >> t & 1u)) {
-            s->note_dirty = 1;
             if (s->wv_rec_at[t] >= WV_NSTEP) {
+                take_note(s, TK(TK_WEAVE, s->wv_ppat % NPATT, pos), st, sizeof *st);
                 s->wv_rec_at[t] = (uint8_t)pos;
                 m |= 1u << t;
                 st->m1 = (uint8_t)(m >> 8);
@@ -5702,8 +5738,10 @@ static void weave_tick(seq_t *s)
                     st->len = 1;
             } else {
                 wv_step_t *s0 = &wp->st[s->wv_rec_at[t]];
-                if (s0->len < len)
+                if (s0->len < len) {
+                    take_note(s, TK(TK_WEAVE, s->wv_ppat % NPATT, s->wv_rec_at[t]), s0, sizeof *s0);
                     s0->len++;
+                }
             }
         } else
             s->wv_rec_at[t] = 0xFF;
@@ -6498,8 +6536,11 @@ void seq_rec(seq_t *s, int on)
     } else
         s->ext_ok = 0;
     s->ext_noted = 0;
-    if (!on)
+    if (!on) {
+        const uint32_t f = pat_lock();                /* (it notes the length: the interrupt's ring, rec_len) */
         ext_trim(s);
+        pat_unlock(f);
+    }
 }
 
 /* seq_rec_pos's, with d the step it is from the playing one: -1 (the look-ahead's one before), 0, 1 (nearer the next) */
@@ -6535,19 +6576,15 @@ int seq_rec_pos(const seq_t *s, int trk)
     return rec_pos(s, trk, &d);
 }
 
-void seq_rec_knob(seq_t *s, int trk, int param, int val)
+int seq_rec_at(const seq_t *s, int trk, int param)
 {
-    int k, p, d, own, at;
-    if (trk < 0 || trk >= NSEQT || trk_off(s, trk))
-        return;                       /* (its scene's "-": nothing written) */
+    int p, d, own, at;
+    if (trk_off(s, trk))
+        return -1;                    /* (its scene's "-": nothing written) */
     p = rec_pos(s, trk, &d);
-    if (is_drum(s, trk) && s->playing && s->t[trk].started && (at = drum_at(s, trk, tp_dkey(param), &own)) >= 0)
+    if (is_drum(s, trk) && s->t[trk].started && (at = drum_at(s, trk, tp_dkey(param), &own)) >= 0)
         p = (at + d + own) % own;     /* (a key's motion: on its drum's own step, when it has a length of its own) */
-    k = lane_alloc(s->P->lane, trk, s->ppat[trk], param, p);
-    if (k < 0)
-        return;
-    s->P->lane[k].val[LV(p)] = (uint8_t)(val > 254 ? 254 : val < 0 ? 0 : val);
-    s->rec_used = 1;                  /* (a knob's motion in the take: its REC press is not a tap either) */
+    return p;
 }
 
 int seq_step_rec(seq_t *s, int trk, int step, int note, int vel)

@@ -12,36 +12,20 @@ static void step_wipe(int trk, int pt, int s)        /* step s empty, its lanes 
 static step_t snap_step(int s)                       /* step s as the open undo stage has it (copied out whole) */
 {
     int trk = sel_trk(), pt = cur_pat(trk);
-    const uint8_t *body = 0;
-    int nl;
+    const uint8_t *body;
     step_t z = STEP_NONE;
-    if (s < 0 || s >= NSTEP || !pat_stage(trk, pt, &body, &nl))
+    if (s < 0 || s >= NSTEP || !(body = pat_stage(trk, pt)))
         return z;
     memcpy(&z, body + TPAT_SET + (unsigned)s * sizeof(step_t), sizeof z);
     return z;
 }
-static void step_back(int trk, int pt, int s)        /* step s as it was before the move (the undo's stage) */
+static void step_back(int trk, int pt, int s)        /* step s as it was before the move; its locks are mv_restore_lanes',
+                                                      * which leaves each lane in its place of the pool: the stages below
+                                                      * know a lane by it, and a move back at its offset zero leaves none */
 {
-    const uint8_t *body, *im;
-    int nl;
-    step_t was;
-    src_lock_t lk[NLANE];
-    int n = 0;
-    if (s < 0 || s >= NSTEP || !pat_stage(trk, pt, &body, &nl))
-        return;
-    memcpy(&was, body + TPAT_SET + (unsigned)s * sizeof(step_t), sizeof was);
-    im = stage_im(body);
-    for (int k = 0; k < nl; k++) {                   /* copy every value before any allocation moves the stage */
-        lane_t l;
-        memcpy(&l, im + 1u + (unsigned)k * sizeof(lane_t), sizeof l);
-        if (l.trk == trk && l.pat == pt && lane_on(&l, s) && !lane_is_pool(l.param) && l.val[LV(s)] != LOCK_NONE)
-            lk[n++] = (src_lock_t){l.param, l.val[LV(s)]};
-    }
-    step_vals_off(trk, pt, s, 0xFF);
+    const step_t was = snap_step(s);
     if (pat_has(&pats.pat[trk][pt], s) || !step_empty(&was))
         *pstw(&pats.pat[trk][pt], s) = was;
-    for (int i = 0; i < n; i++)
-        step_val_put(trk, pt, lk[i].param, s, lk[i].val);
 }
 static void eu_rotate(int trk, int d, int snd);
 static int mv_len(void) { return snd_len(sel_trk(), cur_pat(sel_trk()), smv.snd); }   /* (a kit sound's own) */
@@ -57,49 +41,23 @@ static int mv_at(int i, int d)                       /* where step i of them is,
 }
 static int mv_restore_lanes(int trk, int pt)         /* the target pattern's lanes as the open stage has them */
 {
-    const uint8_t *body, *im;
-    uint16_t sp[UNDO_LANES];
-    uint8_t spg[UNDO_LANES];
-    int nl;
-    if (!pat_stage(trk, pt, &body, &nl))
+    lane_t l;
+    int q;
+    if (!pat_stage(trk, pt))
         return 0;
-    im = stage_im(body);
-    for (int i = 0; i < nl; i++) {                   /* copy the keys before any lane allocation can evict */
-        lane_t l;
-        memcpy(&l, im + 1u + (unsigned)i * sizeof(lane_t), sizeof l);
-        sp[i] = l.param;
-        spg[i] = (uint8_t)lane_page(&l);
-    }
-    for (int k = 0; k < NLANE; k++)                  /* a lane the pattern did not have goes (as lanes_set) */
-        if (pats.lane[k].used && pats.lane[k].trk == trk && pats.lane[k].pat == pt) {
-            int keep = 0;
-            for (int i = 0; i < nl; i++)
-                keep |= sp[i] == pats.lane[k].param && spg[i] == lane_page(&pats.lane[k]);
-            if (!keep)
-                lclear(k);
-        }
-    for (int i = 0; i < nl; i++) {
-        lane_t l;
-        int k;
-        if (!pat_stage(trk, pt, &body, &nl))         /* (validate again before each read) */
-            return 0;
-        im = stage_im(body);
-        memcpy(&l, im + 1u + (unsigned)i * sizeof(lane_t), sizeof l);
-        k = lfind(trk, pt, l.param, lane_page(&l) * PAGE_STEPS);
-        if (k < 0)
-            k = lalloc(trk, pt, l.param, lane_page(&l) * PAGE_STEPS);
-        if (k >= 0)
-            memcpy(pats.lane[k].val, l.val, PAGE_STEPS);
-    }
+    for (int k = 0; k < NLANE; k++)                  /* a lane where the pattern had none goes */
+        if (pats.lane[k].used && pats.lane[k].trk == trk && pats.lane[k].pat == pt && !lane_noted(uh_next(), k))
+            lclear(k);
+    for (uint32_t o = 0; lane_rec(uh_next(), &o, &l);)   /* (nothing here moves the stage) */
+        if ((q = lane_place(uh_next(), &l)) >= 0)
+            lane_put(pats.lane, q, &l);
     return 1;
 }
 /* the target pattern back as the open stage has it, from the previous preview's two places (origins and old dests) */
 static int mv_restore(int trk, int pt)
 {
     tpat_t *tp = &pats.pat[trk][pt];
-    for (int q = 0; q < NQUART; q++)
-        if (!(smv.pg >> q & 1u) && pat_has(tp, q * PAGE_STEPS))
-            pat_free_q(&pats, tp, q);
+    pages_go(tp, ~(uint32_t)smv.pg);
     if (!mv_restore_lanes(trk, pt))
         return 0;
     for (int i = 0; i < mv_n(); i++)
@@ -115,16 +73,13 @@ static int mv_reset(int trk, int pt)
 {
     tpat_t *tp = &pats.pat[trk][pt];
     const uint8_t *body;
-    int nl;
-    for (int q = 0; q < NQUART; q++)
-        if (!(smv.pg >> q & 1u) && pat_has(tp, q * PAGE_STEPS))
-            pat_free_q(&pats, tp, q);
+    pages_go(tp, ~(uint32_t)smv.pg);
     if (!mv_restore_lanes(trk, pt))
         return 0;
     for (int q = 0; q < NQUART; q++)
         if (smv.pg >> q & 1u) {
             step_t *d = pstw(tp, q * PAGE_STEPS);
-            if (!pat_has(tp, q * PAGE_STEPS) || !pat_stage(trk, pt, &body, &nl))
+            if (!pat_has(tp, q * PAGE_STEPS) || !(body = pat_stage(trk, pt)))
                 return 0;
             memcpy(d, body + TPAT_SET + (unsigned)q * PAGE_STEPS * sizeof(step_t), PAGE_STEPS * sizeof(step_t));
         }
@@ -175,7 +130,7 @@ static int mv_apply(int trk, int pt, int d, int say) /* wipe origins, add the mo
                 why = step_add_plan(trk, pt, &dest, 1, &S, same ? trk : smv.strk, smv.snd, &plan);
                 if (why != CAP_OK) {
                     if (say)
-                        say_no_bb(S_CAN_T_MOVE, why == CAP_UNDO ? S_CLEAR_LOCKS_FIRST : S_NO_ROOM);
+                        say_no_bb(S_CAN_T_MOVE, S_NO_ROOM);
                     return -1;
                 }
                 for (q = 0; q < NQUART; q++)         /* reserve the target quarters' pages before the write */
@@ -184,9 +139,7 @@ static int mv_apply(int trk, int pt, int d, int say) /* wipe origins, add the mo
                         if (pat_has(tp, q * PAGE_STEPS))
                             reserved |= 1u << q;
                         else {
-                            for (int j = 0; j < NQUART; j++)
-                                if (reserved >> j & 1u)
-                                    pat_free_q(&pats, tp, j);
+                            pages_go(tp, reserved);
                             pat_no_room = 0;
                             if (say)
                                 say_no_bb(S_CAN_T_MOVE, S_NO_ROOM);
@@ -214,7 +167,7 @@ static int mv_put(int d)                             /* rebuild the preview from
         if (mv_apply(trk, pt, oldd, 0) < 0) {        /* (the old preview fits: it did before) */
             (void)mv_reset(trk, pt);
             smv.d = 0;
-        } else if (smv.rot)                          /* (the last valid preview's offset too) */
+        } else if (smv.rot && oldd)                  /* (the last valid preview's offset too) */
             eu_rotate(trk, oldd, smv.snd);
         return -1;
     }
@@ -236,14 +189,23 @@ static void mv_said(int r, const char *did, const char *what)
     else
         say(did, what);
 }
-static void mv_setup(int copy, int snd, const __typeof__(smv) *was)   /* the preview's fields, the stage open */
+static int mv_begin(int snd)                         /* a fresh U_PAT stage holds the pattern before the move, and the
+                                                      * preview's fields are set; 0: "-" (pat_edit's refusal). The first
+                                                      * mv_put of it is a try (mv_tried): what was undone can be redone
+                                                      * until then */
 {
-    const int trk = sel_trk(), pt = cur_pat(trk);
-    const __typeof__(smv) old = *was;
-    const int cont = !copy && old.keys && old.set;   /* (an edit ended the preview, their keys are still down: the
+    const int trk = sel_trk();
+    const __typeof__(smv) old = smv;
+    const int cont = old.keys && old.set;            /* (an edit ended the preview, their keys are still down: the
                                                       * same steps, from where they are, the keys kept) */
+    int pt;
+    smv.on = 0;
+    uh_try = 1;
+    pt = pat_edit(trk, 0);
+    uh_try = 0;
+    if (pt < 0)
+        return 0;                                    /* ("-": NO PATTERN said, no stage) */
     memset(&smv, 0, sizeof smv);
-    smv.copy = (uint8_t)copy;
     smv.snd = (uint8_t)snd;
     smv.base = (uint8_t)(ui.in.bar * 16);
     smv.first = ui.in.held_first;
@@ -255,79 +217,23 @@ static void mv_setup(int copy, int snd, const __typeof__(smv) *was)   /* the pre
         smv.base = old.base;
         smv.first = old.first;
         smv.set = old.set;
-        smv.keys = old.keys;
         smv.d0 = (int16_t)(old.d0 + old.d);
     }
     for (int q = 0; q < NQUART; q++)
         if (pat_has(&pats.pat[trk][pt], q * PAGE_STEPS))
             smv.pg |= (uint8_t)(1u << q);
-    smv.src = clip_from;
-    smv.strk = clip_trk;
-    smv.spt = clip_pat;
-    smv.d = 0;
     smv.on = 1;
-}
-static int mv_begin(int copy, int snd)               /* a fresh U_PAT stage holds the pattern before the move (1);
-                                                      * 0: no room for its lanes; -1: "-" (pat_edit's refusal) */
-{
-    const int trk = sel_trk();
-    const uint8_t *body;
-    int nl, pt;
-    const __typeof__(smv) old = smv;
-    smv.on = 0;
-    if ((pt = pat_edit(trk, 0)) < 0)
-        return -1;                                   /* ("-": NO PATTERN said, no stage) */
-    if (!pat_stage(trk, pt, &body, &nl)) {           /* (no stage or no room for its lanes: refuse) */
-        lane_t lanes[UNDO_BUF];
-        (void)undo_close(lanes);
-        return 0;
-    }
-    mv_setup(copy, snd, &old);
     return 1;
 }
-/* (final review m1) a stage's opening drops a pending redo (uh_open), and uh_abort cannot bring it back: with a redo
- * pending, a click that would open a stage is first tried against the pattern's image in proj_stage and its lanes' on
- * the stack (what the stage would hold: pat_stage reads mv_img and mv_img_l in its place) and taken back as a refused
- * preview is (mv_reset). Refused there, it says why and opens nothing: the history is as it was. rot: ROTATE's click
- * (d its offset), else OCT's. 1: go on (no redo pending, or the trial passed: the click is made again, for real).
- * proj_stage is free here as in undo_img_fill: nothing in the trial saves, restores or writes a resource */
-static int mv_trial(int snd, int rot, int d)
+static void mv_tried(int r, const __typeof__(smv) *old)   /* the first mv_put of a stage said r: refused (-1, the
+                                                      * pattern as it was), the stage goes, the history and the gesture
+                                                      * as they were; else it stays, and what was undone goes */
 {
-    const int trk = sel_trk(), pt = cur_pat(trk);   /* lint_none: a trial against the stage image, taken back (mv_reset); its callers, step_move and pat_rotate, refuse "-" first */
-    const __typeof__(smv) old = smv;
-    lane_t lanes[UNDO_BUF];
-    uint8_t *img = UNDO_CNT(lanes);
-    hit_t hits0[NHIT];
-    uh_key_t k;
-    int nl, r;
-    if (!uh_peek(1, &k))
-        return 1;
-    memset(img, 0, UNDO_IMG);                        /* (the lanes' image as undo_regs makes it) */
-    nl = lanes_get(trk, pt, lanes + 1, UNDO_LANES);
-    if (nl < 0) {                                    /* (mv_begin's refusal: the stage could not hold its lanes) */
-        say_no_bb(S_CAN_T_MOVE, S_CLEAR_LOCKS_FIRST);
-        return 0;
-    }
-    img[0] = (uint8_t)nl;
-    img[1 + nl * sizeof(lane_t)] = 0xFFu;
-    undo_img_fill(trk, pt);
-    mv_img = proj_stage;
-    mv_img_l = img;
-    mv_setup(0, snd, &old);
-    if (rot) {
-        smv.rot = 1;
-        smv.rk = rot_key();
-        smv.base = 0;
-        d %= mv_len();
-    }
-    memcpy(hits0, pats.hit, sizeof hits0);
-    r = mv_apply(trk, pt, d, 1);
-    memcpy(pats.hit, hits0, sizeof hits0);
-    pat_no_room = 0;
-    (void)mv_reset(trk, pt);
-    mv_img = mv_img_l = 0;
-    smv = old;
-    return r >= 0;
+    if (r < 0) {
+        (void)uh_abort();
+        smv = *old;
+    } else
+        uh_settle();
 }
 static void mv_follow(int trk)                       /* the display follows the first moved step, and holds every moved
                                                       * step in its bar (upstream's step_move: ui.held, every destination) */
@@ -362,17 +268,19 @@ static void step_move(int d)                         /* a step held + OCT-/OCT+:
 {
     const int trk = sel_trk();
     char t[12];
-    int r;
+    int r, first;
     ui.in.held_used = 1;
-    if (pat_none(trk)) {                         /* (ours) "-": refused before mv_trial's preview (pat_edit, in mv_begin,
-                                                  * comes after it) */
+    if (pat_none(trk)) {                         /* (ours) "-": refused before the steps are looked at (pat_edit, in
+                                                  * mv_begin, comes after) */
         say_nopat();
         return;
     }
     mv_written();
     if (smv.on && smv.rot)
         mv_end();                                /* (a move is an edit: ROTATE's turn is over) */
-    if (!smv.on) {
+    const __typeof__(smv) old = smv;
+    first = !smv.on;
+    if (first) {
         const int snd = is_drum(trk) && !step_empty(pst(tpat(trk), step_shown(ui.in.held_first))) ?
                             ui.in.dsound % NDRUM : 0xFF;
         const int cont = smv.keys && smv.set;       /* (see mv_begin: the same gesture's steps, where they are) */
@@ -392,17 +300,14 @@ static void step_move(int d)                         /* a step held + OCT-/OCT+:
                 say_no_bs(S_NOTHING_TO_MOVE, 0);
             return;
         }
-        if (!mv_trial(snd, 0, d))
-            return;                                  /* (refused before any stage: said, the history as it was) */
-        if ((r = mv_begin(0, snd)) <= 0) {
-            if (!r)                              /* (-1: "-", said) */
-                say_no_bb(S_CAN_T_MOVE, S_CLEAR_LOCKS_FIRST);
-            return;
-        }
+        if (!mv_begin(snd))
+            return;                                  /* ("-", said) */
     }
     if (!smv.keys)
         smv.keys = ui.in.held;
     r = mv_put(smv.d + d);
+    if (first)
+        mv_tried(r, &old);
     if (r < 0)
         return;                                      /* (refused: the last valid preview and offset stayed) */
     ui.in.held_pg = 0;
@@ -434,9 +339,9 @@ static void eu_rotate(int trk, int d, int snd)
  * was. One undo. 0: it could not (it said why; a pattern of one step has nothing to say) */
 static int pat_rotate(int d, int snd)
 {
-    int r;
-    if (pat_none(sel_trk())) {                   /* (ours) "-": refused before mv_trial's preview into pattern 1 (pat_edit,
-                                                  * in mv_begin, comes after it); the turn's count untouched */
+    int r, first;
+    if (pat_none(sel_trk())) {                   /* (ours) "-": refused before pattern 1 is looked at (pat_edit, in
+                                                  * mv_begin, comes after); the turn's count untouched */
         say_nopat();
         return 0;
     }
@@ -448,20 +353,20 @@ static int pat_rotate(int d, int snd)
         rot_k = rot_key();
         rot_c = 0;
     }
-    if (!rot_now()) {                                /* (a stage of its own: this click, or the first of a turn) */
+    first = !rot_now();
+    if (first)                                       /* (a stage of its own: this click, or the first of a turn) */
         mv_end();
-        if (!mv_trial(snd, 1, d))
-            return 0;                                /* (refused before any stage: said, the history as it was) */
-        if ((r = mv_begin(0, snd)) <= 0) {
-            if (!r)                              /* (-1: "-", said) */
-                say_no_bb(S_CAN_T_MOVE, S_CLEAR_LOCKS_FIRST);
-            return 0;
-        }
+    const __typeof__(smv) old = smv;
+    if (first) {
+        if (!mv_begin(snd))
+            return 0;                                /* ("-", said) */
         smv.rot = 1;
         smv.rk = rot_key();
         smv.base = 0;
     }
     r = mv_put((smv.d + d) % mv_len());
+    if (first)
+        mv_tried(r, &old);
     if (r > 0) {                                     /* (not reached: every destination is an origin wiped before the adds, so
                                                       * no step is full, and step_add_plan's lanes are what step_add_core
                                                       * takes; were it, it says so and the row stays) */

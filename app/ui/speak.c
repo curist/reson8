@@ -284,7 +284,7 @@ static void sp_main(void)
             sp_cat_b(S_NONE);
     } else if (ui.page == P_MOD) {               /* the lane picked: which, glide or step, its values' steps */
         const int l = mod_lane_now();
-        char t[24];
+        char t[MOD_NAME];
         int n = 0;
         if (l < 0) {
             sp_cat_b(mod_none() ? S_NO_MOD_PATTERN_IN_THIS_SCENE_KNOB_1_PICKS_ONE : S_NO_LANES);
@@ -672,7 +672,7 @@ static void speak_dump(void)
         {"SOLO OFF", 0}, {"RECORDING", "play to start"},
         {"RECORD OFF", 0}, {"STEP RECORD", "play to add notes"},
         {"LENGTH", "to step 4"}, {"NUDGE", "+2"}, {"MOVED", "step 18"}, {"NOTHING TO MOVE", 0}, {"NOT ON THIS STEP", "snare"},
-        {"CAN'T MOVE", "clear locks first"}, {"CAN'T MOVE", "NO ROOM"}, {"CAN'T LOAD", "clear locks first"}, {"LOCKS FULL", "some locks left out"},
+        {"CAN'T MOVE", "clear locks first"}, {"CAN'T MOVE", "NO ROOM"}, {"LOCKS FULL", "some locks left out"},
         {"NO LANE LEFT", "clear locks first"}, {"LOCKS CLEARED", 0}, {"NEW SCENE", "S3"}, {"MUTED", "T1"}, {"UNMUTED", "T1"},
         {"INSERTED", "S2"}, {"T3", 0}, {"SOUND", "snare"}, {"KEY", "snare"}, {"SCALE", "1/2"}, {"BAR", "2"}, {"CURSOR", "5"},
         {"OCTAVE", "+1"}, {"PRESET", "U3 knit"}, {"EFFECT", "delay"}, {"CLEARED", "notes"}, {"COPIED", "pattern"},

@@ -59,7 +59,7 @@ static void band_next(int d)                     /* Band: the list's sound d on,
             break;
         d = d < 0 ? -1 : 1;
     }
-    if (undo_browse != BR_LOAD)                  /* (none read, or xl_stage refused it: the place stays) */
+    if (undo_browse != BR_LOAD)                  /* (none read: the place stays) */
         return;
     preset_picked(i);
     ui.preset_own = 1;

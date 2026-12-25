@@ -4,35 +4,24 @@
 /* -------------------------------------------------------- transport --- */
 #define PLAY_TWICE_MS 400u
 /* a take, or step record, owns the white keys from here: a step held or pressed before it is dropped, so its release
- * writes nothing - not a toggle, not a paste - and the one stage the take opens is not split */
+ * writes nothing - not a toggle, not a paste */
 static void steps_let_go(void)
 {
     ed_end();                                    /* (its steps, the editor over them, a step list and every release still
-                                                  * armed for them go: a step held or pressed before the take writes
-                                                  * nothing - not a toggle, not a paste - and the one stage the take
-                                                  * opens is not split) */
+                                                  * armed for them go) */
     ui.in.held_used = 1;
     ui.in.held_multi = 0;
     ui.touched = -1;
 }
 /* the count-in: REC's knobs; 0, 1 or 2 bars, or CIN_NOTE: the transport waits for the first note, which lands on step 1 */
-static void rec_begin(void)                      /* a take: one undo for it (and the punches close after it) */
+static void rec_begin(void)                      /* a take: one undo for it, its stage opened by what it writes (ui/stages.c
+                                                  * take_into) */
 {
     steps_let_go();
-    undo_rec_mod = 0;
-    if (sel_trk() == AUX_WEAVE) {                /* (local fork) a WEAVE take writes pats.weave: the arrangement's
-                                                  * stage, which holds it */
-        undo_run(U_ARR, 0, 0, 0, UNDO_REC_MS);
-        undo_take = 1;
-    } else if (mod_sel()) {                      /* (ours, S22) a MOD take: its stage opens at its first move
-                                                  * (mod_knob), not on T1's pattern (sel_trk's, unused there) */
-        undo_take = 0;
-        undo_rec_trk = (uint8_t)AUX_MOD;
-    } else {
-        undo_pat(sel_trk(), cur_pat(sel_trk()), UNDO_REC_MS);   /* lint_none: a take's stage; on "-" the sequencer writes nothing (trk_off), it stays empty */
-        undo_take = (uint8_t)is_seqt(sel_trk());   /* kept whole while it records (undo_close) */
-        undo_rec_trk = (uint8_t)sel_trk();
-        undo_rec_pat = (uint8_t)cur_pat(sel_trk());   /* lint_none: the take's pattern, as the stage above */
+    if (!rec_live()) {                           /* (REC + PLAY in a take latches the same one) */
+        undo_aside();                            /* (an edit before it is not its) */
+        undo_take = TAKE_NEW;
+        uh_spare = U_TAKE;
     }
     seq_rec(&seq, !playing() && count_in() == CIN_NOTE ? 2 : 1);
 }
@@ -43,12 +32,12 @@ static uint8_t rec_use;                          /* the REC press did something 
                                                   * erased the steps it passed) */
 static void rec_end(void)
 {
-    undo_t = plat_ms();
     seq_rec(&seq, 0);
+    uh_spare = 0xFF;
     if (smv.on)                                  /* (a move/rotate preview opened during the take ends with it, whatever
                                                   * wrote under it: a lock at the value its parameter already had sets
-                                                  * no note_dirty and runs no undo_run. The stage stays open and holds
-                                                  * the take's writes; the next click starts from the pattern as it is.
+                                                  * no note_dirty and runs no undo_run. The next click starts from the
+                                                  * pattern as it is.
                                                   * rec_begin's steps_let_go and undo_run leave none open at the start,
                                                   * and inside the take rot_now continues none. Final review C1
                                                   * residual) */

@@ -105,13 +105,13 @@ static void act_kit(int k);
  * back before the next opens its own: a stage's runs hold what that load changed, never a later kit's) 1: it was ours */
 static int kit_unvisit(void)
 {
-    lane_t lanes[UNDO_BUF];
     uh_key_t k;
     char t[24];
+    take_drain();
     if (uh_undone || uh_count() != kaud.nst)
         return 0;
-    (void)undo_close(lanes);
-    if (!uh_peek(0, &k) || k.kind != U_SOUND || k.trk != kaud.trk || undo_one(0, lanes, t))
+    (void)undo_shut();
+    if (!uh_peek(0, &k) || k.kind != U_SOUND || k.trk != kaud.trk || undo_one(0, t))
         return 0;
     undo_t = 0;
     dirty_allow();
@@ -271,13 +271,7 @@ static void act_clear_scene(void)
     int n = ui.ask_arg % NSCENE, to = -1;
     char t[16];
     if (n == cur_scene()) {
-        if (ui.scene_from < NSCENE && ui.scene_from != n && pats.scene[ui.scene_from].used)
-            to = ui.scene_from;                  /* (its key pressed and held: back to the scene before it) */
-        for (int d = 1; d < NSCENE && to < 0; d++)
-            if (n - d >= 0 && pats.scene[n - d].used)
-                to = n - d;
-            else if (n + d < NSCENE && pats.scene[n + d].used)
-                to = n + d;
+        to = scene_heir(n);                      /* (its key pressed and held: back to the scene before it) */
     }
     if (to >= 0 && to != ui.scene_from)          /* (back to the scene before its key's press: the press's own
                                                   * switch taken back, the gesture changed nothing that plays, so
@@ -295,8 +289,7 @@ static void act_clear_scene(void)
             to = n;
         } else
             pats.scene[n].used = 0;
-        engine_scene(to, SCENE_NOW);
-        proj.scene = (uint8_t)to;
+        scene_to(to, SCENE_NOW);
     } else
         pats.scene[n].used = 0;
     if (pats.scene_mod[n]) {                     /* (ours, S22: as scene_go's; upstream clears it in each branch, the
@@ -408,7 +401,10 @@ static void after_load(void)
     engine_tempo(proj.tempo_x10);
     engine_groove(proj.groove);
     tap_reset();
-    uh_clear();                                  /* (local fork: every undo level) */
+    uh_clear();                                  /* (local fork: every undo level, and what a take wrote before) */
+    seq.tk_r = seq.tk_w;
+    seq.tk_lost = 0;
+    undo_take = TAKE_NEW;
     ed_end();                                    /* (a step still down, its list and its editor name cells of the
                                                   * project just left: the loaded one's edits start from nothing) */
     in_kind_swap(was, content_kind(sel_trk()));  /* (that slice back to its kind, then every kind's editing state
@@ -474,29 +470,25 @@ static void do_random_sounds(void)               /* HOME's RANDOMIZE T2 TO T8: e
                                                   * MIDI tracks another sound of its sound's role (trk_role; none: of its part in a
                                                   * new band), the patterns kept */
 {
-    uint8_t was[NTRK][NTP_SOUND], old[NTP];
+    uint8_t was[NTP_SOUND], old[NTP];
+    uint32_t r = rnd_now(), set[XL_SET] = {0};
     int xl = 0;
-    uint32_t r = rnd_now();
     undo_sounds(1, NTRK - 1);
     for (int t = 1; t < NTRK; t++)               /* (a preset writes that range alone: the par it kept elsewhere it
                                                   * still has, so the sound it had is these bytes over the one it
                                                   * has now) */
         if (rnd_free(t)) {
-            const uint8_t *to;
-            memcpy(was[t], proj.trk[t].par, NTP_SOUND);
+            memcpy(was, proj.trk[t].par, NTP_SOUND);
             r = project_random_sound(t, trk_role(t, preset_of(t, -1, NPRESETS)), r);
-            to = par_sound(old, t, was[t], 0);
-            xl |= xl_drops(t, to);
+            xl |= xl_mark(set, t, par_sound(old, t, was, 0));   /* (the locks its new sound no longer reads the same way) */
         }
-    if (xl) {                                    /* (the locks it drops, joined to the sound change's stage) */
+    if (xl) {                                    /* (they go in one stage, joined to the sound change's) */
         undo_join();
-        undo_xl(1, NTRK - 1, UXL_SOUND);         /* (a synth's sound for a synth's, each) */
+        undo_lanes(1, set);
     }
-    for (int t = 1; t < NTRK; t++)               /* (the locks its new sound no longer reads the same way) */
-        if (rnd_free(t)) {
-            x_locks_drop(t, par_sound(old, t, was[t], 0));
+    for (int t = 1; t < NTRK; t++)
+        if (rnd_free(t))
             engine_set_all(t);
-        }
     ui.preset_own = 0;
     mark_dirty();
     say_bb(S_RANDOMIZED, S_T2_TO_T8);

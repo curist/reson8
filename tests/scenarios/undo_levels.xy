@@ -216,8 +216,8 @@ tap OCT-
 release GLO
 expect par2.e2 40
 expect par2.e2 40
-# lanes replaced, never mixed: a stage adds a step with a lock (e2); a lock added later outside any stage (e3);
-# undone back past the stage: the pattern's lanes are the stage's before set (e1 only); redone: its after set
+# a stage's own lanes and no others: a stage adds a step with a lock (e2); a lock added later outside any stage (e3);
+# undone back past the stage: e2 is gone, e1 and e3 stay; redone: e2 is there again beside them
 wait 1200
 tap SEQ
 tapkey w2
@@ -238,14 +238,14 @@ release GLO
 expect note 2 1 3 0
 expect lane 2 1 e1 1
 expect lane 2 1 e2 0
-expect lane 2 1 e3 0
+expect lane 2 1 e3 1
 press GLO
 tap OCT+
 release GLO
 expect note 2 1 3 60
 expect lane 2 1 e1 1
 expect lane 2 1 e2 1
-expect lane 2 1 e3 0
+expect lane 2 1 e3 1
 undostats
 # the Debug page: its undo / redo row, the stages held and undone, of 16 (undo_debug.png)
 expect undos 10

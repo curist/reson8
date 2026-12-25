@@ -407,7 +407,7 @@ int lane_val(const lane_t *L, int n, int trk, int pat, unsigned param, int step)
                                                           * the n lanes at L: LOCK_NONE none */
 int lane_find(const lane_t *L, int trk, int pat, int param, int step);
 int lane_alloc(lane_t *L, int trk, int pat, int param, int step);   /* -1 = full */
-int lane_alloc_at(lane_t *L, int at, int trk, int pat, int param, int step);   /* (ours, S22) in slot at when free */
+void lane_put(lane_t *L, int k, const lane_t *l);   /* (ours) slot k becomes l (used 0: free): an undo's */
 void lane_clear(lane_t *L, int k);
 int lane_count(const lane_t *L);
 int step_has_lock(const lane_t *L, int trk, int pat, int step);
@@ -425,7 +425,6 @@ int drum_len(const lane_t *L, int trk, int pat, int sound);
 static inline int drum_len_plays(int own, const tpat_t *tp) { return own > tp_len(tp) ? tp_len(tp) : own; }
 uint16_t lane_pool_get(const lane_t *L, int trk, int pat);              /* a random pattern's pool mask, 0 none */
 int lane_pool_set(lane_t *L, int trk, int pat, uint16_t mask);          /* -1 = no lane free */
-void lane_pool_free(lane_t *L, int trk);
 extern volatile uint16_t lane_epoch;     /* bumped when a lane is allocated or freed (the ISR's pool cache) */
 void pattern_clear_locks(lane_t *L, int trk, int pat);   /* (not the kit tune lane: that is notes) */
 void cond_ab(int k, int *a, int *b);  /* COND_AB + k -> A:B */

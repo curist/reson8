@@ -616,33 +616,53 @@ static int list_refind(uint8_t kind, uint8_t id)
 /* the undo: a history of stages (undo.c), whatever was changed: a pattern with its locks, a track's sound (or T2-T8
  * at once), the master, or the arrangement (song, scenes, weave); GLO + OCT- steps back, GLO + OCT+ forward
  * (upstream: one stage, HOME + REC / HOME + PLAY). (local fork, rated-320,
- * from the 2026-10-24 work, tag undo-patches-20261024) At most UNDO_N stages; the newest UNDO_FLOOR always kept, so
- * the history holds that many of the largest (UH_BYTES); a stage keeps only what it changed once closed. */
-enum { U_PAT, U_SOUND, U_MASTER, U_ARR, U_XL, U_MOD };   /* (U_MOD, ours, S22: the MOD patterns and the scenes'
-                                       * MOD column, with a MOD pattern's lanes when k.n -- upstream has no undo) */
-#define UNDO_LANES 26                     /* (a pattern's 24 locks, its pool or drum lengths, and its Euclid) */
-#define UNDO_IMG (1u + UNDO_LANES * sizeof(lane_t) + 1u)   /* a pattern's lanes in a stage: how many (255: more),
-                                       * the lanes, an end mark past the last (a stage's run stops at the zeros past
-                                       * both sets: the mark keeps every lane of both in it), zeros */
-#define UNDO_BUF (UNDO_LANES + 2)    /* lane_t's for it: the count the last byte of the first, the lanes aligned */
-#define UNDO_CNT(l) ((uint8_t *)(l) + sizeof(lane_t) - 1u)   /* the image, its count first */
+ * from the 2026-10-24 work, tag undo-patches-20261024) At most UNDO_N stages; the newest UNDO_FLOOR kept, so the
+ * history holds that many of the largest without lanes (UH_BYTES); a stage keeps only what it changed once closed. */
+enum { U_PAT, U_SOUND, U_MASTER, U_ARR, U_XL, U_MOD, U_TAKE };   /* (U_MOD, ours, S22: the MOD patterns and the scenes'
+                                       * MOD column, with a MOD pattern's lanes (UH_REC in k.n) or not -- upstream has no
+                                       * undo. U_TAKE: all a recording wrote, records alone) */
+/* A stage's lanes are its records (undo.c), a lane_t each as it was, cut after its last value: used's top five bits how
+ * many fours of values it has room for (the longer of its two sides once the stage is closed), gen its place in the pool,
+ * used 0: there was none there (trk, pat and param the lane the change made). An open stage has every lane of its
+ * pattern; closed, those the change made, wrote or took away, however many. An undo or a redo swaps each with what is in
+ * its place (ui/stages.c lanes_swap). No two have the same place, so a stage has NLANE at most. A take's stage has room
+ * for 64 values in each, and beside them its steps, weave steps and lengths: seq.h take_t */
 /* (ours, S1) a pattern's stage images it, as its steps live on pages no stage can name: its eight setting bytes, then its
  * 256 steps through pat_st (a quarter with no page reads as zeros), filled from the live pattern at open, close and
  * apply (ui/stages.c undo_img_fill, in proj_stage) */
 #define UNDO_PAT (TPAT_SET + PAT_STEPS * sizeof(step_t))
-#define UNDO_FLOOR 2                /* two worst-case stages guaranteed; up to sixteen compact patches */
+#define UNDO_FLOOR 2                /* two worst-case stages guaranteed, lanes aside; up to sixteen compact patches */
 #define UNDO_MAX2(a, b) ((a) > (b) ? (a) : (b))
-#define UNDO_STAGE_MAX UNDO_MAX2(UNDO_MAX2(UNDO_PAT + UNDO_IMG, (NTRK - 1) * sizeof(trk_t)), \
-                                 UNDO_MAX2((size_t)NMS, sizeof(song_t) + sizeof(scene_t) * NSCENE + sizeof(wvpat_t) * NPATT))
-#define UH_BYTES (UNDO_FLOOR * (UH_HDR + UNDO_STAGE_MAX))   /* the newest UNDO_FLOOR, whatever they are, fit */
-_Static_assert(sizeof pats.mod + sizeof pats.scene_mod == 48 && 48 + UNDO_IMG <= UNDO_PAT + UNDO_IMG,
-               "U_MOD's largest stage (the MOD patterns and scene column, a pattern's lanes) is under U_PAT's: "
-               "UNDO_STAGE_MAX and UH_BYTES stand");
-_Static_assert(sizeof(lens_t) + sizeof(song_t) <= UNDO_IMG && sizeof(lens_t) + sizeof(song_t) <= UNDO_STAGE_MAX,
-               "(ours) the time signature's stage (every length, then the song, one image: ui/stages.c undo_regs) fits a "
-               "lanes image and is under U_ARR's: UNDO_STAGE_MAX and UH_BYTES stand");
+#define UNDO_ARR (sizeof(song_t) + sizeof(scene_t) * NSCENE + sizeof(wvpat_t) * NPATT)
+#define UNDO_STAGE_MAX UNDO_MAX2(UNDO_MAX2(UNDO_PAT, (NTRK - 1) * sizeof(trk_t)), UNDO_MAX2((size_t)NMS, UNDO_ARR))
+#define UH_BYTES 9816u
 #include "undo.c"
-typedef char undo_fits[UH_BYTES >= UNDO_FLOOR * (UH_HDR + UNDO_STAGE_MAX) && UH_BYTES < 16384u ? 1 : -1];
+_Static_assert(UH_BYTES >= UNDO_FLOOR * (UH_HDR + UNDO_STAGE_MAX), "the newest UNDO_FLOOR fit, lanes aside");
+_Static_assert(UH_HDR + UNDO_PAT + NLANE * sizeof(lane_t) <= UH_BYTES && sizeof pats.mod + sizeof pats.scene_mod == 48,
+               "a pattern's stage (a MOD pattern's is smaller) fits with every lane of the pool");
+_Static_assert(2 * UH_HDR + (NTRK - 1) * sizeof(trk_t) + NLANE * sizeof(lane_t) <= UH_BYTES,
+               "every lane of the pool, dropped by a sound change, fits the history with the sounds it is joined to");
+_Static_assert(2 * UH_HDR + UNDO_PAT + NLANE / 2 * sizeof(lane_t) + UNDO_ARR <= UH_BYTES,
+               "COPY TO EMPTY's two stages fit: the copy has no more lanes than its source, so half the pool");
+_Static_assert(offsetof(lane_t, used) == 0 && offsetof(lane_t, val) == UH_RHEAD && NQUART < 8 && NLANE <= 255 &&
+               PAGE_STEPS / 4 < 32, "a lane is a record: its page and room in used, its place in gen");
+_Static_assert(TK_STEP == UH_R15 && sizeof(take_t) == 15 && TK_STEP > NQUART && TK_LEN < 8,
+               "a take's step, weave step and length are records, none of them a lane's");
+#define REC_LANE(p) (((p)[0] & 7u) < TK_STEP)
+static uint8_t *lane_rec(int i, uint32_t *o, lane_t *l)   /* the lane of stage i's record at *o, *o on to the next one; 0
+                                                      * past the last */
+{
+    uint8_t *p;
+    while ((p = uh_rec(i, *o)) != 0 && !REC_LANE(p))
+        *o += UH_RLEN(p);
+    if (p) {
+        memset(l->val, LOCK_NONE, PAGE_STEPS);
+        memcpy(l, p, UH_RLEN(p));
+        l->used &= 7u;
+        *o += UH_RLEN(p);
+    }
+    return p;
+}
 /* steps being moved (a step held, OCT-/OCT+: ui/steps_move.c step_move) or just pasted (PASTE STEP): where they came from and how
  * far they are. The undo's open U_PAT stage holds the pattern as it was before, raw in uh_buf until close, so each
  * preview is rebuilt from it. pg: the pattern's pages as it was (the stage image has no page list). keys: the original

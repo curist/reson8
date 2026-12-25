@@ -83,6 +83,14 @@ static void fail(const char *what)
 }
 #define CHECK(c) do { if (!(c)) fail(#c); } while (0)
 
+static void rec_knob(int trk, int param, int val)   /* a knob in a take, as ui/stages.c rec_lock writes it */
+{
+    int p = seq_rec_at(&S, trk, param), k = p < 0 ? -1 : lane_alloc(P.lane, trk, S.ppat[trk], param, p);
+    if (k < 0)
+        return;
+    P.lane[k].val[LV(p)] = (uint8_t)val;
+    S.rec_used = 1;
+}
 static void reset(void)
 {
     int t;
@@ -1229,8 +1237,22 @@ static void t_lock_pages(void)
     P.lane[c].val[LV(200)] = 90;
     CHECK(P.lane[c].used == 4 && step_vel(P.lane, 0, 0, 200, 1) == 90 && step_vel(P.lane, 0, 0, 8, 1) == 0 &&
           step_vel(P.lane, 0, 0, 255, 1) == 0);
-    CHECK(lane_alloc_at(P.lane, 40, 0, 0, TP_RES, 130) == 40 && P.lane[40].used == 3 &&
-          lane_alloc_at(P.lane, 41, 0, 0, TP_RES, 130) == 40);          /* (an undo puts it back in its slot, on its page) */
+    {                                                                   /* (an undo puts a lane back in its slot, on its page) */
+        lane_t l = P.lane[c], n0;
+        uint16_t e = lane_epoch;
+        uint8_t g = P.lane[40].gen;
+        lane_put(P.lane, 40, &l);
+        CHECK(P.lane[40].used == 4 && P.lane[40].param == LANE_VEL0 + 1u && P.lane[40].val[LV(200)] == 90 &&
+              P.lane[40].gen == (uint8_t)(g + 1) && lane_epoch != e);
+        e = lane_epoch;
+        l.val[LV(200)] = 91;                                            /* the same lane: its values alone */
+        lane_put(P.lane, 40, &l);
+        CHECK(P.lane[40].val[LV(200)] == 91 && P.lane[40].gen == (uint8_t)(g + 1) && lane_epoch == e);
+        n0 = l;
+        n0.used = 0;
+        lane_put(P.lane, 40, &n0);                                      /* none: free */
+        CHECK(!P.lane[40].used && lane_epoch != e && step_vel(P.lane, 0, 0, 200, 1) == 90);
+    }
     for (n = 0; n < NLANE; n++)
         lane_clear(P.lane, n);
     CHECK(!lane_count(P.lane));
@@ -4339,7 +4361,7 @@ static void t_record(void)
     run(10);
     CHECK(st(0, 2)->note[0] == 62 && st(0, 2)->nudge == 7);
     /* a knob while recording: a lock on the playing step */
-    seq_rec_knob(&S, 0, TP_RES, 77);
+    rec_knob(0, TP_RES, 77);
     CHECK(lane_find(P.lane, 0, 0, TP_RES, 0) >= 0 && P.lane[lane_find(P.lane, 0, 0, TP_RES, 0)].val[2] == 77);
     /* step record */
     stop();
@@ -4808,10 +4830,10 @@ static void t_drum_len(void)
     run(16 * L16 + 200);
     seq_rec(&S, 1);
     seq_key(&S, 0, 3, 1, 100);        /* step 17 of the sound: its step 5 */
-    seq_rec_knob(&S, 0, TP_DRUM(2, DP_DECAY), 55);
-    seq_rec_knob(&S, 0, TP_DRUMX(2, 1), 56);
-    seq_rec_knob(&S, 0, TP_DRUM(0, DP_DECAY), 57);
-    seq_rec_knob(&S, 0, TP_LEVEL, 58);
+    rec_knob(0, TP_DRUM(2, DP_DECAY), 55);
+    rec_knob(0, TP_DRUMX(2, 1), 56);
+    rec_knob(0, TP_DRUM(0, DP_DECAY), 57);
+    rec_knob(0, TP_LEVEL, 58);
     run(L16);
     seq_key(&S, 0, 3, 0, 0);
     seq_rec(&S, 0);
@@ -4861,8 +4883,8 @@ static void t_drum_len(void)
     seq_rec(&S, 1);
     seq_key(&S, 0, 3, 1, 100);
     seq_advance(&S, 0, &sink);        /* (the key in, no time on) */
-    seq_rec_knob(&S, 0, TP_DRUM(2, DP_DECAY), 44);
-    seq_rec_knob(&S, 0, TP_DRUM(0, DP_DECAY), 45);
+    rec_knob(0, TP_DRUM(2, DP_DECAY), 44);
+    rec_knob(0, TP_DRUM(0, DP_DECAY), 45);
     seq_key(&S, 0, 3, 0, 0);
     seq_advance(&S, 0, &sink);
     seq_rec(&S, 0);
@@ -11547,7 +11569,7 @@ static int np_written(int trk)        /* notes in track trk's pattern 1, and lan
     return n;
 }
 /* (e) recording on track 2 with "-" writes nothing: a key while recording (rec_key_on), a key in the count-in's last
- * half step (rec_count_in), the key that starts REC's wait (rec_go, rec_step1), a knob's motion (seq_rec_knob); each
+ * half step (rec_count_in), the key that starts REC's wait (rec_go, rec_step1), a knob's motion (seq_rec_at); each
  * key still sounds (its own E_ON on track 2) and the track stays stopped */
 static void np_rec(void)
 {
@@ -11561,7 +11583,7 @@ static void np_rec(void)
     seq_key(&S, 1, 60, 1, 99);
     run(L16 / 2);
     seq_key(&S, 1, 60, 0, 0);
-    seq_rec_knob(&S, 1, TP_CUT, 50);
+    rec_knob(1, TP_CUT, 50);
     run(L16);
     CHECK(np_written(1) == 0 && count(E_ON, 1) == 1 && !S.ext_noted && !S.rec_used);
     CHECK(S.t[1].to_next == NEVER_T);
@@ -11599,6 +11621,128 @@ static void np_rec(void)
     CHECK(!S.ext_noted && S.t[1].to_next == NEVER_T);
     seq_rec(&S, 0);
     stop();
+}
+/* what a take writes is in its ring as it was: put back from the newest to the oldest, everything is as it was before the
+ * take; a kit's settings too, WEAVE and the length. The same thing again adds nothing; one past the ring's room says so */
+static void take_back(void)
+{
+    while (S.tk_w != S.tk_r) {
+        const take_t *e = &S.tk[--S.tk_w % TK_RING];
+        tpat_t *tp = &P.pat[e->who / NPATT % NSEQT][e->who % NPATT];
+        if (e->what == TK_STEP)
+            memcpy(pat_stw(&P, tp, e->at), e->was, sizeof(step_t));
+        else if (e->what == TK_LEN)
+            tp->nst = e->was[0];
+        else if (e->what == TK_WEAVE)
+            memcpy(&P.weave[e->who].st[e->at], e->was, sizeof(wv_step_t));
+        else
+            P.lane[e->who].val[e->at] = e->was[0];
+    }
+}
+static uint8_t tr_step[NSEQT][NSTEP][sizeof(step_t)], tr_nst[NSEQT];
+static wvpat_t tr_weave;
+static lane_t tr_lane[NLANE];
+static int take_same(int keep)                       /* the patterns 1, WEAVE's and the lanes as kept */
+{
+    int ok = 1;
+    for (int t = 0; t < NSEQT; t++) {
+        for (int i = 0; i < NSTEP; i++) {
+            const step_t *st = pat_st(&P, &P.pat[t][0], i);
+            ok &= !memcmp(tr_step[t][i], st, sizeof *st);
+            if (keep)
+                memcpy(tr_step[t][i], st, sizeof *st);
+        }
+        ok &= tr_nst[t] == P.pat[t][0].nst;
+        if (keep)
+            tr_nst[t] = P.pat[t][0].nst;
+    }
+    ok &= !memcmp(&tr_weave, &P.weave[0], sizeof tr_weave) && !memcmp(tr_lane, P.lane, sizeof tr_lane);
+    if (keep)
+        tr_weave = P.weave[0], memcpy(tr_lane, P.lane, sizeof tr_lane);
+    return ok;
+}
+static void t_take_ring(void)
+{
+    int k;
+    cur = "take_ring";
+    for (int mode = 0; mode < 3; mode++) {           /* add, replace, extend */
+        reset();
+        par[0][TP_ENGINE] = EG_DRUMLINE;
+        kit_add(pat_stw(&P, &P.pat[0][0], 0), 1);
+        kit_add(pat_stw(&P, &P.pat[0][0], 2), 2);
+        k = lane_alloc(P.lane, 0, 0, LANE_HIT0 + 2, 3);
+        P.lane[k].val[3] = 7;
+        k = lane_alloc(P.lane, 0, 0, LANE_VEL0 + 2, 3);
+        P.lane[k].val[3] = 90;
+        note(1, 5, 50, 100);
+        S.rec_replace = mode == 1;
+        S.rec_extend = mode == 2;
+        S.rec_target = 0;
+        take_same(1);
+        seq_rec(&S, 1);
+        start();
+        run_to(T16(3) + 100);
+        seq_key(&S, 0, 3, 1, 100);                   /* the sound with settings of its own from before */
+        seq_key(&S, 1, 60, 1, 90);
+        S.wv_live = 1u << 2;
+        run(2 * L16);
+        seq_key(&S, 0, 3, 0, 0);
+        seq_key(&S, 1, 60, 0, 0);
+        S.wv_live = 0;
+        CHECK(P.lane[k].val[3] == LOCK_NONE && !take_same(0) && !S.tk_lost && S.note_dirty);
+        run_to(T16(mode == 2 ? 18 : 12));
+        CHECK(P.pat[0][0].nst == (mode == 2 ? 32 : 16));
+        CHECK((kit_mask(st(0, 2)) != 0) == (mode != 1));
+        seq_rec(&S, 0);
+        stop();
+        CHECK(!S.tk_lost);
+        take_back();
+        CHECK(take_same(0));
+    }
+    reset();
+    seq_rec(&S, 1);
+    start();
+    run(1000);
+    for (int i = 0; i < 4; i++)                      /* a chord: one note of its step */
+        seq_key(&S, 0, 60 + 3 * i, 1, 100);
+    run(10);
+    CHECK((uint8_t)(S.tk_w - S.tk_r) == 1 && S.tk[S.tk_r % TK_RING].was[0] == 0);
+    for (int i = 0; i < 40 && !S.tk_lost; i++) {     /* (nobody takes them) */
+        seq_key(&S, i % 8, 40 + i % 7, 1, 100);
+        run(10);
+        seq_key(&S, i % 8, 40 + i % 7, 0, 0);
+        run(10);
+    }
+    CHECK(S.tk_lost && (uint8_t)(S.tk_w - S.tk_r) == TK_RING);
+    seq_rec(&S, 0);
+    stop();
+    printf("ok take_ring\n");
+}
+/* COND's keys go to the track that follows them (brain_link) as they are: on a kit those past its sounds are none, and a
+ * take writes nothing of them (a note past 32 shifted a bit past the word: skip_add) */
+static void t_take_kit_link(void)
+{
+    cur = "take_kit_link";
+    reset();
+    par[2][TP_ENGINE] = EG_DRUMLINE;
+    par[AUX_BRAIN][TP_E1 + 3] = 3;                   /* FOLLOWED BY: T3 plays the keys */
+    S.rec_target = AUX_BRAIN;
+    seq_rec(&S, 1);
+    start();
+    run_to(T16(3) + L16 * 7 / 10);
+    seq_brain_key(&S, 75, 1);
+    run(10);
+    seq_brain_key(&S, 75, 0);
+    run(10);
+    seq_brain_key(&S, 4, 1);
+    run(10);
+    seq_brain_key(&S, 4, 0);
+    run(L16);
+    CHECK(S.t[2].skip_kit == 0 || S.t[2].skip_kit == 1u << 3);
+    CHECK(kit_mask(st(2, 4)) == 1u << 3 && count(E_DRUM, 2) == 1);
+    seq_rec(&S, 0);
+    stop();
+    printf("ok take_kit_link\n");
 }
 /* (f) a THROW fill under a stopped track plays nothing (ours: upstream plays pattern 1's notes): track 2 with "-",
  * notes 50 and 55 in its pattern 1, track 3 70 and 75; THROW's melodic BUILD on step 5, a step long -- track 3's fill
@@ -11776,8 +11920,12 @@ static void t_euclid(void)
     CHECK(count(E_DRUM, 0) == 2 && hit_n(2, 0) && hit_n(2, 0)->b == 60);
     k = S.t[0].eu_k;
     CHECK(k >= 0 && k < NLANE && P.lane[k].param == LANE_EUC);
+    for (i = 0; i < k; i++)
+        if (!P.lane[i].used)
+            break;
+    CHECK(i == k);                   /* (the first free place, once its lane goes) */
     lane_clear(P.lane, k);
-    CHECK(lane_alloc_at(P.lane, k, 0, 0, (int)(LANE_VEL0 + 2u), 0) == k);
+    CHECK(lane_alloc(P.lane, 0, 0, (int)(LANE_VEL0 + 2u), 0) == k);
     for (i = 0; i < PAGE_STEPS; i++)
         P.lane[k].val[i] = 30;
     run(3u * L16 / 4 + 100u);
@@ -11990,6 +12138,8 @@ static void t_resync_sig(void)
 
 int main(void)
 {
+    t_take_ring();
+    t_take_kit_link();
     t_mod_lanes();
     t_mod_glide();
     t_mod_pages();

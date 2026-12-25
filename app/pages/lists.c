@@ -297,7 +297,7 @@ static int pick_amount(int v) { return v ? v : 1; }   /* SHIFT NOTES', ROTATE's 
 static const char *const MOD_ROW[NMODL] = {"LANE 1", "LANE 2", "LANE 3", "LANE 4", "LANE 5", "LANE 6", "LANE 7", "LANE 8"};
 static void list_mod_target(int tg, int p, int ida)   /* TRACK, PAGE, KNOB of target (tg, p): ids ida, + 1, + 2 */
 {
-    char t[24];
+    char t[MOD_NAME];
     int pg = -1, pi;
     if (p >= 0 && ida == A_MOD_TTRK)
         mod_locate(tg, p, &pi, &pg);
@@ -348,7 +348,7 @@ static void list_mod(void)
 {
     static char th[40];
     uint8_t ix[NMODL];
-    char t[24], at[24];
+    char t[MOD_NAME + 12], at[MOD_NAME];             /* (t: the name, ", " and a shape's) */
     const int n = mod_lanes_now(ix), l = mod_lane_now();
     int pg, p;
     list_head("lanes");

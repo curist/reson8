@@ -10,8 +10,6 @@ What is known to be wrong, and what could come next. A finished item is removed.
   and the interrupted saves can use both. A fix has to keep the copies the last whole save describes, and find them at load.
 - **NO MEMORY with enough memory free.** The delay and reverb share a pool in blocks, and a longer delay needs its blocks in a row. Nothing moves
   the effect in between.
-- **RANDOMIZE T2 TO T8 can lose parameter locks.** Its undo holds 26 of them over the seven tracks; with more, those the new sounds can't use don't
-  come back.
 - **A MIDI song position inside a bar.** The next bar line comes a whole bar after the start, not after what is left of the bar.
 - **A user kit keeps only part of Insert 1.** The effect's mode, third knob and extras load at their defaults.
 

@@ -272,6 +272,17 @@ for setup, trk, named, share in ((["param 2 i2ef phaser", "param 2 i2mix 90"], 2
           rc == 0 and not ok & {T[n] for n in named} and T[share] in ok and
           (not gate or T["MS_CX3" if trk == "mst" else "TP_I2X3"] in ok))
 
+# every name fits its buffers (pages/mod_lanes.c MOD_NAME, its end counted): the kinds above, and a kit's keys on each
+# drum model, whose knobs name themselves (key 9, the shaker: no key's name is longer)
+NAME = int(re.search(r"#define MOD_NAME (\d+)", open(os.path.join(ROOT, "app/pages/mod_lanes.c")).read()).group(1))
+rc, out = run("mt_names", ["wait 300", "projnew", "knob 1 engine kit"] +
+              [x for m in range(21) if m != 10 for x in (f"param 1 d9.model {m}", "modtargets 1")])   # (10: a hole)
+names = {ln.split(" ", 10)[10] for ln in out.splitlines() if ln.startswith("mt ")}
+check("the kit's names on every model read", rc == 0 and {"T1 shaker mod decay", "T1 shaker crush", "T1 shaker swell"} <= names)
+names |= {r["name"] for rows in seen.values() for r in rows.values()}
+long = max(names, key=len)
+check(f"a lane's name past MOD_NAME's {NAME}: {long} ({len(long)} and its end)", len(long) < NAME)
+
 # 2 and 3: each target taken, a lane at its lo and at its hi
 jobs = {}
 with concurrent.futures.ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as ex:
