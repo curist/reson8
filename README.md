@@ -27,7 +27,6 @@ Compared with LOOM-8 `98ba14c6` (2026-12-24):
 | SD card | a second version, LOOM-8 SD | no |
 | Projects | 3 (16 on LOOM-8 SD) | 8 |
 | Undo | 1 step | up to 16 steps |
-| Themes | 3 | 6 |
 | Licence | most files MPL-2.0; GPL-3.0 as a whole, for its acid engine and 909 models | MPL-2.0 as a whole: it has neither of those |
 
 - **h1** brings instruments from Jake Handy's [h1](https://github.com/jakehandy/h1) firmware: pads, bells, chip sounds, growls and more.
