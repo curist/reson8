@@ -37,17 +37,7 @@ Compared with LOOM-8 `98ba14c6` (2026-12-24):
 
 <img src="docs/img/readme-band.png" width="240" alt="The Band page: the eight tracks with their sounds, and the bass sounds before and after T3's"> <img src="docs/img/readme-engine-hybrid.png" width="240" alt="The hybrid engine's page">
 
-The nine added themes are based on popular editor palettes, by [the people CREDITS.md thanks](CREDITS.md). On the Band page:
-
-<img src="docs/img/theme-monokai.png" width="240" alt="The Band page in the monokai theme, on warm charcoal">
-<img src="docs/img/theme-gruvbox.png" width="240" alt="The Band page in the gruvbox theme, on warm dark grey">
-<img src="docs/img/theme-everforest.png" width="240" alt="The Band page in the everforest theme, on dark green-grey">
-<img src="docs/img/theme-solarized-dark.png" width="240" alt="The Band page in the solarized dark theme, on deep teal">
-<img src="docs/img/theme-one-dark.png" width="240" alt="The Band page in the one dark theme, on slate">
-<img src="docs/img/theme-dracula.png" width="240" alt="The Band page in the dracula theme, on dark slate">
-<img src="docs/img/theme-catppuccin.png" width="240" alt="The Band page in the catppuccin theme, on dark indigo">
-<img src="docs/img/theme-rose-pine.png" width="240" alt="The Band page in the rose pine theme, on near-black purple">
-<img src="docs/img/theme-solarized-light.png" width="240" alt="The Band page in the solarized light theme, on cream, with dark text">
+These screens are in four of the themes, after popular editor palettes ([credits](CREDITS.md)).
 
 ## Source only
 
