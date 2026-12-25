@@ -1,0 +1,10 @@
+--- a/h1/inst_haunt.c
++++ b/h1/inst_haunt.c
+@@ -652,3 +652,7 @@
+     0.3f,
+     haunt_block, haunt_note, haunt_render, 0, haunt_draw,
+ };
++
++/* (the gate's reference only, tests/host/h1_ref/patches/haunt-reset.patch: HAUNT's hum from its start before a case,
++ * as a fresh h1 has it; one process plays every case) */
++void haunt_reset(void) { hum_ph = 0.0f; }

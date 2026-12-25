@@ -110,20 +110,21 @@ preset 3 grand
 track 3
 spin K1 -9
 wait 60
-expect tag all_1/165
-expect bandsees 3 ink_glitch|ink
+expect tag all_1/173
+expect bandsees 3 haunt_void|haunt
 expect bandsees 4 grand|hybrid
 expect bandsees 5 ep200|hybrid
 turn PRESET -1
 wait 60
-expect tag all_165/165
-expect bandsees 4 ink_glitch|ink
+expect tag all_173/173
+expect bandsees 4 haunt_void|haunt
 expect bandsees 5 grand|hybrid
 
 # ---- a short list shows each sound once
 preset 3 pulse_bass
 track 4
 track 3
+spin K1 1
 spin K2 3
 expect knobval 2 pulse
 expect tag bass_1/3
@@ -163,9 +164,9 @@ trkname 3 foo
 track 4
 track 3
 wait 60
-expect tag all_-/165
-expect bandsees 1 theremin|ink
-expect bandsees 3 ink_glitch|ink
+expect tag all_-/173
+expect bandsees 1 haunt_bells|haunt
+expect bandsees 3 haunt_void|haunt
 expect bandsees 4 grand|hybrid
 expect bandsees 5 ep200|hybrid
 expect bandsees 7 steel|hybrid
@@ -174,7 +175,7 @@ mainreset
 turn PRESET 1
 wait 60
 expect maindraws >0
-expect tag all_1/165
+expect tag all_1/173
 expect bandsees 4 grand|hybrid
 expect bandsees 5 ep200|hybrid
 
@@ -187,7 +188,7 @@ usersave 3 64
 track 4
 track 3
 wait 60
-expect tag all_167/167
+expect tag all_175/175
 expect bandsees 3 U1_grand|hybrid
 expect bandsees 4 U64_wwwwwwwwwww|urchin
 expect bandsees 5 grand|hybrid
@@ -219,7 +220,7 @@ mainreset
 sysexfile tests/fixtures/presetpack.syx
 wait 60
 expect maindraws >0
-expect tag all_166/170
+expect tag all_174/178
 
 # ---- a kit: the kits, with no engine; its octave is none. Of no kit's name it is found by its sounds, and lost with them;
 # while they move it is not looked for

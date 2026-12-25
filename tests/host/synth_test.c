@@ -651,7 +651,7 @@ static void mod_tests(void)
     sprintf(what, "mod_steal: the held note at stage %d, the new track's own before its note starts: %d (0 wanted)",
             stage1, synth_mod.ast);
     check(what, stage1 == 3 && synth_mod.ast == 0);
-    /* ... and once its own note starts it is the one shown, while it is still fading in (steal phase 2, ~15 ms) */
+    /* ... and once its own note starts it is the one shown */
     for (b = 0; b < 3; b++)
         block(N, &finite);
     sprintf(what, "mod_steal: the incoming note's own stage %d three blocks in (1 or later)", synth_mod.ast);
@@ -755,12 +755,12 @@ static void mod_tests(void)
     for (b = 0; b < 40; b++)
         block(N, &finite);
     synth_note_on(S, T, 72, 100, 0, 12);          /* (both voices busy: this one steals the oldest) */
-    for (b = 0; b < 5; b++)                      /* (its 15 ms fade-in ends about here) */
+    for (b = 0; b < 5; b++)                      /* (its 6 ms fade, and its first blocks) */
         block(N, &finite);
-    hi = synth_mod.cut;                          /* (as it fades in) */
+    hi = synth_mod.cut;                          /* (as it starts) */
     for (b = 0; b < 20; b++)
         block(N, &finite);
-    sprintf(what, "mod_steal_age: fading in %1.f, after %1.f (0: 79; an older voice, 64..66)",
+    sprintf(what, "mod_steal_age: started %1.f, after %1.f (0: 79; an older voice, 64..66)",
             (double)hi, (double)synth_mod.cut);
     check(what, finite && hi > 72.0f && hi < 85.0f && synth_mod.cut > 72.0f && synth_mod.cut < 85.0f);
     synth_limit(S, NVOICE);
@@ -1226,7 +1226,7 @@ static void menv_tests(void)
         int j;
         me_chunks(1);
         for (j = 0; j < NVOICE; j++)
-            if (synth_host_voice_note(S, j) == 62 && synth_host_voice_phase(S, j) == 2)
+            if (synth_host_voice_note(S, j) == 62 && synth_host_voice_phase(S, j) == 0)
                 vi = j;
     }
     lv = vi >= 0 ? me_level(vi, 0, &st) : -1.0f;
@@ -2974,7 +2974,7 @@ static void trim_tail_test(void)
           synth_trim_tail(S) == 0 && synth_load_trims == trims + 1);
     for (b = 0; b < 2; b++)
         block(N, &fin);
-    check("trim_tail: the trimmed voice is off within two blocks (the 4 ms fade; the steal's 15 ms would take three)",
+    check("trim_tail: the trimmed voice is off within two blocks (the 4 ms fade)",
           synth_host_voice_note(S, 0) < 0 && synth_voices_used(S) == 0);
 
     /* two release tails: the quieter one goes (the earlier release), the other stays */
@@ -3145,7 +3145,7 @@ static void felt_lists_test(void)
                   PRESETS[k].par[TP_ENGINE] == EG_HYBRID);
         }
     snprintf(what, sizeof what, "felt_lists: \"grand\" is preset %d of %d, the hybrid's first", at + 1, NPRESETS);
-    check(what, at >= 0 && at == 0 && NPRESETS == 165);
+    check(what, at >= 0 && at == 0 && NPRESETS == 173);
     at = -1;
     for (k = 0; k < NPRESETS; k++)
         if (!strcmp(PRESETS[k].name, "nylon")) {
@@ -3304,13 +3304,13 @@ static void felt_pan_voice_test(void)
     p = pan_med(N - 128, N);
     check("felt_pan_voice: 21 held is at -0.81", fabs_f(p + 0.8125f) <= 0.02f);
     synth_note_on(S, 0, 108, 100, 0, 2);
-    for (b = 0; b < REC_N / N; b++) {            /* (the steal's 15 ms fade, then the new note) */
+    for (b = 0; b < REC_N / N; b++) {            /* (the steal's 6 ms fade, then the new note) */
         block(N, &fin);
         for (i = 0; i < N; i++)
             rp[b * N + i] = pan_of(L[i], R[i]);
     }
     synth_limit(S, NVOICE);
-    for (i = 1024; i < REC_N; i++)               /* (the new note starts inside 15 ms + a sub-block: 896) */
+    for (i = 1024; i < REC_N; i++)               /* (the new note starts inside 6 ms + a sub-block, and 11 ms settle) */
         if (rp[i] > -8.0f)
             pv[n++] = rp[i];
     if (n > 0) {
@@ -4031,14 +4031,17 @@ static void rg_hp(const float *x, int windows, double *e)
         }
     }
 }
-/* ---- a steal of a release tail (synth.c voice_take, SWAP_QUIET): under -40 dB the tail goes in 4 ms and the note starts
- * as a free voice's, no fade-in; a louder one, a gate engine's and a lifted track's keep the steal's 15 ms and 15 ms.
- * One voice in the pool, so the second note takes the first's tail ---- */
+/* ---- a steal (synth.c voice_take, STEAL_RATE; LOOM fdd5480): the old note fades in 6 ms from full level, sooner from a
+ * quieter one (1.5 ms at least), and the note starts as a free voice's, no fade-in. A gate engine's tail, a driven one and
+ * a lifted track's may be loud at a low level: 6 ms whole. One voice in the pool, so the second note takes the first's
+ * tail ---- */
+#define ST_RATE (1.0 / (0.0015 * 44100.0))           /* the shortest fade's rate a sample (STEAL_RATE / STEAL_MIN) */
+#define ST_SUBS 17                                   /* 6 ms, in sub-blocks: 264.6 samples */
 typedef struct {
     float step, near;                            /* the largest sample step from the key on; up to the note's start */
     float before;                                /* and over the tail's 512 samples before the key */
     float quiet;                                 /* the tail's amp level at the key */
-    int start, fadein, fast;                     /* sub-blocks to the note's start; it faded in; the flag at the key */
+    int start, fadein, fast;                     /* sub-blocks to the note's start; its gain was then under 1; the flag at the key */
 } swap_t;
 /* e: the engine; ins, k1: Insert 1 and its amount on both notes (k1 < 0: -k1, on the new note's track alone); gate: lofi's STEP; at: the tail's level at the second
  * key; atk: the notes' attack; pool: 1 the note takes the tail, 2 it has a free voice beside it; e2: the tail's engine (on track 1) */
@@ -4092,7 +4095,7 @@ static swap_t swap_run(int e, int e2, int ins, int k1, int gate, float at, int p
         block(16, &fin);
         if (o.start < 0 && synth_host_voice_phase(S, vi) != 1)
             o.start = b;
-        o.fadein |= synth_host_voice_phase(S, vi) == 2;
+        o.fadein |= o.start >= 0 && synth_host_voice_sg(S, vi) != 1.0f;
         for (i = 0; i < 16; i++) {
             const float d = fabs_f(L[i] - was);
             o.step = d > o.step ? d : o.step;
@@ -4116,39 +4119,42 @@ static void quiet_steal_tests(void)
         if (!eg_synth(e))
             continue;
         const swap_t q = swap_run(e, e, 0, 0, 0, 0.0099f, 1, 0), f = swap_run(e, e, 0, 0, 0, 0.0099f, 2, 0),
-                     l = swap_run(e, e, 0, 0, 0, 0.02f, 1, 0);
-        snprintf(what, sizeof what, "quiet_steal: engine %d, a tail at %.4f: the note at sub-block %d, no fade-in; at "
-                 "%.4f at %d, faded in", e, (double)q.quiet, q.start, (double)l.quiet, l.start);
-        check(what, q.start >= 10 && q.start <= 15 && !q.fadein && l.start >= 40 && l.fadein && l.fast == 0);
+                     l = swap_run(e, e, 0, 0, 0, 0.6f, 1, 0),
+                     h = swap_run(e, e, 0, 0, 0, 2.0f, 1, 0);   /* (2: at the key's release, the level whole) */
+        snprintf(what, sizeof what, "quiet_steal: engine %d, a tail at %.4f: the note at sub-block %d, at "
+                 "%.4f at %d, at %.4f at %d; no fade-in", e, (double)q.quiet, q.start, (double)l.quiet, l.start,
+                 (double)h.quiet, h.start);
+        check(what, q.start >= 4 && q.start <= 6 && l.start > q.start && l.start < h.start && h.start >= ST_SUBS - 2 &&
+                    h.start <= ST_SUBS && !q.fadein && !l.fadein && !h.fadein);
         snprintf(what, sizeof what, "quiet_steal: engine %d, the largest step %.5f, a free voice's %.5f; while the tail "
                  "fades %.5f", e, (double)q.step, (double)f.step, (double)q.near);
-        check(what, q.step <= 1.1f * f.step + q.quiet * (float)RG_RATE);
+        check(what, q.step <= 1.1f * f.step + q.quiet * (float)ST_RATE);
         {   /* (under a slow attack nothing hides the tail's end: no step past its own and the fade's slope) */
             const swap_t w = swap_run(e, e, 0, 0, 0, 0.0099f, 1, 90);
             snprintf(what, sizeof what, "quiet_steal: engine %d, a slow attack: while the tail fades the largest step "
                      "%.6f, its own before %.6f", e, (double)w.near, (double)w.before);
-            check(what, !w.fadein && w.near <= 1.02f * w.before + w.quiet * (float)RG_RATE);
+            check(what, !w.fadein && w.near <= 1.02f * w.before + w.quiet * (float)ST_RATE);
         }
     }
     {
         const swap_t q = swap_run(EG_HYBRID, EG_LOFI, 0, 0, 1, 0.005f, 1, 0);
-        check("quiet_steal: STEP's tail, full through its gate's release, keeps the 15 ms", q.fast == 0 && q.start >= 40 && q.fadein);
+        check("quiet_steal: STEP's tail, full through its gate's release, takes the 6 ms whole", q.fast == 0 && q.start == ST_SUBS && !q.fadein);
     }
     {
         const swap_t q = swap_run(EG_PULSE, EG_PULSE, CT_DRIVE, 127, 0, 0.005f, 1, 0),
                      f = swap_run(EG_PULSE, EG_PULSE, CT_DRIVE, 127, 0, 0.005f, 2, 0);
-        snprintf(what, sizeof what, "quiet_steal: through a full drive the tail keeps the 15 ms (largest step %.5f, a free "
+        snprintf(what, sizeof what, "quiet_steal: through a full drive the tail takes the 6 ms whole (largest step %.5f, a free "
                  "voice's %.5f)", (double)q.step, (double)f.step);
-        check(what, q.fast == 0 && q.start >= 40 && q.fadein);
+        check(what, q.fast == 0 && q.start == ST_SUBS && !q.fadein);
     }
     for (int c = 0; c < 3; c++) {                /* (behind a lifting master; a lifting FX I, sent to and not) */
         swap_lift = c ? SL_FX1 : SL_MASTER;
         swap_send = c == 1 ? 40 : 0;
         const swap_t q = swap_run(EG_PULSE, EG_PULSE, 0, 0, 0, 0.005f, 1, 0);
         swap_lift = swap_send = 0;
-        snprintf(what, sizeof what, "quiet_steal: %s: the note at sub-block %d", c == 0 ? "a lifting master keeps the 15 ms" :
-                 c == 1 ? "a lifting FX I the track sends to keeps them" : "one it does not send to does not", q.start);
-        check(what, c < 2 ? q.fast == 0 && q.start >= 40 && q.fadein : q.fast == 3 && !q.fadein);
+        snprintf(what, sizeof what, "quiet_steal: %s: the note at sub-block %d", c == 0 ? "a lifting master: 6 ms whole" :
+                 c == 1 ? "a lifting FX I the track sends to: the same" : "one it does not send to: sooner", q.start);
+        check(what, !q.fadein && (c < 2 ? q.fast == 0 && q.start == ST_SUBS : q.fast == 3 && q.start <= 6));
     }
     {   /* (the tail plays its last through the new note's track: a pad's, undriven, under a note on a driven one) */
         const swap_t q = swap_run(EG_PULSE, EG_PULSE, CT_DRIVE, -127, 0, 0.0099f, 1, 0),
@@ -4445,12 +4451,12 @@ static void retrig_tests(void)
         ok = synth_host_voice_phase(S, vi) == 1;
         block(16, &fin);
         synth_note_on(S, 0, 55, 100, 0, 2);         /* during phase 1: the pending note is replaced */
-        for (b = 0; b < 400 && !(synth_host_voice_phase(S, vi) == 2 && synth_host_voice_amp(S, vi) > 0.0f); b++)
+        for (b = 0; b < 400 && !(synth_host_voice_phase(S, vi) == 0 && synth_host_voice_amp(S, vi) > 0.0f); b++)
             block(16, &fin);
-        ok = ok && synth_host_voice_phase(S, vi) == 2 && synth_host_voice_note(S, vi) == 55;
-        check("retrig_d: a key in a steal's phase 1 replaces its pending note (55 sounds, in phase 2)", fin && ok);
+        ok = ok && synth_host_voice_phase(S, vi) == 0 && synth_host_voice_note(S, vi) == 55;
+        check("retrig_d: a key in a steal's phase 1 replaces its pending note (55 sounds)", fin && ok);
         t_other = synth_host_track_owned(S, 1) + synth_host_track_owned(S, 2);
-        synth_note_on(S, 0, RG_E3, 100, 0, 3);       /* in phase 2: a sounding voice, the fallback on the full pool */
+        synth_note_on(S, 0, RG_E3, 100, 0, 3);       /* it sounds: the fallback on the full pool */
         ok = synth_host_mono_voice(S, 0) == vi && synth_host_voice_phase(S, vi) == 1 &&
              synth_host_voice_fast(S, vi) == 2 &&
              synth_host_track_owned(S, 1) + synth_host_track_owned(S, 2) == t_other && synth_host_track_owned(S, 0) == 1;
@@ -4459,7 +4465,7 @@ static void retrig_tests(void)
         ok = ok && synth_host_voice_note(S, vi) == RG_E3 && synth_host_voice_phase(S, vi) == 0 &&
              synth_host_track_owned(S, 0) == 1 &&
              synth_host_track_owned(S, 1) + synth_host_track_owned(S, 2) == t_other;
-        check("retrig_d: a key in phase 2 takes no other track's voice: the fallback on its own, E3 sounds", fin && ok);
+        check("retrig_d: a key once the steal's note sounds takes no other track's voice: the fallback on its own, E3 sounds", fin && ok);
         synth_note_off(S, 0, 1);
         synth_note_off(S, 0, 2);
         synth_note_off(S, 0, 3);
@@ -4469,11 +4475,10 @@ static void retrig_tests(void)
               synth_host_track_owned(S, 0) == 0 && synth_host_track_owned(S, 1) + synth_host_track_owned(S, 2) == t_other);
         rg_end();
 
-        /* every voice fading: another track's note takes one as an ordinary steal (its fade-in, its glide from its own
+        /* every voice fading: another track's note takes one as an ordinary steal (no fade-in, its glide from its own
          * track's last pitch, its filter from 0). limit 1: the fallback voice; limit 2: a retrig fade (phase 3) */
         for (k = 1; k <= 2; k++) {
             float fl, pc;
-            int ph, f_at;
             rg_begin();
             rg_track(0, VM_RETRIG);
             rg_track(1, VM_POLY);
@@ -4503,26 +4508,18 @@ static void retrig_tests(void)
             vi = synth_host_mono_voice(S, 1);
             for (i = 0, nv = -1; i < k; i++)
                 nv = synth_host_voice_trk(S, i) == 1 ? i : nv;
-            ok = nv >= 0 && synth_host_voice_phase(S, nv) == 1 && synth_host_voice_fast(S, nv) == 0;
-            check("retrig_d: another track's note takes one as an ordinary steal (phase 1, fast cleared)", ok);
-            for (b = 0, p2 = 0, f_at = -1; b < 120; b++) {
+            ok = nv >= 0 && synth_host_voice_phase(S, nv) == 1 && synth_host_voice_fast(S, nv) == 3;
+            check("retrig_d: another track's note takes one as an ordinary steal (phase 1, fast a steal's)", ok);
+            for (b = 0; b < 120 && synth_host_voice_note(S, nv) != 70; b++)
                 block(16, &fin);
-                ph = synth_host_voice_phase(S, nv);
-                if (ph == 2 && !p2) {
-                    p2 = 1;
-                    ok = synth_host_voice_sg(S, nv) < 0.5f;
-                }
-                if (p2 && f_at < 0 && synth_host_voice_note(S, nv) == 70) {
-                    f_at = b;
-                    break;
-                }
-            }
+            ok = b <= ST_SUBS + 1 && synth_host_voice_phase(S, nv) == 0 && synth_host_voice_sg(S, nv) == 1.0f &&
+                 synth_host_voice_fast(S, nv) == 0;
             pc = synth_host_voice_pitch_cur(S, nv);
             fl = synth_host_voice_flt(S, nv);
-            snprintf(what, sizeof what, "retrig_d: k %d, its 15 ms fade-in runs (phase 2 seen, gain low), no glide from the retrig "
+            snprintf(what, sizeof what, "retrig_d: k %d, it starts at full gain, no glide from the retrig "
                      "track's note (pitch %.2f, an ordinary steal's), its filter envelope starts from 0 (%.4f)", k, (double)pc,
                      (double)fl);
-            check(what, fin && p2 && ok && pc == 70.0f && fl < 0.05f);
+            check(what, fin && ok && pc == 70.0f && fl < 0.05f);
             rg_end();
         }
     }
@@ -5826,7 +5823,7 @@ static void lofi_step_tests(void)
  * filter, the character stage and the pan. The knobs are the reference's one set (frames_ref.c's LIFE_KNOBS) and the
  * call sizes its manifest's (life.txt: 7, 37 and 64 samples, each clipped to the chunk), so these are the sequences
  * the bytes were frozen from: cold an idle slot, reuse this engine after a note came and went, cross another engine's
- * block on the slot, steal a sounding same-engine take (the 15 ms fade, the note sounding at 1184), mono a VM_MONO
+ * block on the slot, steal a warm start on a sounding voice (the note sounding at 1184), mono a VM_MONO
  * retrigger at 512.
  *
  * The state is read too, because it is the part the bytes cannot say. wt_sync's case (synth_host_wt_case) is the block
@@ -5839,18 +5836,23 @@ static const uint8_t WT_KNOBS[8] = {0, 40, 0, 0, 64, 60, 64, 0};   /* frames_ref
  * brings): synth.c's SUB (the sub-block the envelopes and the steal's fade step at) and
  * STEAL_RATE, its BRIGHT_SLEW (glide_to's chunk's share), and frames.h's WT_CHUNK_S and env_seconds */
 #define WT_SUB 16
-#define WT_STEAL_RATE (1.0f / (0.015f * SY_SR))
+#define WT_STEAL_RATE (1.0f / (0.006f * SY_SR))
 #define WT_SLEW 0.13f
 #define WT_CHUNK_S ((float)SY_CHUNK / SY_SR)
 static float wt_env_secs(float p) { return p < 0.001f ? 0.001f : 0.001f * exp2f(p * 13.2877124f); }
-/* one sub-block's fade step from the gain the sub-block starts at: synth.c voice_subblock's two phases — out (a
- * constant step, then the last sub-block exactly to zero) and in (its mirror) — one additive step a sample (out_mono) */
-static float wt_fade_step(float g, int in)
+/* one sub-block's fade step from the gain the sub-block starts at: synth.c voice_subblock's, from full level (a
+ * constant step, then the last sub-block exactly to zero), one additive step a sample (out_mono) */
+static float wt_fade_step(float g)
 {
-    if (!in)
-        return g > WT_STEAL_RATE * (float)WT_SUB ? -WT_STEAL_RATE : -g / (float)WT_SUB;
-    return g + WT_STEAL_RATE * (float)WT_SUB >= 1.0f ? (1.0f - g) / (float)WT_SUB : WT_STEAL_RATE;
+    return g > WT_STEAL_RATE * (float)WT_SUB ? -WT_STEAL_RATE : -g / (float)WT_SUB;
 }
+/* life.txt's steal sounds at 1184, frozen with the fork's 15 ms fade from 512 and its warm start. Here a warm start is
+ * retrig's fallback (a one-voice pool), its fade 4 ms, so the key comes that much later, and the bytes are the same: the
+ * engine never sees the fade. A steal proper is a cold start (cross_live, and frames_steal_cold) */
+#define WT_ONSET 1184
+#define WT_FADE 272                            /* (6 ms, up to a sub-block) */
+#define WT_TAKE (WT_ONSET - WT_FADE)
+#define WT_RETRIG (WT_ONSET - 208)               /* (4 ms, and the sub-block its rounding takes) */
 static float wt_tap[WT_SEQ], wt_gold[WT_SEQ], wt_other[WT_SEQ];
 
 static void wt_untap(void)                     /* (a sequence's pre-state is not its golden) */
@@ -5983,7 +5985,7 @@ static int wt_case_cold(int vi)
     return ok;
 }
 
-/* a warm steal: the block kept (no sentinel written) and the scan envelope's restart alone */
+/* a warm start: the block kept (no sentinel written) and the scan envelope's restart alone */
 static int wt_case_steal(int vi)
 {
     const float *s = wt_case(vi);
@@ -6017,15 +6019,15 @@ static int wt_steal(int call)
     int vi;
     reset();
     wt_untap();
-    wt_track(VM_POLY);
+    wt_track(VM_RETRIG);
     synth_limit(S, 1);
     synth_note_on(S, 0, 60, 127, 0, 1);
     vi = wt_voice();
     if (vi >= 0)
         synth_host_wt_tap(vi, wt_tap, WT_SEQ);
-    wt_drive(512, call);
+    wt_drive(WT_RETRIG, call);
     synth_note_on(S, 0, 67, 127, 0, 2);
-    wt_drive(WT_SEQ - 512, call);
+    wt_drive(WT_SEQ - WT_RETRIG, call);
     synth_limit(S, NVOICE);
     return vi;
 }
@@ -6082,27 +6084,18 @@ static int wt_queued_pair(int pre, int off)
     return ok;
 }
 
-/* cross_live: the hybrid still sounding when a frames note arrives on its voice (a steal at 512). The fork has no
+/* cross_live: the hybrid still sounding when a frames note arrives on its voice (a steal at WT_TAKE). The fork has no
  * hybrid, so this is RESON-8's own half of `cross`, and its control is RESON-8's: the same sequence without the frames
  * note (the track's engine changed at the same sample, no note played).
  *   - over the fade the live run's samples are the control's TIMES the fade's gain for that sample, from the steal's own
- *     two-phase schedule (wt_fade_step): a tail at the wrong level fails at the first sample that differs, not merely
+ *     schedule (wt_fade_step): a tail at the wrong level fails at the first sample that differs, not merely
  *     one that stays inside a bound;
  *   - at the takeover (1184, the fade's own sample in life.txt) the frames voice's raw samples are a cold start's, bit
  *     for bit (the oracle: the same note on a silent slot from the same sample), so nothing of the hybrid's block
  *     reached the engine — and its CASE is read before the oracle's run can take the slot's again;
- *   - from there the output is the oracle's TIMES the fade-IN's gain: the interval where the stolen hybrid's tail and
- *     the new note meet, which a muted fade-in would hide.
+ *   - from there the output is the oracle's: the note a free voice's, at full gain from its first sample.
  * A frames-only tap cannot see a changed hybrid tail; the control's own samples can. */
-#define WT_LIVE 2560                           /* (512 of the hybrid, then the 2048 the takeover's note has left) */
-#define WT_TAKE 512
-#define WT_ONSET 1184                          /* (the fade's turn: 672 samples after the take, life.txt's) */
-#define WT_FADE 672
-/* the oracle's own dry-gain ramp, normalised to its target: a FREE voice take zeroes a voice's dry gains and
- * voice_subblock re-aims them by 0.35 / SUB a sub-block, one additive step a sample (synth.c). Its absolute value is
- * the voice's gain, which the test cannot know — so the comparison divides the shape out, and restates the shape, not
- * the gain */
-static float wt_dry_step(float r) { return (1.0f - r) * 0.35f / (float)WT_SUB; }
+#define WT_LIVE 2560                           /* (the hybrid to WT_TAKE, its fade, then the note) */
 static float wt_live[WT_LIVE], wt_ctrl[WT_LIVE], wt_orc[WT_LIVE];
 
 static void wt_cross_live(void)
@@ -6110,7 +6103,7 @@ static void wt_cross_live(void)
     int vi = -1, vj = -1, i, ok, ok_case_live, ok_case, taken;
     char what[240];
 
-    /* the live run: a held hybrid note, then at 512 the track's engine and the note that steals the voice. The hybrid's
+    /* the live run: a held hybrid note, then at WT_TAKE the track's engine and the note that steals the voice. The hybrid's
      * note is 60 because its key pan is (note - 60) / 48 x the width: at 60 there is none, so the voice's dry gains
      * settle exactly where the frames note's pan puts them. A key pan (note 55, the width at its default: 4 %) is a
      * factor of its own, ramping away over the takeover's first 400 samples, and this check is about the takeover */
@@ -6164,7 +6157,7 @@ static void wt_cross_live(void)
         int at = -1;
         for (i = WT_TAKE; i < WT_ONSET; i++) {
             if ((i - WT_TAKE) % WT_SUB == 0)
-                step = wt_fade_step(g, 0);
+                step = wt_fade_step(g);
             g += step;
             d = wt_live[i] - wt_ctrl[i] * g;
             if (d < 0.0f)
@@ -6189,30 +6182,23 @@ static void wt_cross_live(void)
          * difference "within" it and the comparison cannot fail */
         check(what, at < 0 && isfinite(pk) && pk > 0.05f);
     }
-    /* the takeover and the fade-in: the frames voice's raw samples are a cold start's, and the output is that start's
-     * times the fade-in's gain — the interval where the stolen hybrid and the new note are both in the output, from the
-     * takeover's own sample (the oracle's dry-gain ramp, which is the one thing a free-voice take adds, divided out) */
+    /* the takeover: the frames voice's raw samples are a cold start's, and so is the output from the takeover's own sample
+     * (its gain 1 at once, its dry gains from 0 as a free voice's) */
     ok = vi >= 0 && vj == vi && taken == WT_LIVE - WT_ONSET && ok_case_live && ok_case &&
          !memcmp(wt_tap, wt_other, (size_t)taken * sizeof wt_tap[0]);
     {
-        float g = 0.0f, step = 0.0f, r = 0.0f, rstep = 0.0f, d, worst = 0.0f, pk = 0.0f, tol;
+        float d, worst = 0.0f, pk = 0.0f, tol;
         int at = -1;
         for (i = WT_ONSET; i < WT_LIVE; i++)                       /* (the bound the tolerance is scaled to) */
             if ((wt_orc[i] < 0.0f ? -wt_orc[i] : wt_orc[i]) > pk)
                 pk = (wt_orc[i] < 0.0f ? -wt_orc[i] : wt_orc[i]);
-        tol = pk * 4e-6f;         /* (the measured residual over the whole fade-in: 3.1e-07) */
+        tol = pk * 4e-6f;         /* (the hybrid's voice summed before it: a rounding) */
         /* an infinite or NaN peak makes pk AND the tolerance infinite, so every difference would be "within" it: the
          * final check refuses a bound it cannot trust (a NaN/inf oracle sample is not a pass) */
         if (!isfinite(pk) || !isfinite(tol))
             at = WT_ONSET;
         for (i = WT_ONSET; i < WT_LIVE; i++) {
-            if ((i - WT_ONSET) % WT_SUB == 0) {
-                step = wt_fade_step(g, 1);
-                rstep = wt_dry_step(r);
-            }
-            g += step;
-            r += rstep;
-            d = wt_live[i] - wt_orc[i] * (g / r);
+            d = wt_live[i] - wt_orc[i];
             if (d < 0.0f)
                 d = -d;
             if (!(d <= tol) && at < 0)                            /* (a NaN is not "within": it is a difference) */
@@ -6221,7 +6207,7 @@ static void wt_cross_live(void)
                 worst = d;
         }
         snprintf(what, sizeof what, "frames_cross_live: the takeover at %d is a cold start's samples (bit for bit, %d) "
-                 "and its output from %d on is the cold start's times the fade-in's gain, its own dry ramp divided out "
+                 "and its output from %d on the cold start's "
                  "(worst %.2g of a peak %.2f%s)", WT_ONSET, taken, WT_ONSET, (double)worst, (double)pk,
                  at < 0 ? "" : " — NOT");
         check(what, ok && at < 0 && isfinite(pk) && isfinite(tol) && pk > 0.01f);
@@ -6300,12 +6286,26 @@ static void frames_life_tests(void)
              "no frames sample at all");
     check(what, ok);
 
-    /* steal: a sounding same-engine take (a one-voice pool: the take is the fade, the note sounding at 1184) */
+    /* steal: a warm start on a sounding voice (retrig's fallback), the note sounding at 1184 */
     vi = wt_steal(0);
     ok = vi == vj && wt_case_steal(vi) && wt_same("steal", vi);
-    snprintf(what, sizeof what, "frames_steal: a same-engine steal at 512 (sounding at 1184): slot %d, the block kept "
-             "(o[7] 0, o[8] 1, o[11] %.1f), the fork's samples", vi, vi >= 0 && wt_case(vi) ? (double)wt_case(vi)[11] : 0.0);
+    snprintf(what, sizeof what, "frames_steal: retrig's fallback at %d (sounding at 1184): slot %d, the block kept "
+             "(o[7] 0, o[8] 1, o[11] %.1f), the fork's samples", WT_RETRIG, vi, vi >= 0 && wt_case(vi) ? (double)wt_case(vi)[11] : 0.0);
     check(what, ok);
+
+    /* a steal proper, the same engine on both notes: a cold start, the block cleared */
+    reset();
+    wt_untap();
+    wt_track(VM_POLY);
+    synth_limit(S, 1);
+    synth_note_on(S, 0, 60, 127, 0, 1);
+    vi = wt_voice();
+    wt_drive(WT_TAKE, 0);
+    synth_note_on(S, 0, 67, 127, 0, 2);
+    wt_drive(WT_SEQ - WT_TAKE, 0);
+    synth_limit(S, NVOICE);
+    check("frames_steal_cold: a poly steal of a sounding frames voice starts its note cold, as a free voice's",
+          vi == vj && synth_host_voice_note(S, vi) == 67 && wt_case_cold(vi));
 
     /* mono: two VM_MONO notes, the retrigger at 512 */
     reset();
@@ -7526,6 +7526,20 @@ static void h1_names_tests(void)
     for (k = 0; k < 8; k++)
         ok &= !strcmp(x2->names[k], nalgos[k]);
     check("h1_names: INK's E1..E4 slide, shake, press, dry at 44 38 64 13; X2 its eight, brush..glitch", ok);
+    static const char *const hknobs[] = {"fog", "dread", "shiver", "depth"};
+    static const int hdefaults[] = {44, 38, 25, 38};
+    static const char *const halgos[] = {"seance", "crypt", "wraith", "static", "choir", "bells", "deep", "void"};
+    p[TP_X1] = H1_HAUNT;
+    ok = 1;
+    for (k = 0; k < 4; k++) {                    /* (h1's knob0 35 30 20 30, as the byte round(knob0 x 127 / 100)) */
+        const tp_info_t *info = tp_info_par(TP_E1 + k, p);
+        ok &= !strcmp(info->name, hknobs[k]) && info->def == hdefaults[k] && info->hi == 127;
+    }
+    x2 = tp_info_par(TP_X2, p);
+    ok &= x2->hi == 7 && x2->kind == PK_NAMES;
+    for (k = 0; k < 8; k++)
+        ok &= !strcmp(x2->names[k], halgos[k]);
+    check("h1_names: HAUNT's E1..E4 fog, dread, shiver, depth at 44 38 25 38; X2 its eight, seance..void", ok);
 }
 
 /* ---- h1 (engine 8): the adapter on the voice path ---- */
@@ -8653,6 +8667,8 @@ static const struct { int inst; uint8_t kept[H1_NALGO]; } KM[] = {
     /* (GLITCH plays whole semitones: SLIDE and SHAKE may move none) */
     {H1_INK, {0xF, 0xF, 0xF, 0xF, 0xF, 0xF, 0xF, 0xC}},
     {H1_LAVA, {0xF, 0xF, 0xF, 0xF, 0xF, 0xF, 0xF, 0xF, 0xF}},
+    /* (SHIVER is read every block) */
+    {H1_HAUNT, {0xB, 0xB, 0xB, 0xB, 0xB, 0xB, 0xB, 0xB}},
 };
 
 static void h1_knobs_moved_tests(void)
@@ -9597,6 +9613,72 @@ static void h1_ink_tests(void)
     snprintf(what, sizeof what, "h1_ink_two_tracks: each track's stroke chain is its own: track 0's note at 64 starts "
              "at %.6f (its own 60, not track 1's second note, 71)", (double)start);
     check(what, vi >= 0 && fabs_f(start - 60.0f) < 1e-3f);
+}
+
+/* ---- h1's HAUNT on the voice path: the ten FULL rows, STATIC's hum one for the track's voices, two tracks ---- */
+static const int HAUNT_K[4] = {44, 38, 25, 38};      /* (h1's knob0 35 30 20 30) */
+enum { HAUNT_SEANCE = 0, HAUNT_STATIC = 3, HAUNT_CHOIR = 4 };
+static float haunt_hum(int vi) { return *(const float *)synth_host_h1_par(vi); }   /* (haunt_par_t's first: hum_ph) */
+
+static void h1_haunt_tests(void)
+{
+    static const char *const cases[] = {"h_a0_n60", "h_a1_n60", "h_a2_n60", "h_a3_n60", "h_a4_n60", "h_a5_n60",
+                                        "h_a6_n60", "h_a7_n60", "h_a4_algo5", "h_a3_retrig"};
+    char why[200], what[320];
+    int vi, vj = -1, i;
+
+    for (i = 0; i < (int)(sizeof cases / sizeof cases[0]); i++) {
+        const int same = h1_case_on_path(cases[i], 0, 64, why, sizeof why);
+        snprintf(what, sizeof what, "h1_haunt_voicepath: %s", why);
+        check(what, same);
+    }
+
+    /* the hum is the track's: a second STATIC note takes it where the first one's is, not from its start (a control
+     * block moves it 0.036 turns; three blocks of 256 after the first note it is not near 0) */
+    reset();
+    h1_untap();
+    h1_track(0, H1_HAUNT, HAUNT_STATIC, HAUNT_K, VM_POLY);
+    synth_note_on(S, 0, 60, 100, 0, 1);
+    vi = h1_voice(0);
+    wt_drive(3 * N, 64);
+    synth_note_on(S, 0, 67, 100, 0, 2);
+    wt_drive(N, 64);
+    for (i = 0; i < NVOICE; i++)
+        if (i != vi && synth_host_voice_engine(S, i) == EG_H1 && synth_host_voice_trk(S, i) == 0)
+            vj = i;
+    snprintf(what, sizeof what, "h1_haunt_hum: two STATIC notes on one track hum together (%.4f and %.4f of a turn)",
+             vi >= 0 ? (double)haunt_hum(vi) : -1.0, vj >= 0 ? (double)haunt_hum(vj) : -1.0);
+    check(what, vi >= 0 && vj >= 0 && h1_phase_distance(haunt_hum(vi), haunt_hum(vj)) < 0.037f &&
+                    h1_phase_distance(haunt_hum(vi), 0.0f) > 0.05f);
+
+    /* two tracks on one HAUNT, different knobs, together: each is h1's own voice for its knobs, byte for byte (the
+     * draws the oracle is given are read back from the voices) */
+    {
+        static float mix[2][H1_SEQ], want[H1_SEQ];
+        static const int KB[4] = {120, 100, 90, 10};
+        h1o_note_t nt[2] = {{0, H1_HAUNT, HAUNT_SEANCE, 60, 0, 0.0f, 0.0f, 0}, {0, H1_HAUNT, HAUNT_CHOIR, 67, 1, 0.0f, 0.0f, 0}};
+        int ok, at = -1;
+        reset();
+        h1_untap();
+        h1_track(0, H1_HAUNT, HAUNT_SEANCE, HAUNT_K, VM_POLY);
+        h1_track(1, H1_HAUNT, HAUNT_CHOIR, KB, VM_POLY);
+        synth_note_on(S, 0, 60, 100, 0, 1);
+        synth_note_on(S, 1, 67, 100, 0, 2);
+        ok = h1_voice(0) == 0 && h1_voice(1) == 1;
+        for (i = 0; i < 2; i++)
+            synth_host_h1_tap(i, mix[i], H1_SEQ);
+        wt_drive(H1_SEQ, 64);
+        for (i = 0; i < 2 && ok; i++) {
+            const float *r = synth_host_h1_r(i);
+            nt[i].r1 = r[0];
+            nt[i].r2 = r[1];
+            h1_oracle(&nt[i], 1, i ? KB : HAUNT_K, want, H1_SEQ);
+            ok = synth_host_h1_tapped(i) == H1_SEQ && h1_same(mix[i], want, H1_SEQ, &at);
+        }
+        snprintf(what, sizeof what, "h1_haunt_two_tracks: SEANCE on one track and CHOIR on another, together: each is "
+                 "h1's own voice for its knobs (first difference at %d)", at);
+        check(what, ok);
+    }
 }
 
 /* ---- frames (engine 7): MOD VIEW's tuple, and the picture's own read ---- */
@@ -11679,13 +11761,13 @@ int main(void)
          * in which order is factory_test's */
         static const struct { const char *name; int engine, n; } first[] = {
             {"grand", EG_HYBRID, 10}, {"e-piano", EG_PM, 12}, {"reed", EG_PULSE, 17}, {"pulse ld", EG_LOFI, 11},
-            {"aah pad", EG_VOX, 15}, {"frames", EG_FRAMES, 29}, {"moon", EG_H1, 71}};
-        int ok = NPRESETS == 165, at = 0;
+            {"aah pad", EG_VOX, 15}, {"frames", EG_FRAMES, 29}, {"moon", EG_H1, 79}};
+        int ok = NPRESETS == 173, at = 0;
         for (int e2 = 0; e2 < (int)(sizeof first / sizeof first[0]); e2++) {
             ok &= at < NPRESETS && !strcmp(PRESETS[at].name, first[e2].name) && preset_first(first[e2].engine) == at;
             at += first[e2].n;
         }
-        check("165 factory presets, each engine's from its new-project sound: \"grand\", \"e-piano\", \"reed\", \"pulse ld\", "
+        check("173 factory presets, each engine's from its new-project sound: \"grand\", \"e-piano\", \"reed\", \"pulse ld\", "
               "\"frames\", \"moon\", \"aah pad\"", ok && at == NPRESETS);
     }
     {   /* h1's first twenty-one (tools/presets/h1.py), TIDE's seven, KNOT's eight and PIP's six: each preset's X1 its
@@ -12634,6 +12716,7 @@ int main(void)
     h1_koi_tests();
     h1_urchin_tests();
     h1_ink_tests();
+    h1_haunt_tests();
     h1_knobs_moved_tests();
     frames_mod_tests();
     frames_mod_exact();

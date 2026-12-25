@@ -555,6 +555,14 @@ preset ink whistle / crystal             fce49f53c9a82f8b       1158
 preset theremin / metal gear             132c47c4223e2d74       1049
 preset ink fuzz / chaos                  5a4dc7c1f107fb1c      459.1
 preset ink glitch / ink brush            6981417195948e13        481
+preset seance / ink reed                 d76a68784713ce1b      535.9
+preset crypt / ink flute                 9c2909e5186cc335      773.4
+preset wraith / ink erhu                 14a391da1e9eaa19      434.9
+preset static / ink whistle              7b88edc03add9895      856.2
+preset haunt choir / theremin            29c6569027c8c60d      546.2
+preset haunt bells / ink fuzz            2fa9e9197c3c228c      546.6
+preset haunt deep / ink glitch           7e5797da806d2999       1282
+preset haunt void / seance               5642925d5f32b0f6      86.72
 env long amp R146                        4ef827a0ff4d7f43      227.8
 env long filter A146                     4c7ce27ecbce9e67        222
 lowcut 20 ft 0                           e0e20de55f2346df      172.3
@@ -620,17 +628,17 @@ set-up thrown                            e7adb8d585be29e3       2969
 vp pm chord16                            2a9dac693c1081ff  1.553e+04
 vp pulse chord16                         cf9336b9fa2fcb63  1.187e+05
 vp pad7 chord16                          a9927fb523e4126b  1.321e+05
-vp pad7 restrike16                       24714f6d0b443eab  2.412e+05
+vp pad7 restrike16                       85eabcf7de3812bb  2.437e+05
 vp pad spread                            8a80d1d2f931fa39  1.327e+05
 vp pad chord stab                        4c8b97c546dfd053  3.954e+05
 vp pad ring                              3c8667df66ecfd3b  2.243e+05
 vp pad supersaw                          c18d18ef6803bff0  4.319e+04
 vp pad noise                             b52ced4b489cf51f  1.344e+05
 vp pad ring osc 3                        ffcadb8e2b13bbbf  4.719e+05
-vp pm restrike16                         d6a75583e0ce500b   4.27e+04
+vp pm restrike16                         4349917fb2b6e53f  4.376e+04
 vp hybrid chord                          788e5ba5213472ce        668
 vp sends                                 3b349f3f34729ed9       2069
-vp steal                                 64045767def614bb       1723
+vp steal                                 3ff14a3361ace88f       1746
 vp settle                                c4ad8d77073f32d4      922.8
 drum kick 0                              1f0e782387c57b2e      196.5
 drum kick 1                              61a0d9da765b8b87      195.9

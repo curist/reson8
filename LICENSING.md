@@ -67,7 +67,7 @@ of other instruments, are used only descriptively and belong to their owners.
 | The x models in `app/dsp/drumline.c` (x kick, x snare, x hat, x clap, x tom, x rim, x fm, x noise: `x_start`, `x_render`) | ported from [MACHINEDRUM](https://github.com/Omodaka9375/machinedrum) (`src/drums.js`, `src/audio.js`), Copyright (c) 2026 Branislav Đalić | MIT (below) |
 | sophie in `app/dsp/drumline.c` (`sophie_start`, `sophie_render`) | ported from [Sophie](https://github.com/mestela/schwung-sophie) (`src/dsp/sophie.c`), Copyright (c) 2026 Matt Estela and the digisophie contributors, through SPH-16's port | MIT (below) |
 | `app/dsp/digisophie.c`, `digisophie.h`, `digisophie_sin.inc` (clang) | [digisophie](https://github.com/soejrd/digisophie) (`sophie.c`), Copyright (c) 2026 Matt Estela, unchanged | MIT (below) |
-| `app/dsp/h1/` (the engine h1: TIDE, KNOT, PIP, LAVA, TURBO, KOI, URCHIN and INK) | ported from [h1](https://github.com/jakehandy/h1) `c7734d9` (`core/inst_tide.c`, `inst_knot.c`, `inst_pip.c`, `inst_lava.c`, `inst_turbo.c`, `inst_koi.c`, `inst_urchin.c`, `inst_ink.c`, `dsp.h`, `mathx.h`, `internal.h`), Copyright (c) 2026 Jake Handy (`app/dsp/h1/LICENSE`) | MIT (below) |
+| `app/dsp/h1/` (the engine h1: TIDE, KNOT, PIP, LAVA, TURBO, KOI, URCHIN, INK and HAUNT) | ported from [h1](https://github.com/jakehandy/h1) `c7734d9` (`core/inst_tide.c`, `inst_knot.c`, `inst_pip.c`, `inst_lava.c`, `inst_turbo.c`, `inst_koi.c`, `inst_urchin.c`, `inst_ink.c`, `inst_haunt.c`, `dsp.h`, `mathx.h`, `internal.h`), Copyright (c) 2026 Jake Handy (`app/dsp/h1/LICENSE`) | MIT (below) |
 
 ## Third-party material
 

@@ -120,6 +120,7 @@ EXTERNAL = {
     "fm1_ftoi_even": "the FPU's round-to-even conversion (base/bsp/chip/fm1_fpu.h, inline asm): a value",
     "fm1_cx_exp": "the math coprocessor's e^x (base/bsp/chip/fm1_fpu.h, inline asm): a value",
     "fm1_cx_ln": "the math coprocessor's ln x (base/bsp/chip/fm1_fpu.h, inline asm): a value",
+    "fm1_cx_own": "its argument, in a register of its own (base/bsp/chip/fm1_fpu.h, an empty inline asm): a value",
     "fm1_cx_sincospi": "the math coprocessor's sin and cos of pi x (base/bsp/chip/fm1_fpu.h, inline asm): its two "
                        "out-parameters, the caller's own locals or the qm_ helper's",
     "plat_cycles": "the platform's cycle counter (engine.c sets synth_clock to it): a read",

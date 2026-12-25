@@ -29,6 +29,7 @@
 #include "dsp/drumline.h"
 #include "lz.c"
 #include "container.h"
+#include "pool_keep.h"
 
 settings_t proj CR_PROJ;
 __attribute__((aligned(4))) uint8_t proj_par[NALLTRK][NTP] PLAT_POOL;
@@ -838,6 +839,8 @@ static uint8_t store_held;
  * felucca-bsp's FL_ERR_*: 7 written but not read back, 8 the pool full, 9 a flash part not known), or the app's 13
  * (held by a backup), 12 (the settings do not pack). 0: no reason recorded (the screen says "flash error") */
 static int store_err;
+static pool_keep_t save_keep;                         /* the copies a save under way still needs (pool_keep.h) */
+int project_pool_keep(uint32_t obj) { return pool_kept(&save_keep, obj); }
 int project_store_err(void) { return -store_err; }
 static int save_buf(uint32_t obj, const uint8_t *p, uint32_t n)
 {
@@ -848,6 +851,7 @@ static int save_buf(uint32_t obj, const uint8_t *p, uint32_t n)
     if (store_held)
         return store_err = -13, -2;
     rc = loom_store_save(obj, p, n);
+    pool_keep_note(&save_keep, obj, n, rc);
     if (rc)
         store_err = rc;
     slot_known = 0;
@@ -1433,8 +1437,9 @@ const char *project_load_why(void) { return load_why; }
 
 /* object 0's sections into RAM (src, n bytes, parsed as h): every inline body's bytes, known or unknown (the design's
  * 5.4: a mismatch names the section and refuses the object; PATT's is the arena's, checked with it when it is used),
- * then SETG, project_upgrade and settings_valid. 0 = in proj; -1 = refused, -2 = a stride this build does not know;
- * load_why says, and the defaults stand. One body for project_load (io_buf) and project_take_obj0 (a USB object) */
+ * then SETG, project_upgrade and settings_valid. 0 = in proj; -1 = refused, -2 = another build's (intact, with
+ * a stride or a value this build does not know); load_why says, and the defaults stand. One body for project_load
+ * (io_buf) and project_take_obj0 (a USB object) */
 static int obj0_apply(const ct_head_t *h, const uint8_t *src, uint32_t n)
 {
     const uint8_t *ib = src + ct_size(h->count);
@@ -1464,16 +1469,27 @@ static int obj0_apply(const ct_head_t *h, const uint8_t *src, uint32_t n)
     if (!settings_valid(&proj)) {
         WHY(load_why, "its settings");
         project_defaults();
-        return -1;
+        return -2;
     }
     return 0;
 }
 
-/* the defaults, then each section into its place: a load copies only what checks out. A foreign object (another
- * firmware's) or a version this build does not read leaves the defaults, and leaves the slot with NO slot: nothing
- * (autosave, SAVE) writes over it unasked; SAVE TO chooses one. Any other refusal is a corrupt object, and the defaults
- * stand (never half of it). -2 is the one refusal known to be a newer container version (its header's version past
- * CT_VERSION); a stride or a PATT length this build does not know may be another build's or a corrupt store: -1 */
+/* a load refused: the project has no slot, so nothing (autosave, SAVE) writes over what is stored unasked; SAVE TO
+ * chooses one. Returns rc */
+static int load_refused(int rc)
+{
+    loaded.have_src = 0;
+    loaded.slot = NPROJ;
+    proj_slot = NPROJ;
+    return rc;
+}
+/* the defaults, then each section into its place: a load copies only what checks out. 0 = loaded. Anything stored and
+ * not loaded leaves NO slot (load_refused), an empty slot keeps it:
+ *   -1  empty (proj_slot the slot), or (no slot) another firmware's, or a stride, a PATT length, an engine or an old
+ *       version this build does not know: another build's, or a corrupt store
+ *   -2  a newer container version (its header's version past CT_VERSION)
+ *   -3  damaged: ours, and its bytes are not what they should be. Object 0 damaged, the defaults (never half of it);
+ *       its patterns alone, the project's settings and sounds with empty patterns */
 int project_load(int slot)
 {
     ct_head_t h;
@@ -1496,24 +1512,17 @@ int project_load(int slot)
     if (rc == CT_BAD_MAGIC || rc == CT_BAD_VERSION) {   /* another firmware's project, or one of a format this build
                                                          * does not read: not ours to load, and not ours to overwrite */
         WHY(load_why, rc == CT_BAD_MAGIC ? "another firmware's project" : "a newer project format");
-        proj_slot = NPROJ;
-        return rc == CT_BAD_VERSION && (io_buf[4] | io_buf[5] << 8) > (int)CT_VERSION ? -2 : -1;   /* (-2: a version
-                                                         * past this build's, which the panel names; 0 is none) */
+        return load_refused(rc == CT_BAD_VERSION && (io_buf[4] | io_buf[5] << 8) > (int)CT_VERSION ? -2 : -1);   /* (-2:
+                                                         * a version past this build's, which the panel names; 0 is none) */
     }
     if (rc != CT_OK) {
         WHY(load_why, "its container");
-        return -1;
+        return n > 0 ? load_refused(-3) : -1;         /* (nothing stored: an empty slot) */
     }
     loaded.have_src = 1;                              /* (its sections this build does not know: a save keeps them) */
     loaded.slot = (uint8_t)slot;
-    if ((rc = obj0_apply(&h, io_buf, (uint32_t)n)) == -2) {   /* (a stride this build does not know) */
-        loaded.have_src = 0;
-        loaded.slot = NPROJ;
-        proj_slot = NPROJ;
-        return -1;
-    }
-    if (rc)
-        return -1;
+    if ((rc = obj0_apply(&h, io_buf, (uint32_t)n)) != 0)
+        return load_refused(rc == -2 ? -1 : -3);      /* (-2: another build's) */
     stored_known[OBJ_PROJ(slot, 0)] = 1;
     e = ct_find(&h, CT_PATT);
     WHY(load_why, e ? "its patterns' entry disputes its header" : "no patterns section");
@@ -1524,10 +1533,7 @@ int project_load(int slot)
                                                        * opened empty and written over) */
         WHY(load_why, "a patterns length this build does not know");
         project_defaults();
-        loaded.have_src = 0;
-        loaded.slot = NPROJ;
-        proj_slot = NPROJ;
-        return -1;
+        return load_refused(-1);
     }
     if (e && (e->tag & CT_ARENA) && e->len == h.arena_len && e->crc == h.arena_crc) {
         WHY(load_why, "its patterns: every copy is torn");
@@ -1554,7 +1560,7 @@ int project_load(int slot)
     } else
         bad = 1;
     patterns_clamp();
-    return bad ? -1 : 0;
+    return bad ? load_refused(-3) : 0;
 }
 
 /* ---- a project taken from memory (the audition: audition.c) ---------------------------------------------------

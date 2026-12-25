@@ -302,5 +302,45 @@ class PresetsEntry(unittest.TestCase):
         self.assertIsNone(gen_instruments.first_bad_b_sector(b))
 
 
+class PickEntry(unittest.TestCase):
+    """--pick (the guitars' contacts): its entry after the presets', its bytes after run A's last set while they fit, and
+    in run B after the presets' when they don't; the entry after it (vox) follows the presets' bytes or the pick's"""
+
+    WT, PRESETS = bytes([0x5A]) * 9000, bytes([0x6B]) * 1042
+    PICK, VOX = bytes([0x7C]) * 3328, bytes([0x5D]) * 5390
+    SET = (bytes([0x10]) * 130, bytes([0x11]) * 8, bytes([0x12]) * 100, 200)
+
+    def split(self, spare):
+        """(run A, run B, the extras' entries by family) with `spare` bytes of run A after its one set"""
+        g = gen_instruments
+        xs = [(g.FAM_PRESETS, "presets", self.PRESETS), (g.FAM_PICK, "pick", self.PICK), (g.FAM_VOX, "vox", self.VOX)]
+        self.sets_end = HEAD + ENT * 5 + len(g.pack_set(*self.SET[:3]))
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(g, "load", lambda s: self.SET), \
+                mock.patch.object(g, "MAX_PAYLOAD_A", self.sets_end + spare):
+            a_path, b_path = Path(d) / "a.bin", Path(d) / "b.bin"
+            g.split_main(a_path, b_path, [{"identity": 1, "family": 1, "name": "s0"}], self.WT, xs)
+            a, b = a_path.read_bytes(), b_path.read_bytes()
+        ents = [struct.unpack_from("<HBBIIIII", a, HEAD + i * ENT) for i in range(5)]
+        self.assertEqual([e[1] for e in ents], [1, g.FAM_WT, g.FAM_PRESETS, g.FAM_PICK, g.FAM_VOX])
+        for e, want in zip(ents[1:], (self.WT, self.PRESETS, self.PICK, self.VOX)):
+            self.assertEqual((a + b)[e[3]:e[3] + e[4]], want)
+            self.assertEqual(e[3] % 4, 0)
+        self.assertIsNone(g.first_bad_b_sector(b))
+        return a, b, {e[1]: e for e in ents}
+
+    def test_in_run_a_when_it_just_fits(self):
+        a, _b, e = self.split(len(self.PICK))
+        self.assertEqual(e[gen_instruments.FAM_PICK][3], self.sets_end)
+        self.assertEqual(len(a), self.sets_end + len(self.PICK))
+        self.assertEqual(e[gen_instruments.FAM_VOX][3], e[gen_instruments.FAM_PRESETS][3] + pad4(len(self.PRESETS)))
+
+    def test_in_run_b_when_it_does_not(self):
+        a, _b, e = self.split(len(self.PICK) - 4)
+        self.assertEqual(len(a), self.sets_end)
+        self.assertEqual(e[gen_instruments.FAM_PICK][3], e[gen_instruments.FAM_PRESETS][3] + pad4(len(self.PRESETS)))
+        self.assertEqual(e[gen_instruments.FAM_VOX][3], e[gen_instruments.FAM_PICK][3] + len(self.PICK))
+
+
 if __name__ == "__main__":
     unittest.main()

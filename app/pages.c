@@ -3409,7 +3409,7 @@ static void slot_text(int ef, int k, int v, char *num, char *unit)
 {
     unit[0] = 0;
     if (ef <= EF_SAMPLER) {                            /* (the character's seven, off among them) */
-        uint8_t cp[TP_CMIX + 1] = {0};
+        uint8_t cp[NTP] = {0};                         /* (whole: tp_info_par reads the player and the LFO type too) */
         cp[TP_CTYPE] = (uint8_t)ef;
         tp_text_par(k == 0 ? TP_CAMT : TP_CTONE, v, cp, num, unit);
         return;
@@ -3969,6 +3969,10 @@ static uint8_t band_picked[NTRK];                    /* the role a track's sound
                                                       * none (ROLE all). It counts while the sound the track has now
                                                       * has that role (ui.c trk_role), so no undo, load or knob has to
                                                       * see to it. Kept and cleared as band_keep is */
+static struct { uint8_t role, eng; } band_list[NTRK];   /* the list each track was turned to by hand on Band: 1 + band_role
+                                                      * (0: none, it follows the track's sound) and band_eng. It counts
+                                                      * while it holds the track's sound (ui.c band_follow). Kept and
+                                                      * cleared as band_keep is */
 static int rnd_free(int t) { return !(band_keep >> t & 1u) && !is_drum(t) && !is_midi(t); }   /* RANDOMIZE T2 TO T8 may
                                                       * change track t */
 static const char OCT_N[5][3] = {"-2", "-1", "", "+1", "+2"};   /* TP_OCT's */

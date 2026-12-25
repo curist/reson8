@@ -55,12 +55,12 @@ KNOBS = {"felt": ["set", "tone", "decay", "damper"], "pm": ["bright", "ratio", "
          "frames": ["table", "scan", "bend", "ripple"], "h1": ["glow", "halo", "drift", "surge"],
          "vox": ["vowel", "body", "effort", "vibrato"]}
 # h1's knobs are its instrument's (X1: app/dsp/h1/h1_inst.h H1_TIDE 0, H1_KNOT 1, H1_PIP 2, H1_LAVA 3, H1_TURBO 4,
-# H1_KOI 5, H1_URCHIN 6, H1_INK 7); KNOBS["h1"] is TIDE's, the engine's default row, and P() checks an h1 preset
+# H1_KOI 5, H1_URCHIN 6, H1_INK 7, H1_HAUNT 8); KNOBS["h1"] is TIDE's, the engine's default row, and P() checks an h1 preset
 # against the instrument its x[0] names
 H1_KNOBS = [["glow", "halo", "drift", "surge"], ["bloom", "ring", "twist", "warp"], ["shape", "wobble", "zap", "crunch"],
             ["fold", "heat", "lean", "sub"], ["chorus", "tape", "glare", "drive"],
             ["mallet", "ripple", "linger", "sink"], ["ratio", "depth", "fuzz", "tail"],
-            ["slide", "shake", "press", "dry"]]
+            ["slide", "shake", "press", "dry"], ["fog", "dread", "shiver", "depth"]]
 PM_RATIOS = [0.5, 1, 2, 3, 3.5, 4, 5, 7]
 MODES = ["poly", "mono", "legato"]                    # VM_*
 FILTERS = ["lp24", "ladder", "lp12", "hp12", "dynamic", "bp12", "lpbp"]   # FT_* ("lpbp": FT_LPBP, lp+bp)

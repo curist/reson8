@@ -250,6 +250,10 @@ else
     # songs rendered old against new, rainy_sunday and waterdrum: at most -90 dBFS)
     # (2026-12-25, "vp pad ring osc 3" added: a pulse with its osc 2 ringed and an osc 3 after it, which no case had; its line
     # is the one the code before the LFO's short chunk gives too. No other case moved)
+    # (a stolen voice's note starts at once at full gain, after a fade of 6 ms or less (LOOM fdd5480): 3 cases moved, the
+    # three where a steal happens -- vp steal, vp pm restrike16, vp pad7 restrike16; none added or retired)
+    # (HAUNT's eight presets: their eight preset cases were saved and no existing case moved -- 1168 before, the same 1168
+    # lines, 1176 after)
     [ -f "$REF" ] || { echo "dsp_hash: no reference ($REF: tests/host/dsp_hash.sh save)"; exit 1; }
     awk 'NR == FNR { k = $0; sub(/[ \t]+[^ \t]+[ \t]+[^ \t]+$/, "", k); ref[k] = $0; next }
          { k = $0; sub(/[ \t]+[^ \t]+[ \t]+[^ \t]+$/, "", k); seen[k] = 1; if (!(k in ref)) new++; else if (ref[k] != $0) { print "> " $0; bad++ } }

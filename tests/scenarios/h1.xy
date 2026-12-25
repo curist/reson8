@@ -344,6 +344,47 @@ wait 40
 said 1/8 ink brush
 expect par1.x1 7
 expect par1.x2 0
+# HAUNT (X1 8, the last): its four defaults (h1's knob0 35 30 20 30), VOID at the eighth position and not past it
+knob 1 x1 haunt
+expect par1.x1 8
+expect par1.e1 44
+expect par1.e2 38
+expect par1.e3 25
+expect par1.e4 38
+expect par1.x2 0
+turn SELECT 3
+expect page Sub
+listen
+turn K1 1
+wait 200
+said fog
+expect par1.e1 45
+turn K4 1
+wait 200
+expect par1.e4 39
+turn SELECT -3
+expect page Engine
+listen
+turn K2 10
+wait 200
+said void
+expect par1.x2 7
+turn K2 1
+expect par1.x2 7
+turn K1 1
+expect par1.x1 8
+# PRESET walks HAUNT's eight (one an algorithm, none on X2 only), including the wrap from the first to the last
+listen
+turn PRESET -1
+wait 40
+said 8/8 haunt void
+expect par1.x1 8
+expect par1.x2 7
+turn PRESET 1
+wait 40
+said 1/8 seance
+expect par1.x1 8
+expect par1.x2 0
 # back to KOI's defaults (64 38 64 10), X2 at its first: INK's return, each instrument's own
 knob 1 x1 koi
 expect par1.x1 5

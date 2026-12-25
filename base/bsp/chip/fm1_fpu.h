@@ -40,6 +40,13 @@ static inline __attribute__((always_inline)) void fm1_cx_sincospi(float x, float
     *s = fm1_cx_word((uint32_t)(r >> 32));
     *c = fm1_cx_word((uint32_t)r);
 }
+/* x in a register of its own (no instruction by itself): a phase a loop carries is then copied into copex's operand pair
+ * and keeps one register, where the compiler would hold it in a pair whose other half is 0 */
+static inline __attribute__((always_inline)) float fm1_cx_own(float x)
+{
+    __asm__("" : "+r"(x));
+    return x;
+}
 /* e^x (op 22: the low word) */
 static inline __attribute__((always_inline)) float fm1_cx_exp(float x)
 {

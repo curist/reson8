@@ -1,14 +1,15 @@
 /* SPDX-License-Identifier: MIT */
-/* The h1 engine's DSP bricks: what TIDE, KNOT, PIP, LAVA, TURBO, KOI, URCHIN and INK use of h1's core/mathx.h and
+/* The h1 engine's DSP bricks: what TIDE, KNOT, PIP, LAVA, TURBO, KOI, URCHIN, INK and HAUNT use of h1's core/mathx.h and
  * core/dsp.h (h1 c7734d9), copied as they are, and nothing else of them. Copyright (c) 2026 Jake Handy; MIT,
  * app/dsp/h1/LICENSE.
  *
- * One adaptation (docs/upstream/SYNC.md, the h1 round): tsin is RESON-8's quick polynomial (app/dsp/qsin.h qsin: a
+ * One adaptation (docs/upstream/SYNC.md, "h1"): tsin is RESON-8's quick polynomial (app/dsp/qsin.h qsin: a
  * parabola with Blinn's correction, harmonics under -60 dB), not h1's 2,049-float table — the owner heard no difference
  * on any of TIDE's and KNOT's sixteen algorithms (2026-11-25, the h1 plan's Task 1b). The gate's reference carries the
  * same substitution (tests/host/h1_ref/patches/tsin.patch).
  *
- * Included by the instruments' files only (tide.c, knot.c, pip.c, lava.c, turbo.c, koi.c, urchin.c, ink.c): its short
+ * Included by the instruments' files only (tide.c, knot.c, pip.c, lava.c, turbo.c, koi.c, urchin.c, ink.c,
+ * haunt.c): its short
  * names (sat, minf, ...) stay out of synth.c. */
 #pragma once
 #include "h1_inst.h"                   /* f32 */
@@ -128,6 +129,34 @@ static inline f32 tsin_oct(f32 t, f32 k)
     return s + (k + k) * s * c;
 #else
     return tsin(t) + k * tsin(t * 2.0f);
+#endif
+}
+
+/* tsin(t) and tsin(2t) apart, as tsin_oct has them, of the doubled phase x = 2 t */
+static inline void tsin_two(f32 x, f32 *s1, f32 *s2)
+{
+#ifdef __PI32V2__
+    f32 s, c;
+    fm1_cx_sincospi(x, &s, &c);
+    *s1 = s;
+    *s2 = (s + s) * c;
+#else
+    *s1 = tsin(0.5f * x);
+    *s2 = tsin(x);
+#endif
+}
+
+/* tsin of a doubled phase: x is 2 t, exact in a float, and what copex takes. On the device x is copied first, so a phase
+ * a loop carries keeps one register: copex wants a register pair with 0 in its other half, and phases left in pairs of
+ * their own cost a loop of three sines two registers, which it then spills */
+static inline f32 tsin_x2(f32 x)
+{
+#ifdef __PI32V2__
+    f32 s, c;
+    fm1_cx_sincospi(fm1_cx_own(x), &s, &c);
+    return s;
+#else
+    return tsin(0.5f * x);
 #endif
 }
 

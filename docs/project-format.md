@@ -18,7 +18,7 @@ A project is a *container*: a header, a table of sections, and the sections, eac
 The user presets are two objects of 32 (`PRES`), and the user kits one (`KITS`).
 
 A save writes the patterns first and the header last, and the store keeps the previous copy of each object. If the power goes in
-between, the earlier save normally loads; [one case](open-work.md#known-problems) can lose its patterns. A project too big for its slot is not written, and the screen says so.
+between, the earlier save loads; only [two cuts in a row](open-work.md#known-problems) can lose its patterns. A project too big for its slot is not written, and the screen says so.
 
 ## Changing it
 
@@ -30,7 +30,8 @@ between, the earlier save normally loads; [one case](open-work.md#known-problems
 - **A changed meaning needs a converter** (`project_upgrade`).
 - **The version changes only when a section can't carry both meanings.** It is 3. Versions 1 and 2 load and are converted, and are written as
   3 at the next save. A higher version is refused.
-- **Refused means left alone.** The project opens in no slot, so neither a save nor the autosave writes over it.
+- **Refused means left alone.** The project opens in no slot, so neither a save nor the autosave writes over it. That goes for a damaged
+  one too (PROJECT DAMAGED): `project_load` ends every refusal of something stored in `load_refused`.
 - **A converter is tested with a store an older build saved** (`tests/fixtures/`, `tests/host/store_migrate_test.py`), never with one saved
   and read back by the same build.
 

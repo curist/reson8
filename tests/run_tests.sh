@@ -200,6 +200,7 @@ fi
 # (first: a host build regenerates build/gen, and the plain host must be the later one)
 run host-build sh -c 'FM1B_BT_AUDIO_SIM=1 sh build.sh --host && sh build.sh --host'
 run identity sh tests/host/identity_test.sh   # (local) storage identity: no LOOM object is read
+run damaged-project "$PY" tests/host/damaged_project_test.py   # a stored project that will not load is said and never written over; a restore without the open slot opens another
 run sections "$PY" tests/host/sections_test.py   # (format v1) an unknown inline section survives a save
 run capacity sh tests/host/capacity_test.sh   # (format v1) MEMORY FULL at the settings section's ceiling
 run sel-render "$PY" tests/host/sel_render_test.py

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* h1's own side of an h1 listening round (tools/h1_round.py): one of h1's instruments (TIDE .. INK, and BONK, TILT,
- * HAUNT and ORBIT for their own round), its own unchanged
+/* h1's own side of an h1 listening round (tools/h1_round.py): one of h1's instruments (TIDE .. HAUNT, and BONK, TILT
+ * and ORBIT for their own round), its own unchanged
  * code (tests/host/h1_ref/h1, or a scratch copy of it with one declared substitution), played through h1's own voice
  * path as far as a round needs it — block() a control block, note() at a note, render(), h1's ADSR (core/synth.c
  * mod_run's att/kd/sus/kr and voice_block's stages, the envelope stepped from its last value across the block as
@@ -28,7 +28,7 @@ void dsp_init(void)                              /* (h1 c7734d9 core/synth.c:127
         sin_tab[i] = sin_turns((f32)i / (f32)SIN_N);
 }
 
-/* (h1 core/synth.c:23: TIDE's, KNOT's, PIP's, LAVA's, TURBO's, KOI's, URCHIN's and INK's rows) */
+/* (h1 core/synth.c:23: TIDE's, KNOT's, PIP's, LAVA's, TURBO's, KOI's, URCHIN's, INK's and HAUNT's rows) */
 static const f32 ALGO_GAIN[][NALGO] = {{1.000f, 1.000f, 1.334f, 1.259f, 0.891f, 1.334f, 1.259f, 0.841f},
                                     {1.000f, 0.891f, 1.000f, 0.668f, 0.841f, 1.259f, 0.841f, 0.841f},
                                     {0.841f, 1.000f, 1.000f, 1.000f, 0.841f, 1.585f, 1.000f, 1.000f},
@@ -36,17 +36,17 @@ static const f32 ALGO_GAIN[][NALGO] = {{1.000f, 1.000f, 1.334f, 1.259f, 0.891f, 
                                     {1.189f, 1.000f, 1.000f, 1.189f, 1.585f, 1.000f, 1.259f, 1.000f},
                                     {1.000f, 1.000f, 1.189f, 1.189f, 1.122f, 1.000f, 0.750f, 1.259f},
                                     {1.000f, 1.122f, 0.891f, 1.122f, 1.413f, 1.189f, 1.189f, 1.000f},
-                                    {1.122f, 0.750f, 1.000f, 1.000f, 1.000f, 1.000f, 1.000f, 0.841f}};
+                                    {1.122f, 0.750f, 1.000f, 1.000f, 1.000f, 1.000f, 1.000f, 0.841f},
+                                    {0.794f, 0.841f, 0.750f, 1.679f, 0.668f, 1.413f, 1.000f, 1.000f}};
 static const InstDef *const REF[] = {&inst_tide, &inst_knot, &inst_pip, &inst_lava, &inst_turbo, &inst_koi,
-                                     &inst_urchin, &inst_ink};
+                                     &inst_urchin, &inst_ink, &inst_haunt};
 #ifdef H1_PHRASE_EXTRA                         /* (the instruments the gate's reference does not hold yet: BONK,
-                                                 * TILT, HAUNT and ORBIT, their own sources out of the pin; h1_cost.py
+                                                 * TILT and ORBIT, their own sources out of the pin; h1_cost.py
                                                  * and their own rounds build with it) */
 static const f32 EXTRA_GAIN[][NALGO] = {{0.794f, 1.000f, 1.000f, 1.000f, 0.668f, 0.794f, 0.708f, 1.000f},
                                         {0.750f, 0.668f, 0.750f, 0.750f, 1.059f, 1.000f, 1.189f, 0.447f},
-                                        {0.794f, 0.841f, 0.750f, 1.679f, 0.668f, 1.413f, 1.000f, 1.000f},
                                         {1.122f, 0.794f, 0.794f, 0.794f, 0.794f, 0.668f, 0.668f, 0.750f}};
-static const InstDef *const EXTRA[] = {&inst_bonk, &inst_tilt, &inst_haunt, &inst_orbit};
+static const InstDef *const EXTRA[] = {&inst_bonk, &inst_tilt, &inst_orbit};
 #endif
 uint8_t opt[NOPT];                               /* (PIP's picture reads them; the picture never runs here) */
 H1State st;                                      /* (INK's, BONK's and TILT's pictures read it, and never run here) */

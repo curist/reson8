@@ -311,6 +311,8 @@ STRINGS = [
     ("S_OLD_FORMAT", "OLD FORMAT"),
     ("S_EMPTY_SLOT", "EMPTY SLOT"),
     ("S_DEFAULTS_LOADED", "defaults loaded"),
+    ("S_PROJECT_DAMAGED", "PROJECT DAMAGED"),
+    ("S_LEFT_AS_IT_WAS", "left as it was"),
     ("S_RANDOMIZED", "RANDOMIZED"),
     ("S_T2_TO_T8", "T2 to T8"),
     ("S_NO_FREE_SLOT", "no free slot"),

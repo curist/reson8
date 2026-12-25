@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define H1C_MAX 512
+#define H1C_MAX 576
 #define H1C_FRAMES 16384                         /* (the longest case: TURBO's long rows, 0.37 s, reach
                                                   * ARCADE's octave and LEAD's vibrato, and KOI's, RAIN's drops
                                                   * and BOWL's ring, and URCHIN's at TAIL 0, and INK's long rows

@@ -8,8 +8,8 @@
  *   K4 WARP    the partials bend each other
  *
  * The sound half of h1 c7734d9 core/inst_knot.c (the picture, the harmonograph, is not ported, nor its lines in the
- * comment above). Copyright (c) 2026 Jake Handy; MIT, app/dsp/h1/LICENSE. Adapted (docs/upstream/SYNC.md, the h1
- * round): the file-scope N is knot_par_t, the caller's, through `par`; Voice, Blk, CTRL and NALGO are h1_voice_t,
+ * comment above). Copyright (c) 2026 Jake Handy; MIT, app/dsp/h1/LICENSE. Adapted (docs/upstream/SYNC.md,
+ * "h1"): the file-scope N is knot_par_t, the caller's, through `par`; Voice, Blk, CTRL and NALGO are h1_voice_t,
  * h1_blk_t, H1_CTRL and H1_NALGO; the InstDef is an h1_inst_t. And with no WARP its five sines are rotations, each set
  * from its phase once a call (the 80 % line's rung 2; the reference carries it: tests/host/h1_ref/patches/
  * knot-rotate.patch). block makes all that the knobs and the algorithm make alone, when one of them moved

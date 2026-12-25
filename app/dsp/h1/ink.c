@@ -2,7 +2,7 @@
 /* The sound half of h1 c7734d9 core/inst_ink.c: INK, the lead, one voice a note, each sliding to its pitch and shaking
  * once it is there. Copyright (c) 2026 Jake Handy; MIT, app/dsp/h1/LICENSE. The picture (the scroll under the brush) is
  * not ported.
- * The adaptations (docs/upstream/SYNC.md, the h1 round; docs/superpowers/plans/2026-12-12-h1-ink.md):
+ * The adaptations (docs/upstream/SYNC.md, "h1"; docs/superpowers/plans/2026-12-12-h1-ink.md):
  * - h1's file-scope `I` is the caller's ink_par_t, and its file-scope `ink_last` -- where the next cold stroke starts --
  *   is the track's word, captured at each note's request (synth.c h1_note_stroke, travels in voice_t.h1_last) and
  *   handed here by seed at the note; note() reads it for a cold note and writes no track value.

@@ -10,7 +10,7 @@ cd "$(dirname "$0")/../.."
 CC="${CC:-cc}"
 PY="${PYTHON_DRIFT:-uv run --no-project --with numpy python}"
 R=tests/host/h1_ref
-CHEAP="koi-phasor.patch qmath.patch"                       # the cheap-maths patches (SOURCES.txt)
+CHEAP="koi-phasor.patch qmath.patch haunt-turns.patch"                       # the cheap-maths patches (SOURCES.txt)
 O=build/host/h1_drift
 rm -rf "$O" && mkdir -p "$O"
 for side in with without; do
@@ -24,7 +24,7 @@ for side in with without; do
     # (h1_ref.sh's build: h1's own flags, no FMA)
     $CC -std=c99 -O2 -ffp-contract=off -fno-fast-math -w -I$R -Iapp/dsp -Ibase/include -o "$O/h1_$side" $R/h1_ref.c "$W/h1/inst_tide.c" \
         "$W/h1/inst_knot.c" "$W/h1/inst_pip.c" "$W/h1/inst_lava.c" "$W/h1/inst_turbo.c" "$W/h1/inst_koi.c" \
-        "$W/h1/inst_urchin.c" "$W/h1/inst_ink.c" "$W/h1/gfx.c"
+        "$W/h1/inst_urchin.c" "$W/h1/inst_ink.c" "$W/h1/inst_haunt.c" "$W/h1/gfx.c"
     "$O/h1_$side" $R/cases.txt "$O/$side"
     # (every case, in cases.txt's order, as one dump for drift.py: the .f32 and its .idx)
     : > "$O/$side.f32"; : > "$O/$side.f32.idx"

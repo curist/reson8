@@ -62,7 +62,7 @@ Two things keep a heavy song from dropping out:
 | 5 | lofi | early chips' waveforms, stepped and coarse |
 | 6 | vox | a sung vowel, made with a source and filters |
 | 7 | frames | wavetables; LOOM-8's jacquard, adapted |
-| 8 | h1 | eight instruments ported from [h1](https://github.com/jakehandy/h1): tide, knot, pip, lava, turbo, koi, urchin, ink |
+| 8 | h1 | nine instruments ported from [h1](https://github.com/jakehandy/h1): tide, knot, pip, lava, turbo, koi, urchin, ink, haunt |
 
 A project saves the number, so a number never changes meaning without a converter ([project format](project-format.md)). A voice of any
 engine then goes through the same envelopes, filter, character and sends.

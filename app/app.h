@@ -50,7 +50,8 @@
  *   0x04000..0x9F000 155   the app area (fm1.toml app_end; was ..0x97000, and ..0x93000 to 2026-12)
  *   0x9F000..0xC9000  42   the store pool (APP_STORE_POOL_*: the eight projects' objects; was 0x97000 until N = 8)
  *   0xC9000..0xDC000  19   the hybrid's instruments' first run (APP_RES_BASE / APP_RES_SECTORS: the package's
- *                          resource region; run A; was 27 sectors at 0xC1000 until N = 8)
+ *                          resource region; run A; was 27 sectors at 0xC1000 until N = 8), then the
+ *                          guitar picks (HBS_FAM_PICK)
  *   0xDC000..0xDE000   2   the panel calibration
  *   0xDE000..0xE0000   2   the user kits (APP_STORE_MAP OBJ_PRESETS; the user presets are pooled: OBJ_UP0, OBJ_UP1)
  *   0xE0000..0xE5000   5   the update's staging: the loader, the journal, the crash log, the stats and the record
@@ -109,6 +110,10 @@ enum { OBJ_PANEL, OBJ_PRESETS, OBJ_PROJ0, OBJ_UP0 = OBJ_PROJ0 + NPROJ * PROJ_NOB
 #define APP_RES2_SECTORS 18u
 #define APP_STORE_POOL_EMPTY(obj, p, n) \
     ((n) == 4u && (obj) < OBJ_UP0 && ((obj) - OBJ_PROJ0) % PROJ_NOBJ >= 2u && (p)[0] == 2u && !(p)[1] && !(p)[2] && !(p)[3])
+
+/* a previous copy the project's save under way still needs: the pool takes it last (pool_keep.h) */
+int project_pool_keep(uint32_t obj);
+#define APP_STORE_POOL_KEEP(obj) project_pool_keep(obj)
 
 /* backup and restore over USB (fm1-base's backup.c; base/tools/fm1_backup.py, base/web/backup): the user kits, the
  * eight project slots and the user presets, all or nothing. Not the instruments (they come with the firmware, in its resource

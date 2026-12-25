@@ -13,7 +13,9 @@
   tools/build.py APP_DIR --rfm1        the app as an .rfm1 instead: APP_DIR/build/rfm1/ID-dev+COMMIT.rfm1 (emcc), the
                                        host simulator in WebAssembly for host apps (RemoteFM1 for iOS: RemoteFM1IOS's
                                        docs/RFM1-FORMAT.md); host/rfm1.c, tools/rfm1_pack.py. With --release X.Y:
-                                       APP_DIR/build/NAME-X.Y.rfm1, beside the release's package
+                                       APP_DIR/build/NAME-X.Y.rfm1, beside the release's package. It names its source: the
+                                       origin remote's address and HEAD, or FM1B_SOURCE_URL when the environment sets it
+                                       (local fork, 2026-12-25); with neither it is not packed
 
 APP_DIR/build is FM1B_OUT instead when that is set in the environment (local fork, 2026-12-18: RESON-8's tools/build.sh
 sets it to the repository's build/app, so no build output sits among the app's sources; docs/upstream/SYNC.md).
@@ -1304,12 +1306,12 @@ def bta_jobs_flags():
     core's post-render path, which is what bt/br/bt_handoff.h already does at block granularity (rated-320, 2026-11-04,
     and it has run since): the feed has no ba_keep_add and the app no plat_bta_job call, and the per-frame path would be
     one block late like the handoff, so turning it on would add the keep ring's 1,280 B of pool and nothing else.
-    docs/upstream/SYNC.md, round 2026-11-24"""
+    docs/upstream/SYNC.md"""
     if CONF.get("bt_audio_jobs"):
         raise SystemExit("build: fm1.toml bt_audio_jobs = true is not taken in this fork: bt/br/bt_handoff.h already "
                          "encodes the Bluetooth stream off the first core at block granularity, so the flag's per-frame "
                          "keep would add 1,280 B of pool for neither the CPU nor the latency "
-                         "(docs/upstream/SYNC.md, round 2026-11-24)")
+                         "(docs/upstream/SYNC.md)")
     return []
 
 
@@ -2505,6 +2507,7 @@ def build_rfm1():
         monorepo_url = re.sub(r"^git@github\.com:", "https://github.com/", monorepo_url)
         monorepo_url = re.sub(r"\.git$", "", monorepo_url)
         source_url = f"{monorepo_url}@{head}" if monorepo_url.startswith("https://") and head else ""
+    source_url = os.environ.get("FM1B_SOURCE_URL") or source_url
     emver = subprocess.run(["emcc", "--version"], capture_output=True, text=True).stdout.splitlines()[0]
     emver = re.search(r"\) ([0-9][^ ]*)", emver)[1] if re.search(r"\) ([0-9][^ ]*)", emver) else emver
     authors = CONF.get("authors") or ([CONF["author"]] if CONF.get("author") else None)
@@ -2694,7 +2697,7 @@ def main():
     # ring's 1,280 B of pool for work bt/br/bt_handoff.h already does (bta_jobs_flags' message). Checked here -- after
     # the stale package's removal, so a refused build leaves none, and before the host/web return, because a build
     # that never compiles the flag must not accept it either: only a caller inside the A2DP branch would let
-    # `bt_audio_jobs = true` beside `bt_audio = false`, or `--host`, through. docs/upstream/SYNC.md, round 2026-11-24
+    # `bt_audio_jobs = true` beside `bt_audio = false`, or `--host`, through. docs/upstream/SYNC.md
     bta_jobs_flags()
     # a release package needs firmware.json's keys; the simulator, the emulator, the .rfm1 and dev builds only warn
     firmware_json.require(CONF, bool(a.release) and not (a.host or a.web or a.rfm1), APP / "fm1.toml", APP)

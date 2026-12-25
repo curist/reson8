@@ -606,7 +606,8 @@ static void ins_cases(void)
  * (the cello) a hundred and sixty-five: it goes in at 9, after the steel, with "bass" (2), seven places before it.
  * (2026-12-23, the presets in groups: gen_presets.py ordered) the list is in the presets' new order, each with the partner
  * it had; the places named above are those of their day.
- * (the engines' order: vox before frames) VOX's fifteen rows move with it, each with the partner it had. */
+ * (the engines' order: vox before frames) VOX's fifteen rows move with it, each with the partner it had.
+ * (HAUNT) a hundred and seventy-three: its eight are the list's last, each with the preset seven places before it. */
 static const char *const PARTNER[] = {   /* (NPRESETS: checked where it is used) */
     "bass",                                               /* grand */
     "turbo night",                                        /* ep200 */
@@ -773,6 +774,14 @@ static const char *const PARTNER[] = {   /* (NPRESETS: checked where it is used)
     "metal gear",                                         /* theremin */
     "chaos",                                              /* ink fuzz */
     "ink brush",                                          /* ink glitch */
+    "ink reed",                                           /* seance */
+    "ink flute",                                          /* crypt */
+    "ink erhu",                                           /* wraith */
+    "ink whistle",                                        /* static */
+    "theremin",                                           /* haunt choir */
+    "ink fuzz",                                           /* haunt bells */
+    "ink glitch",                                         /* haunt deep */
+    "seance",                                             /* haunt void */
 };
 static int preset_by_name(const char *nm)
 {

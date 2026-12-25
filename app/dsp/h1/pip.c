@@ -8,8 +8,8 @@
  *   K4 CRUNCH  sample-rate and bit reduction
  *
  * The sound half of h1 c7734d9 core/inst_pip.c (the picture, the creature of fat pixels, is not ported, nor its lines
- * in the comment above). Copyright (c) 2026 Jake Handy; MIT, app/dsp/h1/LICENSE. Adapted (docs/upstream/SYNC.md, the
- * h1 round): the file-scope B is pip_par_t, the caller's, through `par`; Voice, Blk and NALGO are h1_voice_t, h1_blk_t
+ * in the comment above). Copyright (c) 2026 Jake Handy; MIT, app/dsp/h1/LICENSE. Adapted (docs/upstream/SYNC.md,
+ * "h1"): the file-scope B is pip_par_t, the caller's, through `par`; Voice, Blk and NALGO are h1_voice_t, h1_blk_t
  * and H1_NALGO; the InstDef is an h1_inst_t. Three more:
  *   - PWM's sweep, h1's pwm_ph (one phase for all the instrument's voices, moved on in block), is the track's clock
  *     (pip_clock: synth.c synth_prepare) copied into the voice's own parameters at its note (pip_seed), which the voice

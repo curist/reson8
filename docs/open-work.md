@@ -5,9 +5,9 @@ What is known to be wrong, and what could come next. A finished item is removed.
 
 ## Known problems
 
-- **A power cut near the end of a save can cost the patterns.** When the store is nearly full, a save may reuse the sector that held the previous
-  copy of a pattern object it has just rewritten. If the power goes before the save finishes, the settings survive and the patterns don't. The
-  fix belongs in fm1-base's `storage.c`.
+- **Two power cuts in a row can cost the patterns.** If a save is cut off (or fails), the project still loads from the previous copies. If the next
+  save of that project is cut off too, the settings can survive without the patterns, however full the store is: each object keeps two copies,
+  and the interrupted saves can use both. A fix has to keep the copies the last whole save describes, and find them at load.
 - **NO MEMORY with enough memory free.** The delay and reverb share a pool in blocks, and a longer delay needs its blocks in a row. Nothing moves
   the effect in between.
 - **RANDOMIZE T2 TO T8 can lose parameter locks.** Its undo holds 26 of them over the seven tracks; with more, those the new sounds can't use don't
@@ -20,7 +20,7 @@ What is known to be wrong, and what could come next. A finished item is removed.
 - **Heavy songs.** The heaviest demo, Halation, still has blocks a few points over 100 %. The output ring covers them, so nothing drops out. Notes starting, drums, the
   sequencer and the effects all land in the same block there. LFO voices on some `pulse` sounds also cost more than the simulator explains.
 - **LOOP BAR on Steps**, from LOOM-8: repeat one bar while it is edited.
-- **Two more h1 instruments**, ORBIT and HAUNT.
+- **One more h1 instrument**, ORBIT.
 - **Resting the cores when idle.** Measure the current first ([performance](performance.md#idle)).
 - **Screen brightness** as a setting. The platform can already dim the panel.
 - **More room.** `cache_ram_ways` in `app/fm1.toml` would turn 24 KB of cache into RAM; it needs a long test with saves during playback. The flash

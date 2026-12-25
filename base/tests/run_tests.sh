@@ -94,7 +94,7 @@ run build-stale sh tests/build_stale_test.sh
     sh bsp/tests/run_usb_host_tests.sh
 # the update loader's write windows (bsp/tests/ldr_bounds_test.c, five configs): the app area and the resource region,
 # every extra region's window, and the one RESON-8's build closes -- the radio VM band and PLAT_XDATA0 untouched by a
-# package's type-102 entries on both install paths (docs/upstream/SYNC.md round 2026-11-27)
+# package's type-102 entries on both install paths (docs/upstream/SYNC.md)
 [ -f bsp/tests/run_ldr_bounds_test.sh ] && run bsp-ldr-bounds env CC="$CC" LDR_BOUNDS_SAN=none sh bsp/tests/run_ldr_bounds_test.sh
 # the static stack check (tools/stack_depth.py, stack_ir.py): frames, the interrupts nested, indirect calls on the IR
 run stack_depth "$PY" tests/stack_depth_test.py
@@ -338,10 +338,11 @@ run headphones template/build/host/template_host tests/hp.txt template/build/hos
 # LIST lists it and ONLY=bt runs it like any other
 [ -f tests/bt/run.sh ] && run bt sh tests/bt/run.sh
 # the template as an .rfm1 (tools/build.py --rfm1: the host simulator in WebAssembly for host apps), driven as a host
-# app drives it: the descriptor, the screen, a chord, the reader over SysEx, the flash image booted from again
+# app drives it: the descriptor, the screen, a chord, the reader over SysEx, the flash image booted from again. Its source
+# address is a placeholder: a checkout without an origin remote has none, and the package is not for anyone
 if command -v emcc >/dev/null 2>&1 && command -v node >/dev/null 2>&1; then
     rm -f template/build/rfm1/*.rfm1
-    run rfm1 sh -c "$PY tools/build.py template --rfm1 && node tests/rfm1_test.mjs template/build/rfm1/*.rfm1"
+    run rfm1 sh -c "FM1B_SOURCE_URL=https://example.invalid/test $PY tools/build.py template --rfm1 && node tests/rfm1_test.mjs template/build/rfm1/*.rfm1"
 else
     echo "  skip rfm1 (no emcc or node)"
 fi
@@ -452,7 +453,7 @@ fi
 # the own Wi-Fi stack (wifi/, device/wifi_own.c: wifi_stack = "own", Optimist's) and Ableton Link (link/, GPL-3.0-only,
 # link = true): the station, the crypto, the IP layer, the simulator's access point, Link; the Link example on a simulated
 # network in the host simulator
-# (RESON-8, docs/upstream/SYNC.md 2026-11-27) one target, as the Bluetooth sub-suite is: its own names (wifi_sta,
+# (RESON-8, docs/upstream/SYNC.md) one target, as the Bluetooth sub-suite is: its own names (wifi_sta,
 # wifi_ap, ...) stay in its log. Called unconditionally, every ONLY=... run of another test ran the whole sub-suite too
 # -- eighteen builds, and under `make test-base -j` several targets writing the one template/build/tests/wifi
 # directory at once, which made both of them fail

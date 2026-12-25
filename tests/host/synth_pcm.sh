@@ -21,6 +21,8 @@
 #    each track's post rounded to nearest even into them. Eleven of the fifteen lines moved, as at step 3. Measured
 #    against step 3's merge f7e524fa over every hashed sample: 23,298 of 44,032 moved, the largest 1.73e-6,
 #    -115.2 dBFS (0.028 of a 16-bit LSB), within four tracks' half steps (4 x 4.77e-7: the seventeenth note's four))
+#   (a stolen voice's note starts at once at full gain, after a fade of 6 ms or less (LOOM fdd5480): one line moved, the
+#    seventeenth note's after the steal)
 set -eu
 cd "$(dirname "$0")/../.."
 . tests/host/dsp_srcs.sh

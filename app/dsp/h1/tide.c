@@ -9,7 +9,7 @@
  *   K4 SURGE   slow swells of filter and level         the whole sea heaves
  *
  * The sound half of h1 c7734d9 core/inst_tide.c (the picture is not ported). Copyright (c) 2026 Jake Handy; MIT,
- * app/dsp/h1/LICENSE. Adapted (docs/upstream/SYNC.md, the h1 round): the file-scope D is tide_par_t, the caller's,
+ * app/dsp/h1/LICENSE. Adapted (docs/upstream/SYNC.md, "h1"): the file-scope D is tide_par_t, the caller's,
  * through `par`; Voice, Blk and CTRL are h1_voice_t, h1_blk_t and H1_CTRL; the InstDef is an h1_inst_t. And its
  * filter is the track's (the design's §5): the state-variable filter is gone from render with everything that only fed
  * it — the cutoff and Q, the octave terms (SURGE's swell of it, the bloom after the note, each algorithm's), the key

@@ -87,7 +87,7 @@ BLACK_K = [1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25]
 CHORD = [WHITE_K[i] for i in (1, 3, 5, 7, 9, 11)]          # G3 B3 D4 F4 A4 C5: six keys a third apart
 EG = ["midi", "kit", "hybrid", "pm", "pulse", "lofi", "vox", "frames", "h1"]   # the engines as SEL's list offers them: the
                                                                       # picker's number order (synth.h EG_OFFERED)
-NAMES = {"inst": ["tide", "knot", "pip", "lava", "turbo", "koi", "urchin", "ink"],
+NAMES = {"inst": ["tide", "knot", "pip", "lava", "turbo", "koi", "urchin", "ink", "haunt"],
          "algo": {"tide": ["moon", "sun", "eclipse", "aurora", "storm", "comet", "abyss"],   # (h1's X2, app/dsp/h1)
                   "knot": ["pure", "bell", "glass", "organ", "gong", "box", "chime", "void"],
                   "pip": ["pulse", "stairs", "pwm", "triad", "leap", "wave", "noise", "duo"],
@@ -95,7 +95,8 @@ NAMES = {"inst": ["tide", "knot", "pip", "lava", "turbo", "koi", "urchin", "ink"
                   "turbo": ["cruise", "keys", "slap", "brass", "mall", "lead", "arcade", "night"],
                   "koi": ["pan", "tongue", "kalimba", "marimba", "drops", "gamelan", "bowl", "rain"],
                   "urchin": ["keys", "bell", "bass", "brass", "organ", "glass", "metal", "chaos"],
-                  "ink": ["brush", "reed", "flute", "erhu", "whistle", "theremin", "fuzz", "glitch"]},
+                  "ink": ["brush", "reed", "flute", "erhu", "whistle", "theremin", "fuzz", "glitch"],
+                  "haunt": ["seance", "crypt", "wraith", "static", "choir", "bells", "deep", "void"]},
          "mode": ["one-shot", "loop", "reverse", "ping-pong"]}
 # (case name, engine, knob settings on the Engine page [(encoder, knob, value)], voice cap); a ("PRESET", NAME, 0)
 # setting: the preset NAME from SEL's PRESET row. Each case names its sound: a new project draws a random band

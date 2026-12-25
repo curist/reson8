@@ -955,7 +955,7 @@ static void xres_cases(int fast)
 }
 
 #ifdef LDR_XRES_CLOSED
-/* RESON-8's loader (docs/upstream/SYNC.md round 2026-11-27): both windows are closed in its build -- its map reserves
+/* RESON-8's loader (docs/upstream/SYNC.md): both windows are closed in its build -- its map reserves
  * the SDK's radio VM band 0xE7000..0xE9FFF inside PLAT_XDATA1 and keeps read-only BLE VM candidates in PLAT_XDATA0 --
  * so a package's type-102 entries cost the install nothing at all (the same erases and programs as the same package
  * with none), and a sentinel in the reserved band survives both paths */

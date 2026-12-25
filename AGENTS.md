@@ -32,7 +32,7 @@ Session and task ledgers stay out of this file too.
 - **Build and ops:** Make for build/test/flash, helper implementations in `tools/`; reuse the local LLVM, SDK and
   Python assets. Every build output goes under the repository's `build/` (the app's in `build/app/`), never under
   `app/`, so the sources stay small enough to search.
-- **Upstream:** port with source SHAs, path mappings, adaptations and verification under `docs/upstream/`; the
-  markers (what each upstream is compared to and ported to) and the per-round decisions live in
-  `docs/upstream/SYNC.md`. The old per-repository submodule/merge instructions don't apply to this monorepo. No
+- **Upstream:** port with source SHAs, path mappings, adaptations and verification in the commits. `docs/upstream/SYNC.md`
+  holds how far each upstream is read, how a round runs, what we carry on top and what we left out; every change to it
+  includes a tidy-up pass over the page, so it never becomes a log. The old per-repository submodule/merge instructions don't apply to this monorepo. No
   publishing, upstream PRs or device installation without an explicit task.

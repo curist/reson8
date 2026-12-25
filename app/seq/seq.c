@@ -148,7 +148,7 @@ static int mask_len(uint16_t m)
 static int floor_div(int a, int b) { return a >= 0 ? a / b : -((-a + b - 1) / b); }
 /* Divisions by a constant, which LLVM builds as a 32x32->64-bit multiply. Out of line since upstream LOOM `ceab2db`
  * for felucca-bsp docs/CPU.md's crash (one unit, JieLi's clang at 360 MHz); inline again since 2026-12-16, that check
- * retired (docs/upstream/SYNC.md) */
+ * retired */
 static inline int mod12(int x) { return (x % 12 + 12) % 12; }
 static inline int fdiv12(int x) { return floor_div(x, 12); }
 static inline uint32_t udiv24(uint32_t x) { return x / 24u; }

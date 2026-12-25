@@ -70,7 +70,9 @@ _Static_assert(HYB_SETS - 1u <= HYB_INSTR_MAX, "a region set past the hybrid's i
 
 #define SUB 16                                /* filter coefficient refresh, steal fade steps */
 #define NCK 8                                 /* chunk slots a prepare may cover (n <= 512) */
-#define STEAL_RATE (1.0f / (0.015f * SY_SR))  /* the 15 ms steal fade, per sample */
+#define STEAL_RATE (1.0f / (0.006f * SY_SR))  /* a stolen voice's fade, per sample: 6 ms from full level, less from
+                                              * a quieter one (voice_subblock), at least STEAL_MIN (LOOM fdd5480) */
+#define STEAL_MIN 0.25f                       /* (1.5 ms) */
 #define INV_SR (1.0f / SY_SR)
 #define LOWCUT_OCT 6.64f                /* the low cut's span in octaves, 20 Hz * 2^(v * LOWCUT_OCT / 127): upstream's; the filter and its text read it */
 #define CHUNK_S ((float)SY_CHUNK / SY_SR)     /* a chunk in seconds */
@@ -247,7 +249,7 @@ typedef struct {
 } voice_own_t;
 
 typedef struct {
-    uint8_t trk, held, engine, steal_phase;   /* held: the key is down; steal: 1 fading out, 2 in, 3 out to silence
+    uint8_t trk, held, engine, steal_phase;   /* held: the key is down; steal: 1 fading out, 3 out to silence
                                                * (retrig, the guard's trim, the panic) */
     uint8_t note, pend_note, pend_vel, pend_held;
     uint32_t tag, pend_tag, age;
@@ -270,7 +272,7 @@ typedef struct {
                                        * the floor (RT_FLOOR_S) until both have ended */
     uint8_t fast;                     /* retrig: its fade (phase 3, or phase 1 with the new note pending) runs at the
                                        * floor's rate (RT_RATE), not the steal's; 2: the key was a tie, the pending
-                                       * note keeps the filter envelope; FAST_SWAP: a steal of a quiet tail */
+                                       * note keeps the filter envelope; STEAL_HEARD: a steal, the level heard */
     uint8_t taken;                    /* carry: a note of the track's chord id (trk_ctl_t cid) took it (in the padding) */
     float cost_m;                     /* its render's measured time, clock ticks a frame (a running mean; 0 none yet) */
     float amp_cur, amp_step;          /* the amp level, ramped inside the sub-block */
@@ -752,11 +754,9 @@ void synth_lift(synth_t *s, int what)
     s->pl.lift = (uint8_t)what;
 }
 
-/* a steal of a release tail under SWAP_QUIET (-40 dB, where the amp envelope is what is heard: amp_heard) ends it at
- * retrig's 4 ms and starts the note as a free voice would, with no fade-in: there is nothing left to hide the attack
- * from. A louder victim keeps the steal's 15 ms down and 15 ms up */
-#define SWAP_QUIET 0.01f
-#define FAST_SWAP 3
+/* v->fast of a steal whose amp envelope is what is heard (amp_heard): its fade is the shorter the quieter it is. Any
+ * other (a gate engine's, one behind a drive or a lift) may be loud at a low level, and takes the 6 ms whole */
+#define STEAL_HEARD 3
 
 /* the effective value: the LFO adds to its destination (clamped to the byte; the knob's own range is
  * applied by the engine that reads it) */
@@ -1144,7 +1144,7 @@ void lf_run(voice_t *v, float *xl, int m)          /* the engine's m samples, it
  *   cold  the engine changed or the slot was silent, so the fork's eng_init ran: the block cleared, the sentinels that
  *         make wt_chunk snap the scan's position and the level pair (o[6] = o[11] = -1) and the Sub page's times
  *         unmade (ex[13] = ex[14] = -1), then the scan envelope from 0;
- *   steal a sounding same-engine steal: eng_init did not run, so the block and o[11] stay and only the envelope's
+ *   steal retrig's fallback on its own sounding voice (a steal is cold: voice_steal): eng_init did not run, so the block and o[11] stay and only the envelope's
  *         restart moves. Writing o[11] = -1 here would snap the scan to the knob, which is what the warm steal is for;
  *   mono  a VM_MONO retrigger: no voice_start at all, so o[8] alone is written and the level, the position and the
  *         envelope's times stand.
@@ -1906,7 +1906,7 @@ SY_INLINE float load_add(const synth_t *s, int trk)
 /* a voice for a new note, in this order: a free one (unless the predicted load says take a release instead); the
  * quietest releasing voice (a tail nobody holds: never a held note cut for the load, and never the share's business);
  * the asking track's own oldest sounding voice, when the track already holds NVOICE_TRK of them; then the oldest
- * sounding voice of all. A stolen voice fades 15 ms first, a quiet tail 4 (SWAP_QUIET). The last case (every candidate
+ * sounding voice of all. A stolen voice fades first (6 ms at most: STEAL_RATE). The last case (every candidate
  * already fading for a pending note) overwrites one's pending note: it is rare with sixteen and it is not a queue. */
 /* the pulse's cap: a pulse note that would take the pulse's sounding voices past PULSE_BUDGET takes one of them
  * instead, the quietest in release, else the asking track's oldest, else the oldest of all, else (every one fading for
@@ -2010,8 +2010,8 @@ static int find_voice(synth_t *s, int trk, int count, int cost)
 /* the guard's tail trim (Part 3, spec 7.3: engine_load calls it on an over-budget block with no block ahead, with the
  * output ring from the second in a row): end the quietest release tail, at most one a block. A held note is never cut
  * for the load, and a voice already fading for a pending note or a trim is not offered. The fade is retrig's 4 ms
- * (RT_RATE), not the steal's 15: a block is 5.8 ms, so the voice is gone inside the next one, where a 15 ms fade would
- * cost it through three; a tail is the quietest sounding, and retrig and the panic fade at that rate already.
+ * (RT_RATE): a block is 5.8 ms, so the voice is gone inside the next one; a tail is the quietest sounding, and retrig
+ * and the panic fade at that rate already.
  * Every voice is offered, not only those under the guard's cap (a tail above it still renders). Counted on its own
  * (synth_load_trims). 1 trimmed, 0 none (no eligible tail: every voice held, already fading or not releasing) */
 int synth_trim_tail(synth_t *s)
@@ -2116,8 +2116,8 @@ static __attribute__((noinline)) void voice_request(synth_t *s, voice_t *v, int 
 #ifdef PLAT_HOST
     host_steal_from[v - s->v] = (int8_t)v->trk;  /* (synth_host_steal_from: the track the fade leaves) */
 #endif
-    if (v->amp.stage == ENV_RELEASE && v->steal_phase == 0 && v->amp.level < SWAP_QUIET && amp_heard(&s->pl, v))
-        v->fast = FAST_SWAP;                     /* (read on the track the tail plays through: before trk moves) */
+    if (amp_heard(&s->pl, v))
+        v->fast = STEAL_HEARD;                   /* (read on the track the tail plays through: before trk moves) */
     v->trk = (uint8_t)trk;                       /* the track's from now: its note off finds it */
     v->pend_from = s->tc[trk].last_pitch;        /* (its glide's start, at the request: voice_begin's in the render) */
     v->pend_pcost = (uint16_t)cost;              /* (synth_prepare prices it again each stretch) */
@@ -2285,7 +2285,7 @@ static __attribute__((noinline)) void note_mono(synth_t *s, int trk, int mode, i
             pend_put(v, note, vel, glide_ms, tag);
             v->pend_from = tc->last_pitch;   /* (as the request: a replaced fast note leaves no stale last_pitch) */
             h1_note_stroke(s, trk, v, note);
-            if (v->fast && v->fast != FAST_SWAP)   /* (a steal's leaves it, quiet or not) */
+            if (v->fast == 1 || v->fast == 2)   /* (a steal's leaves it) */
                 tc->last_pitch = (float)note;
             return;
         }
@@ -2302,11 +2302,11 @@ static __attribute__((noinline)) void note_mono(synth_t *s, int trk, int mode, i
         pend_put(v, note, vel, glide_ms, tag);
         v->pend_from = tc->last_pitch;       /* (as the request, above) */
         h1_note_stroke(s, trk, v, note);
-        if (v->fast && v->fast != FAST_SWAP)
+        if (v->fast == 1 || v->fast == 2)
             tc->last_pitch = (float)note;
         return;
     }
-    if (v && v->trk == trk && v_sounding(v) && (v->steal_phase == 0 || (mode == VM_RETRIG && v->steal_phase == 2))) {
+    if (v && v->trk == trk && v_sounding(v) && v->steal_phase == 0) {
         int was_held = v->held;
         float ms = porta_ms(glide_ms, P(&s->pl, trk, TP_PORTA));
         v->note = (uint8_t)note;
@@ -2740,7 +2740,7 @@ float synth_duck_now(const synth_t *s, int trk)
 void synth_midi_lfo(const synth_t *s, int trk, synth_mlfo_t *o)
 {
     const trk_plan_t *tp = &s->pl.t[trk];
-    const int k = s->pl.nck - 1;                 /* (the block's last chunk) */
+    const int k = s->pl.nck ? s->pl.nck - 1 : 0; /* (the block's last chunk; the first block comes before any plan) */
     o->type = (int16_t)P(&s->pl, trk, TP_LTYPE);
     o->dest = tp->ldest;
     o->off = tp->loff[k];
@@ -3862,10 +3862,8 @@ void synth_prepare(synth_t *s, uint32_t n)
                                                   * render that may end its fade reads (voice_steal takes it; a track
                                                   * that left the pulse prices 0) */
             v->pend_pcost = (uint16_t)pulse_cost_of(s, v->trk);
-        else if (v->trk == mt && v->steal_phase != 3 &&
-                 (!mv || v->steal_phase > mv->steal_phase || (v->steal_phase == mv->steal_phase && v->age > mv->age)))
-            mv = v;                              /* MOD VIEW's track's newest (a stolen voice fades in keeping the age it
-                                                  * took: it is still the newest note of the track) */
+        else if (v->trk == mt && v->steal_phase != 3 && (!mv || v->age > mv->age))
+            mv = v;                              /* MOD VIEW's track's newest */
         s->grp[k] = (uint8_t)(v->trk + 1);       /* the bus's grouping */
         if (s->lead[v->trk] < 0)
             s->lead[v->trk] = (int8_t)k;
@@ -4062,7 +4060,7 @@ static float ch_smp_rate(float a) { return 26040.0f * fm_exp2f(-a * 1.243f); }  
 /* the ring's amount a, glided from was (its last) unless it starts (*run 0: a new note or type; then 1). Upstream
  * also ramps the two gains across the chunk from cx[4] / cx[6]: those are saved a line before char_coefs writes them,
  * so the ramp never runs (its slopes are always 0), and this port leaves it out — the glide is what removes the click,
- * and the measured waveform is the same either way (docs/upstream/SYNC.md) */
+ * and the measured waveform is the same either way */
 static __attribute__((noinline)) float ring_glide(float a, float was, float *run)
 {
     if (*run == 0.0f) {
@@ -5395,31 +5393,29 @@ static void voice_steal(const synth_plan_t *pl, voice_t *v)
     const env_t flt = v->flt;
     v->amp.stage = ENV_OFF;                      /* so voice_begin sees a fresh voice */
     v->amp.level = v->flt.level = 0.0f;
-    v->steal_phase = 2;
+    v->steal_phase = fast == 1 || fast == 2;     /* (voice_begin's test: a steal's note is a cold start, as a free
+                                                  * voice's; retrig's fallback keeps its engine's block) */
     v->amp_cur = 0.0f;
     v->pcost = v->pend_pcost;                    /* (priced by synth_prepare from this stretch's plan: this stretch's
                                                   * set-up value) */
     voice_begin(pl, v, P(pl, v->trk, TP_ENGINE), v->pend_note, v->pend_vel, v->pend_glide, v->pend_tag, held, v->pend_from);
+    v->steal_phase = 0;                          /* the new note at once at full gain: its own envelope rises from 0 (LOOM
+                                                  * fdd5480) */
+    v->steal_gain = 1.0f;
+    v->fast = 0;
     /* (the age stays voice_take's, given at the request: the render writes nothing shared, and two cores' steals no
      * longer race for s->counter) */
-    if (fast) {                                  /* no fade-in, the glide kept (voice_begin made it from pend_from), a
+    if (fast == 1 || fast == 2) {                /* retrig: the glide kept (voice_begin made it from pend_from), a
                                                   * tie's filter carried on. This runs ~14 sub-blocks (~5 ms) after the
                                                   * key (phase 1's end test is <= 0); the track's last_pitch was this
                                                   * note's at the key (retrig_key), so the next key glides from it */
-        v->steal_phase = 0;
-        v->steal_gain = 1.0f;
         v->rt = 1;
-        v->fast = 0;
         if (fast == 2)
             v->flt = flt;
-        if (fast == FAST_SWAP) {                 /* (a quiet tail's steal: the note a free voice's, its own attack and
-                                                  * the gains from 0, and as any stolen voice no glide) */
-            v->rt = 0;
-            v->glc = v->grc = 0.0f;
-            v->pitch_cur = v->pitch;
-        }
-    } else {
-        v->pitch_cur = v->pitch;                 /* a stolen voice does not glide from the old note */
+    } else {                                     /* a steal: a free voice's note, its gains from 0, and no glide from the
+                                                  * old note */
+        v->glc = v->grc = 0.0f;
+        v->pitch_cur = v->pitch;
     }
     if (!held)
         voice_release(v);
@@ -5505,15 +5501,9 @@ static void voice_subblock(const synth_plan_t *pl, voice_t *v, int aligned, int 
         v->amp_step = 0.0f;
     }
     if (v->steal_phase == 1 || v->steal_phase == 3) {
-        const float rate = v->fast ? RT_RATE : STEAL_RATE;
+        const float rate = v->fast == STEAL_HEARD ? STEAL_RATE / fm_clampf(v->amp_cur, STEAL_MIN, 1.0f) :
+                           v->fast ? RT_RATE : STEAL_RATE;
         v->sg_step = v->steal_gain > rate * (float)SUB ? -rate : -v->steal_gain * (1.0f / (float)SUB);
-    } else if (v->steal_phase == 2) {
-        if (v->steal_gain + STEAL_RATE * (float)SUB >= 1.0f) {
-            v->sg_step = (1.0f - v->steal_gain) * (1.0f / (float)SUB);
-            v->steal_phase = 0;                  /* reaches 1 at the end of this block */
-        } else {
-            v->sg_step = STEAL_RATE;
-        }
     } else {
         v->sg_step = 0.0f;
     }

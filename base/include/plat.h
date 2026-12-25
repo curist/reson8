@@ -826,7 +826,9 @@ extern uint8_t plat_store_buf[PLAT_STORE_MAX];
 /* An app may pool some objects (APP_STORE_POOL, APP_STORE_POOL_BASE / _N / _OBJ0 / _OBJN / _OLD: storage.c): those
  * share sectors instead of a pair each, and APP_STORE_MAP's entries for them are not used. APP_STORE_POOL_EMPTY(obj, p,
  * n), if the app defines it: true for an old copy that holds nothing worth a sector (a placeholder of the layout
- * before the pool): the move into the pool drops the object instead (every copy of it erased).
+ * before the pool): the move into the pool drops the object instead (every copy of it erased). APP_STORE_POOL_KEEP(obj),
+ * if the app defines it: true while obj's previous copy is still needed (a save of several objects not finished yet): the
+ * pool takes that copy only when no other sector is left.
  * The objects are the app's (app.h): an enum that includes OBJ_PANEL (the panel calibration, the platform's) and
  * ends with OBJ_NOBJ, and APP_STORE_MAP, each object's flash offset: two 4 KiB sectors (A/B) from there, inside the
  * data area (0x97000..0xDFFFF) or Felucca's settings sector pair at 0xFC000. An object's number is written in its

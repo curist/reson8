@@ -1012,13 +1012,23 @@ static int trk_role(int trk, int i)              /* the role track trk's sound p
         return -1;
     return was >= 0 && preset_has(preset_at(i), was) ? was : preset_role(preset_at(i));
 }
-static void band_follow(void)                    /* a track picked, or Band arrived on: ROLE its sound's (trk_role),
-                                                  * ENGINE all */
+static void band_follow(void)                    /* a track picked, or Band arrived on: ROLE and ENGINE the track's own
+                                                  * list (band_list) while it holds the track's sound, else that sound's
+                                                  * role (trk_role) and all */
 {
+    const int trk = band_trk();
+    int i;
     undo_browse = 0;
     ui.preset_own = 0;
     band_gen++;
-    ui.band_role = (uint8_t)(trk_role(band_trk(), band_sound()) + 1);
+    i = band_sound();
+    if (band_list[trk].role && i >= 0 && band_fits(i, band_list[trk].role - 2, band_list[trk].eng)) {
+        ui.band_role = (uint8_t)(band_list[trk].role - 1);
+        ui.band_eng = band_list[trk].eng;
+        return;
+    }
+    band_list[trk].role = 0;
+    ui.band_role = (uint8_t)(trk_role(trk, i) + 1);
     ui.band_eng = 0;
 }
 static int kit_at(int trk, int *n);
@@ -4062,7 +4072,7 @@ static void track_select(int t)
         ui.in.dsound = 0;
 }
 /* Band arrived on (or a project loaded there). Its track is one of T1-T8: with another picked (COND, THROW, WEAVE, MOD, an
- * effect's), the instrument played last. ROLE and ENGINE start from its sound as it is now */
+ * effect's), the instrument played last. ROLE and ENGINE are its list's, or start from its sound as it is now (band_follow) */
 static void band_pick(void)
 {
     if (mod_sel() || is_aux(sel_trk()))
@@ -5369,24 +5379,30 @@ static void band_knobs(knob_t *k)
     kv_bar(&k[1], "ENGINE", eng, en);
     k[0].lst = k[1].lst = 1;
 }
-/* ROLE and ENGINE narrow the list, never the sound: all, then each with a preset (ENGINE's in that role); a role that has
- * none on that engine puts ENGINE back to all */
+/* ROLE and ENGINE narrow the list, never the sound: all, then each with a preset beside the other knob's, those without
+ * stepped over. ENGINE goes back to all only when nothing is left of it (the presets there are, changed since) */
 static void band_knob(int k, int32_t e)
 {
     const int trk = band_trk(), d = e > 0 ? 1 : -1, top = k ? NBAND_EG - 1 : NRL;
     uint8_t *at = k ? &ui.band_eng : &ui.band_role;
+    int moved = 0;
     if (k > 1 || is_drum(trk) || is_midi(trk))
         return;
     for (; e; e -= d) {
         int v = *at + d;
-        while (v > 0 && v <= top && !band_any(k ? ui.band_role - 1 : v - 1, k ? v : 0))
+        while (v > 0 && v <= top && !band_any(k ? ui.band_role - 1 : v - 1, k ? v : ui.band_eng))
             v += d;
         if (v < 0 || v > top)
             break;
         *at = (uint8_t)v;
+        moved = 1;
     }
     if (ui.band_eng && !band_any(ui.band_role - 1, ui.band_eng))
         ui.band_eng = 0;
+    if (moved) {
+        band_list[trk].role = (uint8_t)(ui.band_role + 1);
+        band_list[trk].eng = ui.band_eng;
+    }
 }
 static void song_knobs(knob_t *k)
 {
@@ -8682,6 +8698,7 @@ static void after_load(void)
 {
     band_keep = 0;
     memset(band_picked, 0, sizeof band_picked);
+    memset(band_list, 0, sizeof band_list);
     int was = content_kind(sel_trk());           /* (the kind the UI was on: the loaded project selects its own track) */
     bt_keep();                                   /* (Bluetooth stays as it is, whichever project, a restored backup's
                                                   * store too: only the player changes AUDIO TO) */
@@ -8709,6 +8726,13 @@ static void after_load(void)
 }
 /* PROJECTS' row for a slot (HOME's list and GLO's); the touch (the slot that opens at power-on) only when `touch`: the audition's
  * reopening makes none */
+static __attribute__((noinline)) void say_load_refused(int rc)   /* project_load's rc, not 0 */
+{
+    if (rc == -3)
+        say_no_bb(S_PROJECT_DAMAGED, S_LEFT_AS_IT_WAS);
+    else
+        say_no_bb(rc == -2 ? S_NEWER_FORMAT : proj_slot >= NPROJ ? S_OLD_FORMAT : S_EMPTY_SLOT, S_DEFAULTS_LOADED);
+}
 static __attribute__((noinline)) void open_slot(int slot, int touch)
 {
     char t[16];
@@ -8721,7 +8745,7 @@ static __attribute__((noinline)) void open_slot(int slot, int touch)
     rc = project_load(slot);
     if (rc != 0) {
         project_device_put();
-        say_no_bb(rc == -2 ? S_NEWER_FORMAT : proj_slot >= NPROJ ? S_OLD_FORMAT : S_EMPTY_SLOT, S_DEFAULTS_LOADED);
+        say_load_refused(rc);
     } else {
         project_device_put();
         num_s((uint32_t)slot + 1u, bpe_cat(t, S_SLOT_2));
@@ -10664,7 +10688,7 @@ static void speak_dump(void)
         {"PASTED", "pattern"}, {"WOVEN", "copied rhythm"}, {"ROTATED", "forward"}, {"DUPLICATED", "bar"}, {"NO ROOM", "16 bars at most"},
         {"SCRAMBLED", 0}, {"PRESET SAVED", "U2"}, {"RESET", "knit"}, {"SONG FULL", "64 slots at most"}, {"NO SLOT HERE", 0},
         {"NO SONG", "press a white key"}, {"LOADED", "slot 2"}, {"EMPTY SLOT", "defaults loaded"}, {"OLD FORMAT", "defaults loaded"},
-        {"NEWER FORMAT", "defaults loaded"}, {"NEW PROJECT", "unsaved"}, {"RANDOMIZED", "T2 to T8"}, {"SCENE IN USE", "choose another first"}, {"ALL NOTES OFF", 0},
+        {"NEWER FORMAT", "defaults loaded"}, {"PROJECT DAMAGED", "left as it was"}, {"NEW PROJECT", "unsaved"}, {"RANDOMIZED", "T2 to T8"}, {"SCENE IN USE", "choose another first"}, {"ALL NOTES OFF", 0},
         {"STOP FIRST", "to switch projects"}, {"STOP FIRST", "to delete"}, {"DELETED", "project 8"}, {"NOT DELETED", "project 8"}, {"EIGHT SLOTS", "white keys 1 to 8"}, {"ENGINE", "jacquard"}, {"LIST", "nothing here"},
         {"DELETED", "slot"}, {"REMOVED", 0}, {"NO EFFECT YET", "choose one on EDIT first"}, {"NO SEGMENT YET", "choose one on EDIT first"},
         {"snare", "added to step"}, {"snare", "removed from step"}, {"T2", "follows conductor"}, {"T2", "not following"},

@@ -60,6 +60,7 @@ void loom_lights(uint32_t buttons, uint32_t keys, int glow, uint32_t dim_keys, i
 }
 
 /* ---- the contract */
+static int8_t boot_load;                            /* the start's project_load, until app_frame has said a refusal */
 void app_init(void)
 {
 #ifndef PLAT_HOST
@@ -91,7 +92,8 @@ void app_init(void)
         plat_log(hyb_resolve_all() ? "instruments: OK" : "instruments: one is missing - reinstall");
     presets_find();                                 /* the factory presets (the region's, or the built-in few): before a new
                                                      * project's defaults take theirs */
-    project_load(project_last_slot());              /* the slot used last; defaults when nothing (or another format) is saved */
+    boot_load = (int8_t)project_load(project_last_slot());   /* the slot used last; defaults when nothing (or another
+                                                     * format) is saved. Refused: said once the screen is on (app_frame) */
     presets_load();
     engine_init(&pats, proj_par);
     project_apply();
@@ -236,8 +238,14 @@ void app_frame(void)
     usb_host_poll();
     if (sp_on)
         splash_frame();
-    else
+    else {
+        if (boot_load) {                            /* (an empty slot, a first start, is nothing to say) */
+            if (proj_slot >= NPROJ)
+                say_load_refused(boot_load);
+            boot_load = 0;
+        }
         ui_frame();
+    }
 }
 void app_input_only(void)
 {
@@ -431,8 +439,9 @@ void app_backup_restored(void)
     aud_restored();                                /* (an audition under way ends) */
     memset(stored_known, 0, sizeof stored_known);  /* (what project.c knew of the flash is stale) */
     slot_known = 0;
-    if (project_load(proj_slot) != 0 && proj_slot < NPROJ)
-        proj_slot = 0;                             /* (a newer or foreign project keeps no slot: not ours to write over) */
+    if (project_load(proj_slot) != 0 && proj_slot < NPROJ)   /* (one it cannot read keeps no slot: not ours to write over) */
+        project_load(project_last_slot());         /* (the slot is empty in this backup: the project used last, loaded --
+                                                    * proj_slot alone left a blank one the autosave wrote over it) */
     presets_load();
     after_load();
     ui.dirty = 0;

@@ -7,8 +7,8 @@ from tests/host/h1_ref/h1): the whole run's instructions with `render` on, less 
 So h1's envelope, its note handling and the mix are not in the figure, and neither is our voice path: it is what the
 kernel a port would carry costs, h1's sine table and all.
 
-  h1 ...          the eight ported instruments (TIDE, KNOT, PIP, LAVA, TURBO, KOI, URCHIN, INK) on the rounds'
-                  phrase, as the baseline the figures in 46 §6 came from;
+  h1 ...          the nine ported instruments (TIDE, KNOT, PIP, LAVA, TURBO, KOI, URCHIN, INK, HAUNT) on the
+                  rounds' phrase, as the baseline the figures in 46 §6 came from;
   ink             INK on the same phrase (a lead, slides between its notes);
   bonk, tilt      the two kits on a twelve-drum phrase (C..B once each, 60 ms apart, overlapping hits), and then
                   each drum alone, because a kick and a crash are two different prices.
@@ -28,7 +28,7 @@ OUT = R / "build/h1-cost"
 REF = R / "tests/host/h1_ref/h1"
 CC = os.environ.get("CC", "cc")
 SRC = ["inst_tide", "inst_knot", "inst_pip", "inst_lava", "inst_turbo", "inst_koi", "inst_urchin",
-       "inst_ink", "inst_bonk", "inst_tilt", "inst_haunt", "inst_orbit"]
+       "inst_ink", "inst_haunt", "inst_bonk", "inst_tilt", "inst_orbit"]
 
 PHRASE = ("0:60:127:260 300:64:127:260 600:67:127:260 "
           "900:60:127:1300 900:64:127:1300 900:67:127:1300 900:72:127:1300")
@@ -50,26 +50,26 @@ INS = {
                (20, 45, 8, 45)),
     "ink": (7, "INK", ["brush", "reed", "flute", "erhu", "whistle", "theremin", "fuzz", "glitch"], PHRASE,
             (35, 30, 50, 10)),
-    "bonk": (8, "BONK", ["boom", "snap", "dust", "wood", "tin", "tabla", "zap", "junk"], KIT, (50, 50, 45, 5)),
-    "tilt": (9, "TILT", ["8bit", "analog", "house", "fm", "zap", "glitch", "click", "rave"], KIT, (50, 50, 30, 15)),
-    "haunt": (10, "HAUNT", ["seance", "crypt", "wraith", "static", "choir", "bells", "deep", "void"], PHRASE,
+    "haunt": (8, "HAUNT", ["seance", "crypt", "wraith", "static", "choir", "bells", "deep", "void"], PHRASE,
               (35, 30, 20, 30)),
+    "bonk": (9, "BONK", ["boom", "snap", "dust", "wood", "tin", "tabla", "zap", "junk"], KIT, (50, 50, 45, 5)),
+    "tilt": (10, "TILT", ["8bit", "analog", "house", "fm", "zap", "glitch", "click", "rave"], KIT, (50, 50, 30, 15)),
     "orbit": (11, "ORBIT", ["nebula", "drift", "pulsar", "comet", "quasar", "radio", "warp", "hole"], PHRASE,
               (55, 30, 35, 15)),
 }
 
 
 def build():
-    """tools/h1_phrase.c against h1's frozen files, one binary (h1_round.py's flags). BONK, TILT, HAUNT and ORBIT are
-    not in the gate's reference yet (they are unported): they are copied out of the pin, ../h1 at c7734d9, into a
-    scratch copy of it, so tests/host/h1_ref stays the eight the gate holds."""
+    """tools/h1_phrase.c against h1's frozen files, one binary (h1_round.py's flags). BONK, TILT and ORBIT are not
+    in the gate's reference yet (they are unported): they are copied out of the pin, ../h1 at c7734d9, into a
+    scratch copy of it, so tests/host/h1_ref stays the nine the gate holds."""
     exe = OUT / "bin/h1_phrase"
     exe.parent.mkdir(parents=True, exist_ok=True)
     src = OUT / "src"
     shutil.rmtree(src, ignore_errors=True)
     shutil.copytree(REF, src / "h1")
     h1 = Path(os.environ.get("H1", R.parent / "h1"))
-    for f in ("inst_bonk.c", "inst_tilt.c", "inst_haunt.c", "inst_orbit.c"):
+    for f in ("inst_bonk.c", "inst_tilt.c", "inst_orbit.c"):
         subprocess.run(["git", "-C", str(h1), "show", f"c7734d9:core/{f}"], check=True,
                        stdout=(src / "h1" / f).open("wb"))
     subprocess.run([CC, "-std=gnu99", "-O2", "-ffp-contract=off", "-fno-fast-math", "-w", f"-I{src}",

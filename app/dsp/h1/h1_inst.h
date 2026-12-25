@@ -3,7 +3,7 @@
  * Blk, the fields of h1's Voice the sound code reads, and h1's InstDef reduced to its sound half (h1 c7734d9
  * core/internal.h). Copyright (c) 2026 Jake Handy (the shapes); MIT, app/dsp/h1/LICENSE.
  *
- * The adaptation (docs/upstream/SYNC.md, the h1 round): an instrument's per-block parameters, a file-scope struct in
+ * The adaptation (docs/upstream/SYNC.md, "h1"): an instrument's per-block parameters, a file-scope struct in
  * h1 (TIDE's D, KNOT's N, URCHIN's B), are a struct the caller owns, handed to block (written), note and render
  * (read) — so each voice holds its own and nothing an instrument writes is shared between voices, tracks or cores.
  * h1's post is not a hook here: PIP's is our Character (char_knob), KOI's water runs inside its voices (koi.c). */
@@ -71,8 +71,8 @@ typedef struct {
     void (*render)(h1_voice_t *v, const void *par, const h1_blk_t *b, f32 *restrict out, int n);
 } h1_inst_t;
 
-enum { H1_TIDE, H1_KNOT, H1_PIP, H1_LAVA, H1_TURBO, H1_KOI, H1_URCHIN, H1_INK, H1_NINST };   /* X1's order: saved in projects, so only ever appended (URCHIN 6, INK 7) */
-extern const h1_inst_t h1_tide, h1_knot, h1_pip, h1_lava, h1_turbo, h1_koi, h1_urchin, h1_ink;
+enum { H1_TIDE, H1_KNOT, H1_PIP, H1_LAVA, H1_TURBO, H1_KOI, H1_URCHIN, H1_INK, H1_HAUNT, H1_NINST };   /* X1's order: saved in projects, so only ever appended (INK 7, HAUNT 8) */
+extern const h1_inst_t h1_tide, h1_knot, h1_pip, h1_lava, h1_turbo, h1_koi, h1_urchin, h1_ink, h1_haunt;
 extern const h1_inst_t *const H1_INST[H1_NINST];
 extern const char *const H1_INST_N[H1_NINST];     /* X1's names: each instrument's own (h1.c) */
 void h1_init(void);                                /* the instruments' tables, once, on one core (synth_init) */

@@ -3,7 +3,7 @@
 # tests/host/shuffle_test.sh; the plan's Review Focus 3). T2 and T3 hold eight notes each, all sixteen voices, so the
 # queue is the two tracks' voices and the cores' meeting point falls inside one of them; then T4 plays four notes, each
 # stealing the oldest voice -- T2's, while T2 is the track the cores share at some seeds. voice_take moves the stolen
-# voice to T4 when the steal starts, so the old note's 15 ms fade sums through T4's sink (spec 1.5: the new track's
+# voice to T4 when the steal starts, so the old note's fade (6 ms at most) sums through T4's sink (spec 1.5: the new track's
 # sound, the owner's), and the plan fixes each voice's track once a stretch: the bits are the one core's, byte for byte,
 # at every seed. The script checks the steals happened (T2 down to four voices, T4 up to four).
 wait 300

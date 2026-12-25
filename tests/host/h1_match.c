@@ -152,7 +152,7 @@ int main(int argc, char **argv)
     const h1_inst_t *lava = H1_INST[H1_LAVA];
     static const char *const lava_knobs[] = {"fold", "heat", "lean", "sub"};
     static const char *const lava_algos[] = {"molten", "acid", "square", "growl", "reed", "hollow", "shred", "quake", "hoover"};
-    ck("h1: LAVA's slot, names, clock, seed and filter", H1_LAVA == 3 && H1_NINST == 8 &&
+    ck("h1: LAVA's slot, names, clock, seed and filter", H1_LAVA == 3 && H1_NINST == 9 &&
        !strcmp(lava->name, "lava") && !strcmp(H1_INST_N[H1_LAVA], "lava") && lava->nalgo == H1_NALGO &&
        lava->cut_knob == -1 && lava->res_knob == -1 && lava->char_knob == -1 && lava->clock && lava->seed);
     for (i = 0; i < 4; i++)
@@ -163,7 +163,7 @@ int main(int argc, char **argv)
     static const char *const turbo_knobs[] = {"chorus", "tape", "glare", "drive"};
     static const char *const turbo_algos[] = {"cruise", "keys", "slap", "brass", "mall", "lead", "arcade", "night"};
     static const uint8_t turbo_knob0[] = {45, 20, 55, 25};
-    ck("h1: TURBO's slot, names, clock, seed and filter", H1_TURBO == 4 && H1_NINST == 8 &&
+    ck("h1: TURBO's slot, names, clock, seed and filter", H1_TURBO == 4 && H1_NINST == 9 &&
        !strcmp(turbo->name, "turbo") && !strcmp(H1_INST_N[H1_TURBO], "turbo") && turbo->nalgo == 8 &&
        turbo->cut_knob == -1 && turbo->res_knob == -1 && turbo->char_knob == -1 && turbo->clock && turbo->seed);
     for (i = 0; i < 4; i++)
@@ -174,7 +174,7 @@ int main(int argc, char **argv)
     static const char *const koi_knobs[] = {"mallet", "ripple", "linger", "sink"};
     static const char *const koi_algos[] = {"pan", "tongue", "kalimba", "marimba", "drops", "gamelan", "bowl", "rain"};
     static const uint8_t koi_knob0[] = {50, 30, 50, 8};
-    ck("h1: KOI's slot, names, no clock, no seed, no filter knob", H1_KOI == 5 && H1_NINST == 8 &&
+    ck("h1: KOI's slot, names, no clock, no seed, no filter knob", H1_KOI == 5 && H1_NINST == 9 &&
        !strcmp(koi->name, "koi") && !strcmp(H1_INST_N[H1_KOI], "koi") && koi->nalgo == 8 &&
        koi->cut_knob == -1 && koi->res_knob == -1 && koi->char_knob == -1 && !koi->clock && !koi->seed);
     for (i = 0; i < 4; i++)
@@ -185,7 +185,7 @@ int main(int argc, char **argv)
     static const char *const urchin_knobs[] = {"ratio", "depth", "fuzz", "tail"};
     static const char *const urchin_algos[] = {"keys", "bell", "bass", "brass", "organ", "glass", "metal", "chaos"};
     static const uint8_t urchin_knob0[] = {20, 45, 8, 45};
-    ck("h1: URCHIN's slot, names, no clock, no seed, no filter knob", H1_URCHIN == 6 && H1_NINST == 8 &&
+    ck("h1: URCHIN's slot, names, no clock, no seed, no filter knob", H1_URCHIN == 6 && H1_NINST == 9 &&
        !strcmp(urchin->name, "urchin") && !strcmp(H1_INST_N[H1_URCHIN], "urchin") && urchin->nalgo == 8 &&
        urchin->cut_knob == -1 && urchin->res_knob == -1 && urchin->char_knob == -1 && !urchin->clock && !urchin->seed);
     for (i = 0; i < 4; i++)
@@ -197,7 +197,7 @@ int main(int argc, char **argv)
     static const char *const ink_knobs[] = {"slide", "shake", "press", "dry"};
     static const char *const ink_algos[] = {"brush", "reed", "flute", "erhu", "whistle", "theremin", "fuzz", "glitch"};
     static const uint8_t ink_knob0[] = {35, 30, 50, 10};
-    ck("h1: INK's slot, names, its PRESS the track's cutoff, its stroke the track's", H1_INK == 7 && H1_NINST == 8 &&
+    ck("h1: INK's slot, names, its PRESS the track's cutoff, its stroke the track's", H1_INK == 7 && H1_NINST == 9 &&
        !strcmp(ink->name, "ink") && !strcmp(H1_INST_N[H1_INK], "ink") && ink->nalgo == 8 &&
        ink->cut_knob == 2 && ink->cut_span == 4.6f && ink->res_knob == -1 && ink->char_knob == -1 && !ink->clock &&
        ink->seed && ink->last_init && ink->last_init[0] == 60.0f && ink->par_size == 24);
@@ -206,6 +206,19 @@ int main(int argc, char **argv)
     for (i = 0; i < 8; i++)
         ck("h1: INK algorithm name and index",
            ink->algo[i] && !strcmp(ink->algo[i], ink_algos[i]) && ink->hidx[i] == i);
+    const h1_inst_t *haunt = H1_INST[H1_HAUNT];
+    static const char *const haunt_knobs[] = {"fog", "dread", "shiver", "depth"};
+    static const char *const haunt_algos[] = {"seance", "crypt", "wraith", "static", "choir", "bells", "deep", "void"};
+    static const uint8_t haunt_knob0[] = {35, 30, 20, 30};
+    ck("h1: HAUNT's slot, names, clock and seed, no filter knob", H1_HAUNT == 8 && H1_NINST == 9 &&
+       !strcmp(haunt->name, "haunt") && !strcmp(H1_INST_N[H1_HAUNT], "haunt") && haunt->nalgo == 8 &&
+       haunt->cut_knob == -1 && haunt->res_knob == -1 && haunt->char_knob == -1 && haunt->clock && haunt->seed &&
+       !haunt->last_init);
+    for (i = 0; i < 4; i++)
+        ck("h1: HAUNT knob name and default", !strcmp(haunt->knob[i], haunt_knobs[i]) && haunt->knob0[i] == haunt_knob0[i]);
+    for (i = 0; i < 8; i++)
+        ck("h1: HAUNT algorithm name and index",
+           haunt->algo[i] && !strcmp(haunt->algo[i], haunt_algos[i]) && haunt->hidx[i] == i);
     printf("h1-match: %d cases rendered, %d checks%s\n", n, g_ck, g_bad ? ", FAILED" : "");
     return g_bad != 0;
 }

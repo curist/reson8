@@ -580,7 +580,7 @@ int main(int argc, char **argv)
                    pick && at == 1 && !(pay[e] | pay[e + 1]) && rd32(pay + e + 8) == HBS_PICK_BYTES &&
                    (const uint8_t *)(const void *)pick == pay + rd32(pay + e + 4));
 #if FM1B_RES2_LEN
-            expect("   ...its bytes in run B", e && rd32(pay + e + 4) >= (uint32_t)FM1B_RES_CUT);
+            expect("   ...its bytes in run A", e && rd32(pay + e + 4) + HBS_PICK_BYTES <= (uint32_t)FM1B_RES_CUT);
 #endif
         }
     }

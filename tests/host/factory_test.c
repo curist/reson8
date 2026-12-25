@@ -246,7 +246,7 @@ int main(int argc, char **argv)
         {"sour pair", 0, 5},
         {"duck dive", 0, 4},
     };
-    enum { H1_CHORDS = (int)(sizeof chords / sizeof chords[0]), FACTORY_COUNT = 132 + H1_CHORDS + 15 + 8 };
+    enum { H1_CHORDS = (int)(sizeof chords / sizeof chords[0]), FACTORY_COUNT = 132 + H1_CHORDS + 15 + 8 + 8 };
     /* NPRESETS, spelled with sizeof because this unit links no synth.c (synth.h declares them, the generated header
      * defines the table) */
     int n = (int)(sizeof PRESETS / sizeof PRESETS[0]);
@@ -255,7 +255,7 @@ int main(int argc, char **argv)
          * set's number, which is not its place */
         static const struct { const char *name; int engine, n; } first[] = {
             {"grand", EG_HYBRID, 10}, {"e-piano", EG_PM, 12}, {"reed", EG_PULSE, 17}, {"pulse ld", EG_LOFI, 11},
-            {"aah pad", EG_VOX, 15}, {"frames", EG_FRAMES, 29}, {"moon", EG_H1, 71}};
+            {"aah pad", EG_VOX, 15}, {"frames", EG_FRAMES, 29}, {"moon", EG_H1, 79}};
         static const struct { const char *name; int set; } hyb[] = {
             {"grand", 0}, {"ep200", 6}, {"nylon", 1}, {"steel", 8}, {"bass", 2}, {"harp", 7}, {"violin", 5}, {"cello", 9},
             {"flute", 3}, {"trumpet", 4}};
@@ -362,6 +362,17 @@ int main(int argc, char **argv)
         }
         check("INK's eight presets follow URCHIN, one an algorithm, X2 0..7, the track filter on the five that had "
               "h1's, and open for FLUTE, WHISTLE and THEREMIN", ok);
+    }
+    {
+        static const char *const names[] = {"seance", "crypt", "wraith", "static", "haunt choir", "haunt bells",
+                                            "haunt deep", "haunt void"};
+        int ok = n == FACTORY_COUNT;
+        for (k = 0; k < 8 && at(names[0]) + k < n; k++) {
+            const preset_t *p = &PRESETS[at(names[0]) + k];
+            ok &= !strcmp(p->name, names[k]) && p->par[TP_ENGINE] == EG_H1 && p->par[TP_X1] == 8 &&
+                  p->par[TP_X2] == k && p->par[TP_FTYPE] == FT_DYNAMIC && p->par[TP_CTYPE] == CT_OFF;
+        }
+        check("HAUNT's eight presets follow INK, one an algorithm, X2 0..7, and the track filter open", ok);
     }
     {
         int ok = n == FACTORY_COUNT;

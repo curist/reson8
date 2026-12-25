@@ -4,7 +4,7 @@
 """fm1.toml bt_audio_jobs as tools/build.py reads it (bta_jobs_flags), and as a build is refused for it: off gives no
 flag; on stops the build, with the reason (local fork, 2026-11-28: refused -- bt/br/bt_handoff.h already encodes the
 Bluetooth stream off the first core, at block granularity, so the flag's per-frame keep would add the keep ring's
-1,280 B of pool for no CPU and no latency: docs/upstream/SYNC.md, round 2026-11-24). The cases under the refusal keep
+1,280 B of pool for no CPU and no latency: docs/upstream/SYNC.md). The cases under the refusal keep
 each shape of the setting, so a narrowed refusal still says which one it lets through, and the CLI cases run a real
 build of tests/bta_app: the refusal sits in the common validation, so `bt_audio = false` or a `--host` build cannot
 slip past it. Run from the repo root:

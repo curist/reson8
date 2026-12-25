@@ -142,7 +142,7 @@ track 4
 track 5
 expect knobval 1 all
 expect bandat 0
-expect bandlen 165
+expect bandlen 173
 tap SEL
 tap SEL
 expect bandat >0
@@ -279,6 +279,7 @@ preset 5 e-bass
 knob 3 engine kit
 param 3 cut 33
 track 5
+spin K2 -9
 spin K1 1
 spin K2 1
 expect knobval 1 lead

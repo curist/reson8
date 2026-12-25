@@ -436,25 +436,25 @@ turn PRESET -1
 turn PRESET -1
 turn PRESET -1
 turn PRESET -1
-expect bandat 166
+expect bandat 174
 tap OCT+
-expect bandat 166
+expect bandat 174
 wait 1300
 press GLO
 tap OCT-
 release GLO
-expect bandat 166
+expect bandat 174
 press GLO
 tap OCT+
 release GLO
-expect bandat 166
+expect bandat 174
 press GLO
 tap OCT-
 release GLO
 turn PRESET 1
-expect msg KEYS_1/166_GRAND
+expect msg KEYS_1/174_GRAND
 turn PRESET -1
-expect bandat 166
+expect bandat 174
 press GLO
 tap OCT-
 release GLO
@@ -462,7 +462,7 @@ expect bandat 5
 press GLO
 tap OCT+
 release GLO
-expect bandat 166
+expect bandat 174
 press GLO
 tap OCT-
 release GLO
@@ -479,7 +479,7 @@ turn PRESET -1
 turn PRESET -1
 turn PRESET -1
 turn PRESET -1
-expect bandat 166
+expect bandat 174
 press GLO
 tap OCT-
 release GLO
@@ -501,7 +501,7 @@ expect bandat 5
 press GLO
 tap OCT+
 release GLO
-expect bandat 166
+expect bandat 174
 
 # ---- user presets the flash does not give back, passed in a browse: the browse goes on over them
 storesave build/gen/band_undo_store.bin
@@ -518,7 +518,7 @@ wait 1300
 turn PRESET -1
 wait 1300
 turn PRESET -1
-expect msg PRESET_166/168_U1_BASS
+expect msg PRESET_174/176_U1_BASS
 press GLO
 tap OCT-
 release GLO

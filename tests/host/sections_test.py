@@ -650,7 +650,7 @@ def hole_engine_project_case(nobj):
     (d2 / "in.bin").write_bytes(store_file(objs, nobj))
     (d2 / "s.xy").write_text("wait 300\nstoreload %s/in.bin\nprojload 2\nwait 100\nexpect tempo 133\n"
                              "expect par2.engine 0\ndump %s/slot2.txt 2\nwait 100\nlisten\nprojload 1\n"
-                             "wait 100\nsaid EMPTY SLOT\nexpect tempo 120\nexpect par2.engine 2\n"
+                             "wait 100\nsaid OLD FORMAT\nexpect projslot 8\nexpect tempo 120\nexpect par2.engine 2\n"
                              "dump %s/slot1.txt 1\nwait 100\nprojload 3\nwait 100\nexpect tempo 111\n"
                              "expect par2.engine 2\nstoresave %s/after.bin\n" % (d2, d2, d2, d2))
     r = subprocess.run([str(HOST), str(d2 / "s.xy"), str(d2)], cwd=ROOT, capture_output=True, text=True)

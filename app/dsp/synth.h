@@ -532,7 +532,7 @@ typedef struct {
 typedef struct synth synth_t;         /* opaque: dsp/synth.c */
 /* what lifts a quiet signal after the voices, told when it moves (engine.c lift_tell), between stretches: the master, FX I,
  * FX II. While it does, the voices that reach it (all of them; those of a track sending there) keep the -80 dB end of a
- * release and the 15 ms steal */
+ * release and the whole 6 ms of a steal */
 enum { SL_MASTER = 1, SL_FX1 = 2, SL_FX2 = 4 };
 void synth_lift(synth_t *s, int what);
 void synth_glfo_restart(synth_t *s);              /* the shared LFO from its start (the transport started) */

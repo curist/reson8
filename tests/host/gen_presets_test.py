@@ -87,7 +87,7 @@ class Order(unittest.TestCase):
     def test_groups_are_together(self):
         runs = [g for i, g in enumerate(map(group, self.ps)) if i == 0 or g != group(self.ps[i - 1])]
         self.assertEqual(len(runs), len(set(runs)))
-        self.assertEqual([g[1] for g in runs if g[0] == "h1"], list(range(8)))
+        self.assertEqual([g[1] for g in runs if g[0] == "h1"], list(range(9)))
         for e in ("pm", "pulse", "lofi", "frames", "vox"):   # (the first one's role, then the one order)
             at = [gen_presets.ROLE_ORDER.index(g[1]) for g in runs if g[0] == e][1:]
             self.assertEqual(at, sorted(at), e)

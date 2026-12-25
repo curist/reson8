@@ -105,6 +105,7 @@ COLD = {
     "dsp/h1/urchin.c": ["urchin_note", "qm_exp2_fine"],
     "dsp/h1/ink.c": ["ink_note", "qm_exp2_fine"],   # (mtof, in the render's set-up once a call: cold as the other
                                                # instruments' copies are, so the linker folds it: h1_dsp.h's mtof, qmath.h)
+    "dsp/h1/haunt.c": ["haunt_note", "haunt_seed", "qm_exp2_fine"],
     "dsp/h1/pip.c": ["qm_exp2_fine", "pip_note", "pip_init", "pip_seed"],
     "dsp/vox.c": ["vox_note", "vox_chunk", "vox_tone", "vox_vowel"],   # (VOX: a note's start, a chunk's control and what its knobs
                                               # set, once a chunk at most; vox_run's loops and vox_poles, the three

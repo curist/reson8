@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
-# The h1 kernel gate's 494 cases (h1_ref.c: h1's own TIDE, KNOT, PIP, LAVA, TURBO, KOI, URCHIN and INK at c7734d9; h1_match.c: app/dsp/h1/), one row each:
+# The h1 kernel gate's 553 cases (h1_ref.c: h1's own TIDE, KNOT, PIP, LAVA, TURBO, KOI, URCHIN, INK and HAUNT at c7734d9; h1_match.c: app/dsp/h1/), one row each:
 #   name inst algo E1 E2 E3 E4 note vel frames r1 r2 idx event [E1 E2 E3 E4 | A]
-# inst 0 TIDE, 1 KNOT, 2 PIP, 3 LAVA, 4 TURBO, 5 KOI, 6 URCHIN, 7 INK (X1's order); algo h1's index; E1..E4 the knob bytes 0..127, read as byte * (1/127), as synth.c's
+# inst 0 TIDE, 1 KNOT, 2 PIP, 3 LAVA, 4 TURBO, 5 KOI, 6 URCHIN, 7 INK, 8 HAUNT (X1's order); algo h1's index; E1..E4 the knob bytes 0..127, read as byte * (1/127), as synth.c's
 # c.e (the defaults are round(knob0 x 127 / 100)); note and vel the note's; frames rendered from a fresh voice, block()
 # every 32 at h1's step, note() at frame 0 with env 0; r1, r2, idx the voice's fields at the note (the adapter's tests
 # force the same; the rows golden/FULL lists have idx 0, the voice a fresh synth's first note takes). event: '-' none; 'retrig@F' a second note() at frame F with env 1 (h1's warm start), its r1 and r2 the row's swapped; 'knobs@F' the
@@ -530,3 +530,70 @@ i_a7_knobs 7 7 44 38 64 13 60 100 4096 0.15000000 0.65000000 7 knobs@2048 127 12
 i_a3_long 7 3 44 38 64 13 60 100 16384 0.05000000 0.95000000 0 -
 i_a5_long 7 5 0 38 64 13 60 100 16384 0.70000000 0.30000000 1 -
 i_a6_long 7 6 44 38 127 13 60 100 16384 0.45000000 0.85000000 6 -
+
+# HAUNT (inst 8; its hum is one clock its voices share, from zero before each case: patches/haunt-reset.patch), the knobs
+# at its defaults 44 38 25 38 (h1's knob0 35 30 20 30, round(byte x 127 / 100)) unless the name says; every algorithm at
+# notes 36, 60 and 84 and at the knobs' two ends (at 0 no wind, no shadow, no octave below), and note 135, past where
+# d0 clamps at 0.4 and the second at 0.45; warm notes, and the warm switches between CHOIR and BELLS, whose s[10] and
+# s[11] are a filter's state in the one and two phases in the other. The toll and off rows' r2 is -0.5, past what a note
+# draws, so BELLS' next toll (1.4 + 2.5 r2 seconds after the note) falls inside the row: it tolls while held and not
+# after the key is let go.
+h_a0_n36 8 0 44 38 25 38 36 100 4096 0.23000000 0.96000000 0 -
+h_a0_n60 8 0 44 38 25 38 60 100 4096 0.23000000 0.96000000 0 -
+h_a0_n84 8 0 44 38 25 38 84 100 4096 0.23000000 0.96000000 3 -
+h_a1_n36 8 1 44 38 25 38 36 100 4096 0.13000000 0.70000000 1 -
+h_a1_n60 8 1 44 38 25 38 60 100 4096 0.13000000 0.70000000 0 -
+h_a1_n84 8 1 44 38 25 38 84 100 4096 0.13000000 0.70000000 4 -
+h_a2_n36 8 2 44 38 25 38 36 100 4096 0.09000000 0.25000000 2 -
+h_a2_n60 8 2 44 38 25 38 60 100 4096 0.09000000 0.25000000 0 -
+h_a2_n84 8 2 44 38 25 38 84 100 4096 0.09000000 0.25000000 5 -
+h_a3_n36 8 3 44 38 25 38 36 100 4096 1.00000000 0.21000000 3 -
+h_a3_n60 8 3 44 38 25 38 60 100 4096 1.00000000 0.21000000 0 -
+h_a3_n84 8 3 44 38 25 38 84 100 4096 1.00000000 0.21000000 6 -
+h_a4_n36 8 4 44 38 25 38 36 100 4096 0.64000000 0.46000000 4 -
+h_a4_n60 8 4 44 38 25 38 60 100 4096 0.64000000 0.46000000 0 -
+h_a4_n84 8 4 44 38 25 38 84 100 4096 0.64000000 0.46000000 7 -
+h_a5_n36 8 5 44 38 25 38 36 100 4096 0.45000000 0.49000000 5 -
+h_a5_n60 8 5 44 38 25 38 60 100 4096 0.45000000 0.49000000 0 -
+h_a5_n84 8 5 44 38 25 38 84 100 4096 0.45000000 0.49000000 0 -
+h_a6_n36 8 6 44 38 25 38 36 100 4096 0.19000000 0.83000000 6 -
+h_a6_n60 8 6 44 38 25 38 60 100 4096 0.19000000 0.83000000 0 -
+h_a6_n84 8 6 44 38 25 38 84 100 4096 0.19000000 0.83000000 1 -
+h_a7_n36 8 7 44 38 25 38 36 100 4096 0.09000000 0.23000000 7 -
+h_a7_n60 8 7 44 38 25 38 60 100 4096 0.09000000 0.23000000 0 -
+h_a7_n84 8 7 44 38 25 38 84 100 4096 0.09000000 0.23000000 2 -
+h_a0_k0 8 0 0 0 0 0 60 100 4096 0.23000000 0.96000000 0 -
+h_a0_k127 8 0 127 127 127 127 60 100 4096 0.23000000 0.96000000 5 -
+h_a1_k0 8 1 0 0 0 0 60 100 4096 0.13000000 0.70000000 1 -
+h_a1_k127 8 1 127 127 127 127 60 100 4096 0.13000000 0.70000000 6 -
+h_a2_k0 8 2 0 0 0 0 60 100 4096 0.09000000 0.25000000 2 -
+h_a2_k127 8 2 127 127 127 127 60 100 4096 0.09000000 0.25000000 7 -
+h_a3_k0 8 3 0 0 0 0 60 100 4096 1.00000000 0.21000000 3 -
+h_a3_k127 8 3 127 127 127 127 60 100 4096 1.00000000 0.21000000 0 -
+h_a4_k0 8 4 0 0 0 0 60 100 4096 0.64000000 0.46000000 4 -
+h_a4_k127 8 4 127 127 127 127 60 100 4096 0.64000000 0.46000000 1 -
+h_a5_k0 8 5 0 0 0 0 60 100 4096 0.45000000 0.49000000 5 -
+h_a5_k127 8 5 127 127 127 127 60 100 4096 0.45000000 0.49000000 2 -
+h_a6_k0 8 6 0 0 0 0 60 100 4096 0.19000000 0.83000000 6 -
+h_a6_k127 8 6 127 127 127 127 60 100 4096 0.19000000 0.83000000 3 -
+h_a7_k0 8 7 0 0 0 0 60 100 4096 0.09000000 0.23000000 7 -
+h_a7_k127 8 7 127 127 127 127 60 100 4096 0.09000000 0.23000000 4 -
+h_a0_n135 8 0 44 38 25 38 135 100 4096 0.23000000 0.96000000 0 -
+h_a4_n135 8 4 44 38 25 38 135 100 4096 0.64000000 0.46000000 4 -
+h_a5_n135 8 5 44 38 25 38 135 100 4096 0.45000000 0.49000000 5 -
+h_a7_n135 8 7 44 38 25 38 135 100 4096 0.09000000 0.23000000 7 -
+h_a0_retrig 8 0 44 38 25 38 60 100 4096 0.23000000 0.96000000 0 retrig@2048
+h_a2_retrig 8 2 44 38 25 38 60 100 4096 0.09000000 0.25000000 2 retrig@2048
+h_a3_retrig 8 3 44 38 25 38 60 100 4096 1.00000000 0.21000000 0 retrig@2048
+h_a5_retrig 8 5 44 38 25 38 60 100 4096 0.45000000 0.49000000 5 retrig@2048
+h_a7_retrig 8 7 44 38 25 38 60 100 4096 0.09000000 0.23000000 7 retrig@2048
+h_a4_algo5 8 4 44 38 25 38 60 100 4096 0.64000000 0.46000000 0 algo@2048 5
+h_a5_algo4 8 5 44 38 25 38 60 100 4096 0.45000000 0.49000000 1 algo@2048 4
+h_a7_algo2 8 7 44 38 25 38 60 100 4096 0.09000000 0.23000000 2 algo@2048 2
+h_a0_knobs 8 0 44 38 25 38 60 100 4096 0.23000000 0.96000000 3 knobs@2048 127 127 127 127
+h_a4_knobs 8 4 44 38 25 38 60 100 4096 0.64000000 0.46000000 4 knobs@2048 0 127 38 0
+h_a1_knobs 8 1 44 38 25 38 60 100 4096 0.13000000 0.70000000 5 knobs@2048 0 0 0 0
+h_a5_toll 8 5 44 38 25 38 60 100 16384 0.30000000 -0.50000000 6 -
+h_a5_off 8 5 44 38 25 38 60 100 16384 0.30000000 -0.50000000 6 off@4096
+h_a3_long 8 3 44 38 25 38 60 100 16384 1.00000000 0.21000000 1 -
+h_a7_long 8 7 44 38 25 38 60 100 16384 0.09000000 0.23000000 2 -

@@ -10,9 +10,9 @@ PORT ?=
 JOBS ?= 4
 export AC79_SDK PYTHON PI32V2_LLVM WORKSPACE
 
-.PHONY: help setup build host compdb web test test-base check lint lint-demos lint-headroom docs-check repo-check env info backup flash
+.PHONY: help setup build host compdb web test test-san test-base check lint lint-demos lint-headroom docs-check repo-check env info backup flash
 help:
-	@echo "make setup/build/host/web/test/test-base/check/lint/env"
+	@echo "make setup/build/host/web/test/test-san/test-base/check/lint/env"
 	@echo "make lint-demos [DEMOS='harbor tirta']  (default: all demos)"
 	@echo "make lint-headroom  (every demo song's peaks against the sinks: after tools/demos/, tools/presets/ or fixq.h)"
 	@echo "make info/backup/flash PORT='unique MIDI port name'"
@@ -35,6 +35,10 @@ web:
 # tests/host/loom_dump_test.py refuses a reson8_host older than the app's source
 test:
 	$(UV) run --no-project python tests/run_parallel.py
+# every scenario in a simulator built with the address and undefined-behaviour sanitizers (build/san/): memory errors only,
+# what a scenario expects is make test's. Not beside make test in one tree: the scenarios write the same build/gen files
+test-san:
+	$(UV) run --no-project python tests/run_sanitized.py
 # the base suite: make rules in base/tests/tests.mk, one target a test, the vendored script as the executor
 # (JOBS=1 for one at a time; `make -j8 test-base` caps at JOBS, so set JOBS=8 for that)
 test-base:

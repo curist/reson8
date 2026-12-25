@@ -393,7 +393,7 @@ size_t hyb_test_cache(uint8_t *dst, size_t cap)    /* every byte of the cache, i
                                                  * -70 dBFS of the engine's output; the mix's gains take it lower). An
                                                  * absolute floor under a rate damper (E4: hyb_dstep), so a note whose own
                                                  * partials have decayed reaches it sooner once the key is let go: a
-                                                 * long hold's release is shorter (SYNC 2026-11-24, "Open questions":
+                                                 * long hold's release is shorter (on the host:
                                                  * 380 ms at a 1 s hold, 60 ms at 13 s, E4 at 64). A held instrument's
                                                  * level does not decay, so its release does not shrink (460 ms at 3 s
                                                  * and 13 s); with the damper off (E4 127) a short hold never reaches

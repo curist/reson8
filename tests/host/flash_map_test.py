@@ -281,9 +281,9 @@ def main():
     check("run B's payload is the split generator's run B byte for byte", payload_b == gen_b)
 
     contacts = PICK.read_bytes()
-    check("both guitars share one pick bank in run B and no copy in the app",
-          len(contacts) == 3328 and payload_b.count(contacts) == 1 and
-          contacts not in payload_a and contacts not in bin_path.read_bytes())
+    check("both guitars share one pick bank in run A and no copy in the app",
+          len(contacts) == 3328 and payload_a.count(contacts) == 1 and
+          contacts not in payload_b and contacts not in bin_path.read_bytes())
 
     header = (BUILD / "gen" / "loom_font.h").read_text()
     at = {f: int(re.search(rf"#define LFONT_{f}_AT (\d+)u", header)[1]) for f in "ML"}

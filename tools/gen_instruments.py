@@ -18,14 +18,14 @@ faces' glyph data (tools/gen_font.py writes FILE beside loom_font.h; app/gfx_loo
 4dbbc8f1's LFL1), 4-aligned, after the tables' bytes (in run B with --split); adp_off, n, ck_off 0. With --presets FILE
 one more after it: family 5 (HBS_FAM_PRESETS), the factory presets' bytes (tools/gen_presets.py --region writes FILE:
 app/project.c presets_find takes them in place), the same way. With --pick FILE one more after the presets': family 7
-(HBS_FAM_PICK), the guitars' one bank of signed 8-bit contacts (in run B with --split; app/instruments.c instr_pick
-reads it in place). With --vox FILE one more after that: family 6 (HBS_FAM_VOX), the glottal table's Q15 bytes (tools/gen_vox.py --region writes FILE; app/instruments.c instr_vox and
+(HBS_FAM_PICK), the guitars' one bank of signed 8-bit contacts (with --split in run A after its sets, or in run B if it
+doesn't fit there; app/instruments.c instr_pick reads it in place). With --vox FILE one more after that: family 6 (HBS_FAM_VOX), the glottal table's Q15 bytes (tools/gen_vox.py --region writes FILE; app/instruments.c instr_vox and
 app/dsp/vox.c read them in place), the same way.
 
 With --split the payload is written in two files (docs/superpowers/specs/2026-12-09-flash-map-n8-design.md §3, §4):
-run A gets the header, the directory (all its entries) and the sets that fit its capacity, ending on a set boundary;
+run A gets the header, the directory (all its entries), the sets that fit its capacity, whole, and then the pick bank;
 run B gets the frames wavetables' bytes (always, because the entry stays in directory A and only its addressed bytes
-move) and any set A no longer holds. Logical offsets are run A's bytes then run B's. Every run B sector's bytes at
+move), the other extras and any set A no longer holds. Logical offsets are run A's bytes then run B's. Every run B sector's bytes at
 0xF06/0xF07 must not be a bit-subset of "A"/"T" -- no complete or partially programmed NOR tail may read as an update
 request -- so on a trip the generator inserts 4 B of padding at the beginning of run B's payload (shifting every
 logical offset at or past the cut) and re-checks, at most MAX_PADDING_PASSES times.
@@ -65,8 +65,7 @@ MAX_PAYLOAD_B = RES_SECTORS_B * 4096 - 32
 assert MAX_PAYLOAD_A + MAX_PAYLOAD_B == 37 * 4096 - 64
 MAX_PAYLOAD = MAX_PAYLOAD_A + MAX_PAYLOAD_B          # the host fixture's whole logical payload: both runs less both records
 # The 146-preset bank put sector 12's tail in the glottal table's zeros: its first safe shift was 440 B (110 passes).
-# The 165-preset bank with the cello takes 8 passes (32 B) and leaves 424 B of run B. The search goes to 512 B, more than
-# that room: a payload that needs more is refused for its length (pad_run_b), though its content alone would fit.
+# The search goes to 512 B: a payload that needs more is refused for its length (pad_run_b) when run B has less room.
 MAX_PADDING_PASSES = 128
 
 
@@ -235,10 +234,14 @@ def split_main(p, pb, sets, wt, xs=()):
             b_local[i] = b_len
             b_sets.append(e)
             b_len += len(e[5])
-    cut = base + a_len
+    # the pick bank goes after run A's sets while it fits: run B's room is for what grows, the presets
+    a_xs = [x for x in xs if x[0] == FAM_PICK and base + a_len + len(x[2]) + (-len(x[2]) % 4) <= MAX_PAYLOAD_A]
+    a_extra = b"".join(b + b"\0" * (-len(b) % 4) for _fam, _what, b in a_xs)
+    cut = base + a_len + len(a_extra)
 
     b_body = b"".join(e[5] for e in b_sets) + wt     # (the tables' bytes are 4-aligned: the extras' starts are too)
-    for _fam, _what, b in xs:
+    for x in xs:
+        b = b"" if x in a_xs else x[2]
         b_body += b + b"\0" * (-len(b) % 4)
     b_payload, padding_passes = pad_run_b(b_body)
     B_pad = padding_passes * 4
@@ -253,14 +256,16 @@ def split_main(p, pb, sets, wt, xs=()):
     wt_off = cut + B_pad + b_len
     table += struct.pack("<HBBIIIII", 0, FAM_WT, 0, wt_off, len(wt), 0, 0, 0)
     print(f"  tables: identity 0, family {FAM_WT}, {len(wt)} B at {wt_off}")
-    at = wt_off + len(wt)
-    for fam, what, b in xs:
-        table += struct.pack("<HBBIIIII", 0, fam, 0, at, len(b), 0, 0, 0)
-        print(f"  {what}: identity 0, family {fam}, {len(b)} B at {at} (run B)")
-        at += len(b) + (-len(b) % 4)
+    at = {"A": base + a_len, "B": wt_off + len(wt)}
+    for x in xs:
+        fam, what, b = x
+        run = "A" if x in a_xs else "B"
+        table += struct.pack("<HBBIIIII", 0, fam, 0, at[run], len(b), 0, 0, 0)
+        print(f"  {what}: identity 0, family {fam}, {len(b)} B at {at[run]} (run {run})")
+        at[run] += len(b) + (-len(b) % 4)
     assert len(table) == ENT * (len(sets) + 1 + len(xs))
     a_payload = (struct.pack("<4sHHII", MAGIC, VERSION, len(table) // ENT, HEAD + len(table), 0) + table +
-                 b"".join(e[5] for e in a_sets))
+                 b"".join(e[5] for e in a_sets) + a_extra)
     assert len(a_payload) == cut
     if len(a_payload) > MAX_PAYLOAD_A:
         fail(f"run A's payload is {len(a_payload)} B, more than its {MAX_PAYLOAD_A} B")

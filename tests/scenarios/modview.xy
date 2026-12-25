@@ -173,7 +173,7 @@ shot mod_env_sustain.png
 wait 7000
 expect envdot 177
 # (after a hold this long the release is short: the hybrid's damper ends at an absolute floor, and a struck note's
-#  partials have decayed by now (SYNC 2026-11-24, "Open questions": gone by 320 ms at a 3 s hold, 140 at 10 s), so its
+#  partials have decayed by now (gone by 320 ms at a 3 s hold, 140 at 10 s), so its
 #  release is not the check here: the fresh note below is. 400 ms: nearly three times the 140 ms a hold this
 #  long (about 10 s) leaves, so the wait is not racing the decay)
 play 3 C4 off

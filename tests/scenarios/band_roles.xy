@@ -39,15 +39,15 @@ spin K2 -9
 spin K1 -9
 spin K1 2
 expect knobval 1 lead
-expect bandlen 34
+expect bandlen 35
 expect bandat >0
 spin K1 1
 expect knobval 1 pad
-expect bandlen 24
+expect bandlen 28
 expect bandat 0
 spin K1 -9
 expect knobval 1 all
-expect bandlen 165
+expect bandlen 173
 expect bandat >0
 # each of the other lists that second roles made longer; the ones they did not are as they were
 spin K1 1
@@ -61,7 +61,7 @@ expect knobval 1 pluck
 expect bandlen 16
 spin K1 1
 expect knobval 1 bell
-expect bandlen 21
+expect bandlen 22
 spin K1 1
 expect knobval 1 stab
 expect bandlen 8
@@ -79,7 +79,7 @@ expect bandlen 6
 expect bandrow 5 pulse_stab|pulse
 spin K1 1
 expect knobval 1 fx
-expect bandlen 9
+expect bandlen 11
 spin K1 1
 expect knobval 1 drum
 expect bandlen 2
@@ -167,7 +167,9 @@ turn PRESET 1
 turn PRESET -1
 track 4
 track 3
-expect knobval 1 pad
+expect knobval 1 all
+spin K1 8
+expect knobval 1 strings
 
 # ---- RANDOMIZE T2 TO T8 draws from the role picked: six strings parts stay strings, roll after roll (most of these sounds'
 # main role is another), and a part picked under its main role stays that

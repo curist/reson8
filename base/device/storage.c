@@ -20,6 +20,7 @@
  * seq, wherever it is, its previous copy the next. A save takes a sector no current copy holds: an erased or broken
  * one first, then a copy of the object's own older than its current, then other objects' copies with two newer, then
  * other objects' previous copies (so a stream saved object by object keeps its previous copies while there is room).
+ * Last of all a previous copy the app says a save under way still needs (APP_STORE_POOL_KEEP(obj), its option).
  * No room: -8, nothing written. An empty object (a restore's absent one) erases the object's copies. The pool's
  * first APP_STORE_POOL_OLD sectors were the app's A/B pairs before it (the same headers, so they are pool copies as
  * they are): st_pool_boot moves the current copies found past the pool's end into it, erasing what it moved, and
@@ -327,8 +328,8 @@ static void st_pool_read(void)
     }
 }
 /* how good a sector is to write object obj's next copy into (st_pool_read first): 0 erased or broken, 1 an older
- * copy of obj's own, 2 another object's with two newer, 3 another's previous copy; 0xFF none (a current copy, unread,
- * or past the pool's end) */
+ * copy of obj's own, 2 another object's with two newer, 3 another's previous copy, 4 a previous copy still needed
+ * (APP_STORE_POOL_KEEP); 0xFF none (a current copy, unread, or past the pool's end) */
 static uint32_t st_pool_rank(uint32_t obj, uint32_t i)
 {
     const st_ps_t *t = &st_ps[i];
@@ -341,6 +342,10 @@ static uint32_t st_pool_rank(uint32_t obj, uint32_t i)
         newer += st_ps[j].st == ST_PS_COPY && st_ps[j].type == t->type && st_ps[j].seq > t->seq;
     if (!newer)
         return 0xFFu;
+#ifdef APP_STORE_POOL_KEEP
+    if (newer == 1u && APP_STORE_POOL_KEEP(t->type))
+        return 4u;
+#endif
     return t->type == obj ? 1u : newer >= 2u ? 2u : 3u;
 }
 static int st_pool_pick(uint32_t obj)               /* the best sector for obj's next copy, -1 none */
