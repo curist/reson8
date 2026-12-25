@@ -1,0 +1,24 @@
+# the LFO's random shape (upstream LOOM a05aebd3: the 101's sample and hold, a fresh value each cycle, held; its picture
+# steps): the shape knob reaches a fifth value past saw, names it, and the page's picture draws it (the audio side is
+# synth_test's lfo_random, the picture's hash takes the shape)
+wait 300
+turn ALGO 1
+expect trk 2
+tap LFO
+expect page LFO
+turn K1 1
+expect par2.ltype 1
+param 2 lx2 3
+turn SELECT 1
+expect page LFO_2
+wait 40
+turn K2 1
+expect par2.lx2 4
+wait 100
+expect knobtext 2 random
+wait 40
+shot lfo_random.png
+turn K2 5
+expect par2.lx2 4
+turn K2 -4
+expect par2.lx2 0

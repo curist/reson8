@@ -1,0 +1,141 @@
+# (ours, S30: landing 6's merge prep) a load while playing lets go of every target a lane held, though a lane of the
+# loaded project takes the same pool slot with the same generation (each project allocated slot 0 once: generation 1).
+# The stop's release found the slot's new lane "there" by its generation alone (lane_gone, upstream's) and let go of
+# that lane's knob, not the old one's: the old target kept the old project's value. A record now answers for its lane
+# only while its target is the lane's too
+# (1) a MOD lane on T2's cutoff (30); the loaded project's slot-0 lane on x1: the cutoff the loaded knob's again
+wait 100
+projnew
+wait 100
+preset 2 bass
+modlane 1 2 x1 step
+modval 1 2 x1 1 90
+scenemod 1 1
+projsave 2
+projnew
+wait 100
+preset 2 bass
+modlane 1 2 cut step
+modval 1 2 cut 1 30
+scenemod 1 1
+tap PLAY
+wait 600
+expect live2.cut 30
+projload 2
+wait 300
+expect playing 0
+expect par2.cut 127
+expect live2.cut -1
+# (2) the same on a MIDI track: CC 74 back to the loaded knob's 64
+projnew
+wait 100
+knob 2 engine midi
+modlane 1 2 x1 step
+modval 1 2 x1 1 90
+scenemod 1 1
+projsave 2
+projnew
+wait 100
+knob 2 engine midi
+modlane 1 2 e1 step
+modval 1 2 e1 1 30
+scenemod 1 1
+tap PLAY
+wait 600
+expect live2.e1 30
+out
+projload 2
+wait 300
+expect_no_out USB B1 4A 1E
+expect_out USB B1 4A 40
+# (3) a pattern's lock (no MOD): T2's cutoff locked to 30 on step 1; the loaded project's slot-0 lock on x1
+projnew
+wait 100
+preset 2 bass
+step 2 1 1 60 100
+lock 2 1 1 x1 90
+projsave 2
+projnew
+wait 100
+preset 2 bass
+step 2 1 1 60 100
+lock 2 1 1 cut 30
+tap PLAY
+wait 600
+expect live2.cut 30
+projload 2
+wait 300
+expect par2.cut 127
+expect live2.cut -1
+# The other kinds of target (71 §11), the same way. With the generation alone compared (upstream's lane_gone) (6) fails
+# as (1) does; (4) and (5) pass either way (the load's rewrite of a kit's and an FX track's values lets go of them),
+# so they pin the outcome for those kinds, not S30
+# (4) a kit key's knob: kit T1's key 1 k1 held at 30; the loaded project's slot-0 lane on key 1's k2: k1 the loaded
+# knob's again
+projnew
+wait 100
+knob 1 engine kit
+knob 1 d1.k1 77
+modlane 1 1 d1.k2 step
+modval 1 1 d1.k2 1 90
+scenemod 1 1
+projsave 2
+projnew
+wait 100
+knob 1 engine kit
+modlane 1 1 d1.k1 step
+modval 1 1 d1.k1 1 30
+scenemod 1 1
+tap PLAY
+wait 600
+expect live1.d1.k1 30
+projload 2
+wait 300
+expect playing 0
+expect par1.d1.k1 77
+expect live1.d1.k1 -1
+# (5) an FX track's knob: FX I's e2 (a delay's) held at 30; the loaded project's slot-0 lane on its e1
+projnew
+wait 100
+knob 11 engine delay
+knob 11 e2 77
+modlane 1 11 e1 step
+modval 1 11 e1 1 90
+scenemod 1 1
+projsave 2
+projnew
+wait 100
+knob 11 engine delay
+modlane 1 11 e2 step
+modval 1 11 e2 1 30
+scenemod 1 1
+tap PLAY
+wait 600
+expect live11.e2 30
+projload 2
+wait 300
+expect playing 0
+expect par11.e2 77
+expect live11.e2 -1
+# (6) a master value: the drums filter held at LP 20; the loaded project's slot-0 lane on the EQ's mid: the drums filter
+# the loaded project's (off, 64) again, in the engine too
+projnew
+wait 100
+modlane 1 mst mid step
+modval 1 mst mid 1 90
+scenemod 1 1
+projsave 2
+projnew
+wait 100
+modlane 1 mst dfilt step
+modval 1 mst dfilt 1 20
+scenemod 1 1
+tap PLAY
+wait 600
+expect mlive.dfilt 20
+expect emst.dfilt 20
+projload 2
+wait 300
+expect playing 0
+expect mlive.dfilt -1
+expect emst.dfilt 64

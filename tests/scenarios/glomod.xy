@@ -1,0 +1,68 @@
+# GLO held is a shift key for undo/redo and the song: GLO + OCT- undoes, GLO + OCT+ redoes,
+# GLO + PLAY plays the song from its start, from any page, the page staying. HOME + OCT-/+ are
+# the OCT buttons (no undo; on Steps the bar), and HOME + PLAY is the ordinary PLAY (the
+# current scene, not the song's slot). GLO's release after a chord opens no page.
+wait 300
+projnew
+bpm 120
+wait 50
+tap SEQ
+expect page Steps
+# a step edit, undone and redone with GLO + OCT-/+; the page stays, GLO's release opens none
+tapkey w0
+expect note 1 1 1 1
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect note 1 1 1 0
+expect page Steps
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect note 1 1 1 1
+expect page Steps
+# HOME + OCT- is not undo: on Steps the two OCT buttons move the bar as they do alone
+press HOME
+tap OCT+
+release HOME
+wait 50
+expect note 1 1 1 1
+expect bar 2
+press HOME
+tap OCT-
+release HOME
+wait 50
+expect bar 1
+# GLO + PLAY: the song from its start, from Steps, the page staying
+scenedef 1 1 1 1 1 1 1 1 1 1
+scenedef 2 1 1 1 1 1 1 1 1 1
+scenedef 3 1 1 1 1 1 1 1 1 1
+song 2:1 3:1
+press GLO
+tap PLAY
+release GLO
+wait 50
+expect playing 1
+expect songpos 1
+expect scene 2
+expect page Steps
+tap PLAY
+wait 50
+expect playing 0
+# HOME + PLAY is the ordinary PLAY: the current scene, not the song's slot
+wait 500
+scene 1
+wait 50
+expect scene 1
+press HOME
+tap PLAY
+release HOME
+wait 50
+expect playing 1
+expect scene 1
+expect page Steps
+tap PLAY
+wait 50
+expect playing 0

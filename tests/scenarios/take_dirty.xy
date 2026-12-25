@@ -1,0 +1,25 @@
+# (local fork) a take's notes are the project's: they mark it unsaved, so autosave keeps them over a power cycle
+wait 300
+projnew
+wait 40
+tap SAVE
+wait 40
+turn ALGO 1
+tap SEQ
+press REC
+tap PLAY
+release REC
+wait 480
+key 0 down
+wait 120
+key 0 up
+wait 300
+tap PLAY
+expect filled2 1
+expect dirty 1
+expect dirtywarn 0
+wait 4000                 # autosave: 3 s after the last touch, stopped and silent
+expect dirty 0
+reboot
+wait 400
+expect filled2 1

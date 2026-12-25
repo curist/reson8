@@ -1,0 +1,32 @@
+# A drum's own length in the store (plan 5): its lane is PATT's, as every lane is (no section, no format change). A
+# project saved before has none: every sound PAT. A malformed lane loads clamped (project.c patterns_clamp): 0 and a byte
+# past DLEN_MAX are PAT, a byte past the eleven sounds goes, and the lane goes when nothing is left in it, when it is
+# another track's than T1-T8's, or a second one on the same pattern
+wait 300
+expect dlen 1 1 0
+expect lanes 0
+rawlane 0 0 0xFFFB 12 0 255 254 200 1 255 255 255 255 255 77
+rawlane 0 0 0xFFFB 5
+rawlane 10 0 0xFFFB 5
+rawlane 1 0 0xFFFB 255 0
+expect lanes 4
+expect dlen 1 1 12
+projsave 1
+projload 1
+wait 300
+expect lanes 1
+expect dlen 1 1 12
+expect dlen 1 2 0
+expect dlen 1 3 0
+expect dlen 1 4 254
+expect dlen 1 5 200
+expect dlen 1 6 1
+expect dlen 1 7 0
+expect dlen 2 1 0
+# saved again and loaded: the same
+projsave 2
+projload 2
+wait 300
+expect lanes 1
+expect dlen 1 1 12
+expect dlen 1 4 254

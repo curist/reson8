@@ -1,0 +1,195 @@
+# GLO's pages name the track the keys play in the hint (LOOM 3aeb8273, 429759be, #114, #127): every effect on FX I and the
+# master, with room for it (the simulator fails a hint too wide). COND's and WEAVE's FX page: nofx.xy
+wait 300
+tap GLO
+wait 100
+turn SELECT 1
+wait 100
+expect page FX_I
+expect foot play_T1
+turn ALGO 1
+wait 100
+expect foot play_T2
+turn PRESET -30
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn SELECT 3
+wait 100
+expect page Master_FX
+turn PRESET -30
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn PRESET 1
+wait 80
+expect foot play_T2
+turn SELECT -3
+wait 100
+# past T8 the pill names COND, THROW and WEAVE, whose keys are their own, then T1 again (GLO's pages go past MOD)
+turn SELECT 3
+wait 100
+expect page Master_FX
+turn ALGO 6
+wait 100
+expect foot play_T8
+turn SELECT 2
+wait 100
+expect page Master_out
+turn ALGO 1
+wait 100
+expect foot play_COND
+turn ALGO 1
+wait 100
+expect foot play_THROW
+key 3 down
+wait 60
+expect punch_drum 256
+key 3 up
+wait 100
+turn ALGO 1
+wait 100
+expect foot play_WEAVE
+turn ALGO 1
+wait 100
+expect trk 1
+expect foot play_T1
+turn ALGO -1
+wait 100
+expect foot play_WEAVE
+shot weave_master_out.png
+turn ALGO 3
+wait 100
+shot t3_master_out.png
+# a track's own page: the header has it, the hint names nothing
+tap EDIT
+tap FX
+wait 100
+expect foot KEYS_play

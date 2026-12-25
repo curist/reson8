@@ -1,0 +1,31 @@
+# a copy carries the lanes that are no knob (2026-11-20, plan step 1): a kit step's tune is LANE_TUNE, past NTP, so
+# it is not a lock and is never asked whether it means the same - it travels with the pattern. The guard's first cut
+# read it as a param with no name and dropped it, and the destination's lane had already been cleared
+wait 300
+projnew
+knob 1 engine kit
+knob 4 engine kit
+tap SEQ
+expect trk 1
+# a tune on T1's step 1: hold the step and turn KNOB 4 three steps up (TUNE_0 64 + 3)
+key w0 down
+wait 60
+turn K4 3
+wait 30
+key w0 up
+wait 30
+expect lock 1 1 1 65534 67
+listen
+# COPY PATTERN on the kit, PASTE PATTERN onto the other kit: the tune comes with it
+tap SEL
+row COPY PATTERN
+tap SEL
+turn ALGO 3
+expect trk 4
+tap SEL
+row PASTE
+wait 30
+tap SEL
+wait 30
+expect listopen 0
+expect lock 4 1 1 65534 67

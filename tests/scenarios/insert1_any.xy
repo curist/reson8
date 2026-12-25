@@ -1,0 +1,98 @@
+# Insert 1 holds any effect of the catalog (LOOM 543e088's slot 1; landing 3 of 90): PRESETS walks it past the sampler,
+# a delay picked lays its defaults down (its third knob and its extras on the page and the list), its third knob turns
+# and locks, the list offers the catalog, two lushes on one track ask the pool, and a save and a load keep it
+wait 300
+listen
+projnew
+wait 100
+spin ALGO 1
+expect trk 2
+tap FX
+expect page Insert_1
+param 2 ctype 0
+# PRESETS: past the character's seven to the catalog (upstream's order: lofi after the sampler)
+turn PRESET 9
+wait 300
+expect par2.ctype 8               # (lofi)
+said EFFECT 9/19 lofi
+expect par2.s1k3 64               # (its third knob, SMOOTH, at its default)
+expect par2.s1x1 40               # (its WIDTH)
+# (tremolo, gate, phaser, univibe, chorus, juno, autowah, delay: a step at a time)
+turn PRESET 1
+wait 40
+turn PRESET 1
+wait 40
+turn PRESET 1
+wait 40
+turn PRESET 1
+wait 40
+turn PRESET 1
+wait 40
+turn PRESET 1
+wait 40
+turn PRESET 1
+wait 40
+turn PRESET 1
+wait 40
+expect par2.ctype 11              # (the delay)
+expect par2.camt 83
+expect par2.ctone 56
+expect par2.s1k3 64
+expect par2.s1x1 64               # (FINE at its centre)
+expect par2.s1x2 127              # (WIDTH)
+expect slot 2 1 1                 # (the engine's place T2, Insert 1: it holds its run)
+# K3 is its third knob now (the character's had none)
+spin K3 -10
+expect par2.s1k3 54
+wait 40
+shot insert1_delay.png
+# a lock: a step held + FX opens the lock editor on Insert 1, and K3 writes the lock on the step
+tap SEQ
+key w0 down
+wait 100
+tap FX
+spin K3 3
+key w0 up
+wait 60
+expect lock 2 1 1 s1k3 57
+tap HOME
+wait 60
+# the list: the whole catalog, the delay's extras under their words
+tap FX
+expect page Insert_1
+tap SEL
+expect listrow.drive 1
+expect listrow.reverb 1
+expect listrow.rumble 1
+expect listrow.WOBBLE 1
+tap HOME
+# a reverb in Insert 1 (its own mode byte, s1mode: lush S's 17 blocks) holds its run beside the sends'
+knob 2 ctype reverb
+knob 2 s1mode 12
+wait 200
+expect par2.ctype 12
+expect slot 2 1 1
+# a save and a load keep Insert 1's ten
+knob 2 ctype delay
+knob 2 s1k3 90
+knob 2 s1x3 30
+projsave 2
+wait 100
+projnew
+wait 100
+expect par2.ctype 0
+projload 2
+wait 300
+expect par2.ctype 11
+expect par2.s1k3 90
+expect par2.s1x3 30
+# a preset that brings another Insert 1 effect drops the locks on Insert 1's knobs (a delay's tone is no drive's
+# anything): xl_dead
+lock 2 1 1 s1k3 70
+lock 2 1 1 camt 40
+expect lock 2 1 1 s1k3 70
+preset 2 grand
+wait 60
+expect par2.ctype 0
+expect lock 2 1 1 s1k3 -1
+expect lock 2 1 1 camt -1

@@ -1,0 +1,5 @@
+# The undo guard's failing case for tests/host/scenario_guard_test.sh (kept outside tests/scenarios/, which must all
+# pass): `dirtymark` marks the project dirty with no undo stage, so the guard prints its probe line and
+# tests/host/scenario_run.sh fails the run.
+wait 300
+dirtymark

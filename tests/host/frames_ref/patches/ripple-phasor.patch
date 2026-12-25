@@ -1,0 +1,76 @@
+--- a/frames_ref.c
++++ b/frames_ref.c
+@@ -126,6 +126,18 @@
+     v->o[4] = (t0 - v->o[2]) * (1.0f / (float)SY_CHUNK);
+     v->o[5] = (t1 - v->o[3]) * (1.0f / (float)SY_CHUNK);   /* (a gain going out lands on 0 exactly: wt_run) */
+ }
++/* RESON-8's cheap maths (its spec's 5.4): the ripple as a phasor in the coupled form, taken from its phase at each
++ * call -- s the first sample's sine (p + d), c the cosine half a step back, e = 2 sin(d/2), a step past half a turn
++ * taken as d - 1 -- and a sample is s, then c -= e s; s += e c; the phase moved on once a call
++ * (app/dsp/frames.h wt_rot) */
++static void rot_turns(float p, float d, float *s, float *c, float *e)
++{
++    float t = d > 0.5f ? d - 1.0f : d;
++    *s = fm_sin_turns(p + d);
++    *c = fm_sin_turns(p + d - 0.5f * t + 0.25f);
++    *e = 2.0f * fm_sin_turns(0.5f * t);
++}
++
+ void wt_run(voice_t *v, float *xl, float *xr, int m)
+ {
+     const cfg_t *c = &v->c;
+@@ -137,9 +149,11 @@
+     float p = v->o[0], mp = v->o[1], d = c->ex[0], md = c->ex[5], fb = c->ex[3], w = c->ex[4];
+     float ka = 0.5f / w, kb = 0.5f / (1.0f - w), depth = c->ex[6];
+     float g0 = v->o[2], g1 = v->o[3], s0 = v->o[4], s1 = v->o[5];
+-    float fn0 = (float)n0, fn1 = (float)n1;
++    float fn0 = (float)n0, fn1 = (float)n1, rs = 0.0f, rc = 0.0f, re = 0.0f;
+     int i, k0 = n0 - 1, k1 = n1 - 1;
+     (void)xr;
++    if (md > 0.0f)
++        rot_turns(mp, md, &rs, &rc, &re);
+     if (v->o[12] != 0.0f) {                      /* the scan envelope moving: the frames a sample at a time */
+         const int8_t *f0 = WT[(int)c->ex[1]][0] + WT_OFF[l], *f1 = f0 + (ua - ta);
+         float pos = v->o[9], ps = v->o[10];
+@@ -150,8 +164,8 @@
+             p = step1(p, d);
+             q = p < w ? p * ka : 0.5f + (p - w) * kb;
+             if (md > 0.0f) {
+-                mp = step1(mp, md);
+-                q = wrap1(q + depth * fm_sin_turns(mp));
++                q = wrap1(q + depth * rs);
++                rc -= re * rs; rs += re * rc;
+             }
+             pos = fm_clampf(pos + ps, 0.0f, (float)(WT_NFRAME - 1));   /* (the ramp's rounding: never past an end) */
+             f = (int)pos;
+@@ -187,8 +201,8 @@
+             p = step1(p, d);
+             q = p < w ? p * ka : 0.5f + (p - w) * kb;
+             if (md > 0.0f) {
+-                mp = step1(mp, md);
+-                q = wrap1(q + depth * fm_sin_turns(mp));
++                q = wrap1(q + depth * rs);
++                rc -= re * rs; rs += re * rc;
+             }
+             s = q * fn0;
+             k = (int)s;
+@@ -206,8 +220,8 @@
+             p = step1(p, d);
+             q = p < w ? p * ka : 0.5f + (p - w) * kb;
+             if (md > 0.0f) {
+-                mp = step1(mp, md);
+-                q = wrap1(q + depth * fm_sin_turns(mp));
++                q = wrap1(q + depth * rs);
++                rc -= re * rs; rs += re * rc;
+             }
+             s = q * fn0;
+             k = (int)s;
+@@ -228,7 +242,7 @@
+         }
+     }
+     v->o[0] = p;
+-    v->o[1] = mp;
++    v->o[1] = md > 0.0f ? wrap1(mp + (float)m * md) : mp;
+     v->o[2] = (s0 < 0.0f && g0 < 1e-6f) || g0 < 0.0f ? 0.0f : g0;   /* (a gain going out: 0 exactly at its end) */
+     v->o[3] = (s1 < 0.0f && g1 < 1e-6f) || g1 < 0.0f ? 0.0f : g1;
+ }

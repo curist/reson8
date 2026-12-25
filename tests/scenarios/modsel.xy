@@ -1,0 +1,127 @@
+# MOD picked from a track with a bar shown and a step held, and back (landing 6, Review Focus 1). Our steps-held and bar
+# state is the selected track's kind's slice (pages.c ui.in, in_kind_swap), which upstream does not have, and sel_trk()
+# stays T1 while MOD is picked: the Lanes page opens with no step held and on its bar 1, a step tapped there is the
+# lane's, and back on T1 its bar is the one it had, with no step held. The same for a kit on T1.
+wait 300
+knob 1 engine hybrid
+modlane 1 2 cut smooth
+scenemod 1 1
+pat 1 1 32                # (T1's pattern has a bar 2: a track picked shows a bar its pattern has, LOOM 7575d0a)
+# (1) T1 a synth: Steps, bar 2, step 3 held
+track 1
+tap SEQ
+expect page Steps
+tap OCT+
+expect bar 2
+key w2 down
+wait 50
+expect held 4
+turn ALGO -1
+expect trk 14
+expect page Lanes
+expect held 0
+expect bar 1
+wait 800
+key w2 up
+wait 50
+expect modvals 1 2 cut 0
+# a step tapped on Lanes: the lane's (an undo stage of its own: the runner's guard)
+tapkey w0
+wait 50
+expect modvals 1 2 cut 1
+expect held 0
+expect bar 1
+# back to T1: its bar 2, no step held, the Steps page
+turn ALGO 1
+expect trk 1
+expect page Steps
+expect bar 2
+expect held 0
+# (2) a kit on T1: the same round trip
+knob 1 engine kit
+tap OCT-
+tap OCT+
+expect bar 2
+key w2 down
+wait 50
+expect held 4
+turn ALGO -1
+expect trk 14
+expect page Lanes
+expect held 0
+expect bar 1
+wait 800
+key w2 up
+wait 50
+tapkey w1
+wait 50
+expect modvals 1 2 cut 2
+turn ALGO 1
+expect trk 1
+expect page Steps
+expect bar 2
+expect held 0
+expect dirtywarn 0
+# (3) every edit on Lanes and on Arrange opens its undo stage (U_MOD, ours: the runner's guard fails a mark without
+# one): KNOB 2 the length, KNOB 3 the scale, a step tapped, KNOB 4 on it, a held step's value and SEL clearing it,
+# PRESETS the shape, KNOB 1 the scene's pattern
+track 14
+tap SEQ
+expect page Lanes
+expect knobtext 1 P1
+turn K2 1
+expect knobtext 2 17
+turn K3 1
+expect knobtext 3 2
+tapkey w4
+wait 50
+expect modvals 1 2 cut 3
+turn K4 3
+expect modshape 1 1 4
+turn PRESET 1
+expect modshape 1 1 0
+key w5 down
+wait 50
+turn K4 2
+key w5 up
+wait 50
+expect modvals 1 2 cut 4
+key w5 down
+wait 50
+tap SEL
+key w5 up
+wait 50
+expect modvals 1 2 cut 3
+turn K1 1
+expect smod1 2
+turn K1 -1
+expect smod1 1
+# Arrange: KNOB 4 MOD PAT and black key 11 (the MOD mute, a scene mute: outside the history as the others are)
+tap HOME
+expect page Arrange
+expect knobtext 4 P1
+turn K4 1
+expect smod1 2
+expect knobtext 4 P2
+turn K4 -1
+expect smod1 1
+tapkey b10
+wait 50
+expect mute 1024
+tapkey b10
+wait 50
+expect mute 0
+# a scene made over a MOD column: the scene and its column in one undo (scene 4's column set by hand first)
+rawscenemod 4 3
+expect used 1
+tapkey w3
+wait 50
+expect used 9
+expect smod4 0
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect used 1
+expect smod4 3
+expect dirtywarn 0

@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: MPL-2.0
+# A resource write while a region set's note sounds (spec 4.6, the data-centric render's step 6): app_ui_init forgets the
+# parsed sets and parses every one again at once on the main loop (hyb_resolve_all); the render only looks them up
+# (hyb_lookup), so it neither parses nor waits. The host runs no render during app_ui_init (it renders between its
+# commands, on this thread), and the note held across the write reads its set again only after the parse, of the same
+# bytes: it sounds on, unbroken. (The FM-1 cuts the voices and waits the render out first, app.c sets_quiet: its render
+# runs on beside the main loop.) A note after the write takes the set, not the exciter. The violin is a held set (its
+# level never decays), the track dry and the note held by MIDI: each `res` runs ui_init, which a held key may not survive.
+wait 300
+listen
+knob 1 engine hybrid
+knob 1 e1 violin
+knob 1 send1 0
+knob 1 send2 0
+knob 1 a 0
+knob 1 s 127
+expect instr_parsed 9
+midi 90 3C 64
+wait 300
+peakreset
+wait 200
+expect peak_db_min -60
+res 1
+expect instr_parsed 9
+peakreset
+wait 200
+expect peak_db_min -60
+# the region gone and back with the note still held: the slots refused under `res 0` keep their bytes, and `res 1` parses
+# them again in place
+res 0
+expect instr_parsed 0
+res 1
+expect instr_parsed 9
+peakreset
+wait 200
+expect peak_db_min -60
+midi 80 3C 40
+wait 1500
+peakreset
+wait 200
+expect peak_db_max -90
+# a new note after the writes: the set again (a held set's level holds; the exciter's burst is 8 ms)
+midi 90 3E 64
+wait 400
+peakreset
+wait 200
+expect peak_db_min -60
+midi 80 3E 40
+wait 1500
+# the cello, the last set in the directory and the only one in run B, on an app whose region is missing or another
+# build's (the app takes a region by its whole length and CRC, so both are `res 0`): the project keeps the set, the note
+# is the exciter's burst and then nothing, and the notice says why. With the region back the next note is the cello
+knob 1 e1 cello
+midi 90 3C 64
+wait 400
+peakreset
+wait 200
+expect peak_db_min -60
+midi 80 3C 40
+wait 1500
+res 0
+wait 50
+said SOUNDS missing: reinstall
+expect par1.e1 9
+peakreset
+midi 90 3C 64
+wait 200
+expect peak_db_min -60
+peakreset
+wait 200
+expect peak_db_max -90
+midi 80 3C 40
+res 1
+wait 50
+midi 90 3C 64
+wait 400
+peakreset
+wait 200
+expect peak_db_min -60
+midi 80 3C 40
+wait 1500

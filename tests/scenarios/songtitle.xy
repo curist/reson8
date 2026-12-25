@@ -1,0 +1,38 @@
+# the Song page's title names the open project's slot after the page: "Song 3"; with no slot
+# (all eight taken), "Song" as before; Arrange's title never carries it
+wait 300
+# fresh store: slot 1 is the open (empty) slot; boot is on Arrange, SELECT 1 turns to Song
+expect page Arrange
+expect title Arrange
+turn SELECT 1
+expect page Song
+expect title Song_1
+# a save to another slot moves the title with the open slot
+projsave 3
+wait 50
+expect title Song_3
+# NEW PROJECT picks the first free slot (slot 1 is open and slot 3 is taken: slot 2)
+projsave 1
+wait 50
+projnew
+wait 50
+expect title Song_2
+# loading another slot names that one
+projload 1
+wait 50
+expect title Song_1
+# all eight slots taken: a new project has no slot, the title stays Song
+projsave 2
+projsave 4
+projsave 5
+projsave 6
+projsave 7
+projsave 8
+wait 50
+projnew
+wait 50
+expect title Song
+# Arrange still says Arrange, with or without a slot
+tap HOME
+expect page Arrange
+expect title Arrange

@@ -1,0 +1,98 @@
+# the five older rows' pictures on a synth track's Insert 2 (landing 4, Task 9b: upstream's, decided by the owner
+# 2026-12-02): PRESETS walks the list in upstream's order to the lofi, the phaser, the chorus, the delay and the reverb,
+# each at its defaults, and the slot page is dumped there and with the knob its picture reads turned (knob 1 for the
+# lofi, the phaser, the delay and the reverb, knob 2 for the chorus: spec §7), then a knob it does not read turned
+# after (the box's control). tests/host/slot_pic_test.py compares them in the picture's box, and each row's at its
+# defaults against this tree's own picture before the change (tests/fixtures/slot_pic_base.bin)
+wait 300
+listen
+projnew
+wait 100
+spin ALGO 1
+expect trk 2
+tap FX
+turn SELECT 1
+expect page Insert_2
+expect par2.i2ef 0
+wait 60
+# PRESETS from off: drive, rat, fold, crush, tilt, sampler, lofi
+turn PRESET 7
+wait 60
+expect par2.i2ef 8                # (the lofi)
+expect par2.i2k1 80               # (its defaults)
+wait 100
+fbdump slot_lofi.fb
+spin K1 -40
+expect par2.i2k1 40               # (its rate: the steps wider)
+wait 60
+fbdump slot_lofi_k1.fb
+spin K2 -40
+expect par2.i2k2 40
+wait 60
+fbdump slot_lofi_k2.fb            # (its bits, which the picture does not read: the box's control)
+# on: tremolo, the gate, then the phaser (the gate beside the tremolo: LOOM 7c312d88's order)
+turn PRESET 3
+wait 60
+expect par2.i2ef 9                # (the phaser)
+expect par2.i2k1 50
+wait 100
+fbdump slot_phaser.fb
+spin K1 40
+expect par2.i2k1 90               # (its frequency: the notches higher)
+wait 60
+fbdump slot_phaser_k1.fb
+spin K3 40
+expect par2.i2k3 90
+wait 60
+fbdump slot_phaser_k3.fb          # (its rate, which the picture does not read: the box's control)
+# on: univibe, then the chorus
+turn PRESET 2
+wait 60
+expect par2.i2ef 10               # (the chorus)
+expect par2.i2k2 86
+wait 100
+fbdump slot_chorus.fb
+spin K2 -60
+expect par2.i2k2 26               # (its depth: the taps closer)
+wait 60
+fbdump slot_chorus_k2.fb
+spin K1 40
+expect par2.i2k1 90
+wait 60
+fbdump slot_chorus_k1.fb          # (its rate, which the picture does not read: the box's control)
+# on: juno, autowah, then the delay
+turn PRESET 3
+wait 60
+expect par2.i2ef 11               # (the delay)
+expect par2.i2k1 83
+wait 100
+fbdump slot_delay.fb
+spin K1 -2
+expect par2.i2k1 58               # (its time, two divisions down, 1/8 to 1/8T: the repeats closer)
+wait 60
+fbdump slot_delay_k1.fb
+spin K3 -40
+expect par2.i2k3 24
+wait 60
+fbdump slot_delay_k3.fb           # (its tone, which the picture does not read: the box's control)
+# on: rumble, then the reverb
+turn PRESET 2
+wait 60
+expect par2.i2ef 12               # (the reverb)
+expect par2.i2k1 64               # (lush S at its defaults: the catalog's since LOOM e1bbf4ea)
+param 2 i2mode 0                  # (the plate at its old defaults, 100 40 44, damp 72: the picture's baseline
+param 2 i2k1 100                  # was drawn there, and slot_pic_test holds the box to it)
+param 2 i2k2 40
+param 2 i2k3 44
+param 2 i2x2 72
+expect par2.i2k1 100
+wait 100
+fbdump slot_reverb.fb
+spin K1 -60
+expect par2.i2k1 40               # (its size: the rings closer)
+wait 60
+fbdump slot_reverb_k1.fb
+spin K2 40
+expect par2.i2k2 80
+wait 60
+fbdump slot_reverb_k2.fb          # (its decay, which the picture does not read: the box's control)

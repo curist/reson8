@@ -1,0 +1,58 @@
+# EDIT on a GLO page with FX I or FX II selected opens that FX track's page 2 (LOW CUT, HIGH CUT, TO FX II, a delay's
+# WIDTH): reachable on the panel at last. The other buttons still send an FX track back to the instrument
+wait 300
+projnew
+expect trk 1
+tap GLO
+tap GLO
+expect page Mix
+spin ALGO 8
+expect trk 11
+tap EDIT
+wait 40
+expect page Notes
+expect par11.fenv 40
+turn K1 1
+wait 40
+expect par11.fenv 41
+expect par11.send2 0
+turn K3 1
+wait 40
+expect par11.send2 1
+turn SELECT 1
+wait 40
+expect page Engine
+# FX II: no feed, KNOB 3 moves nothing
+tap GLO
+tap GLO
+expect page Mix
+spin ALGO 1
+expect trk 12
+tap EDIT
+wait 40
+expect page Notes
+turn K3 1
+wait 40
+expect par12.send2 0
+# a non-EDIT button from an FX track's page still returns to the instrument
+tap GLO
+tap GLO
+expect page Mix
+spin ALGO -1
+expect trk 11
+tap ENV
+wait 40
+expect page Amp_env
+# EDIT again on FX I's page 2 (a non-GLO page with an FX track selected): back to the last instrument
+tap GLO
+tap GLO
+expect page Mix
+spin ALGO 8
+expect trk 11
+tap EDIT
+wait 40
+expect page Notes
+tap EDIT
+wait 40
+expect page Engine
+expect trk 1

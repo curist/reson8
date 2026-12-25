@@ -1,0 +1,25 @@
+--- a/h1/dsp.h
++++ b/h1/dsp.h
+@@ -6,18 +6,12 @@
+ extern f32 sin_tab[SIN_N + 1];
+ void dsp_init(void);
+ 
+-/* sin(2*pi*t) from the table, t in turns, any value */
++/* sin(2*pi*t), t in turns, any value: RESON-8's quick polynomial (synth.c sin_q: a parabola with Blinn's correction,
++ * harmonics under -60 dB, no table), in place of the table's read (the h1 plan's Task 1b, accepted 2026-11-25) */
+ static inline f32 tsin(f32 t)
+ {
+-    f32 x;
+-    int32_t i;
+-    t -= (f32)ifloor(t);
+-    x = t * (f32)SIN_N;
+-    i = (int32_t)x;
+-    x -= (f32)i;
+-    i &= SIN_N - 1;                              /* (a t just under a whole number rounds up to SIN_N; and whatever
+-                                                  * a number that is not one turns into, it stays in the table) */
+-    return sin_tab[i] + (sin_tab[i + 1] - sin_tab[i]) * x;
++    f32 x = t - (f32)ifloor(t + 0.5f), y = 8.0f * x - 16.0f * x * absf(x);
++    return y + 0.225f * (y * absf(y) - y);
+ }
+ 
+ /* MIDI note to Hz (fractional notes fine) */

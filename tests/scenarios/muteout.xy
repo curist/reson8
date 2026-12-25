@@ -1,0 +1,155 @@
+# a track's note mute goes out as CC 9 on its channel (127 muted, 0 not), whatever changed it: Arrange's black key, a
+# scene, a CC 9 in (sent back, the same value in again changes nothing); MIDI OUT off on the track or CC OUT off:
+# nothing (#31). The Mix page's black keys mute the audio (the mixer's): no CC
+wait 200
+expect page Arrange
+ccreset
+wait 600
+tapkey b1
+wait 40
+expect mute 2
+expect ccouts 1
+expect ccst 177
+expect ccd1 9
+expect ccd2 127
+ccreset
+wait 600
+tapkey b1
+wait 40
+expect mute 0
+expect ccouts 1
+expect ccd2 0
+# a CC 9 in on channel 3: T3 muted, and the CC back out; the same CC in again: nothing more
+ccreset
+midi B2 09 7F
+wait 40
+expect mute 4
+expect ccouts 1
+expect ccst 178
+expect ccd2 127
+ccreset
+midi B2 09 7F
+wait 40
+expect ccouts 0
+midi B2 09 00
+wait 40
+expect mute 0
+# a scene with T1 muted: its CC as the scene comes in
+scenedef 2 1 1 1 1 1 1 1 1 1 1
+scenemute 2 x
+expect page Arrange
+ccreset
+tapkey w1
+wait 40
+expect scene 2
+expect mute 1
+expect ccst 176
+expect ccd1 9
+expect ccd2 127
+# MIDI OUT off on T1: its mute sends nothing
+param 1 51 0
+ccreset
+wait 600
+tapkey b0
+wait 40
+expect mute 0
+expect ccouts 0
+param 1 51 1
+# the Mix page's black key: the audio muted at the mixer, the note mute as it was, no CC
+tap GLO
+expect page Mix
+ccreset
+wait 600
+tapkey b1
+wait 40
+expect mix2 1
+expect amute 2
+expect mute 0
+expect ccouts 0
+tapkey b1
+wait 400
+expect mix2 0
+# CC OUT off (Setup's SEL list): nothing
+tap SEL                    # (SETTINGS > MIDI, in every GLO page's list)
+row CC OUT
+turn ALGO -1
+tap GLO                           # (closes the list; the same button again is Mix, the group's first page)
+tap GLO
+expect page Mix
+tap HOME
+expect page Arrange
+ccreset
+wait 600
+tapkey b1
+wait 40
+expect mute 2
+expect ccouts 0
+# endless CC IN (the FM-1's setting): a mute is a switch here too (upstream fm1-loom #39): 64 or more mutes, less
+# unmutes, so an encoder's +1 (65) mutes and its -1 (63) unmutes, and the CC we send out coming back (127) mutes what
+# is already muted: no state change, no CC out. No page is needed for any of it: a CC in, a CC out and the reader's mute
+tap GLO
+tap SEL
+row CC OUT
+turn ALGO 1                       # on again (the section above turned it off)
+midi B1 09 00                     # (still absolute: T2 unmuted)
+wait 40
+expect mute 0
+row CC IN
+turn ALGO 1                       # endless
+ccreset
+wait 600
+midi B1 09 41                     # endless at 64: 65 turns up: muted, and its 127 goes out
+wait 40
+expect mute 2
+expect ccouts 1
+expect ccd1 9
+expect ccd2 127
+midi B1 09 7F                     # the same CC back, as we sent it: muted again, nothing new out
+wait 60
+expect mute 2
+expect ccouts 1
+ccreset
+midi B1 09 3F                     # the encoder turned down (63): unmuted, and its 0 goes out
+wait 40
+expect mute 0
+expect ccouts 1
+expect ccd2 0
+ccreset
+midi B1 09 00                     # a pad's 0: a switch, absolute even here
+wait 40
+expect mute 0
+expect ccouts 0
+# the delayed pair (the review's case): our 127 and our 0 both still coming back when the hand has moved on. An echo is
+# taken for what it is, so the state stays where the hand left it and nothing goes back out
+ccreset
+midi B1 09 41                     # mute: 127 out, its echo pending
+wait 40
+midi B1 09 3F                     # unmute: 0 out, its echo pending
+wait 40
+expect mute 0
+expect ccouts 2
+ccreset
+midi B1 09 7F                     # the first echo, late
+wait 20
+expect mute 0
+expect ccouts 0
+midi B1 09 00                     # the second echo, later still
+wait 20
+expect mute 0
+expect ccouts 0
+# the window's edge: a value we sent is the hand's again once CC_MUTE_ECHO_MS has passed. The 0 goes out (the unmute),
+# 400 ms pass with it unconsumed, and the hand then sends that same 0 with the track muted: it must be applied
+midi B1 09 41                     # mute, its 127 out
+wait 60
+midi B1 09 3F                     # unmute, its 0 out: the entry that will expire
+wait 60
+midi B1 09 41                     # mute again
+wait 60
+expect mute 2
+wait 400                          # (the 0's entry is past its 300 ms now)
+ccreset
+midi B1 09 00                     # the hand's own 0: applied, and its CC goes out
+wait 60
+expect mute 0
+expect ccouts 1
+expect ccd2 0

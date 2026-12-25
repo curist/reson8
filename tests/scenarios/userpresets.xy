@@ -1,0 +1,25 @@
+# PRESETS through the user presets (upstream fm1-loom 0352394: a tester saved two user presets from one sound; PRESETS
+# from U1 went to that factory sound's neighbours, and the newest only came from the first preset). A user preset keeps
+# its factory sound's name, and where PRESETS was came from the first sound of that name: now from the preset picked
+# last while the track still has that engine and name, else the first of that name
+wait 300
+tap SEQ
+knob 1 engine lofi
+preset 1 step_lead
+usersave 1 1
+usersave 1 2
+usersave 1 3
+preset 1 U1
+tap EDIT
+expect page Engine
+listen
+turn PRESET 1
+said U2
+turn PRESET 1
+said U3
+turn PRESET -1
+said U2
+turn PRESET -1
+said U1
+turn PRESET -1
+unsaid U

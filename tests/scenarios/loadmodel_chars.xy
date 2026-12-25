@@ -1,0 +1,27 @@
+# the host's load model (host.c load_model, ins_cost) prices a character on a pair stage: a kit's Insert 2 and the master's
+# colour (LOAD_INS_AT, the bench's figures on the line the unit's six rows fit). A kit's hits on every step, the model's mean
+# over 1.5 s: nothing set 18.3; the kit's Insert 2 tape (no wow: +2.9, a track's slot, LOAD_INS_TAPE) 21.2; the master's tape
+# alone (its wow line: +5.4, LOAD_INS_TAPE_WOW) 23.7. The guard sees no load (load 0)
+wait 300
+load 0
+hits 1 1 1 x.x.x.x.x.x.x.x.
+hits 1 1 2 xxxxxxxxxxxxxxxx
+tap PLAY
+wait 600
+meter 1500
+expect model_avg >17
+expect model_avg <19
+knob 1 i2ef tape
+knob 1 i2mix 100
+wait 300
+meter 1500
+expect model_avg >20
+expect model_avg <22
+knob 1 i2ef off
+mst color tape
+wait 300
+meter 1500
+expect model_avg >23
+expect model_avg <25
+tap PLAY
+wait 500

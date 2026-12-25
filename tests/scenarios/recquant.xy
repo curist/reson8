@@ -1,0 +1,86 @@
+# QUANT is the live record quantise of the pattern recorded into: 100 puts a note off the grid exactly on its step, 0
+# keeps where it was played (up to 12 ticks either side), and the value between keeps part of it. The same key at the
+# same moment of the same bar, on three synth tracks with QUANT 0 (REC held, KNOB 3), 50 (Feel's SEL list) and 100
+# (REC again); the nudges stored with the steps, and kept over a save and a load. The exact nudges (-5, -2, 0) depend
+# on the host transport's start phase at 120 BPM (PLAY, 200 ms, REC, 190 ms, the key): if scheduling moves, find a press
+# within half a step before step 5 again and keep the q0 : q50 : q100 relation
+wait 300
+bpm 120
+master 0
+projnew
+wait 100
+turn ALGO 1
+expect trk 2
+tap SEQ
+press REC
+spin K3 -200
+release REC
+expect patquant 2 1 0
+tap PLAY
+wait 200
+press REC
+wait 190
+key 5 down
+wait 100
+key 5 up
+wait 100
+release REC
+tap PLAY
+expect playing 0
+expect note 2 1 5 58
+expect snudge 2 5 -5
+expect patquant 2 1 0
+turn ALGO 1
+expect trk 3
+turn SELECT 1
+expect page Feel
+tap SEL
+row QUANT
+spin ALGO -50
+wait 40
+expect rowval QUANT 50
+expect patquant 3 1 50
+tap SEQ
+wait 40
+expect listopen 0
+tap PLAY
+wait 200
+press REC
+wait 190
+key 5 down
+wait 100
+key 5 up
+wait 100
+release REC
+tap PLAY
+expect playing 0
+expect note 3 1 5 58
+expect snudge 3 5 -2
+turn ALGO 1
+expect trk 4
+tap PLAY
+wait 200
+press REC
+wait 190
+key 5 down
+wait 100
+key 5 up
+wait 100
+release REC
+tap PLAY
+expect playing 0
+expect note 4 1 5 58
+expect snudge 4 5 0
+expect patquant 4 1 100
+projsave 2
+projnew
+wait 100
+projload 2
+wait 100
+expect patquant 2 1 0
+expect patquant 3 1 50
+expect patquant 4 1 100
+expect snudge 2 5 -5
+expect snudge 3 5 -2
+expect snudge 4 5 0
+expect note 2 1 5 58

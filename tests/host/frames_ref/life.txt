@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: MPL-2.0
+# The five lifetime sequences (frames_ref.c), one row each:
+#   name slot was engine transition offset n calls
+# They measure one thing: the samples the fork's own oscillator produces on one voice slot for that sequence, from
+# sample 0 of the render (golden/life_<name>.f32, n samples). The row IS the replay: run.c hands every cell of it to
+# the reference, which obeys them and reports back what it did (the case the note took, where it began, the
+# pre-state it built, the fade's state), and run.c refuses a row whose cells the render did not honour. There is no
+# second copy of the schedule anywhere, so neither side can fit its own to the bytes.
+#
+#   slot        the voice the sequences reuse (3: any slot would do; it is what Task 3 asserts the note landed on)
+#   was         the slot's engine before the first note: `-` a fresh slot (a zeroed voice_t, which the fork reads as
+#               EG_KNIT 0), `frames` the same engine, `hybrid` another engine's block
+#   engine      the note's engine, by name (the port's `frames`; the fork numbers it EG_JACQUARD 2)
+#   transition  which of the note path's three cases the sequence must take: `cold` (the engine differs or the slot is
+#               silent, so eng_init runs and zeroes all sixteen o[]), `steal` (a sounding same-engine steal: eng_init
+#               is skipped and only o[7] / o[8] move), `mono` (a VM_MONO retrigger on a sounding slot: no voice_start
+#               at all, o[8] = 1 with the level kept). The bytes can only fail a port that renders differently; that
+#               the case was taken is Task 3's state assertion, and this column is what it asserts against
+#   offset      the first sample of the note the transition is about, counted from the render's first sample; 0 when
+#               the sequence has one note (it starts there). For `steal` and `mono` the first note starts at 0 and this
+#               is the second one's
+#   n           the samples the golden holds
+#   calls       the outer call sizes, cycled and each clipped to the remaining chunk (7, 37 and 64: under a
+#               sub-block, two sub-blocks and five samples, and the whole chunk -- sizes this voice path produces)
+#
+# The knobs are one set for all five (frames_ref.c's LIFE_KNOBS, so the goldens compare with each other): E1 0
+# (shapes), E2 40 (scan, the engine's default), E3 0 (bend), E4 0 (ripple), X1 64 (depth), X2 60 (a 78 ms attack),
+# X3 64 (decay), X4 0 (up). The scan envelope is moving from the first chunk and stays inside the table (4.7 .. 12.2
+# of the fifteen frames), which is what makes the steal case's point -- a warm steal keeps the ramp and the level.
+#
+# cold, reuse and cross all take the cold case: each runs eng_init, which zeroes the whole block, so their bytes are
+# the same function of the note and not three cases of one transition. They are given three notes (60, 64, 67) so the
+# files differ and each is a real assertion about its own pre-state: `reuse` is the same engine after silence (the
+# predicate's second arm, !v_sounding), `cross` another engine's block (the first arm, eng != engine). What they
+# prove is against a port that keeps a stale block, and that is Task 3's control, not these bytes.
+#
+# `offset` is where the note the transition is about first SOUNDS, and a steal is taken before that: `steal`'s take is
+# at 512 (a chunk boundary) and its note begins at 1184, which is the fork's own arithmetic -- the fade runs at
+# STEAL_RATE = 1/(0.015 x 44100) a sample, so it reaches zero at the first 16-sample sub-block boundary at or after
+# 512 + 661.5 = 1173.5, i.e. 512 + 42 x 16 = 1184. The reference derives the take from the row (offset - the fade's
+# 672 samples), reports both the take and the onset, and frames_ref.sh refuses a row whose onset differs from 1184
+# wherever the column says. `mono`'s take and onset are its own sample, 512.
+#
+# What the bytes prove, and what they do not. They are samples, so they prove what the oscillator played: for `steal`
+# that the block was kept (a port that ran eng_init would start the phase at 0 and differ), and for `mono` that the
+# retrigger ran no voice_start either. They cannot prove the state that made them — `mono`'s o[8] = 1 is invisible
+# here, because the scan envelope is still rising when that note lands (a 78 ms attack, 11.6 ms in), so o[8] was
+# already 1; and so is the warm steal's "o[11] is not -1". Those are state assertions: Task 3's Step 7 reads them
+# off the voice's own block, and no golden here stands in for them.
+cold 3 - frames cold 0 2048 7,37,64
+reuse 3 frames frames cold 0 2048 7,37,64
+cross 3 hybrid frames cold 0 2048 7,37,64
+steal 3 frames frames steal 1184 2048 7,37,64
+mono 3 frames frames mono 512 2048 7,37,64

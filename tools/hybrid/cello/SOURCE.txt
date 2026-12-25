@@ -1,0 +1,19 @@
+The hybrid's cello (tools/hybrid_cal.py --set cello): Karoryfer x bigcat cello, played by Kamila Borowiak, sustained arco, straight, the mp layer (C4 the p layer);
+the repository's LICENSE is CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/), and its readme.txt says "you can do whatever you want with it";
+repo sfzinstruments/karoryfer-bigcat.cello, commit 6fd75fbfc1dbb3109bf26220ba1adea46188a18b, Samples/sus. Its names run an octave low: its "A2" sounds A3 (220 Hz).
+The motion is borrowed from VSCO 2 CE's solo violin, Arco Vib (_f): its vibrato rate and each partial's flicker, at a depth of 9 to 14 cents, the nearest of its files to each root;
+no VSCO violin audio is in the region. VSCO 2 CE (VS Chamber Orchestra: Community Edition) is CC0 1.0; repo sgossner/VSCO-2-CE, commit 440300901dfe9275fd84e0b7763af1f8443ae62e.
+cello.rec and cello.atk are derived from these recordings (MIDI root, file, SHA-256):
+
+  39  Eb1_mp_g.wav  cb0f920a0e4f2eefb05cdfa72ffce83b3003363ccd9365ed39dfa8727f0d4d2f
+  48  C2_mp_g.wav  124f04a11b1b9688525ad761325ec051ba5d2d983ca0f65160e97683456b9061
+  54  Gb2_mp_g.wav  9acc9253b7574583e90ba35139f5da30428006819aa9b0185a12dc9eaa989862
+  60  C3_p_g.wav  456ca4f818820446307bf32f0e8a5da7442f1cac81f97ec5225d0cf9a273160c
+  66  Gb3_mp_g.wav  4180765d0fbba321e615d601e28eb05d39a7a89ac2c284f6591b9f3fe34e2bf2
+  72  C4_mp_g.wav  57b796db1a155850b1cb5833dc8e96458a7b10d1346535b983fe0a5579c6da9d
+
+the motion (borrow) is measured from these (MIDI note, file, SHA-256):
+  57  LLVln_ArcoVib_A3_f.wav  76934f3a85e4ba3b6518132c2fe6effa340c33fbb02f94e88c60b00073dc722f
+  60  LLVln_ArcoVib_C4_f.wav  4169605b51a72454f11bc2c34efc66c1d9993fd2b7d5f097a025ef9d3a2dbdfa
+  64  LLVln_ArcoVib_E4_f.wav  418512905f3294a23cf999f0587bf8e04d60192fe317ea8c80c150a85670eda2
+  69  LLVln_ArcoVib_A4_f.wav  19e5374658351508a9e2c929e871a43caff41e62d5e3363ead6f88428a9ab863

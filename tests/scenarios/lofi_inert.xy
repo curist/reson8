@@ -1,0 +1,44 @@
+# engine 5's inert knobs, in the two states the panel must tell apart (2026-11-21, record 42's fix round). A stored mode
+# can make E3 duty, X2 table and X3 step inert: the engine page reads "-" at every position (synth.c tp_info_par's dash
+# lists) while the knob still turns and still stores its byte. The lock editor's "-" means "no lock" alone, so a stored
+# lock shows the value it holds, marked "*" when the mode makes it inert (pages.c lock_knobs; the reader says "locked").
+# A host script names a value under such a mode too (host.c value_of: the knob's plain list resolves it): the commands
+# below are the proof that the names still resolve where the panel dashes.
+wait 200
+listen
+tap SEQ
+knob 1 engine lofi
+knob 1 e2 tri                     # (the wave is not the pulse: E3's duty is inert)
+knob 1 e3 50%                     # a name in an inert mode: still resolves, still stores
+expect par1.e3 3
+knob 1 x3 d7                      # (the chip is 4bit: X3's step is inert)
+expect par1.x3 8
+lock 1 1 1 x3 d7                  # ...and a lock names it too
+expect lock 1 1 1 x3 8
+knob 1 e1 step                    # (STEP: X3's step acts now, X2's table is inert under the tri)
+knob 1 x2 voxa
+expect par1.x2 11
+lock 1 1 1 x2 voxa
+lock 1 1 1 e3 3
+# the engine page and the lock editor, two faces of one knob
+tap EDIT                          # no step held: the engine page itself, the inert duty still "-"
+wait 300
+said wave tri, duty none
+tap SEQ
+wait 300
+key w0 down                       # hold step 1: the lock editor
+wait 100
+tap EDIT
+wait 300
+said duty locked, 50%
+unsaid duty none
+spin SELECT 1                     # Engine -> Notes -> Output -> Sub (X1..X4)
+wait 300
+spin SELECT 1
+wait 300
+spin SELECT 1
+wait 300
+said crush none, table locked, voxa, step d7
+shot lofi_inert_sub.png
+key w0 up
+wait 100

@@ -1,0 +1,99 @@
+# LOOM-8's build settings (fm1-base's tools/build.py: ./build.sh)
+name = "reson8"                # the build's files: reson8.fwsc, reson8-X.Y.fwsc, reson8_host (APP_NAME is in app.h)
+id_prefix = "FM-1_10"          # package identity: dev FM-1_1000, releases FM-1_10XXYYZZ (every single digit was taken)
+usb_manufacturer = "RESON-8"
+usb_product = "RESON-8 FM-1"
+# the USB serial number from the flash chip's ID (fm1-base FELUCCA_USB_SERIAL_FN, device/plat_fm1.c): macOS's MIDI and
+# audio setup identify a device by it instead of by the USB port it is in, so two FM-1s swapped between cables keep their
+# own names, and a renamed unit is not shown under the name the port had before (docs/upstream/SYNC.md, 2026-11-20)
+usb_serial = true
+# (local fork, rated-320: RATED-320.md "Bluetooth", 2026-11-03) Bluetooth on again, all of it: MIDI with a computer,
+# pairing, MIDI devices (central), audio out (A2DP); its room from noise, phys, the 909 and the moves beside them
+ble = true
+ble_stack = "own"              # Optimist's own stack (fm1-base bt/), no JieLi library
+ble_pairing = true
+ble_central = true
+bt_audio = true
+bt_audio_mem = "app"            # Bluetooth audio's buffers (17.7 KB) are AUDIO TO's one block, lent by bt.c while Bluetooth is chosen
+usb_audio_mem = "app"           # USB audio's ten-channel ring (15,360 B) is that same block, lent while the computer is chosen
+bt_queue_pool = true           # the A2DP packets' queue (13 KB) in the pool, not RAM (fm1-base rated-320)
+sbc_o2 = true                  # the SBC encoder at -O2, not -Oz (fm1-base rated-320): it runs once a block while streaming
+sbc_ram = true                 # analysis filterbank in RAM (minsize, the DCT inlined): 1,792 B of RAM code (docs/reson8/70-ram-for-cpu.md)
+usb_audio_in = true            # the master output recordable over USB (Setup's USB AUDIO: follows the knob, or full)
+usb_audio_first = true         # the audio streaming interface listed first (macOS shows the audio device: felucca-bsp #10)
+usb_audio_out = false
+usb_audio_channels = 10        # the master on 1 and 2, tracks 1..8 on 3..10 (each at its level, before its pan: engine.c TRK_TAP); 44.1 kHz
+usb_host = true                # the USB port as a MIDI host (Setup's USB PORT): a controller or a synth, through a powered hub
+backup = true                  # projects and presets over USB (base/tools/fm1_backup.py)
+backup_ext = "loom8"           # the backup page's files: NAME.loom8
+backup_holds = "the eight projects and the user presets"
+words = "words.tsv"
+boot_pack = "upkr"             # .ram_text and .data UPKR-packed in the image, unpacked at boot (CRC16 per section)
+cpu2 = true                    # the second core: fm1-base's (felucca-bsp's chip/fm1_cpu1.h, Melodee's), plat_cpu2_*
+# the DSP and the sequencer at -O2, apart (as LOOM-8's own build had them); bench.c: the profiler, empty unless XY_BENCH is set (1, 3, 4, 5 or 6)
+o2 = ["dsp/synth.c", "dsp/drumline.c", "dsp/digisophie.c", "dsp/sample.c", "dsp/fx.c", "dsp/efx.c", "dsp/efx_ins.c", "dsp/hybrid.c", "dsp/bench.c", "dsp/fixq.c", "dsp/audit.c", "dsp/h1/h1.c", "dsp/h1/tide.c", "dsp/h1/knot.c", "dsp/h1/pip.c", "dsp/h1/lava.c", "dsp/h1/turbo.c", "dsp/h1/koi.c", "dsp/h1/urchin.c", "dsp/h1/ink.c", "dsp/vox.c", "seq/pattern.c", "seq/seq.c"]
+# (trial, upstream LOOM f92d5b37) the sequencer at -Os on the device (the host keeps -O2), its COLD functions minsize
+# as before: upstream measured 5.3 % against 5.5 % of the render budget, and 2.4 KB of flash
+os = ["seq/pattern.c", "seq/seq.c"]
+unity_opt = "z"                                   # the UI and the platform at -Oz (11 KB; the DSP and the sequencer stay -O2)
+# the code that never runs per sample built for size (LLVM's minsize: Melodee's idea; tools/size_fns.py)
+ir_pass = "../tools/size_fns.py"
+# Integration 2026-11-06: upstream's RAM routines outgrow the previous fixed
+# RAMTEXT budget. Pack the regions together while keeping the 8 KiB reserve.
+# Optional BLE diagnostic rings/counters are omitted to keep the image in its slot.
+ram_layout = "packed"           # share spare space across RAM code, static data and pool
+main_stack = 12288             # the main loop's stack: static worst 7,300 B (the splash), a preset's load 7,272 B
+irq_stack = 5888               # the interrupts' (ssp): static worst 4,608 B since the stack check reads the RAM code; its margin wants 5,760, the next multiple of 256 (2026-12-09)
+stack_check = true             # every build: a stack whose static worst outgrows it fails (docs/reson8/59-sram-corners.md §1)
+app_end = 0x9F000              # the app area to 0x9F000 (N = 8: +8 sectors over the 0x97000 form; slot 630,716 B;
+                               # docs/superpowers/specs/2026-12-09-flash-map-n8-design.md §2)
+app_clear_end = 0xC9000        # over a valid smaller installed head an install erases [app_end, clear) first: the new
+                               # store pool (spec §5), so the old pool's copies left there cannot read as its own
+ble_diag = false                # omit optional BLE link-layer counters and event rings
+# (local fork) the recursions the tool is told about, bounded by their input: the USB host's probe cycle
+# (usb_host.c uh_probe -> uh_hub_probe -> uh_hub_port_probe -> uh_probe) only descends into a hub at depth 0 and
+# calls the next probe at depth 1, so two passes at most; a cycle names each of its members. The sequencer's note-ends
+# (seq/seq.c fire_off -> step_arp_end -> arp_off -> fire_off): only a step-arp entry's firing ends the arp, whose own
+# entry is an OFF_ARP one and fires as a plain note-off: fire_off twice on the stack at most, its two helpers once (a bound
+# is how many times a function can be on the stack; tools/stack_depth.py unrolls the cycle to it). The LFO's control
+# names (dsp/synth.c tp_info_par(TP_LX) -> lparam_of -> lfo_ext -> menv_target_ok -> tp_info_par, upstream LOOM
+# 78bd10d): the inner call asks for an engine's X1..X4 or the low cut, never TP_LX, so tp_info_par twice on the stack
+# at most and the other three once
+stack_bounds = ["uh_probe=2", "uh_hub_probe=2", "uh_hub_port_probe=2", "fire_off=2", "step_arp_end=1", "arp_off=1",
+                "tp_info_par=2", "lparam_of=1", "lparam_mod=1", "lfo_ext=1", "menv_target_ok=1"]
+# (rated-320) the app's blocks rendered 2 ahead of the audio DMA (fm1-base audio_ring, device/audio_ring.c): a block
+# may take longer than its 5.8 ms when the ones around it are quicker. +11.6 ms output latency, +4 KB RAM (SRAM stays
+# over its reserve; `make` prints the room left); docs/superpowers/plans/2026-11-06-output-ring.md
+audio_ring = 2
+# the SRAM the build keeps spare: 2 KB, not fm1-base's 8 KB (a default without a reason: docs/reson8/59-sram-corners.md;
+# upstream LOOM keeps ~2 KB)
+pool_spare = 2048
+# data-cache ways used as RAM (felucca-bsp's fm1_cache_ram.h): 0 none, 2, 4, 6 or 7 of 8, 4 KB each; FM1B_CACHE_RAM=N in
+# the environment builds another count. app.h CR_* places the objects by it. The flash's data (samples, wavetables) keeps
+# the other ways: LOOM 0bf82862 measured the same load with 2, 4 and 6 on its FM-1, up to 3 points more with 7
+cache_ram_ways = 0
+# the generated headers: LOOM-8's fonts (and loom_font_big.bin beside them, the two big faces' glyphs, which
+# gen_instruments.py --font puts in the region's run B: upstream LOOM 4dbbc8f1), the wavetables (wavetables.h, and
+# wavetables_data.h beside it), the presets (--region: their bytes for the region's run B, presets.bin, and the
+# built-in few without it; app/project.c presets_find), VOX's tables and glottal bytes (vox_tab.h and vox_glot.bin,
+# which gen_instruments.py --vox puts in run B before it, in the list's order), the instruments' directory, this
+# build's number, the kits, a new project's bands
+gen = ["../tools/gen_font.py {gen}/loom_font.h", "../tools/gen_wavetables.py {gen}/wavetables.h",
+       "../tools/gen_presets.py {gen}/presets.h --region",
+       "../tools/gen_vox.py {gen}/vox_tab.h --region {gen}/vox_glot.bin",
+       "../tools/gen_instruments.py {gen}/instr_res.bin --split {gen}/instr_res2.bin --font {gen}/loom_font_big.bin --presets {gen}/presets.bin --pick ../tools/hybrid/steel/pick.pcm --vox {gen}/vox_glot.bin",
+       "../tools/gen_build.py {gen}/loom_build.h",
+       "../tools/gen_kits.py {gen}/kits.h", "../tools/gen_bands.py {gen}/bands.h", "../tools/gen_cards.py {gen}/cards.h",
+       "../tools/gen_hybrid.py {gen}/hybrid_set.h"]
+# the hybrid's instruments: the package carries the region's payload (its directory, app/instruments.h; Phase 2 adds the sets)
+# and the update loader writes it into the app's resource region (app.h APP_RES_BASE / APP_RES_SECTORS;
+# base/device/res.c), so one install leaves the instruments on the unit
+resources = "{gen}/instr_res.bin"
+resources2 = "{gen}/instr_res2.bin"
+resources_what = "the hybrid's instruments and guitar pick sounds, the frames wavetables, the big letters, the factory presets and VOX's glottal table"
+resources_what_ja = "ハイブリッドの楽器とギターのピッキング音、フレームのウェーブテーブル、大きな文字、ファクトリープリセットとVOXの声門テーブル"
+# (local fork, rated-320) the site
+tagline = "a pocket groovebox"
+repo = "https://github.com/curist/reson8"
+licence = "MPL-2.0"              # (file by file: LICENSING.md. The app has no GPL-3.0-only file since 2026-11-17)
+credits = "Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments). Derived from LOOM-8 by Charles Vestal (MPL-2.0). The hybrid engine: inspired by fm1-piano by FartyPants (no code from it). Frames: LOOM-8's jacquard. h1: Jake Handy's h1 (MIT). Lofi: after Felucca-Engines by Leo Kuroshita (MIT). The chorus: after NuSaw (MIT). The hybrid's recordings: the EP200 from Wurlitzer EP200 samples by Greg Sullivan (sullivang.net, CC BY 3.0); the violin from the University of Iowa Electronic Music Studios (free for any use); the others CC0, from VCSL and VSCO 2 CE (Versilian Studios, Ivy Audio), FreePats, Meta Open Sound, and Karoryfer and bigcat. Reverb: the plate after 9W9 by athousanddetails (with permission), the PlayStation modes PSXVerb (MIT). The gate: Open-XY's Trance Gate (MIT). The x drums: after MACHINEDRUM by Omodaka9375 (MIT); sophie: Sophie by Matt Estela (MIT); clang: digisophie (MIT). USB MIDI host: Melodee's, by Adrien Tibi and Kerem Kilic (MPL-2.0). Bluetooth: Optimist's stack by Henri David (MPL-2.0), with Android's SBC encoder (Apache-2.0), micro-ecc by Kenneth MacKay (BSD-2-Clause) and the radio's set-up after JieLi's AC79 SDK (Apache-2.0). Fonts: Barlow, Terminus (SIL OFL 1.1)."

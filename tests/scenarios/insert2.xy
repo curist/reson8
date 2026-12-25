@@ -1,0 +1,243 @@
+# Insert 2 (the one effects list's slot page, Task 9): the track's own bus stage, on the page Insert 1, Insert 2, FX I,
+# FX II and the master share. Its knobs turn and lock, PRESETS steps the catalog to the next effect the pool would give
+# the place, the list offers only what would fit (the engine's own efx_fit), a pick the pool refuses says NO MEMORY and
+# leaves the slot as it was, and the header keeps its own name (no segment of the tag dropped).
+wait 300
+listen
+projnew
+wait 100
+spin ALGO 1
+expect trk 2
+# FX's group is Insert 1, then Insert 2 (the track's bus slot), Sends, Throws
+forget
+tap FX
+expect page Insert_1
+turn SELECT 1
+expect page Insert_2
+expect trk 2
+expect par2.i2ef 0
+expect slot 2 2 1                 # (the engine's place T2, Insert 2: its effect asks no run, so it holds)
+# PRESETS: the next effect of the catalog that fits, at its own defaults, and a dry slot is heard
+turn PRESET 1
+expect par2.i2ef 1                # (drive)
+expect par2.i2k1 64
+expect par2.i2k2 64
+expect par2.i2mix 127
+said EFFECT 1/19 drive
+# its three knobs and its mix: K1 the amount, K2 the tone, K3 empty (the catalog's), K4 the mix
+spin K1 10
+expect par2.i2k1 74
+spin K2 -10
+expect par2.i2k2 54
+spin K3 5
+expect par2.i2k3 0                # (the effect has no third knob: nothing turns)
+spin K4 -20
+expect par2.i2mix 107
+wait 40
+shot insert2.png
+# a lock: a step held + FX opens the lock editor (the page's name stays Steps: the editor is a mode), SELECT walks
+# its pages to Insert 2, and a knob writes the lock on the step
+forget
+tap SEQ
+key w0 down
+wait 100
+forget
+tap FX
+wait 40
+turn SELECT 1
+spin K1 2
+key w0 up
+wait 60
+expect lock 2 1 1 i2k1 76
+# the lock editor latched: HOME closes it, back on Steps, and FX turns to its pages again
+tap HOME
+wait 60
+expect editor 0
+expect sel 0
+# the catalog's list: the effect in use, the others offered, and the extras under their own words
+forget
+tap FX
+turn SELECT 1
+expect page Insert_2
+tap SEL
+expect listrow.drive 1
+expect listrow.reverb 1
+expect listrow.DAMP 0
+tap HOME
+# the reverb's first extra is its type (the slot's mode, which a track keeps in its own byte). FX II's lush holds 33
+# blocks: off, so the track's slot may take the SPU modes beside FX I's delay
+param 12 engine 0
+wait 100
+turn PRESET 1
+expect par2.i2ef 17               # (rat; PRESETS steps on from drive)
+# (from rat to the reverb: fold, crush, tilt, sampler, lofi, tremolo, the gate, phaser, univibe, chorus, juno, autowah,
+# delay, rumble: the gate beside the tremolo since LOOM 7c312d88's order)
+turn PRESET 15
+expect par2.i2ef 12               # (the reverb)
+expect par2.i2mode 12             # (lush S: the catalog's default mode since LOOM e1bbf4ea)
+tap SEL
+expect listrow.TYPE 1
+expect listrow.DAMP 1
+row TYPE
+turn ALGO 7
+wait 60
+expect par2.i2mode 7              # (PSX space echo: the longest name the page and the header carry)
+tap SEL                           # (the list shut: a list up draws no tag, and the check would read a stale one)
+wait 60
+expect listopen 0
+expect tagdrop 0                  # (0533455: the header keeps the effect's name at PSX space echo's length)
+shot insert2_space_echo.png
+tap HOME
+# a pool nearly full: FX II back at its lush and the master's tape (33 + 12 + 1 blocks of the 66), and T2 to T7's
+# Insert 2 each a chorus (3): two blocks are left for T8's own Insert 2
+knob 2 i2ef chorus                # (T2's Insert 2 gives its reverb's 33 blocks back first: FX II asks for them)
+knob 3 i2ef chorus                # (T2 to T7: six choruses, three blocks each)
+wait 200
+knob 12 engine lush               # (FX II's reverb, at its lush: 33 blocks)
+knob 4 i2ef chorus
+knob 5 i2ef chorus
+knob 6 i2ef chorus
+knob 7 i2ef chorus
+mst color tape                       # (the master's tape: one block, and the master claims before the tracks)
+wait 200
+expect poolfree 2                 # (66 blocks: the sends' 45, the master's 1 and the six choruses' 18)
+spin ALGO 6
+expect trk 8
+forget
+tap FX
+turn SELECT 1
+expect page Insert_2
+# PRESETS: the next that fits. The dirt rows and sampler ask no memory, the lofi's three do not fit (passed, said) and
+# the tremolo asks none; then the phaser's one block fits
+turn PRESET 1
+wait 40
+turn PRESET 1
+wait 40
+turn PRESET 1
+wait 40
+turn PRESET 1
+wait 40
+turn PRESET 1
+wait 40
+turn PRESET 1
+wait 40
+expect par8.i2ef 7                # (sampler: drive, rat, fold, crush, tilt before it)
+turn PRESET 1
+wait 40
+expect par8.i2ef 13               # (the tremolo, past the lofi)
+said NO MEMORY lofi
+# the message the player reads is the refusal, after the pick: the pick's own EFFECT line no longer replaces it (the
+# review, branch D, finding 1). Both were said, the page's tag names the effect picked
+expect msg NO_MEMORY_LOFI
+turn PRESET 1
+wait 40
+expect par8.i2ef 19               # (the gate, after the tremolo: no memory, LOOM 7c312d88's order)
+turn PRESET 1
+wait 40
+expect par8.i2ef 9                # (the phaser, after the gate: its one block)
+# the list marks what it would refuse, and SEL on such a row says so and leaves the slot as it was
+tap SEL
+expect listrow.delay 1
+expect listrow.reverb 1
+row delay
+tap SEL
+wait 40
+said NO MEMORY delay
+expect par8.i2ef 9
+wait 2000                        # (the effects' pool settles: the slots claim in the places' order)
+expect slot 8 2 1                 # (the phaser's one block: what was left)
+expect slot 8 1 1
+expect slot 2 2 1                 # (T2's chorus, ahead of T8's in the claim order)
+shot insert2_full.png
+# a refusal leaves the list up (the row was just turned), a pick the pool can serve takes the effect and closes it
+expect listopen 1
+# (the dirt asks no memory: the pool has it)
+row drive
+tap SEL
+wait 40
+expect listopen 0
+expect par8.i2ef 1
+expect par8.i2k1 64               # (the catalog's defaults, as PRESETS lays them)
+said EFFECT 1/19 drive
+# a pick is one undo: it writes eleven parameters (the effect, its mode, its three knobs, its four extras and the mix)
+# and undo_run merges a track's writes inside its window, so GLO + OCT- takes the whole pick back, not a piece of it
+expect par8.i2ef 1                # (drive, the pick just made)
+expect par8.i2k1 64
+press GLO
+tap OCT-
+release GLO
+wait 60
+expect par8.i2ef 9                # (the phaser, the effect before the pick)
+expect par8.i2k1 50               # (and the phaser's own knobs: the whole pick came back in one stage)
+expect par8.i2k3 50
+expect par8.i2mix 127
+press GLO
+tap OCT+                          # (and redo is the whole pick again)
+release GLO
+wait 60
+expect par8.i2ef 1
+expect par8.i2k1 64
+# a kit's lock editor: its FX pages are a synth track's -- Insert 1, Insert 2 and Sends, and Throws holds no knob to
+# lock -- so SELECT steps those three and passes Throws. The editor opened on Sends, so one step is Insert 1 (the
+# review, round 1: an arithmetic over the page enum stepped a kit onto a page it does not have)
+knob 2 engine kit
+wait 200
+spin ALGO -6                      # (T8 back to T2)
+expect trk 2
+forget
+tap SEQ
+wait 40
+key w0 down                       # (held through every leg: letting go clears the editor, ui.c's KM_STEP release)
+wait 100
+forget
+tap FX                            # (a kit's editor opens on Sends)
+wait 60
+turn SELECT 1
+wait 40
+spin K1 7                         # (Insert 1: the kit's amount)
+turn SELECT 1
+wait 40
+spin K1 3                         # (Insert 2: the kit's own bus slot, the page the synth test above used)
+turn SELECT 1                     # (and on: Sends, Throws passed by on the way round)
+wait 40
+spin K1 3                         # (the key's own send, a parameter like any other)
+key w0 up
+wait 60
+expect lock 2 1 1 camt 71         # (Insert 1's amount: 64 + 7, the page the first step took)
+expect lock 2 1 1 i2k1 79         # (Insert 2's first knob: the synth test's lock, 76, and 3 more)
+expect lock 2 1 1 d1.send1 3      # (Sends: the key's send 1, the page the third step took)
+# ALGO's track selector on Insert 2: a kit has Insert 2 now (group_n/grp_page: a kit's FX is a synth track's), so a step
+# onto one keeps the page (the guard, track_select's grp_index against the new track's pages, is for the aux tracks
+# that have none)
+tap HOME
+spin ALGO 1
+expect trk 3
+forget
+tap FX
+turn SELECT 1
+expect page Insert_2
+spin ALGO -2
+expect trk 1
+expect page Insert_2
+# ALGORITHM on a list's effect row steps the page's effect as PRESETS does, and the cursor follows the effect applied
+# (the review, branch D, finding 3): the row lit is the one in use, so SEL picks that one -- never silently replacing the
+# step just heard with the row the turn started on
+tap HOME
+knob 4 i2ef 0                     # (T4's Insert 2 back to off: the choruses above)
+spin ALGO 3                       # (T4, a synth: T2 became a kit above, and the leg before stood on T1)
+expect trk 4
+forget
+tap FX
+turn SELECT 1
+expect page Insert_2
+turn PRESET 1
+expect par4.i2ef 1                # (drive)
+tap SEL
+expect listopen 1
+spin ALGO 1
+wait 40
+expect par4.i2ef 17               # (rat: the turn applied it, as PRESETS would)
+tap SEL
+wait 40
+expect listopen 0
+expect par4.i2ef 17               # (and the cursor was on rat, so SEL picked rat, not drive)

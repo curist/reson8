@@ -1,0 +1,114 @@
+# a kit's step copy (2026-11-20, plan step 3): a kit's Steps page arms a copy as a synth's does - silently, the line
+# above the grid naming the sounds on the step it came from in the kit's own key names (never the model: that is the
+# track's knob, not the step's) - and a tap pastes the step whole onto an empty step: the sounds and each sound's own
+# settings. A black key picks the shown sound, and that replaces the copy, as a note played replaces it on a note
+# track. The SEL list's refusals are unchanged (a kit's step is not notes and a note step is not sounds). The copy's
+# slot is the content kind's (step 4): a track of another kind puts it aside and the kit has it back when it returns
+wait 300
+projnew
+expect trk 1
+tap SEQ
+# a kit's step with three sounds on it, the snare with a chance of its own
+hits 1 1 1 x.......
+hits 1 1 2 x.......
+hits 1 1 3 x.......
+chance 1 1 1 50 2
+expect kcond1.1.1.2 50
+listen
+# held past a tap, the step is copied, and the line names its sounds by key (the name is the project's: `*`)
+key w0 down
+wait 800
+unsaid COPY
+expect head *|S1:_kick_snare_hat
+key w0 up
+wait 30
+expect head *|S1:_kick_snare_hat
+# a tap on an empty step pastes it whole: the sounds and the snare's own chance
+tapkey w8
+wait 30
+unsaid PASTED
+expect note 1 1 9 1
+expect noteat 1 1 9 1 7
+expect kcond1.1.9.2 50
+tapkey w9
+wait 30
+expect note 1 1 10 1
+expect noteat 1 1 10 1 7
+tapkey w10
+wait 30
+expect note 1 1 11 1
+expect noteat 1 1 11 1 7
+# a black key picks the shown sound: that is the kit's "a sound played replaces the copy", so the next tap writes that
+# sound alone, not the copy
+tapkey b4
+wait 30
+expect head *|clap
+tapkey w12
+wait 30
+expect note 1 1 13 5
+expect noteat 1 1 13 1 16
+# a track of the other kind puts the copy aside, it does not end it: that track names nothing of the kit's, and back
+# on the kit the line names the copy again and a tap pastes it
+key w0 down
+wait 800
+expect head *|S1:_kick_snare_hat
+key w0 up
+wait 30
+turn ALGO 1
+expect trk 2
+turn ALGO -1
+expect trk 1
+expect head *|S1:_kick_snare_hat
+tapkey w14
+wait 30
+expect note 1 1 15 1
+expect noteat 1 1 15 1 7
+# the SEL list's refusals, unchanged: a kit's step copied onto a note track's step is left alone
+key w0 down
+tap SEL
+row COPY STEP
+tap SEL
+wait 30
+key w0 up
+wait 30
+turn ALGO 1
+expect trk 2
+notes 2 1 1 2 100 60 64
+key w8 down
+tap SEL
+row PASTE STEP
+tap SEL
+wait 30
+key w8 up
+wait 30
+said CAN'T PASTE
+expect listopen 1                    # (the refusal stays on its row)
+expect listsel PASTE_STEP
+expect noteat 2 1 9 1 0
+tap HOME
+wait 30
+expect listopen 0
+# and a note step onto a kit's step
+key w0 down
+tap SEL
+row COPY STEP
+tap SEL
+wait 30
+key w0 up
+wait 30
+turn ALGO -1
+expect trk 1
+key w8 down
+tap SEL
+row PASTE STEP
+tap SEL
+wait 30
+key w8 up
+wait 30
+said CAN'T PASTE
+expect listopen 1
+expect listsel PASTE_STEP
+expect noteat 1 1 9 1 7
+tap HOME
+wait 30
+expect listopen 0

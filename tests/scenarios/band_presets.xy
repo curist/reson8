@@ -1,0 +1,642 @@
+# Band's list: PRESETS steps through every sound that ROLE and ENGINE leave, across the engines; ROLE and ENGINE narrow
+# the list and never touch the sound; a kit track steps its kits, a MIDI track has none
+wait 300
+preset 3 bass
+track 3
+turn SELECT -1
+expect page Band
+expect knobname 1 ROLE
+expect knobval 1 bass
+expect knobname 2 ENGINE
+expect knobval 2 all
+expect bandat 1
+expect bandlen 22
+expect bandrow 1 bass|hybrid
+expect bandrow 2 e-bass|pm
+
+# ---- every bass in order from the hybrid's, and round; the engine changes with the sound
+turn PRESET 1
+expect msg BASS_2/22_E-BASS
+expect par3.engine 3
+turn PRESET 1
+expect msg BASS_3/22_PULSE_BASS
+expect par3.engine 4
+turn PRESET 1
+expect msg BASS_4/22_RUBBER
+expect par3.engine 4
+turn PRESET 1
+expect msg BASS_5/22_SQUELCH
+expect par3.engine 4
+turn PRESET 1
+expect msg BASS_6/22_WAVE_BASS
+expect par3.engine 5
+turn PRESET 1
+expect msg BASS_7/22_UNDERTONE
+expect par3.engine 6
+turn PRESET 1
+expect msg BASS_8/22_GROWL
+expect par3.engine 7
+turn PRESET 1
+expect msg BASS_9/22_WOBBLE
+expect par3.engine 7
+turn PRESET 1
+expect msg BASS_10/22_THROAT_BASS
+expect par3.engine 7
+turn PRESET 1
+expect msg BASS_11/22_FOLD_PUNCH
+expect par3.engine 7
+turn PRESET 1
+expect msg BASS_12/22_ABYSS
+expect par3.engine 8
+expect par3.x1 0
+turn PRESET 1
+expect msg BASS_13/22_PIP_STAIRS
+expect par3.engine 8
+expect par3.x1 2
+turn PRESET 1
+expect msg BASS_14/22_LAVA_MOLTEN
+expect par3.engine 8
+expect par3.x1 3
+turn PRESET 1
+expect msg BASS_15/22_LAVA_SQUARE
+expect par3.engine 8
+expect par3.x1 3
+turn PRESET 1
+expect msg BASS_16/22_LAVA_GROWL
+expect par3.engine 8
+expect par3.x1 3
+turn PRESET 1
+expect msg BASS_17/22_LAVA_REED
+expect par3.engine 8
+expect par3.x1 3
+turn PRESET 1
+expect msg BASS_18/22_LAVA_HOLLOW
+expect par3.engine 8
+expect par3.x1 3
+turn PRESET 1
+expect msg BASS_19/22_LAVA_SHRED
+expect par3.engine 8
+expect par3.x1 3
+turn PRESET 1
+expect msg BASS_20/22_LAVA_QUAKE
+expect par3.engine 8
+expect par3.x1 3
+turn PRESET 1
+expect msg BASS_21/22_TURBO_SLAP
+expect par3.engine 8
+expect par3.x1 4
+turn PRESET 1
+expect msg BASS_22/22_URCHIN_BASS
+expect par3.engine 8
+expect par3.x1 6
+turn PRESET 1
+expect msg BASS_1/22_BASS
+expect par3.engine 2
+expect bandat 1
+turn PRESET -1
+expect msg BASS_22/22_URCHIN_BASS
+expect par3.engine 8
+expect par3.x1 6
+# back, down through the h1 instruments
+turn PRESET -1
+expect msg BASS_21/22_TURBO_SLAP
+expect par3.engine 8
+expect par3.x1 4
+turn PRESET -1
+expect msg BASS_20/22_LAVA_QUAKE
+expect par3.engine 8
+expect par3.x1 3
+turn PRESET -1
+expect msg BASS_19/22_LAVA_SHRED
+expect par3.engine 8
+expect par3.x1 3
+turn PRESET -1
+expect msg BASS_18/22_LAVA_HOLLOW
+expect par3.engine 8
+expect par3.x1 3
+turn PRESET -1
+expect msg BASS_17/22_LAVA_REED
+expect par3.engine 8
+expect par3.x1 3
+turn PRESET -1
+expect msg BASS_16/22_LAVA_GROWL
+expect par3.engine 8
+expect par3.x1 3
+turn PRESET -1
+expect msg BASS_15/22_LAVA_SQUARE
+expect par3.engine 8
+expect par3.x1 3
+turn PRESET -1
+expect msg BASS_14/22_LAVA_MOLTEN
+expect par3.engine 8
+expect par3.x1 3
+turn PRESET -1
+expect msg BASS_13/22_PIP_STAIRS
+expect par3.engine 8
+expect par3.x1 2
+turn PRESET -1
+expect msg BASS_12/22_ABYSS
+expect par3.engine 8
+expect par3.x1 0
+turn PRESET -1
+expect msg BASS_11/22_FOLD_PUNCH
+expect par3.engine 7
+turn PRESET -1
+expect msg BASS_10/22_THROAT_BASS
+expect par3.engine 7
+turn PRESET -1
+expect msg BASS_9/22_WOBBLE
+expect par3.engine 7
+turn PRESET -1
+expect msg BASS_8/22_GROWL
+expect par3.engine 7
+turn PRESET -1
+expect msg BASS_7/22_UNDERTONE
+expect par3.engine 6
+turn PRESET -1
+expect msg BASS_6/22_WAVE_BASS
+expect par3.engine 5
+turn PRESET -1
+expect msg BASS_5/22_SQUELCH
+expect par3.engine 4
+turn PRESET -1
+expect msg BASS_4/22_RUBBER
+expect par3.engine 4
+turn PRESET -1
+expect msg BASS_3/22_PULSE_BASS
+expect par3.engine 4
+turn PRESET -1
+expect msg BASS_2/22_E-BASS
+expect par3.engine 3
+turn PRESET -1
+expect msg BASS_1/22_BASS
+expect par3.engine 2
+expect knobval 1 bass
+expect knobval 2 all
+
+# ---- ENGINE with ROLE bass: the engines with a bass, in order; those without (knot, koi, ink) stepped over; the ends
+snap 1
+spin K2 1
+expect knobval 2 hybrid
+expect bandlen 1
+expect bandat 1
+spin K2 1
+expect knobval 2 pm
+expect bandlen 1
+expect bandat 0
+spin K2 1
+expect knobval 2 pulse
+expect bandlen 3
+spin K2 1
+expect knobval 2 lofi
+spin K2 1
+expect knobval 2 vox
+expect bandrow 1 undertone|vox
+spin K2 1
+expect knobval 2 frames
+spin K2 1
+expect knobval 2 tide
+expect bandrow 1 abyss|tide
+spin K2 1
+expect knobval 2 pip
+spin K2 1
+expect knobval 2 lava
+expect bandlen 7
+spin K2 1
+expect knobval 2 turbo
+spin K2 1
+expect knobval 2 urchin
+spin K2 1
+expect knobval 2 urchin
+# back over the gaps (koi; knot)
+spin K2 -1
+expect knobval 2 turbo
+spin K2 -1
+expect knobval 2 lava
+spin K2 -1
+expect knobval 2 pip
+spin K2 -1
+expect knobval 2 tide
+spin K2 -1
+expect knobval 2 frames
+spin K2 5
+expect knobval 2 urchin
+# ROLE to one the engine has: it stays (lava has one lead); to one it lacks: all
+spin K2 -2
+expect knobval 2 lava
+spin K1 1
+expect knobval 1 lead
+expect knobval 2 lava
+expect bandlen 1
+expect bandrow 1 lava_hoover|lava
+spin K1 1
+expect knobval 1 pad
+expect knobval 2 all
+expect bandlen 24
+# ROLE's ends: all, and the last role with a preset (no preset is a loop)
+spin K1 -9
+expect knobval 1 all
+expect bandlen 165
+# ENGINE with ROLE all: every entry, up and down, and its ends
+spin K2 1
+expect knobval 2 hybrid
+spin K2 1
+expect knobval 2 pm
+spin K2 1
+expect knobval 2 pulse
+spin K2 1
+expect knobval 2 lofi
+spin K2 1
+expect knobval 2 vox
+spin K2 1
+expect knobval 2 frames
+spin K2 1
+expect knobval 2 tide
+spin K2 1
+expect knobval 2 knot
+spin K2 1
+expect knobval 2 pip
+spin K2 1
+expect knobval 2 lava
+spin K2 1
+expect knobval 2 turbo
+spin K2 1
+expect knobval 2 koi
+spin K2 1
+expect knobval 2 urchin
+spin K2 1
+expect knobval 2 ink
+spin K2 1
+expect knobval 2 ink
+spin K2 -1
+expect knobval 2 urchin
+spin K2 -1
+expect knobval 2 koi
+spin K2 -1
+expect knobval 2 turbo
+spin K2 -1
+expect knobval 2 lava
+spin K2 -1
+expect knobval 2 pip
+spin K2 -1
+expect knobval 2 knot
+spin K2 -1
+expect knobval 2 tide
+spin K2 -1
+expect knobval 2 frames
+spin K2 -1
+expect knobval 2 vox
+spin K2 -1
+expect knobval 2 lofi
+spin K2 -1
+expect knobval 2 pulse
+spin K2 -1
+expect knobval 2 pm
+spin K2 -1
+expect knobval 2 hybrid
+spin K2 -1
+expect knobval 2 all
+spin K2 -1
+expect knobval 2 all
+spin K1 20
+expect knobval 1 drum
+expect bandlen 2
+expect bandrow 2 pip_noise|pip
+expect bandat 0
+# the sound is as it was, byte for byte
+expect snap 1
+# not in the list: the first turn takes the first, or turning left the last
+spin K1 -20
+spin K1 3
+expect knobval 1 pad
+turn PRESET 1
+expect msg PAD_1/24_PM_PAD
+expect knobval 1 pad
+preset 3 bass
+expect bandat 0
+turn PRESET -1
+expect msg PAD_24/24_THEREMIN
+# ENGINE narrows the steps too
+spin K2 4
+expect knobval 2 frames
+turn PRESET 1
+expect msg PAD_1/5_VOWEL_PAD
+turn PRESET -1
+expect msg PAD_5/5_GRAIN_PAD
+expect knobval 1 pad
+expect knobval 2 frames
+
+# ---- a kit track: its kits, in kit_step's order and round; no ROLE or ENGINE
+track 1
+expect knobval 1 -
+expect knobval 2 -
+expect bandlen 11
+expect bandat 1
+expect bandrow 2 Nylon|-
+snap 2
+spin K1 2
+spin K2 2
+expect knobval 1 -
+expect snap 2
+turn PRESET 1
+expect msg KIT_2/11_NYLON
+expect bandat 2
+expect par1.d1.model 11
+turn PRESET -1
+turn PRESET -1
+expect bandat 11
+turn PRESET 1
+expect bandat 1
+expect par1.engine 1
+track 3
+
+# ---- a track picked, by any means, sets ROLE from its sound and ENGINE to all
+preset 4 pm_lead
+turn ALGO 1
+expect trk 4
+expect knobval 1 lead
+expect knobval 2 all
+expect bandat 5
+spin K1 1
+spin K2 1
+turn ALGO -1
+expect trk 3
+expect knobval 1 pad
+expect knobval 2 all
+spin K1 1
+# GLO's Mix
+tap GLO
+expect page Mix
+tapkey b3
+expect trk 4
+tap HOME
+expect page Band
+expect knobval 1 lead
+# a project loaded with the same track picked
+projsave 1 BAND
+wait 50
+preset 4 grand
+spin K1 2
+spin K2 1
+expect knobval 1 keys
+expect knobval 2 hybrid
+projload 1
+wait 50
+expect trk 4
+expect knobval 1 lead
+expect knobval 2 all
+# USB's SOUND: T3, factory preset 4 (bass)
+sysex F0 7D 46 4C 1C 02 04 00 F7
+expect trk 3
+expect knobval 1 bass
+expect bandat 1
+# an undo picks no track: ROLE and ENGINE stay
+wait 1500
+turn PRESET 1
+spin K1 2
+expect knobval 1 pad
+press GLO
+tap OCT-
+release GLO
+expect knobval 1 pad
+expect par3.engine 2
+
+# ---- the page arrived on sets them too: a bass changed to a lead on EDIT is a lead here
+preset 3 e-bass
+tap EDIT
+turn PRESET 1
+preset 3 pm_lead
+tap HOME
+expect page Band
+expect trk 3
+expect knobval 1 lead
+expect knobval 2 all
+expect bandat 5
+# from Song too, and what they were turned to is not kept
+spin K1 1
+spin K2 1
+turn SELECT -1
+expect page Song
+turn SELECT 1
+expect page Band
+expect knobval 1 lead
+expect knobval 2 all
+# a SEL list opened and closed is no arrival
+spin K1 1
+spin K2 1
+expect knobval 1 pad
+expect knobval 2 pm
+tap SEL
+expect listopen 1
+tap HOME
+expect listopen 0
+expect page Band
+expect knobval 1 pad
+expect knobval 2 pm
+# Band's knobs opened from Arrange's list are
+tap HOME
+expect page Arrange
+tap SEL
+row Band
+tap SEL
+rowval ROLE = lead
+rowval ENGINE = all
+tap HOME
+tap HOME
+turn SELECT -1
+expect page Band
+
+# ---- user presets: in ROLE all only, after the factory's; the same name as the factory sound's
+preset 3 bass
+usersave 3 1
+expect knobval 1 lead
+expect bandlen 34
+spin K1 -9
+expect knobval 1 all
+expect bandlen 166
+expect bandrow 166 U1_bass|hybrid
+expect bandat 5
+preset 3 grand
+expect bandat 1
+turn PRESET -1
+expect msg PRESET_166/166_U1_BASS
+expect bandat 166
+# still that one after its octave is moved, and the next turn goes on from it
+tap OCT+
+expect bandat 166
+turn PRESET 1
+expect msg KEYS_1/166_GRAND
+turn PRESET -1
+expect bandat 166
+spin K2 1
+expect knobval 2 hybrid
+expect bandlen 11
+expect bandat 11
+spin K1 1
+expect knobval 1 bass
+expect bandlen 1
+expect bandat 0
+# picked again, or its namesake on another track: the factory sound's place and role
+preset 4 bass
+turn ALGO 1
+expect trk 4
+expect knobval 1 bass
+expect bandat 1
+spin K1 -1
+expect bandat 5
+turn ALGO -1
+expect knobval 1 bass
+spin K1 -1
+expect bandat 5
+# EDIT: PRESETS turned to the namesake, and to the user preset: on Band again, the factory sound's role and place
+preset 3 grand
+turn PRESET -1
+expect bandat 166
+tap EDIT
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+expect msg BASS_5/11_BASS
+tap HOME
+expect page Band
+expect knobval 1 bass
+expect bandat 1
+tap EDIT
+preset 3 grand
+turn PRESET -1
+expect msg PRESET_11/11_U1_BASS
+tap HOME
+expect page Band
+expect knobval 1 bass
+expect bandat 1
+# an undo back to the namesake
+wait 1500
+preset 3 bass
+wait 1500
+spin K1 -1
+turn PRESET -1
+turn PRESET -1
+turn PRESET -1
+turn PRESET -1
+turn PRESET -1
+expect bandat 166
+wait 1500
+press GLO
+tap OCT-
+release GLO
+expect bandat 5
+# the namesake pasted from another track
+track 4
+preset 4 bass
+tap EDIT
+tap SEL
+row COPY SOUND
+tap SEL
+tap HOME
+expect page Band
+track 3
+spin K1 -9
+preset 3 grand
+turn PRESET -1
+expect bandat 166
+tap EDIT
+tap SEL
+row PASTE SOUND
+tap SEL
+tap HOME
+expect page Band
+expect trk 3
+expect bandat 1
+# a user preset saved from a kit or a MIDI track is in no list: Band makes no track one
+usersave 1 2
+knob 6 engine midi
+usersave 6 3
+track 3
+spin K1 -9
+expect knobval 1 all
+expect bandlen 166
+
+# ---- a sound that no preset is named as: ROLE all, no place; the first, or the last
+trkname 3 foo
+track 4
+track 3
+expect knobval 1 all
+expect bandat 0
+expect bandlen 166
+turn PRESET 1
+expect msg KEYS_1/166_GRAND
+trkname 3 foo
+turn PRESET -1
+expect bandat 166
+
+# ---- EDIT's PRESETS keeps to the engine
+preset 3 undertone
+tap EDIT
+turn PRESET 1
+expect par3.engine 6
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+expect par3.engine 6
+tap HOME
+expect page Band
+
+# ---- a MIDI track: none
+track 6
+expect knobval 1 -
+expect knobval 2 -
+expect bandlen 0
+expect bandat 0
+snap 3
+spin K1 2
+spin K2 2
+turn PRESET 1
+expect msg NO_PRESETS_ON_A_MIDI_TRACK
+expect snap 3
+
+# ---- without the region's presets: the seven built in, the roles they have, and the user's
+res 0
+wait 50
+preset 3 grand
+track 3
+turn SELECT -1
+expect page Band
+expect knobval 1 keys
+expect bandlen 3
+turn PRESET 1
+expect msg KEYS_2/3_E-PIANO
+spin K1 -9
+expect bandlen 8
+spin K1 1
+expect knobval 1 lead
+turn PRESET 1
+expect msg LEAD_1/2_REED
+spin K1 9
+expect knobval 1 voice
+shot band_presets_missing.png
+
+# ---- user presets the flash does not give back (U4 and U5: the store put back as it was before them): stepped past
+res 1
+wait 50
+storesave build/gen/band_presets_store.bin
+preset 3 e-bass
+usersave 3 4
+usersave 3 5
+storeload build/gen/band_presets_store.bin
+track 3
+turn SELECT -1
+expect page Band
+spin K1 -9
+expect bandlen 168
+expect bandrow 167 U4_e-bass|pm
+preset 3 grand
+turn PRESET -1
+expect msg PRESET_166/168_U1_BASS
+expect bandat 166
+turn PRESET 1
+expect msg KEYS_1/168_GRAND

@@ -1,0 +1,140 @@
+# PROJECTS: REC on a saved project deletes it, asked first (LOOM 33d9ff05). HOME keeps it; an empty slot has nothing to
+# delete; another project's leaves the open one and its edits not saved as they are; the open one's question says so, and
+# the project used last opens in its place, with none left a new one in its slot
+wait 300
+bpm 101
+wait 50
+projsave 1
+bpm 102
+wait 50
+projsave 2
+bpm 103
+wait 50
+projsave 3
+tap GLO
+tap SEL
+row PROJ 2
+wait 50
+expect foot REC_delete
+shot list.png
+# asked; HOME: kept. REC again while it asks: nothing, and step record stays off
+tap REC
+wait 50
+expect ask 1
+expect question DELETE_PROJECT_2?
+shot ask.png
+tap REC
+wait 50
+expect ask 1
+expect foot SEL_yes
+tap HOME
+wait 50
+expect ask 0
+expect listopen 1
+rowval PROJ 2 = 102 bpm, 1 scene
+# another project, the open one with an edit not saved: SEL, and only it is gone; the list stays
+tap HOME
+tap HOME
+bpm 109
+wait 50
+tapkey w2
+wait 50
+expect dirty 1
+tap GLO
+tap SEL
+row PROJ 2
+tap REC
+wait 50
+expect question DELETE_PROJECT_2?
+tap SEL
+wait 100
+expect ask 0
+expect listopen 1
+expect projslot 2
+expect tempo 109
+expect dirty 1
+rowval PROJ 2 = empty
+rowval PROJ 1 = 101 bpm, 1 scene
+rowval PROJ 3 (OPEN) = 103 bpm, 1 scene
+shot gone.png
+# an empty one: no question
+row PROJ 2
+tap REC
+wait 50
+expect ask 0
+# playing: refused
+row PROJ 1
+tap PLAY
+wait 200
+tap REC
+wait 50
+expect ask 0
+expect rec 0
+tap PLAY
+wait 200
+rowval PROJ 1 = 101 bpm, 1 scene
+# the flash refusing it: still there, still open
+row PROJ 1
+tap REC
+storefail 1
+tap SEL
+wait 50
+rowval PROJ 1 = 101 bpm, 1 scene
+expect projslot 2
+# the open one, with that edit: the question says both; HOME keeps it, edit and all
+row PROJ 3 (OPEN)
+tap REC
+wait 50
+expect question DELETE_OPEN,_UNSAVED_PROJECT_3?
+shot ask_open.png
+tap HOME
+wait 50
+expect projslot 2
+expect tempo 109
+expect dirty 1
+# saved, then deleted: the project used last opens
+projsave 3
+row PROJ 3 (OPEN)
+tap REC
+wait 50
+expect question DELETE_OPEN_PROJECT_3?
+tap SEL
+wait 200
+expect listopen 1
+expect projslot 0
+expect tempo 101
+expect dirty 0
+rowval PROJ 1 (OPEN) = 101 bpm, 1 scene
+rowval PROJ 3 = empty
+# nothing to undo: the edits before it were the deleted project's
+tap HOME
+tap HOME
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect projslot 0
+expect tempo 101
+# the last one: a new project in its slot, not saved yet
+tap GLO
+tap SEL
+row PROJ 1 (OPEN)
+tap REC
+wait 50
+tap SEL
+wait 200
+expect projslot 0
+expect dirty 1
+rowval PROJ 1 (OPEN) = empty
+# still gone after a restart
+bpm 90
+wait 50
+projsave 1
+reboot
+wait 500
+expect projslot 0
+expect tempo 90
+tap GLO
+tap SEL
+rowval PROJ 2 = empty
+rowval PROJ 3 = empty

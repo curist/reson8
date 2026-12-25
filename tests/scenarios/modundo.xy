@@ -1,0 +1,827 @@
+# (ours, S22/S23: landing 6, Task 8) every MOD edit's undo and redo restore the project byte for byte, read as the
+# dump (`snap N` keeps the project in memory as the dump reads it, `expect snap N` compares): each edit spec 4.1 names
+# undone (the dump the one before it) and redone (the one after it), never a mark without a stage. One gesture, one
+# undo: LEARN and a REC take each undo in one step with the knob moves they make. A lane an undo brings back comes back
+# at its own place in the pool (the MOD page numbers a pattern's lanes in the pool's order). A sound taking a synth
+# track drops its MOD lanes whose knob changes meaning in the stage that drops its locks (S23); FX I picking another
+# effect drops none. Each case undoes only its own stages: a U_MOD stage with lanes is 1,806 B open, the history
+# 5,076 B and 16 stages (the first section reaches 16 and 4,098 B: the oldest go, never a case's own)
+wait 300
+preset 1 bass
+preset 2 bass
+knob 2 cut 40
+modlane 1 2 cut smooth
+modval 1 2 cut 1 40 9 100
+scenemod 1 1
+track 14
+tap SEQ
+expect page Lanes
+expect modsel 1
+# (1) the Lanes page: a step tapped on
+snap 1
+tapkey w4
+wait 50
+expect modval 1 2 cut 5 40
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+wait 1100
+# (2) ... and off
+snap 1
+tapkey w4
+wait 50
+expect modval 1 2 cut 5 255
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+wait 1100
+# (3) KNOB 4 on a held step
+snap 1
+key w2 down
+wait 50
+turn K4 3
+key w2 up
+wait 50
+expect modval 1 2 cut 3 43
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+wait 1100
+# (4) KNOB 4 on the step last tapped (the tap a stage of its own, before)
+tapkey w6
+wait 1100
+snap 1
+turn K4 5
+wait 50
+expect modval 1 2 cut 7 45
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+wait 1100
+# (5) SEL clearing held steps
+snap 1
+key w0 down
+key w6 down
+wait 50
+tap SEL
+key w0 up
+key w6 up
+wait 50
+expect modval 1 2 cut 1 255
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+wait 1100
+# (6) KNOB 2, the length
+snap 1
+turn K2 1
+expect knobtext 2 17
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+wait 1100
+# (7) KNOB 3, the scale
+snap 1
+turn K3 1
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+wait 1100
+# (8) PRESETS, the shape
+snap 1
+turn PRESET 1
+expect modshape 1 1 0
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+wait 1100
+# (9) KNOB 1 on Lanes, the scene's pattern
+snap 1
+turn K1 1
+expect smod1 2
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+turn K1 -1
+expect smod1 1
+expect dirtywarn 0
+wait 1100
+# (10) Arrange's KNOB 4, the scene's pattern
+tap HOME
+expect page Arrange
+snap 1
+turn K4 1
+expect smod1 2
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+turn K4 -1
+expect smod1 1
+track 14
+tap SEQ
+expect page Lanes
+expect dirtywarn 0
+wait 1100
+# (11) SEL: ADD LANE (the pickers: T1's Amp env page, its first knob)
+snap 1
+tap SEL
+wait 50
+row PAGE
+spin ALGO 1
+row ADD LANE
+tap SEL
+wait 50
+expect modlanes 1 2
+expect modsel 2
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+wait 1100
+# (12) SEL: CLEAR LANE (lane 1's values)
+tap SEL
+wait 50
+row LANE 1
+tap SEL
+tap SEQ
+wait 50
+expect modsel 1
+snap 1
+tap SEL
+wait 50
+row CLEAR LANE
+tap SEL
+wait 50
+expect modvals 1 2 cut 0
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+wait 1100
+# (13) SEL: SHAPE
+snap 1
+tap SEL
+wait 50
+row SHAPE
+spin ALGO 1
+tap SEQ
+wait 50
+expect modshape 1 1 1
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+wait 1100
+# (14) SEL: TARGET TRACK
+snap 1
+tap SEL
+wait 50
+row TARGET TRACK
+spin ALGO 1
+tap SEQ
+wait 50
+rowval TARGET TRACK = T3 hybrid - grand
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+wait 1100
+# (15) SEL: TARGET PAGE
+snap 1
+tap SEL
+wait 50
+row TARGET PAGE
+spin ALGO 1
+tap SEQ
+wait 50
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+wait 1100
+# (16) SEL: TARGET KNOB (the lane is first stepped on to Play 2, where the low cut has the volume after it: since the
+# arrangement of Play, whose octave is a choice and no lane's, Play has nothing past glide to step to)
+tap SEL
+wait 50
+row TARGET PAGE
+spin ALGO 1
+tap SEQ
+wait 1100
+snap 1
+tap SEL
+wait 50
+row TARGET KNOB
+spin ALGO 1
+tap SEQ
+wait 50
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+wait 1100
+# (17) SEL: REMOVE LANE (lane 1)
+tap SEL
+wait 50
+row LANE 1
+tap SEL
+tap SEQ
+wait 50
+expect modsel 1
+snap 1
+tap SEL
+wait 50
+row REMOVE LANE
+tap SEL
+wait 50
+expect modlanes 1 1
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+wait 1100
+# (18) two lanes removed, one after the other, then both undone: each back at its own place in the pool, so lane 1 is
+# the first again (a lane brought back at the first free place would come back second)
+projnew
+wait 100
+preset 1 bass
+preset 2 bass
+knob 2 cut 40
+modlane 1 2 cut smooth
+modval 1 2 cut 1 40 9 100
+scenemod 1 1
+track 14
+tap SEQ
+expect page Lanes
+modlane 1 4 cut smooth
+modval 1 4 cut 3 70
+expect modlanes 1 2
+tap SEL
+wait 50
+row LANE 1
+tap SEL
+tap SEQ
+wait 50
+expect modsel 1
+snap 1
+tap SEL
+wait 50
+row REMOVE LANE
+tap SEL
+wait 50
+wait 1100
+tap SEL
+wait 50
+row REMOVE LANE
+tap SEL
+wait 50
+expect modlanes 1 0
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect modsel 0
+expect dirtywarn 0
+wait 1100
+press GLO
+tap OCT-
+release GLO
+wait 50
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect modlanes 1 2
+expect modsel 1
+wait 1100
+# (19) LEARN: the master filter's mix turned on GLO's page: the lane and the knob's move, one undo
+snap 1
+tap SEL
+wait 50
+row LEARN
+tap SEL
+wait 50
+tap GLO
+turn SELECT 5
+expect page Master_filter
+turn K3 -1
+wait 50
+expect page Lanes
+expect modlanes 1 3
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+wait 1100
+# (20) LEARN on a track's knob (Mix: T1's FX II send; a track's own pages pick that track, which lets LEARN go, as
+# upstream's)
+snap 1
+tap SEL
+wait 50
+row LEARN
+tap SEL
+wait 50
+tap GLO
+turn SELECT -5
+expect page Mix
+turn K2 1
+wait 50
+expect page Lanes
+expect modlanes 1 4
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+wait 1100
+# (21) LEARN TARGET: lane 1 to Mix's first knob, by hand
+tap SEL
+wait 50
+row LANE 1
+tap SEL
+tap SEQ
+wait 50
+expect modsel 1
+snap 1
+tap SEL
+wait 50
+row LEARN TARGET
+tap SEL
+wait 50
+tap GLO
+expect page Mix
+turn K1 1
+wait 50
+expect page Lanes
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+wait 1100
+# (22) a REC take on a lane (T2's cutoff), its moves more than a second apart: one undo
+projnew
+wait 100
+preset 1 bass
+preset 2 bass
+knob 2 cut 40
+modlane 1 2 cut smooth
+modval 1 2 cut 1 40 9 100
+scenemod 1 1
+track 14
+tap SEQ
+expect page Lanes
+tap SEL
+wait 50
+row LANE 1
+tap SEL
+tap SEQ
+wait 50
+expect modsel 1
+snap 1
+press REC
+tap PLAY
+release REC
+wait 200
+turn K4 -5 100
+wait 1500
+turn K4 8 100
+tap PLAY
+wait 100
+expect modvals 1 2 cut >2
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+wait 1100
+# (23) a scene made over a MOD column (scene 4's set by hand first): the scene and its column, one undo
+projnew
+wait 100
+preset 1 bass
+preset 2 bass
+knob 2 cut 40
+modlane 1 2 cut smooth
+modval 1 2 cut 1 40 9 100
+scenemod 1 1
+track 14
+tap SEQ
+expect page Lanes
+tap HOME
+expect page Arrange
+rawscenemod 4 3
+expect used 1
+snap 1
+tapkey w3
+wait 50
+expect used 9
+expect smod4 0
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+wait 1100
+# (24) PASTE SCENE: scene 1 (P1) onto scene 2 (none): the scenes and the column, one undo
+tapkey w0
+wait 50
+tap SEL
+row COPY SCENE
+tap SEL
+tapkey w1
+wait 1100
+expect scene 2
+expect smod2 0
+snap 1
+tap SEL
+row PASTE SCENE
+tap SEL
+wait 50
+expect smod2 1
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+wait 1100
+# (25) a scene cleared (scene 2, its column P1), scene 1 playing: one undo
+tapkey w0
+wait 1100
+expect scene 1
+snap 1
+key w1 down
+wait 1100
+expect ask 1
+key w1 up
+tap SEL
+wait 50
+expect ask 0
+expect smod2 0
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+wait 1100
+# (26) Review Focus 3: ADD LANE undone while its lane glides on T2's cutoff: the knob let go within a block (-1),
+# the redo plays it again; with a pattern lock on T2's cutoff under it, the lock's value comes back instead
+projnew
+wait 100
+preset 2 bass
+knob 2 cut 40
+pat 2 1 16 1 60 0
+scenemod 1 1
+track 14
+tap SEQ
+expect page Lanes
+tap SEL
+wait 50
+row TRACK
+spin ALGO 1
+rowval TRACK = T2 hybrid - bass
+row PAGE
+turn ALGO 5
+expect rowval KNOB cutoff
+row ADD LANE
+tap SEL
+wait 50
+expect modlanes 1 1
+modval 1 2 cut 1 20 9 120
+tap PLAY
+wait 500
+expect live2.cut >20
+expect live2.cut <120
+press GLO
+tap OCT-
+release GLO
+wait 50
+wait 5
+expect modlanes 1 0
+expect live2.cut -1
+press GLO
+tap OCT+
+release GLO
+wait 50
+wait 300
+expect live2.cut >20
+lock 2 1 1 cut 90
+lock 2 1 5 cut 90
+lock 2 1 9 cut 90
+lock 2 1 13 cut 90
+wait 700
+expect live2.cut >20
+expect modlanes 1 1
+press GLO
+tap OCT-
+release GLO
+wait 50
+wait 5
+expect live2.cut 90
+tap PLAY
+wait 100
+expect dirtywarn 0
+wait 1100
+# (27) S23: T2 from the hybrid to MIDI (its engine knob; this tree has no knit and no kit preset): the lane on its LFO
+# speed dropped (the bass's LFO is off: the knob means nothing there, xl_dead's test), the one on its cutoff kept
+# (MIDI names it the same), with the pattern's x2 lock; T3's lane untouched; one undo brings the sound, the lock and
+# the lane back, at its place (lane 1 again)
+projnew
+wait 100
+preset 2 bass
+modlane 1 2 lspeed smooth
+modval 1 2 lspeed 1 30
+modlane 1 2 cut smooth
+modval 1 2 cut 1 40
+modlane 1 3 cut smooth
+step 2 1 1 60 100
+lock 2 1 1 x2 64
+scenemod 1 1
+expect modlanes 1 3
+snap 1
+knob 2 engine midi
+expect par2.engine 0
+expect modlanes 1 2
+expect modvals 1 2 lspeed -1
+expect modvals 1 2 cut 1
+expect modvals 1 3 cut 0
+expect lock 2 1 1 x2 -1
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+wait 1100
+# (28) S23: a preset of another engine taking T2 (the PM's e-piano): the same lanes, the same way
+projnew
+wait 100
+preset 2 bass
+modlane 1 2 lspeed smooth
+modval 1 2 lspeed 1 30
+modlane 1 2 cut smooth
+modval 1 2 cut 1 40
+modlane 1 3 cut smooth
+step 2 1 1 60 100
+lock 2 1 1 x2 64
+scenemod 1 1
+expect modlanes 1 3
+snap 1
+preset 2 e-piano
+expect par2.engine 3
+expect modlanes 1 2
+expect modvals 1 2 lspeed -1
+expect modvals 1 2 cut 1
+expect lock 2 1 1 x2 -1
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+wait 1100
+# (29) FX I from the delay to the plate (its effect): no lane dropped
+projnew
+wait 100
+knob 11 engine delay
+modlane 1 11 e1 smooth
+modval 1 11 e1 1 40
+modlane 1 11 e2 smooth
+scenemod 1 1
+expect modlanes 1 2
+wait 1100
+snap 1
+knob 11 engine plate
+expect modlanes 1 2
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect snap 2
+expect dirtywarn 0
+wait 1100

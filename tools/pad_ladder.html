@@ -1,0 +1,268 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<!-- tools/pad_ladder.py fills __ROWS__ (the rows shown) and __KEY__ (what each pair was, for Reveal),
+     __TITLE__ / __LEDE__ / __EYEBROW__ (the page's own heading) and __STORE__ (its own marks draft key: a
+     round of two pages must not show one page's answers on the other); tools/fe_ladder.py fills the same six -->
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>__TITLE__</title>
+<style>
+body{margin:0;font-size:14px}
+/* layout: one column of listening rows, a console strip each; the marks beside the transport; save at the foot */
+:root {
+  color-scheme: light;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  --bg: #eef1f4;
+  --panel: #ffffff;
+  --ink: #1b2430;
+  --muted: #5d6b7c;
+  --line: #d4dbe3;
+  --accent: #c9781a;       /* an amber channel LED */
+  --accent-ink: #ffffff;
+  --sel: #24384f;
+  --sel-ink: #ffffff;
+  --ok: #2e7d4f;
+  --warn: #b0451f;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12171d; --panel: #1a2129; --ink: #e5eaf0; --muted: #94a2b2; --line: #2c3743;
+    --accent: #e6a04a; --accent-ink: #1a1206; --sel: #c9d6e4; --sel-ink: #12171d; --ok: #6cc391; --warn: #f08a62;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12171d; --panel: #1a2129; --ink: #e5eaf0; --muted: #94a2b2; --line: #2c3743;
+  --accent: #e6a04a; --accent-ink: #1a1206; --sel: #c9d6e4; --sel-ink: #12171d; --ok: #6cc391; --warn: #f08a62;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden]:not([hidden=until-found i]) { display: none !important; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 860px; margin: 0 auto; padding-inline: 16px; padding-block: 28px 48px; display: grid; gap: 22px; }
+header { display: grid; gap: 8px; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--display); font-weight: 750; font-size: clamp(26px, 5vw, 36px); line-height: 1.1; margin: 0; text-wrap: balance; }
+.lede { margin: 0; max-width: 64ch; color: var(--ink); }
+.patch { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.how { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--muted); margin: 0; padding: 0; list-style: none; }
+.how b { color: var(--ink); font-weight: 600; }
+.rows { display: grid; gap: 10px; }
+.row { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
+       display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px 18px; align-items: center; }
+.code { font-family: var(--mono); font-weight: 600; font-size: 20px; font-variant-numeric: tabular-nums; width: 2.4ch; }
+.transport { display: grid; gap: 8px; min-width: 0; }
+.ab { display: flex; gap: 6px; flex-wrap: wrap; }
+button { font: inherit; cursor: pointer; }
+button:disabled { opacity: .38; cursor: default; }
+.play { border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 8px; padding: 6px 14px;
+        font-family: var(--mono); font-weight: 600; min-width: 64px; }
+.play[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.stop { border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 8px; padding: 6px 12px; }
+.bar { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+.marks { display: grid; gap: 8px; justify-items: end; }
+.mark { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.mark span { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: transparent; color: var(--ink); padding: 5px 11px; font-size: 14px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--sel); color: var(--sel-ink); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+footer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.save { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px; padding: 10px 20px; font-weight: 600; }
+.save:disabled { opacity: .55; cursor: default; }
+.status { font-size: 14px; color: var(--muted); }
+.status.ok { color: var(--ok); }
+.status.warn { color: var(--warn); }
+.reveal { display: grid; gap: 14px; justify-items: start; }
+#answers { display: grid; gap: 14px; width: 100%; }
+.tw { overflow-x: auto; width: 100%; }
+table { border-collapse: collapse; font-size: 14px; min-width: 560px; width: 100%; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+td.n { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.drow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+@media (max-width: 620px) {
+  .row { grid-template-columns: auto minmax(0, 1fr); }
+  .marks { grid-column: 1 / -1; justify-items: start; }
+  .mark { justify-content: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">__EYEBROW__</div>
+    <h1>__TITLE__</h1>
+    <p class="lede">__LEDE__</p>
+    <div class="patch">16-bit WAVs · each pair at one loudness, peaks at or below −1 dBFS · headphones</div>
+    <ul class="how">
+      <li><b>Different?</b> do you hear a difference</li>
+      <li><b>Keep</b> none, A, B or both — which of the two should stay; a "no difference" row asks nothing more</li>
+    </ul>
+  </header>
+
+  <div class="rows" id="rows"></div>
+
+
+  <section class="reveal" id="reveal-wrap">
+    <button class="stop" id="reveal" type="button">Reveal what each pair was</button>
+    <div id="answers" hidden>
+      <div class="tw"><table><thead><tr><th>Pair</th><th>Section</th><th>Question</th><th>A</th><th>B</th></tr></thead><tbody id="atab"></tbody></table></div>
+    </div>
+  </section>
+  <footer>
+    <button class="save" id="save" type="button">Show my marks</button>
+    <span class="status" id="status"></span>
+  </footer>
+  <textarea id="out" rows="2" readonly hidden style="width:100%;font-family:var(--mono);font-size:14px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px"></textarea>
+</div>
+
+<script>
+(function () {
+  var ROWS = __ROWS__, N = ROWS.length, rows = document.getElementById("rows"), statusEl = document.getElementById("status"),
+      saveBtn = document.getElementById("save");
+  var marks = {}, players = {}, playing = null, db = null, saved = false;
+  var KEEP = ["none", "A", "B", "both"];      /* (which of the two should stay) */
+  function pad(i) { return (i < 10 ? "0" : "") + i; }
+  try { var d = JSON.parse(localStorage.getItem(__STORE__) || "{}"); if (d && typeof d === "object") marks = d; } catch (e) {}
+
+  function el(tag, attrs, text) {
+    var e = document.createElement(tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function seg(code, field, opts) {
+    var s = el("div", {"class": "seg", role: "group"});
+    opts.forEach(function (o) {
+      var b = el("button", {type: "button", id: "m" + code + field + o, "aria-pressed": "false"}, o);
+      b.addEventListener("click", function () {
+        marks[code] = marks[code] || {};
+        marks[code][field] = marks[code][field] === o ? undefined : o;
+        if (field === "diff" && marks[code].diff !== "yes")
+          marks[code].keep = undefined;                 /* (no difference, so which to keep is not asked) */
+        render(); draft();
+      });
+      s.appendChild(b);
+    });
+    return s;
+  }
+  function stopAll() {
+    if (playing) { playing.a.pause(); playing = null; }
+    render();
+  }
+  function play(code, side) {
+    var a = players[code][side], t = 0;
+    if (playing && playing.code === code) t = playing.a.currentTime;
+    if (playing) playing.a.pause();
+    if (playing && playing.code === code && playing.side === side) { playing = null; render(); return; }
+    try { a.currentTime = t < a.duration || isNaN(a.duration) ? t : 0; } catch (e) {}
+    a.play().catch(function () {});
+    playing = {code: code, side: side, a: a};
+    render();
+  }
+  for (var i = 0; i < N; i++) (function (code) {
+    var row = el("div", {"class": "row"});
+    row.appendChild(el("div", {"class": "code"}, code));
+    var q = ROWS[parseInt(code, 10)];
+    var tr = el("div", {"class": "transport"}), ab = el("div", {"class": "ab"});
+    players[code] = {};
+    ["A", "B"].forEach(function (side) {
+      var a = new Audio("listen/" + code + "-" + side + ".wav");
+      a.preload = "auto";
+      a.addEventListener("ended", function () { if (playing && playing.a === a) { playing = null; render(); } });
+      a.addEventListener("timeupdate", function () { if (playing && playing.a === a) bar(code, a); });
+      players[code][side] = a;
+      var b = el("button", {"class": "play", type: "button", id: "p" + code + side, "aria-pressed": "false"}, "▶ " + side);
+      b.addEventListener("click", function () { play(code, side); });
+      ab.appendChild(b);
+    });
+    var st = el("button", {"class": "stop", type: "button", id: "s" + code}, "Stop");
+    st.addEventListener("click", stopAll);
+    ab.appendChild(st);
+    tr.appendChild(el("div", {"class": "patch"}, q.section + " · " + q.question));
+    tr.appendChild(ab);
+    var b2 = el("div", {"class": "bar"}); b2.appendChild(el("i", {id: "b" + code}));
+    tr.appendChild(b2);
+    row.appendChild(tr);
+    var mk = el("div", {"class": "marks"});
+    var m1 = el("div", {"class": "mark"}); m1.appendChild(el("span", {}, "Different?")); m1.appendChild(seg(code, "diff", ["yes", "no"]));
+    var m2 = el("div", {"class": "mark"}); m2.appendChild(el("span", {}, "Keep")); m2.appendChild(seg(code, "keep", KEEP));
+    mk.appendChild(m1); mk.appendChild(m2);
+    row.appendChild(mk);
+    rows.appendChild(row);
+  })(pad(i));
+
+  function bar(code, a) {
+    var e = document.getElementById("b" + code);
+    if (e && a.duration) e.style.width = (100 * a.currentTime / a.duration).toFixed(1) + "%";
+  }
+  function done() {
+    var n = 0;
+    for (var i = 0; i < N; i++) { var m = marks[pad(i)]; if (m && m.diff && (m.diff === "no" || m.keep)) n++; }
+    return n;
+  }
+  function render() {
+    for (var i = 0; i < N; i++) {
+      var code = pad(i), m = marks[code] || {};
+      ["A", "B"].forEach(function (s) {
+        document.getElementById("p" + code + s).setAttribute("aria-pressed",
+          playing && playing.code === code && playing.side === s ? "true" : "false");
+      });
+      ["yes", "no"].forEach(function (o) { document.getElementById("m" + code + "diff" + o).setAttribute("aria-pressed", m.diff === o ? "true" : "false"); });
+      KEEP.forEach(function (o) {
+        var e = document.getElementById("m" + code + "keep" + o);
+        e.setAttribute("aria-pressed", m.keep === o ? "true" : "false");
+        e.disabled = m.diff !== "yes";
+      });
+      if (!(playing && playing.code === code)) { var e = document.getElementById("b" + code); if (e) e.style.width = "0"; }
+    }
+    if (!saved || statusEl.className.indexOf("warn") >= 0) setStatus(done() + " of " + N + " marked", "");
+  }
+  function setStatus(t, cls) { statusEl.textContent = t; statusEl.className = "status" + (cls ? " " + cls : ""); }
+  function draft() { saved = false; try { localStorage.setItem(__STORE__, JSON.stringify(marks)); } catch (e) {} }
+  function clean() {
+    var out = {};
+    for (var i = 0; i < N; i++) { var m = marks[pad(i)]; if (m && (m.diff || m.keep)) out[pad(i)] = {diff: m.diff || null, keep: m.keep || null}; }
+    return out;
+  }
+  saveBtn.addEventListener("click", function () {
+    var parts = [];
+    for (var i = 0; i < N; i++) {
+      var m = marks[pad(i)] || {};
+      parts.push(pad(i) + " " + (m.diff || "?") + " " + (m.diff === "no" ? "-" : m.keep || "?"));
+    }
+    var line = parts.join(", ");
+    var out = document.getElementById("out");
+    out.value = line;
+    out.hidden = false;
+    out.select();
+    try { navigator.clipboard.writeText(line).then(function () { setStatus("Copied. Paste it into the chat.", "ok"); },
+      function () { setStatus("Select the line below and copy it into the chat.", ""); }); }
+    catch (e) { setStatus("Select the line below and copy it into the chat.", ""); }
+  });
+  var KEY = __KEY__;
+  var revealBtn = document.getElementById("reveal");
+  revealBtn.addEventListener("click", function () {
+    var tb = document.getElementById("atab");
+    if (!tb.children.length) {
+      for (var i = 0; i < N; i++) {
+        var k = KEY[pad(i)], tr = document.createElement("tr");
+        [pad(i), k.section, k.question, k.A, k.B].forEach(function (t, j) {
+          var td = document.createElement("td"); td.textContent = t; if (j === 0) td.className = "n"; tr.appendChild(td);
+        });
+        tb.appendChild(tr);
+      }
+    }
+    document.getElementById("answers").hidden = false;
+    revealBtn.hidden = true;
+  });
+  render();
+})();
+</script>
+
+</html>

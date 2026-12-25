@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: MPL-2.0
+# lp+bp (FT_LPBP, 2026-11-25): the voice filter's seventh type, after off — the Filter page's PRESET walks a synth
+# track's types to it and on round to lp24; a note on it sounds. A kit's bus filter stays its own toggle: dynamic or
+# lp24, never lp+bp.
+wait 300
+projnew
+turn ALGO 1
+expect trk 2
+knob 2 ftype lp24
+tap ENV
+turn SELECT 1
+expect page Filter
+listen
+turn PRESET 6
+wait 50
+said lp+bp
+expect par2.ftype 6
+wait 60
+shot filter_lpbp.png
+play 2 C4 on
+wait 500
+play 2 C4 off
+wait 500
+turn PRESET 1
+expect par2.ftype 0
+knob 2 ftype lp+bp
+expect par2.ftype 6
+# the kit's bus filter: on (dynamic) or off (lp24), whichever way the list's row is turned
+turn ALGO -1
+expect trk 1
+expect par1.ftype 5
+tap SEL
+row KIT FILTER
+turn ALGO 1
+expect par1.ftype 5
+turn ALGO -1
+expect par1.ftype 0
+turn ALGO -1
+expect par1.ftype 0
+turn ALGO 1
+expect par1.ftype 5
+tap HOME

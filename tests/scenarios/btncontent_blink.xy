@@ -1,0 +1,18 @@
+# Free play's SEQ blink stays full/dark with the content LED on (the quarter layer must not refill its dark half)
+wait 300
+bandnew keys
+wait 100
+turn ALGO 1
+wait 100
+expect trk 2
+tap SEQ
+wait 50
+expect page Steps
+tapkey w0
+wait 50
+tap SEQ
+wait 40
+# wait 40: free play's blink is in its dark half; SEQ must not be quarter there
+expect buttons -------#------
+wait 250
+expect buttons -------#-#----

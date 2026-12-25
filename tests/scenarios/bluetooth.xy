@@ -1,0 +1,362 @@
+# Bluetooth (app/bt.c): SETTINGS in GLO's SEL list (SETTINGS landed here in 6dd5e90a; LOOM 8965f3a1): AUDIO TO (FM-1,
+# BT, USB) and AUDIO DEVICE, BT MIDI (on or off) and MIDI DEVICE. SEL opens a child or completes a row, and a completed
+# row goes up one list: choosing a device returns to BLUETOOTH on its DEVICE row, and BT MIDI (a setting) is left by SEL
+# without being toggled. The audio list with the simulator's stand-in ("Speaker": found half a second into a scan,
+# streaming 0.3 s after a connect), FORGET asked first; the MIDI devices' list with fm1-base's stand-in ("BLE MIDI"); a
+# computer's link refusing devices; BT MIDI off (no advertising, MIDI DEVICE refused) and AUDIO TO on Bluetooth, both
+# kept over a restart; a pairing's code in the header. AUDIO TO's own arbiter and rows: audioto.xy, audioto_setup.xy.
+# GLO closes the list from any level; HOME goes up one: device list -> BLUETOOTH -> SETTINGS -> GLO's list -> closed, and
+# a fourth tap opens Arrange
+wait 1500
+# ---- the walk down, one SEL at each step: GLO's list, SETTINGS, BLUETOOTH
+tap GLO
+tap GLO
+expect page Mix
+listen
+tap SEL
+wait 200
+expect listopen 1
+row Settings
+tap SEL
+wait 200
+expect listopen 1
+shot bt_glo_list.png
+expect listrow.AUDIO TO 1              # (SETTINGS' own rows: the submenu is open)
+expect listrow.Bluetooth 1
+row Bluetooth
+tap SEL
+wait 200
+expect listopen 1
+expect listrow.AUDIO DEVICE 1
+expect listrow.MIDI DEVICE 1
+expect listrow.BT MIDI 1
+expect listrow.AUDIO TO 0              # (BLUETOOTH's list, not SETTINGS')
+expect listrow.Settings 0
+# ---- BT MIDI: ALGORITHM sets it, SEL leaves the list and the setting as it is
+row BT MIDI
+wait 100
+rowval BT MIDI = on
+turn ALGO -1
+wait 300
+rowval BT MIDI = off
+shot bt_setup_midi_off.png
+expect ble 0
+tap SEL
+wait 100
+expect listopen 1
+expect listsel Bluetooth
+rowval Bluetooth = MIDI off, audio off
+# ---- AUDIO TO to Bluetooth (its own row, in SETTINGS): the radio comes up and the audio list may open
+tap HOME
+wait 100
+expect listopen 1
+row AUDIO TO
+turn ALGO -1
+wait 1200
+expect audioto 1
+expect audioblk 1
+row Bluetooth
+tap SEL
+wait 100
+row AUDIO DEVICE
+wait 100
+rowval AUDIO DEVICE = choose
+tap SEL
+wait 300
+expect listopen 1
+expect listrow.LOOK_AGAIN 1
+wait 600
+said Speaker new
+# SEL on the device: connect it, and the list goes up one, to BLUETOOTH on its AUDIO DEVICE row
+row Speaker
+tap SEL
+wait 200
+said CONNECTING Speaker
+wait 600
+said BT AUDIO Speaker
+expect bta 7
+expect listopen 1
+expect listsel AUDIO_DEVICE
+rowval AUDIO DEVICE = Speaker
+shot bt_setup_playing.png
+# a later failure only reports: the list it was asked from stays, and the parent keeps its row
+bta drop
+wait 300
+said BT AUDIO lost: FM-1
+expect listopen 1
+expect listsel AUDIO_DEVICE
+row AUDIO DEVICE
+tap SEL
+wait 300
+row Speaker
+tap SEL
+wait 700
+expect bta 7
+# HOME's path up: BLUETOOTH, SETTINGS, GLO's list, closed, and a fourth tap opens Arrange
+tap HOME
+wait 100
+expect listsel Bluetooth
+tap HOME
+wait 100
+expect listsel Settings
+tap HOME
+wait 100
+expect listopen 0
+expect page Mix
+tap HOME
+wait 100
+expect page Arrange
+# GLO itself closes the whole list from any level
+tap GLO
+expect page Mix
+tap SEL
+row Settings
+tap SEL
+row Bluetooth
+tap SEL
+wait 100
+expect listopen 1
+tap GLO
+wait 100
+expect listopen 0
+expect page Mix
+# ---- MIDI DEVICE: refused while BT MIDI is off, and ALGORITHM turns it on in place
+tap SEL
+row Settings
+tap SEL
+row Bluetooth
+tap SEL
+wait 100
+row MIDI DEVICE
+wait 100
+rowval MIDI DEVICE = BT MIDI off
+tap SEL
+wait 100
+said BT MIDI OFF
+expect listopen 1
+expect listsel MIDI_DEVICE
+row BT MIDI
+turn ALGO 1
+wait 1200
+rowval BT MIDI = on
+expect ble 2
+# ---- the MIDI devices' list: an empty scan has only its note, and SEL there does nothing
+row MIDI DEVICE
+wait 100
+rowval MIDI DEVICE = choose
+tap SEL
+wait 200
+said MIDI devices list
+expect listopen 1
+tap SEL
+wait 100
+expect listopen 1
+expect listrow.LOOK_AGAIN 0
+shot bt_dev_list.png
+wait 700
+row BLE MIDI
+tap SAVE                               # (SAVE on a device's row connects it too)
+wait 100
+said CONNECTING BLE MIDI
+wait 400
+said CONNECTED BLE MIDI
+expect ble_dev 4
+expect listopen 1
+expect listsel MIDI_DEVICE
+# MIDI DISCONNECT: gone, and the list up to BLUETOOTH on MIDI DEVICE
+row MIDI DEVICE
+tap SEL
+wait 200
+said Press SEL to disconnect
+row DISCONNECT
+tap SEL
+wait 200
+said DISCONNECTED
+expect ble_dev 0
+expect listopen 1
+expect listsel MIDI_DEVICE
+# a computer takes the MIDI link: no devices, and the list that was open stays
+ble connect
+wait 100
+row MIDI DEVICE
+wait 100
+rowval MIDI DEVICE = computer connected
+shot bt_setup_device.png
+tap SEL
+wait 200
+said NO DEVICE computer connected
+expect listopen 1
+expect listsel MIDI_DEVICE
+ble disconnect
+# ---- LOOK AGAIN after a found device appeared: SEL searches again, it does not ask to forget a device
+row AUDIO DEVICE
+tap SEL
+wait 300
+expect listopen 1
+expect listrow.LOOK_AGAIN 1
+row LOOK AGAIN
+tap SEL
+wait 200
+said LOOKING
+expect listopen 1
+expect listsel LOOK_AGAIN             # (the scan restarted under it: the row picked stays the one it is)
+wait 700
+expect listrow.Speaker 1
+shot bt_audio_list.png
+# FORGET: ALGORITHM picks the device, SEL asks, no keeps the row and the device
+row FORGET
+shot bt_audio_forget.png
+tap SEL
+wait 100
+expect ask 1
+tap HOME
+wait 100
+expect ask 0
+expect listopen 1
+expect listsel FORGET
+tap SEL
+wait 100
+expect ask 1
+tap SEL                               # (yes: the last remembered device goes)
+wait 200
+said FORGOTTEN
+expect listopen 1
+expect listsel AUDIO_DEVICE
+# reopened: no FORGET row (nothing is remembered), and Speaker can be found again as new
+row AUDIO DEVICE
+tap SEL
+wait 300
+expect listrow.FORGET 0
+expect listrow.LOOK_AGAIN 1
+tap HOME
+wait 100
+expect listopen 1
+expect listsel AUDIO_DEVICE
+# ---- a computer chosen by AUDIO TO: no device list, said in place
+tap HOME
+wait 100
+expect listsel Bluetooth
+tap HOME
+wait 100
+expect listsel Settings
+row AUDIO TO
+turn ALGO 1
+wait 900
+expect audioto 2
+row AUDIO DEVICE
+tap SEL
+wait 100
+said AUDIO DEVICE choose BT first
+expect listopen 1
+expect listsel AUDIO_DEVICE
+row AUDIO TO
+turn ALGO -1                          # (Bluetooth again: the block comes back to the radio)
+wait 1200
+expect audioto 1
+expect audioblk 1
+row AUDIO DEVICE
+tap SEL
+wait 1400
+expect listopen 1                      # (the devices again: a fresh list, its first device picked)
+expect listrow.LOOK_AGAIN 1
+# ---- two remembered devices: reconnecting the second names it on the parent row and on its own
+btknown Headphones Speaker
+tap HOME                              # (from the device list: BLUETOOTH, on its AUDIO DEVICE row)
+wait 100
+expect listsel AUDIO_DEVICE
+row AUDIO DEVICE
+tap SEL
+wait 300
+expect listopen 1
+expect listrow.Headphones 1
+expect listrow.Speaker 1
+row Speaker
+tap SEL
+wait 600
+expect bta 7
+said BT AUDIO Speaker
+expect listopen 1
+expect listsel AUDIO_DEVICE
+rowval AUDIO DEVICE = Speaker
+row AUDIO DEVICE
+tap SEL
+wait 300
+expect listrow.Speaker 1
+rowval FORGET = Speaker
+# a scan restarted with a device found: FORGET asked before it is found, cancelled after it is. The row and the
+# device it names are kept, so a found row coming in above them cannot leave the cursor on LOOK AGAIN. The remembered
+# device is not Speaker: a found one of that name would be the row already there, and nothing would move
+btknown Headphones
+wait 300
+row LOOK AGAIN
+tap SEL
+wait 100
+row FORGET
+tap SEL
+wait 100
+expect ask 1
+wait 700
+expect listrow.Speaker 1
+rowval Speaker = new
+rowval Headphones = paired
+tap HOME
+wait 100
+expect ask 0
+expect listopen 1
+expect listsel FORGET
+rowval FORGET = Headphones
+# ---- a question never navigates a list that went away: the route leaves Bluetooth while it is up
+row FORGET
+tap SEL
+wait 100
+expect ask 1
+audioto usb
+wait 400
+expect listopen 0
+tap SEL                               # (the answer still runs: the device goes, the closed list stays closed)
+wait 200
+said FORGOTTEN
+expect listopen 0
+audioto bt
+wait 900
+expect audioto 1
+# ---- saved and restarted: BT MIDI off and AUDIO TO on Bluetooth both stay
+tap GLO
+tap GLO
+expect page Mix
+tap SEL
+row Settings
+tap SEL
+row Bluetooth
+tap SEL
+wait 100
+row BT MIDI
+turn ALGO -1
+wait 300
+rowval BT MIDI = off
+tap SAVE
+wait 200
+expect dirty 0
+reboot
+wait 2000
+expect ble 0
+tap GLO
+tap GLO
+expect page Mix
+tap SEL
+row Settings
+tap SEL
+row Bluetooth
+tap SEL
+wait 100
+rowval BT MIDI = off
+shot bt_after_reboot.png
+# a pairing's code: the header shows it on every page, the reader says it digit by digit
+tap GLO
+wait 100
+passkey 42613
+wait 100
+said PIN 0 4 2 6 1 3
+shot bt_pin.png
+passkey -1
+wait 100

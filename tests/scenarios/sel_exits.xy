@@ -1,0 +1,682 @@
+# SEL's exits (docs/superpowers/specs/2026-12-14-sel-list-exits-design.md): HOME backs up one list, SEL opens a child
+# or completes the row, and a completed row goes up one list (at the top that closes the list). A setting or a knob is
+# changed by ALGORITHM and SEL only goes back, its row's hint saying so; a refusal stays on its row, and a question is
+# answered over the list it came from. The project's three rows are the exception: they close every level once the
+# project is in place. The device lists are bluetooth.xy's; the refusals that keep their row are condpaste.xy's,
+# barroom.xy's, kitcopy.xy's, throwcopy.xy's and modtrack.xy's.
+wait 600
+listen
+# ---- a setting: FX II's TYPE. ALGORITHM changes it at once, SEL goes up one and closes the list at the top
+tap GLO
+tap GLO
+expect page Mix
+turn SELECT 2
+expect page FX_II
+tap SEL
+wait 100
+expect listopen 1
+row TYPE
+wait 100
+expect hint ALGO_change|SEL_back
+turn ALGO -10
+expect par12.fxmode 12            # (lush S: the TYPE row's first, LOOM e1bbf4ea's RV_ORDER)
+expect listopen 1
+tap SEL
+wait 100
+expect listopen 0
+expect page FX_II
+tap SEL
+wait 100
+row TYPE
+turn ALGO 7
+expect par12.fxmode 7
+tap SEL
+wait 100
+expect listopen 0
+expect par12.fxmode 7
+# ---- a knob whose number is a MOD lane action's (the LFO's second knob): the hint teaches the knob controls
+forget
+tap EDIT
+spin ALGO 1
+expect trk 2
+forget
+tap LFO
+spin K1 1
+wait 100
+tap SEL
+wait 100
+expect listopen 1
+row rate
+wait 100
+expect hint ALGO_change|SEL_back
+tap SEL
+wait 100
+expect listopen 0
+expect page LFO
+# ---- a MOD lane's row: SEL picks the lane and stays; a completed ADD LANE goes up one
+track 14
+forget
+tap SEQ
+expect page Lanes
+spin K1 1
+wait 100
+expect smod1 1
+tap SEL
+wait 100
+row ADD LANE
+tap SEL
+wait 100
+expect modlanes 1 1
+expect listopen 0
+tap SEL
+wait 100
+row LANE 1
+wait 100
+expect hint SEL_choose_lane|HOME_back
+tap SEL
+wait 100
+expect listopen 1
+expect modsel 1
+tap HOME
+wait 100
+expect listopen 0
+# ---- a page's knobs one level down: SEL on a knob and HOME both return to the row that opened them, and a second
+# HOME closes the list
+tap HOME
+turn SELECT 1
+expect page Song
+tap SEL
+wait 100
+expect listopen 1
+row Song
+tap SEL
+wait 100
+expect listopen 1
+row SLOT
+tap SEL
+wait 100
+expect listopen 1
+expect listsel Song
+tap HOME
+wait 100
+expect listopen 0
+expect page Song
+# ---- SAVE AS PRESET: an empty slot writes at once, a slot that holds another asks. A write that does not take keeps
+# its row (and the slot) for a retry; a write that takes goes up one, and the preset is on the flash, not only in RAM
+track 2
+forget
+tap EDIT
+expect page Engine
+param 2 cut 40
+tap SAVE
+wait 200
+expect dirty 0
+tap SEL
+wait 100
+row SAVE AS PRESET
+rowval SAVE AS PRESET = U1 (empty)
+storefail 1
+listen
+tap SEL
+wait 100
+said NOT SAVED
+expect listopen 1
+expect listsel SAVE_AS_PRESET
+# (the slot's name is kept only once the flash holds it: the retry writes at once, as to an empty slot)
+tap SEL
+wait 100
+expect ask 0
+said PRESET SAVED
+expect listopen 0
+param 2 cut 100
+presetsreload
+preset 2 U1
+expect par2.cut 40
+# the slot now holds one: SEL asks first, and no leaves the row and the preset as they are
+tap SEL
+wait 100
+row SAVE AS PRESET
+tap SEL
+wait 100
+expect ask 1
+tap HOME
+wait 100
+expect ask 0
+expect listopen 1
+expect listsel SAVE_AS_PRESET
+rowval SAVE AS PRESET = U1 grand
+tap SEL
+wait 100
+expect ask 1
+tap SEL
+wait 100
+expect ask 0
+expect listopen 0
+said PRESET SAVED
+# ---- SAVE KIT: the same, an empty slot at once and a slot that holds one asked; a write that does not take keeps
+# its row for a retry
+track 1
+forget
+tap EDIT
+expect page Engine
+tap SEL
+wait 100
+row SAVE KIT
+tap SEL
+wait 100
+said KIT SAVED
+expect listopen 0
+param 1 d1.k1 30
+tap SEL
+wait 100
+row SAVE KIT
+tap SEL
+wait 100
+expect ask 1
+storefail 1
+listen
+tap SEL
+wait 100
+said NOT SAVED
+expect listopen 1
+expect listsel SAVE_KIT
+tap SEL
+wait 100
+expect ask 1
+tap SEL
+wait 100
+expect ask 0
+said KIT SAVED
+expect listopen 0
+# ---- the project's rows close every level once the project is in place, and keep the page they were opened from:
+# Arrange stays Arrange, Song stays Song, and from GLO's PROJECTS list the GLO page stays
+tap HOME
+expect page Arrange
+tap SAVE
+wait 200
+expect dirty 0
+expect projslot 0
+tap SEL
+wait 100
+row PROJ 1 (OPEN)
+tap SEL
+wait 300
+expect listopen 0
+expect page Arrange
+expect projslot 0
+# from Song: the same rows, and the page stays Song
+turn SELECT 1
+expect page Song
+tap SEL
+wait 100
+row PROJ 1 (OPEN)
+tap SEL
+wait 300
+expect listopen 0
+expect page Song
+# from GLO's PROJECTS list, on FX I: the page stays FX I
+tap GLO
+tap GLO
+expect page Mix
+turn SELECT 1
+expect page FX_I
+tap SEL
+wait 100
+row Projects
+tap SEL
+wait 100
+expect listopen 1
+row PROJ 1 (OPEN)
+tap SEL
+wait 300
+expect listopen 0
+expect page FX_I
+expect projslot 0
+# a NEW PROJECT cancelled from the same place keeps FX I too: the page a project's row lands on is the one it was
+# opened from, whichever of the three asked
+tap SEL
+wait 100
+row Projects
+tap SEL
+wait 100
+row NEW PROJECT
+tap SEL
+wait 100
+expect ask 1
+tap HOME
+wait 100
+expect ask 0
+expect listopen 1
+expect listsel NEW_PROJECT
+expect page FX_I
+tap HOME
+tap HOME
+wait 100
+expect listopen 0
+expect page FX_I
+# ---- a dirty LOAD asks over the list it came from: no keeps the page, the row and the project; yes replaces it
+spin K1 1                            # (the delay's time: an edit, so the project is unsaved)
+wait 100
+expect par11.e1 97
+tap SEL
+wait 100
+row Projects
+tap SEL
+wait 100
+row PROJ 1 (OPEN)
+tap SEL
+wait 100
+expect ask 1
+tap HOME
+wait 100
+expect ask 0
+expect listopen 1
+expect listsel PROJ_1_(OPEN)
+expect par11.e1 97
+expect projslot 0
+expect page FX_I
+tap SEL                               # (the row again: the no took the question, not the load)
+wait 100
+expect ask 1
+tap SEL
+wait 300
+expect listopen 0
+expect page FX_I
+expect par11.e1 83          # (the project the flash holds, its edit gone)
+expect projslot 0
+# ---- SAVE TO: an empty slot writes at once and closes every level; onto another project it asks first
+tap HOME
+tap HOME
+expect page Arrange
+tap SEL
+wait 100
+row SAVE TO
+turn ALGO 1
+rowval SAVE TO = Project 2 (empty)
+tap SEL
+wait 300
+expect listopen 0
+expect projslot 1
+tap SEL
+wait 100
+row SAVE TO
+turn ALGO -1
+rowval SAVE TO = Project 1
+tap SEL
+wait 100
+expect ask 1
+tap HOME
+wait 100
+expect ask 0
+expect listopen 1
+expect listsel SAVE_TO
+expect projslot 1
+tap SEL
+wait 100
+expect ask 1
+tap SEL
+wait 300
+expect ask 0
+expect listopen 0
+expect projslot 0
+expect page Arrange
+# ---- SAVE TO another slot while the song plays: STOP FIRST, and the project open is still the one it was
+tap PLAY
+wait 100
+expect playing 1
+tap SEL
+wait 100
+row SAVE TO
+turn ALGO 1
+tap SEL
+wait 100
+said STOP FIRST
+expect listopen 1
+expect listsel SAVE_TO
+expect projslot 0
+tap HOME
+wait 100
+expect listopen 0
+tap PLAY
+wait 100
+expect playing 0
+# the same slot again, stopped: it holds a project, so it asks, and its yes writes
+tap SEL
+wait 100
+row SAVE TO
+turn ALGO 1
+tap SEL
+wait 100
+expect ask 1
+tap SEL
+wait 300
+expect ask 0
+expect listopen 0
+expect projslot 1
+# ---- NEW PROJECT: asked first, no keeps everything, yes opens a new one (the last free slot)
+tap SEL
+wait 100
+row NEW PROJECT
+tap SEL
+wait 100
+expect ask 1
+turn PRESET 1                        # (a question is up: PRESETS does not run the row under it)
+wait 100
+expect ask 1
+expect listopen 1
+tap HOME
+wait 100
+expect ask 0
+expect listopen 1
+expect listsel NEW_PROJECT
+expect projslot 1
+tap SEL
+wait 100
+expect ask 1
+tap SEL
+wait 300
+expect ask 0
+expect listopen 0
+expect projslot 2                    # (the first free slot: 1 and 2 are taken)
+expect page Arrange
+# ---- PLAY SONG with no song: refused on its own row, the page and the transport untouched
+tap SEL
+wait 100
+row PLAY SONG
+tap SEL
+wait 100
+said NO SONG
+expect listopen 1
+expect listsel PLAY_SONG
+expect page Arrange
+expect playing 0
+tap HOME
+wait 100
+expect listopen 0
+turn SELECT 1
+expect page Song
+tap SEL
+wait 100
+row PLAY SONG
+tap SEL
+wait 100
+said NO SONG
+expect listopen 1
+expect page Song
+expect playing 0
+tap HOME
+wait 100
+expect listopen 0
+# a song, and the row that completes: the page follows it to Song
+song 1:1 2:1
+expect songlen 2
+tap HOME
+expect page Arrange
+tap SEL
+wait 100
+row PLAY SONG
+tap SEL
+wait 200
+expect playing 1
+expect page Song
+expect listopen 0
+tap PLAY
+wait 100
+expect playing 0
+# ---- a paste that applied only some locks still completed (T2's engine's knob means another thing on T3: its lock is
+# left out, and the pattern's steps arrive): the row completed, so the list goes up
+# (their engines named: a new project's are drawn at random)
+preset 2 e-bass
+preset 3 rubber
+notes 2 1 1 1 100 60
+lock 2 1 1 e1 40
+track 2
+forget
+tap SEQ
+expect page Steps
+tap SEL
+wait 100
+row COPY PATTERN
+tap SEL
+wait 100
+expect listopen 0
+track 3
+tap SEL
+wait 100
+row PASTE
+listen
+tap SEL
+wait 100
+said PASTED
+expect listopen 0
+expect note 3 1 1 60
+expect lock 3 1 1 e1 -1      # (the lock the other engine could not read)
+# ---- the refusal: ADD LANE with the pool full says why and keeps its row, and only it stays
+lanefill 96
+scenemod 1 1
+track 14
+forget
+tap SEQ
+expect page Lanes
+tap SEL
+wait 100
+row ADD LANE
+tap SEL
+wait 100
+said LANES FULL
+expect listopen 1
+expect listsel ADD_LANE
+tap HOME
+wait 100
+expect listopen 0
+# the open slot's row when it holds nothing: a new project there, asked; it closes the levels as any completed load
+# does
+tap HOME
+expect page Arrange
+tap SEL
+wait 100
+row PROJ 3 (OPEN)
+tap SEL
+wait 100
+expect ask 1
+listen
+tap SEL
+wait 300
+said NEW PROJECT
+expect listopen 0
+expect projslot 2
+expect page Arrange
+# ---- CLEAR SONG, CLEAR SCENE and RANDOMIZE T2 TO T8: no changes nothing, yes changes it once and goes up one
+song 1:1 2:3
+expect songlen 2
+tap SEL
+wait 100
+row CLEAR SONG
+tap SEL
+wait 100
+expect ask 1
+tap HOME
+wait 100
+expect ask 0
+expect listopen 1
+expect listsel CLEAR_SONG
+expect songlen 2
+tap SEL
+wait 100
+expect ask 1
+listen
+tap SEL
+wait 100
+said CLEARED
+expect listopen 0
+expect songlen 0
+scenedef 1 1 1 1 1 1 1 1 1 1
+scenedef 2 2 2 2 2 2 2 2 2 2
+scene 2
+wait 400
+expect scene 2
+expect used 3
+tap SEL
+wait 100
+row CLEAR SCENE
+tap SEL
+wait 100
+expect ask 1
+tap HOME
+wait 100
+expect ask 0
+expect listopen 1
+expect listsel CLEAR_SCENE
+expect scene 2
+expect used 3
+tap SEL
+wait 100
+expect ask 1
+tap SEL
+wait 200
+expect ask 0
+expect listopen 0
+expect scene 1                       # (the nearest other scene hands over)
+expect used 1
+trkname 2 foo                        # (no preset's: T2's part in a new band, a mono bass)
+param 2 vmode 0
+tap SEL
+wait 100
+row RANDOMIZE T2 TO T8
+tap SEL
+wait 100
+expect ask 1
+tap HOME
+wait 100
+expect ask 0
+expect listopen 1
+expect listsel RANDOMIZE_T2_TO_T8
+expect par2.vmode 0
+tap SEL
+wait 100
+expect ask 1
+tap SEL
+wait 200
+expect ask 0
+expect listopen 0
+expect par2.vmode 1
+# ---- SAVE and SAVE + a white key with a list up: the shortcut's save, and the list stays where it is
+forget
+tap SEQ
+expect page Steps
+tapkey w0
+wait 100
+expect dirty 1
+tap SEL
+wait 100
+expect listopen 1
+listen
+tap SAVE
+wait 300
+said SAVED
+expect dirty 0
+expect listopen 1
+press SAVE
+tapkey w0
+release SAVE
+wait 100
+expect ask 1
+tap SEL
+wait 300
+expect ask 0
+expect listopen 1
+expect projslot 0
+tap HOME
+wait 100
+expect listopen 0
+# ---- EDIT held with ALGORITHM turns the engine, with no list open after a submenu closed
+track 2
+forget
+tap EDIT
+expect page Engine
+tap SEL
+wait 100
+row Notes
+tap SEL
+wait 100
+expect listopen 1
+tap HOME
+wait 100
+expect listopen 1
+expect listsel Notes
+tap HOME
+wait 100
+expect listopen 0
+expect page Engine
+param 2 engine 0
+expect par2.engine 0
+forget
+press EDIT
+spin ALGO 1
+release EDIT
+wait 100
+expect par2.engine 1
+# ---- PRESETS turned on a row does nothing: SEL runs a row (LOOM f0d4e8d: one click of PRESETS ran COPY TO EMPTY)
+track 3
+forget
+tap EDIT
+expect page Engine
+tap SEL
+wait 100
+row PRESET
+wait 100
+listen
+turn PRESET 1
+wait 100
+unsaid PRESET
+expect listopen 1
+expect listsel PRESET
+tap HOME
+wait 100
+expect listopen 0
+# ---- a held step's own action completes: the step's list closes and releases the steps it took
+forget
+tap SEQ
+expect page Steps
+tap SEL
+wait 100
+tap HOME
+wait 100
+key w0 down
+tap SEL
+wait 100
+expect listopen 1
+expect listsel CLEAR_STEP
+tap SEL
+wait 100
+expect listopen 0
+expect sel 0                          # (the list's own steps let go with it)
+key w0 up
+wait 30
+# ---- the Sends' jump rows still reach their pages
+forget
+tap FX
+turn SELECT 2
+wait 160
+expect page Sends
+tap SEL
+wait 100
+row FX II
+tap SEL
+wait 100
+expect listopen 0
+expect page FX_II
+forget
+tap EDIT
+forget
+tap FX
+turn SELECT 2
+wait 160
+expect page Sends
+tap SEL
+wait 100
+row FX I
+tap SEL
+wait 100
+expect listopen 0
+expect page FX_I

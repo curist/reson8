@@ -1,0 +1,27 @@
+# (rated-320) perf_tick's skip (engine.c perf_key): a track's outputs written again only when an input moved. Here
+# the arp's stereo moves T3's pan offset alone, every note (narrow, wide, off), with a throw on and off between;
+# the host built with SYNTH_QUICK_CHECK writes every skipped track the long way and aborts on a difference
+wait 200
+knob 3 engine hybrid
+knob 3 e4 127                   # (the damper off: the note rings through the arp's steps)
+knob 3 player arp
+knob 3 ap4 2
+play 3 C4 on
+play 3 E4 on
+play 3 G4 on
+wav perf_skip.wav
+tap PLAY
+bars 1
+knob 3 ap4 1
+bars 1
+throw mute on mel 3
+bars 0.5
+throw mute off mel 3
+knob 3 ap4 0
+bars 1
+wavstop
+tap PLAY
+play 3 C4 off
+play 3 E4 off
+play 3 G4 off
+wait 100

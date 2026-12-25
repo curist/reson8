@@ -1,0 +1,627 @@
+# The steps' editors latch: a held step plus an editor button - EDIT, ENV, FX or LFO (the lock
+# editor on that page), ARP (the tricks) - keeps that editor open when the steps are let go, and HOME closes it. The
+# white keys then move the selection (Q1: a press replaces it, keys down together add), never a note, a length, a paste
+# or a copy. SEQ no longer turns chord mode off (Q2): HOME does. A plain hold, outside any editor, keeps every gesture it
+# had.
+wait 300
+turn ALGO 1
+expect trk 2
+tap SEQ
+expect page Steps
+step 2 1 1 60 100
+step 2 1 2 64 100
+step 2 1 3 67 100
+# a held step + LFO: the lock editor stays when the key is let go, and it owns the step
+key w0 down
+wait 60
+expect title Step_1
+tap LFO
+wait 60
+expect editor 1
+expect title Steps
+expect hint KNOBS_lock|SELECT_page|HOME_done
+key w0 up
+wait 60
+expect editor 1
+expect held 0
+expect sel 1
+# the footer ends in HOME done, and the selection is lit as a held key is
+expect hint KNOBS_lock|SELECT_page|SEL+KNOB_clear|HOME_done
+expect keys #++............. ...........
+# the knobs lock the selection: the LFO page's second knob, a lock on the one step
+turn K2 1
+wait 800
+expect lane 2 1 lspeed 1
+expect sel 1
+# Q1: a white key's tap replaces the selection (no note toggles: step 3 keeps its note)
+tapkey w2
+wait 60
+expect sel 4
+expect editor 1
+expect held 0
+expect note 2 1 3 67
+# keys down together add to it (either release order keeps both)
+key w0 down
+wait 30
+key w1 down
+wait 30
+key w0 up
+wait 30
+expect hint KNOBS_lock|SELECT_page|HOME_done
+key w1 up
+wait 60
+expect sel 3
+expect held 0
+expect editor 1
+expect hint KNOBS_lock|SELECT_page|SEL+KNOB_clear|HOME_done
+key w0 down
+wait 30
+key w1 down
+wait 30
+key w1 up
+wait 30
+key w0 up
+wait 60
+expect sel 3
+expect held 0
+expect editor 1
+# the two are edited together; step 3, not selected, gets no lock and keeps what it had
+spin K2 1
+wait 800
+expect lane 2 1 lspeed 2
+expect lock 2 1 3 lspeed 255
+expect note 2 1 3 67
+# no length: w0 alone then w1, let go with the later one first (a plain hold's length gesture), keeps both lengths
+expect slen 2 1 0
+key w0 down
+wait 60
+key w1 down
+wait 60
+key w1 up
+wait 30
+key w0 up
+wait 60
+expect slen 2 1 0
+expect slen 2 2 0
+expect sel 3
+# no note toggle: a tap on each of the two leaves their notes as they were
+tapkey w0
+wait 60
+tapkey w1
+wait 60
+expect note 2 1 1 60
+expect note 2 1 2 64
+expect held 0
+# no copy arm: a key held past a copy's 700 ms under the editor arms nothing (the line over the grid is not a copy's)
+key w1 down
+wait 900
+expect head *|C4
+key w1 up
+wait 60
+expect editor 1
+# HOME before the key is up: the editor closes, and the release writes nothing (no toggle, no length)
+key w0 down
+wait 60
+tap HOME
+wait 60
+expect editor 0
+expect sel 0
+key w0 up
+wait 60
+expect held 0
+expect note 2 1 1 60
+expect slen 2 1 0
+# a plain hold keeps every gesture: its tap toggles step 6 off and on, and a copy still arms
+tapkey w5
+wait 60
+expect noteat 2 1 6 1 60
+tapkey w5
+wait 60
+expect note 2 1 6 0
+key w0 down
+wait 900
+expect head *|S1:_C4
+key w0 up
+wait 60
+expect editor 0
+expect sel 0
+# the copy is live: a tap on step 6 pastes step 1's note
+tapkey w5
+wait 60
+expect noteat 2 1 6 1 60
+tapkey w5
+wait 60
+expect note 2 1 6 0
+# a plain hold outside any editor keeps its own gestures too: KNOB 1 its velocity, a later key its length
+key w0 down
+wait 60
+turn K1 5
+wait 60
+key w0 up
+wait 60
+expect stepvel 2 1 1 105
+expect editor 0
+key w0 down
+wait 60
+key w3 down
+wait 60
+key w3 up
+wait 30
+key w0 up
+wait 60
+expect slen 2 1 16
+expect editor 0
+# a switch of editor keeps the selection: the lock editor (LFO) to the tricks (ARP) to chord mode (SEQ) and back
+key w0 down
+wait 60
+tap LFO
+wait 60
+key w0 up
+wait 60
+expect editor 1
+expect sel 1
+tap ARP
+wait 60
+expect editor 2
+expect sel 1
+expect held 0
+tap SEQ
+wait 60
+expect editor 3
+expect sel 1
+# chord mode's keys are notes: a key writes the chord on the step, and it stays on past the release
+key 9 down
+wait 30
+key 9 up
+wait 60
+expect noteat 2 1 1 1 62
+expect editor 3
+expect held 0
+tap EDIT
+wait 60
+expect editor 1
+expect sel 1
+# HOME closes the editor under the chord's notes, one tap, and does not leave the page
+tap HOME
+wait 60
+expect editor 0
+expect sel 0
+expect page Steps
+expect noteat 2 1 1 1 62
+# a selection of two with no key down: every editor switches over it, keeps the mask and stays on Steps, and HOME
+# closes the one open
+key w0 down
+wait 30
+key w1 down
+wait 30
+tap EDIT
+wait 30
+key w0 up
+wait 30
+key w1 up
+wait 60
+expect editor 1
+expect sel 3
+# the crumb names the selection, not the keys down: the lock editor names its step (the selection's reference) and its
+# page after the release, and again after a change
+listen
+key w0 down
+wait 30
+key w1 down
+wait 30
+key w0 up
+wait 300
+said S1, step 1, Engine
+key w1 up
+wait 300
+said S1, step 1, Engine
+tapkey w1
+wait 300
+expect sel 2
+said S1, step 2, Engine
+# the tricks' and chord mode's crumb names the selection too (it used to fall through once the keys were up): one step
+# named, more than one counted
+tap ARP
+wait 300
+expect editor 2
+expect sel 2
+expect held 0
+expect hint KNOB_1_3_trick|KNOB_2_4_value|SELECT_chance,_player|HOME_done
+# HOME held in the tricks too: no knob claim it cannot keep, still ending in HOME done, and the shift leaves it open
+press HOME
+spin K4 1
+expect hint HOME_done
+release HOME
+wait 60
+expect editor 2
+expect sel 2
+said S1, step 2
+tapkey w2
+wait 300
+expect sel 4
+said S1, step 3
+key w1 down
+wait 30
+key w2 down
+wait 30
+key w3 down
+wait 300
+expect sel 14
+said S1, 3 steps
+key w1 up
+wait 30
+key w2 up
+wait 30
+key w3 up
+wait 300
+said S1, 3 steps
+tap SEQ
+wait 300
+expect editor 3
+expect sel 14
+said S1, 3 steps
+tap EDIT
+wait 60
+expect editor 1
+expect sel 14
+tap LFO
+wait 60
+expect editor 1
+expect sel 14
+expect page Steps
+expect hint KNOBS_lock|SELECT_page|SEL+KNOB_clear|HOME_done
+tap HOME
+wait 60
+expect editor 0
+expect sel 0
+expect page Steps
+# SEL opens the step's list above the latched editor: HOME closes the list, one layer, and the editor stays
+key w0 down
+wait 30
+tap LFO
+wait 30
+key w0 up
+wait 60
+expect editor 1
+expect sel 1
+tap SEL
+wait 60
+expect listopen 1
+expect listsel REMOVE_D4
+tap HOME
+wait 60
+expect listopen 0
+expect editor 1
+expect sel 1
+tap HOME
+wait 60
+expect editor 0
+expect sel 0
+# the same, closed by a list action: a white key under it moves the selection (no note), and the editor then edits the
+# new cell
+key w0 down
+wait 30
+tap LFO
+wait 30
+key w0 up
+wait 60
+expect editor 1
+tap SEL
+wait 60
+expect listopen 1
+tapkey w2
+wait 60
+expect sel 4
+expect note 2 1 3 67
+row CLEAR STEP
+tap SEL
+wait 60
+expect listopen 0
+expect editor 1
+expect sel 4
+spin K2 1
+wait 800
+expect lane 2 1 lspeed 3
+tap HOME
+wait 60
+expect editor 0
+expect sel 0
+# and by the page's own button: SEQ over the list closes only the list (the editor under it stays, and Steps stays)
+key w0 down
+wait 30
+tap EDIT
+wait 30
+key w0 up
+wait 60
+expect editor 1
+tap SEL
+wait 60
+expect listopen 1
+tap SEQ
+wait 60
+expect listopen 0
+expect editor 1
+expect sel 1
+expect page Steps
+tap HOME
+wait 60
+expect editor 0
+# the group's second page (Feel): a held step's lock and trick editors open there too, and latch
+turn SELECT 1
+wait 60
+expect page Feel
+key w0 down
+wait 30
+tap ENV
+wait 30
+key w0 up
+wait 60
+expect editor 1
+expect sel 1
+expect page Feel
+tap ARP
+wait 60
+expect editor 2
+expect sel 1
+expect held 0
+expect page Feel
+tap HOME
+wait 60
+expect editor 0
+expect sel 0
+expect page Feel
+turn SELECT -1
+wait 60
+expect page Steps
+# PLAY leaves the editor open, and the same steps are the target after the stop
+key w0 down
+wait 30
+tap LFO
+wait 30
+key w0 up
+wait 60
+expect editor 1
+expect sel 1
+tap PLAY
+wait 200
+expect playing 1
+expect editor 1
+expect sel 1
+spin K2 -1
+wait 300
+tap PLAY
+wait 200
+expect playing 0
+expect editor 1
+expect sel 1
+tap HOME
+wait 60
+expect editor 0
+expect sel 0
+# Q2: SEQ tapped in chord mode is consumed and changes nothing - the mode, the selection and the notes down stay
+projnew
+wait 200
+turn ALGO 1
+expect trk 2
+step 2 1 1 60 100
+key w0 down
+wait 30
+tap SEQ
+wait 30
+expect editor 3
+expect sel 1
+expect hint KEYS_choose_chord|HOME_done
+key w0 up
+wait 30
+expect held 0
+key 9 down
+wait 30
+expect note 2 1 1 62
+tap SEQ
+wait 30
+expect editor 3
+expect sel 1
+expect note 2 1 1 62
+tap SEQ
+wait 30
+expect editor 3
+expect sel 1
+expect note 2 1 1 62
+# a note added beside the one already down, the earlier one kept; released, nothing is held
+key 11 down
+wait 30
+expect noteat 2 1 1 1 62
+expect noteat 2 1 1 2 64
+key 9 up
+wait 30
+key 11 up
+wait 60
+expect keysheld 0
+tap HOME
+wait 60
+expect editor 0
+expect sel 0
+# the random player's pool: SEQ twice there too, the pool and the selection kept; SEL above chord mode takes a white
+# key as a selection (no pitch written), and SEQ closes only the list
+knob 2 player random
+wait 60
+expect par2.player 4
+key w0 down
+wait 30
+tap SEQ
+wait 30
+key w0 up
+wait 60
+expect editor 3
+expect sel 1
+expect pool 2 1 0x000
+expect hint KEYS_choose_notes|HOME_done
+key 9 down
+wait 30
+key 9 up
+wait 30
+expect pool 2 1 0x004
+tap EDIT
+tap SEQ
+wait 30
+expect editor 3
+expect sel 1
+expect pool 2 1 0x004
+tap SEQ
+wait 30
+expect editor 3
+expect sel 1
+expect pool 2 1 0x004
+tap SEL
+wait 60
+expect listopen 1
+tapkey w2
+wait 60
+expect sel 4
+expect pool 2 1 0x004
+expect listopen 1
+tap SEQ
+wait 60
+expect listopen 0
+expect editor 3
+expect page Steps
+expect pool 2 1 0x004
+tap HOME
+wait 60
+expect editor 0
+expect sel 0
+# HOME as a shift inside a latched lock editor: HOME + a knob edits the lock (no reset) and GLO + OCT- undoes it,
+# neither closing the editor; the stored lock and the knob's value agree, and the track's own value (cut 40) is
+# untouched by either
+projnew
+wait 200
+turn ALGO 1
+tap EDIT
+tap SEQ
+step 2 1 1 60 100
+param 2 cut 40
+lock 2 1 1 cut 30
+wait 1100
+key w0 down
+wait 60
+tap ENV
+turn SELECT 1
+key w0 up
+wait 60
+expect editor 1
+expect knobnum1 30
+expect knobname 1 cutoff
+expect par2.cut 40
+# HOME held in the editor: the footer makes no knob claim it cannot keep (they are the lock's either way, not a
+# reset and no finer), and it still ends in HOME done
+press HOME
+expect hint HOME_done
+spin K1 1
+release HOME
+wait 60
+expect lock 2 1 1 cut 31
+expect par2.cut 40
+expect editor 1
+press GLO
+tap OCT-
+release GLO
+wait 60
+expect lock 2 1 1 cut 30
+expect knobnum1 30
+expect par2.cut 40
+expect editor 1
+expect page Steps
+# A pause at the minimum keeps the lock. SEL and a turn clear it.
+lock 2 1 1 cut 0
+wait 300
+turn K1 -1
+wait 800
+expect lock 2 1 1 cut 0
+press SEL
+turn K1 1
+release SEL
+wait 60
+expect lock 2 1 1 cut 255
+expect par2.cut 40
+expect editor 1
+expect hint KNOBS_lock|SELECT_page|SEL+KNOB_clear|HOME_done
+tap HOME
+wait 60
+expect editor 0
+expect sel 0
+# a chord's key, still down when another editor is chosen over it, is retired with that chord: its late release counts
+# nothing, so a note added after it joins the new chord instead of replacing it (physical keys)
+projnew
+wait 200
+turn ALGO 1
+step 2 1 1 60 100
+key w0 down
+wait 30
+tap SEQ
+wait 30
+key w0 up
+wait 30
+expect editor 3
+expect sel 1
+key 9 down
+wait 30
+expect note 2 1 1 62
+tap ARP
+wait 30
+expect editor 2
+tap SEQ
+wait 30
+expect editor 3
+key 11 down
+wait 30
+key 9 up
+wait 30
+key 12 down
+wait 30
+expect noteat 2 1 1 1 64
+expect noteat 2 1 1 2 65
+key 11 up
+wait 30
+key 12 up
+wait 60
+expect keysheld 0
+tap HOME
+wait 30
+expect editor 0
+expect sel 0
+# the same over MIDI: the old chord's note-off moves no count of the new session's
+projnew
+wait 200
+turn ALGO 1
+step 2 1 1 60 100
+key w0 down
+wait 30
+tap SEQ
+wait 30
+key w0 up
+wait 30
+expect editor 3
+midi 91 40 64
+wait 30
+expect note 2 1 1 64
+tap ARP
+wait 30
+tap SEQ
+wait 30
+expect editor 3
+midi 91 43 64
+wait 30
+midi 81 40 00
+wait 30
+midi 91 48 64
+wait 30
+expect noteat 2 1 1 1 67
+expect noteat 2 1 1 2 72
+midi 81 43 00
+midi 81 48 00
+wait 60
+expect keysheld 0
+tap HOME
+wait 30
+expect editor 0
+expect sel 0

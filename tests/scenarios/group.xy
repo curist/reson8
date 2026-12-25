@@ -1,0 +1,97 @@
+# a track's group, drums or melodic (Play 2's KNOB 1; upstream LOOM 33901c5): proj.trk wv_plays bits 1-2, set on a synth
+# track only, kept beside the weave's PLAYS and the arp's KEYS in the same byte, saved with the project
+wait 300
+projnew
+knob 2 engine pm
+turn ALGO 1
+expect trk 2
+forget
+tap EDIT
+turn SELECT 2
+expect page Output
+expect knobtext 1 melodic
+expect group2 0
+listen
+turn K1 1
+said GROUP drums
+expect group2 1
+expect dirty 1
+turn K1 -1
+said GROUP melodic
+expect group2 2
+
+# the same byte holds the weave's PLAYS (bit 0) and the arp's KEYS (bit 3): the group leaves them be
+group 2 0
+expect group2 0
+forget
+tap ARP
+turn K1 1
+expect par2.player 1
+turn SELECT 3
+expect page Hold
+listen
+turn K2 1
+said KEYS chords
+expect arpkeys2 1
+weaveset 2 1 1 bars
+turn SELECT 2
+expect page Weave
+turn K4 1
+expect wv2.plays 1
+forget
+tap EDIT
+turn SELECT 2
+expect page Output
+turn K1 1
+expect group2 1
+expect arpkeys2 1
+expect wv2.plays 1
+turn K1 -1
+expect group2 2
+expect arpkeys2 1
+expect wv2.plays 1
+group 2 0
+expect group2 0
+expect arpkeys2 1
+expect wv2.plays 1
+
+# a MIDI track keeps its own Play 2 (the octave on KNOB 1: no group there, and none applies)
+group 2 melodic
+knob 2 engine midi
+expect page Output
+expect knobtext 1 0
+turn K1 1
+expect knobtext 1 +1
+expect group2 2
+knob 2 engine pm
+expect knobtext 1 melodic
+group 2 drums
+expect knobtext 1 drums
+knob 2 engine midi
+expect group2 1
+group 2 melodic
+knob 2 engine pm
+
+# a kit has no group: Play 2 is its key's sends
+expect group1 0
+forget
+tap SEQ
+turn ALGO -1
+expect trk 1
+knob 1 engine kit
+forget
+tap EDIT
+turn SELECT 2
+turn K1 1
+expect group1 0
+turn K1 -1
+expect group1 0
+
+# saved with the project
+turn ALGO 1
+group 2 drums
+projsave 2 grp
+projnew
+expect group2 0
+projload 2
+expect group2 1

@@ -1,0 +1,645 @@
+# additive PASTE STEP's capacity: a dense kit's 96 locks plus a velocity lane refuse before the plan's array
+# overruns; an empty target's shared tune changes as its first sound lands (the later sounds read it); a split's
+# temporary lane counts against the pool but not the undo image; a record no lane or stage holds is reclaimable;
+# and a page a recording takes after the simulation is revalidated under the lock. Each refusal is the row's own: it
+# says why and the SEL list it was picked from stays, on that row (main's `2a56e3c1`)
+wait 300
+
+# ---- 1. dense kit: 96 locks plus the velocity lane of a snare added to a kick at another velocity
+projnew
+wait 100
+tap SEQ
+expect trk 1
+step 1 1 1 2 100
+step 1 2 1 1 80
+lock 1 1 1 100 40
+lock 1 1 1 101 40
+lock 1 1 1 102 40
+lock 1 1 1 103 40
+lock 1 1 1 104 40
+lock 1 1 1 105 40
+lock 1 1 1 106 40
+lock 1 1 1 107 40
+lock 1 1 1 108 40
+lock 1 1 1 109 40
+lock 1 1 1 110 40
+lock 1 1 1 111 40
+lock 1 1 1 112 40
+lock 1 1 1 113 40
+lock 1 1 1 114 40
+lock 1 1 1 115 40
+lock 1 1 1 116 40
+lock 1 1 1 117 40
+lock 1 1 1 118 40
+lock 1 1 1 119 40
+lock 1 1 1 120 40
+lock 1 1 1 121 40
+lock 1 1 1 122 40
+lock 1 1 1 123 40
+lock 1 1 1 124 40
+lock 1 1 1 125 40
+lock 1 1 1 126 40
+lock 1 1 1 127 40
+lock 1 1 1 128 40
+lock 1 1 1 129 40
+lock 1 1 1 130 40
+lock 1 1 1 131 40
+lock 1 1 1 132 40
+lock 1 1 1 133 40
+lock 1 1 1 134 40
+lock 1 1 1 135 40
+lock 1 1 1 136 40
+lock 1 1 1 137 40
+lock 1 1 1 138 40
+lock 1 1 1 139 40
+lock 1 1 1 140 40
+lock 1 1 1 141 40
+lock 1 1 1 142 40
+lock 1 1 1 143 40
+lock 1 1 1 144 40
+lock 1 1 1 145 40
+lock 1 1 1 146 40
+lock 1 1 1 147 40
+lock 1 1 1 148 40
+lock 1 1 1 149 40
+lock 1 1 1 150 40
+lock 1 1 1 151 40
+lock 1 1 1 152 40
+lock 1 1 1 153 40
+lock 1 1 1 154 40
+lock 1 1 1 155 40
+lock 1 1 1 156 40
+lock 1 1 1 157 40
+lock 1 1 1 158 40
+lock 1 1 1 159 40
+lock 1 1 1 160 40
+lock 1 1 1 161 40
+lock 1 1 1 162 40
+lock 1 1 1 163 40
+lock 1 1 1 164 40
+lock 1 1 1 165 40
+lock 1 1 1 166 40
+lock 1 1 1 167 40
+lock 1 1 1 168 40
+lock 1 1 1 169 40
+lock 1 1 1 170 40
+lock 1 1 1 171 40
+lock 1 1 1 172 40
+lock 1 1 1 173 40
+lock 1 1 1 174 40
+lock 1 1 1 175 40
+lock 1 1 1 176 40
+lock 1 1 1 177 40
+lock 1 1 1 178 40
+lock 1 1 1 179 40
+lock 1 1 1 180 40
+lock 1 1 1 181 40
+lock 1 1 1 182 40
+lock 1 1 1 183 40
+lock 1 1 1 184 40
+lock 1 1 1 185 40
+lock 1 1 1 186 40
+lock 1 1 1 187 40
+lock 1 1 1 188 40
+lock 1 1 1 189 40
+lock 1 1 1 190 40
+lock 1 1 1 191 40
+lock 1 1 1 192 40
+lock 1 1 1 193 40
+lock 1 1 1 194 40
+lock 1 1 1 195 40
+expect lanes 96
+key w0 down
+tap SEL
+row COPY STEP
+tap SEL
+key w0 up
+wait 40
+turn PRESET 1
+wait 40
+listen
+key w0 down
+tap SEL
+row PASTE STEP
+tap SEL
+key w0 up
+wait 40
+said NO ROOM
+expect listopen 1                    # (the refusal stays on its row: the list and the row survive it)
+expect listsel PASTE_STEP
+expect smask 1 1 1
+expect lanes 96
+tap HOME
+wait 60
+expect listopen 0
+turn PRESET -1
+wait 40
+expect smask 1 1 2
+
+# ---- 3a. an empty quarter takes the first sound's tune as the step's: the second sound needs TUNE_0 too (two free)
+projnew
+wait 100
+tap EDIT
+tap SEQ
+expect trk 1
+pat 1 1 128
+hits 1 1 1 x
+hits 1 1 2 x
+tapkey b0
+key w0 down
+turn K4 1
+key w0 up
+wait 40
+expect ktune1.1.1.1 1
+expect lanes 1
+key w0 down
+wait 800
+key w0 up
+wait 40
+lock 1 2 1 100 40
+lock 1 2 1 101 40
+lock 1 2 1 102 40
+lock 1 2 1 103 40
+lock 1 2 1 104 40
+lock 1 2 1 105 40
+lock 1 2 1 106 40
+lock 1 2 1 107 40
+lock 1 2 1 108 40
+lock 1 2 1 109 40
+lock 1 2 1 110 40
+lock 1 2 1 111 40
+lock 1 2 1 112 40
+lock 1 2 1 113 40
+lock 1 2 1 114 40
+lock 1 2 1 115 40
+lock 1 2 1 116 40
+lock 1 2 1 117 40
+lock 1 2 1 118 40
+lock 1 2 1 119 40
+lock 1 2 1 120 40
+lock 1 2 1 121 40
+lock 1 2 1 122 40
+lock 1 2 1 123 40
+lock 1 2 1 124 40
+lock 1 2 1 125 40
+lock 1 2 1 126 40
+lock 1 2 1 127 40
+lock 1 2 1 128 40
+lock 1 2 1 129 40
+lock 1 2 1 130 40
+lock 1 2 1 131 40
+lock 1 2 1 132 40
+lock 1 2 1 133 40
+lock 1 2 1 134 40
+lock 1 2 1 135 40
+lock 1 2 1 136 40
+lock 1 2 1 137 40
+lock 1 2 1 138 40
+lock 1 2 1 139 40
+lock 1 2 1 140 40
+lock 1 2 1 141 40
+lock 1 2 1 142 40
+lock 1 2 1 143 40
+lock 1 2 1 144 40
+lock 1 2 1 145 40
+lock 1 2 1 146 40
+lock 1 2 1 147 40
+lock 1 2 1 148 40
+lock 1 2 1 149 40
+lock 1 2 1 150 40
+lock 1 2 1 151 40
+lock 1 2 1 152 40
+lock 1 2 1 153 40
+lock 1 2 1 154 40
+lock 1 2 1 155 40
+lock 1 2 1 156 40
+lock 1 2 1 157 40
+lock 1 2 1 158 40
+lock 1 2 1 159 40
+lock 1 2 1 160 40
+lock 1 2 1 161 40
+lock 1 2 1 162 40
+lock 1 2 1 163 40
+lock 1 2 1 164 40
+lock 1 2 1 165 40
+lock 1 2 1 166 40
+lock 1 2 1 167 40
+lock 1 2 1 168 40
+lock 1 2 1 169 40
+lock 1 2 1 170 40
+lock 1 2 1 171 40
+lock 1 2 1 172 40
+lock 1 2 1 173 40
+lock 1 2 1 174 40
+lock 1 2 1 175 40
+lock 1 2 1 176 40
+lock 1 2 1 177 40
+lock 1 2 1 178 40
+lock 1 2 1 179 40
+lock 1 2 1 180 40
+lock 1 2 1 181 40
+lock 1 2 1 182 40
+lock 1 2 1 183 40
+lock 1 2 1 184 40
+lock 1 2 1 185 40
+lock 1 2 1 186 40
+lock 1 2 1 187 40
+lock 1 2 1 188 40
+lock 1 2 1 189 40
+lock 1 2 1 190 40
+lock 1 2 1 191 40
+lock 1 2 1 192 40
+expect lanes 94
+tap OCT+
+wait 30
+tap OCT+
+wait 30
+tap OCT+
+wait 30
+tap OCT+
+wait 30
+expect bar 5
+key w0 down
+tap SEL
+row PASTE STEP
+tap SEL
+key w0 up
+wait 40
+said PASTED
+expect smask 1 65 3
+expect lock 1 1 65 65534 65
+expect lock 1 1 65 65313 64
+expect ktune1.1.65.1 1
+expect ktune1.1.65.2 0
+expect lanes 96
+press GLO
+tap OCT-
+release GLO
+wait 60
+expect smask 1 65 0
+expect lanes 94
+press GLO
+tap OCT+
+release GLO
+wait 60
+expect smask 1 65 3
+expect lanes 96
+
+# ---- 3b. one free lane: the shared tune and the second sound's TUNE_0 cannot both come, so nothing does
+projnew
+wait 100
+tap EDIT
+tap SEQ
+expect trk 1
+pat 1 1 128
+hits 1 1 1 x
+hits 1 1 2 x
+tapkey b0
+key w0 down
+turn K4 1
+key w0 up
+wait 40
+expect lanes 1
+key w0 down
+wait 800
+key w0 up
+wait 40
+lock 1 2 1 100 40
+lock 1 2 1 101 40
+lock 1 2 1 102 40
+lock 1 2 1 103 40
+lock 1 2 1 104 40
+lock 1 2 1 105 40
+lock 1 2 1 106 40
+lock 1 2 1 107 40
+lock 1 2 1 108 40
+lock 1 2 1 109 40
+lock 1 2 1 110 40
+lock 1 2 1 111 40
+lock 1 2 1 112 40
+lock 1 2 1 113 40
+lock 1 2 1 114 40
+lock 1 2 1 115 40
+lock 1 2 1 116 40
+lock 1 2 1 117 40
+lock 1 2 1 118 40
+lock 1 2 1 119 40
+lock 1 2 1 120 40
+lock 1 2 1 121 40
+lock 1 2 1 122 40
+lock 1 2 1 123 40
+lock 1 2 1 124 40
+lock 1 2 1 125 40
+lock 1 2 1 126 40
+lock 1 2 1 127 40
+lock 1 2 1 128 40
+lock 1 2 1 129 40
+lock 1 2 1 130 40
+lock 1 2 1 131 40
+lock 1 2 1 132 40
+lock 1 2 1 133 40
+lock 1 2 1 134 40
+lock 1 2 1 135 40
+lock 1 2 1 136 40
+lock 1 2 1 137 40
+lock 1 2 1 138 40
+lock 1 2 1 139 40
+lock 1 2 1 140 40
+lock 1 2 1 141 40
+lock 1 2 1 142 40
+lock 1 2 1 143 40
+lock 1 2 1 144 40
+lock 1 2 1 145 40
+lock 1 2 1 146 40
+lock 1 2 1 147 40
+lock 1 2 1 148 40
+lock 1 2 1 149 40
+lock 1 2 1 150 40
+lock 1 2 1 151 40
+lock 1 2 1 152 40
+lock 1 2 1 153 40
+lock 1 2 1 154 40
+lock 1 2 1 155 40
+lock 1 2 1 156 40
+lock 1 2 1 157 40
+lock 1 2 1 158 40
+lock 1 2 1 159 40
+lock 1 2 1 160 40
+lock 1 2 1 161 40
+lock 1 2 1 162 40
+lock 1 2 1 163 40
+lock 1 2 1 164 40
+lock 1 2 1 165 40
+lock 1 2 1 166 40
+lock 1 2 1 167 40
+lock 1 2 1 168 40
+lock 1 2 1 169 40
+lock 1 2 1 170 40
+lock 1 2 1 171 40
+lock 1 2 1 172 40
+lock 1 2 1 173 40
+lock 1 2 1 174 40
+lock 1 2 1 175 40
+lock 1 2 1 176 40
+lock 1 2 1 177 40
+lock 1 2 1 178 40
+lock 1 2 1 179 40
+lock 1 2 1 180 40
+lock 1 2 1 181 40
+lock 1 2 1 182 40
+lock 1 2 1 183 40
+lock 1 2 1 184 40
+lock 1 2 1 185 40
+lock 1 2 1 186 40
+lock 1 2 1 187 40
+lock 1 2 1 188 40
+lock 1 2 1 189 40
+lock 1 2 1 190 40
+lock 1 2 1 191 40
+lock 1 2 1 192 40
+lock 1 2 1 193 40
+expect lanes 95
+tap OCT+
+wait 30
+tap OCT+
+wait 30
+tap OCT+
+wait 30
+tap OCT+
+wait 30
+expect bar 5
+listen
+key w0 down
+tap SEL
+row PASTE STEP
+tap SEL
+key w0 up
+wait 40
+said NO ROOM
+expect listopen 1                    # (the refusal stays on its row)
+expect listsel PASTE_STEP
+expect smask 1 65 0
+expect lanes 95
+expect smask 1 1 3
+expect ktune1.1.1.1 1
+
+# ---- 4. a split's temporary lane: 24 locks, a kick with its own trick, and a plain snare that shares its velocity
+projnew
+wait 100
+tap EDIT
+tap SEQ
+expect trk 1
+hits 1 1 2 x
+hits 1 2 1 x
+trick 1 2 1 skip 2
+lock 1 2 1 0 40
+lock 1 2 1 1 40
+lock 1 2 1 2 40
+lock 1 2 1 3 40
+lock 1 2 1 4 40
+lock 1 2 1 5 40
+lock 1 2 1 6 40
+lock 1 2 1 7 40
+lock 1 2 1 8 40
+lock 1 2 1 9 40
+lock 1 2 1 10 40
+lock 1 2 1 11 40
+lock 1 2 1 12 40
+lock 1 2 1 13 40
+lock 1 2 1 14 40
+lock 1 2 1 15 40
+lock 1 2 1 16 40
+lock 1 2 1 17 40
+lock 1 2 1 18 40
+lock 1 2 1 19 40
+lock 1 2 1 20 40
+lock 1 2 1 21 40
+lock 1 2 1 22 40
+lock 1 2 1 23 40
+expect lanes 24
+key w0 down
+tap SEL
+row COPY STEP
+tap SEL
+key w0 up
+wait 40
+turn PRESET 1
+wait 40
+listen
+key w0 down
+tap SEL
+row PASTE STEP
+tap SEL
+key w0 up
+wait 40
+said PASTED
+expect smask 1 1 3
+expect lanes 25
+press GLO
+tap OCT-
+release GLO
+wait 60
+expect smask 1 1 1
+expect lanes 24
+press GLO
+tap OCT+
+release GLO
+wait 60
+expect smask 1 1 3
+expect lanes 25
+
+# ---- 5. a full hit pool with one entry no lane and no stage holds: a split reclaims it instead of refusing
+projnew
+wait 100
+tap EDIT
+tap SEQ
+expect trk 1
+hits 1 1 2 x
+hits 1 2 1 x
+trick 1 2 1 skip 2
+hits 1 3 1 xxxxxxxxxxxxxxxx
+hits 1 4 1 xxxxxxxxxxxxxxxx
+hits 1 5 1 xxxxxxxxxxxxxxxx
+chance 1 3 1 10 1
+chance 1 3 2 11 1
+chance 1 3 3 12 1
+chance 1 3 4 13 1
+chance 1 3 5 14 1
+chance 1 3 6 15 1
+chance 1 3 7 16 1
+chance 1 3 8 17 1
+chance 1 3 9 18 1
+chance 1 3 10 19 1
+chance 1 3 11 20 1
+chance 1 3 12 21 1
+chance 1 3 13 22 1
+chance 1 3 14 23 1
+chance 1 3 15 24 1
+chance 1 3 16 25 1
+chance 1 4 1 26 1
+chance 1 4 2 27 1
+chance 1 4 3 28 1
+chance 1 4 4 29 1
+chance 1 4 5 30 1
+chance 1 4 6 31 1
+chance 1 4 7 32 1
+chance 1 4 8 33 1
+chance 1 4 9 34 1
+chance 1 4 10 35 1
+chance 1 4 11 36 1
+chance 1 4 12 37 1
+chance 1 4 13 38 1
+chance 1 4 14 39 1
+chance 1 4 15 40 1
+chance 1 4 16 41 1
+chance 1 5 1 42 1
+chance 1 5 2 43 1
+chance 1 5 3 44 1
+chance 1 5 4 45 1
+chance 1 5 5 46 1
+chance 1 5 6 47 1
+chance 1 5 7 48 1
+chance 1 5 8 49 1
+chance 1 5 9 50 1
+chance 1 5 10 51 1
+chance 1 5 11 52 1
+chance 1 5 12 53 1
+chance 1 5 13 54 1
+chance 1 5 14 55 1
+chance 1 5 15 56 1
+chance 1 5 16 57 1
+expect hitsfree 0
+chance 1 5 16 0 1
+expect hitsfree 0
+expect lanes 3
+key w0 down
+tap SEL
+row COPY STEP
+tap SEL
+key w0 up
+wait 40
+turn PRESET 1
+wait 40
+listen
+key w0 down
+tap SEL
+row PASTE STEP
+tap SEL
+key w0 up
+wait 40
+said PASTED
+expect smask 1 1 3
+expect ktrick1.2.1.1 14
+expect lanes 4
+expect hitsfree 0
+press GLO
+tap OCT-
+release GLO
+wait 60
+expect smask 1 1 1
+expect lanes 3
+
+# ---- 2. a page taken after the simulation (a recording's write) is seen under the lock and refuses the paste
+projnew
+wait 300
+tap EDIT
+tap SEQ
+turn ALGO 1
+expect trk 2
+notes 2 1 1 4 100 60 64
+key w0 down
+wait 800
+key w0 up
+wait 30
+# a redo pending: a turn on T3's engine, undone (the refusal must not open a stage and drop it)
+turn ALGO 1
+tap EDIT
+turn K1 1
+wait 40
+press GLO
+tap OCT-
+release GLO
+wait 60
+expect redos 1
+turn ALGO -1
+tap SEQ
+expect trk 2
+pagefill 80
+expect pagesfree 0
+rawpg 2 1 2 0
+expect pagesfree 1
+pat 7 8 256
+pagetake 7 8 4
+expect pagesfree 0
+rawpg 7 8 4 0
+expect pagesfree 1
+pastesteal 1
+listen
+tap OCT+
+wait 30
+tap OCT+
+wait 30
+tap OCT+
+wait 30
+tap OCT+
+wait 30
+expect bar 5
+key w0 down
+tap SEL
+row PASTE STEP
+tap SEL
+key w0 up
+wait 60
+said NO ROOM
+expect listopen 1                    # (the page it lacked was refused on its row: the list stays)
+expect listsel PASTE_STEP
+expect note 2 1 65 0
+expect noteat 2 1 1 1 60
+expect pagesfree 0
+expect redos 1
+# the redo was not dropped
+press GLO
+tap OCT+
+release GLO
+wait 60
+expect redos 0

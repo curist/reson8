@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: MPL-2.0
+# The drums group's synth tracks summed in a fixed order (the data-centric render's step 5b, spec 4.5b 1; the shuffle
+# test, tests/host/shuffle_test.sh). T2, T3 and T5, PM tracks in the drums group (Play 2's GROUP), add into the drums'
+# float sums (perc_*, dsn*: engine.c render_sub, dg_trk) -- T2 one voice, T3 two, T5 three, each with both sends. On the
+# host every sounding voice costs 4 (app/dsp/synth.c synth_voice_cost), so the device's order (order_dev;
+# LOOM_ORDER_DEV=1 runs it on the host) puts them T5, T3, T2 -- the reverse of the lead-index order the host's
+# synth_order keeps. Two kits sound, T1 and T6: the one a long stretch shares between the cores posts after the voices,
+# the other (render_drums) before them, so the sums hold a kit's sum before the synth tracks add -- two adds onto a zero
+# buffer commute and would not show the order; three tracks show it even where neither kit sounds. engine.c's dg_trk
+# sums them in index order whatever the queue's order; before that, the switched run's mix dump differed from the
+# unswitched one. T4, a melodic chord, gives the cores' queue a multi-voice track to share. The two kits' and the drums
+# group's track channels of the USB audio input recorded (usbwav): the shuffle test compares them byte for byte with the
+# one-core run, and this is the fixture whose shared kit's post goes to the second core with a drums group before it
+# (engine.c ws_dgdone, ws_kpost2: the drums' float sum keeps its order). Four bars.
+wait 300
+projnew
+wait 100
+bpm 120
+master 4096
+knob 11 engine delay
+knob 12 engine lofi
+param 11 level 127
+param 12 level 127
+knob 1 engine kit
+pat 1 1 16
+hits 1 1 1 x...x...x...x...
+hits 1 1 3 ..x...x...x...x.
+hits 1 1 8 .x.x.x.x.x.x.x.x
+knob 6 engine kit
+pat 6 1 16
+hits 6 1 2 x.x.x.x.x.x.x.x.
+hits 6 1 4 ...x.......x....
+knob 2 engine pm
+group 2 drums
+expect group2 1
+param 2 send1 100
+param 2 send2 90
+pat 2 1 16
+notes 2 1 1 2 100 C3
+notes 2 1 5 2 100 G3
+notes 2 1 9 2 100 C3
+notes 2 1 13 2 100 D3
+knob 3 engine pm
+group 3 drums
+expect group3 1
+param 3 send1 80
+param 3 send2 110
+pat 3 1 16
+notes 3 1 1 6 100 C4 G4
+notes 3 1 9 6 100 A3 E4
+knob 5 engine pm
+group 5 drums
+expect group5 1
+param 5 send1 120
+param 5 send2 70
+pat 5 1 16
+notes 5 1 1 4 100 E5 G5 B5
+notes 5 1 5 4 100 D5 F5 A5
+notes 5 1 9 4 100 C5 E5 G5
+notes 5 1 13 4 100 B4 D5 F5
+preset 4 grand
+pat 4 1 16
+notes 4 1 1 8 90 E4 G4 B4
+notes 4 1 9 8 90 D4 F4 A4
+knob 4 send1 70
+usbwav tap.wav
+tap PLAY
+bars 4
+expect playing 1
+expect heals 0
+usbwavstop
+tap PLAY

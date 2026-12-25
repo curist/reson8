@@ -1,0 +1,11 @@
+The hybrid's guitar (tools/hybrid_cal.py --set guitar): FreePats Spanish classical guitar, 2019-06-18, recorded in 2008 by roberto@zenvoid.org for the FreePats project,
+published under the terms of Creative Commons CC0 public domain dedication (https://creativecommons.org/publicdomain/zero/1.0/); repo freepats/spanish-classical-guitar,
+commit 6f4eb1b092acc88f5448cea1a0001bd07b971af8.
+guitar.rec and guitar.atk are derived from these three recordings (MIDI root, file, SHA-256):
+
+  33  A1.wav  c61f9a23baccce2dbe7c52f8390c9b5a7b8cb3e17e74f6695df5b88bea4ad4b0
+  40  E2.wav  22a7c914051a82b2a461f998bcefccb9868e67887af036270664c370913732a0
+  48  C3.wav  d7b5d1f1bf9a1852859376a4e2ed462d5339b9128f8c682a3eed7661dea41c65
+  60  C4.wav  b37fb9279079aa3334cd217bb4e0eba8e2618219c9cd646c793fab685a4bed46
+  69  A4.wav  4347049a573a20e970c05913d7fce065adfd5365eaa651156004550e8ef5d175
+  72  C5.wav  d3b547c93fa6711647eaf921ec06f05171103f6ef04af3db2d52289a37e36764

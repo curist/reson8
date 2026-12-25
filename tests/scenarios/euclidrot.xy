@@ -1,0 +1,206 @@
+# Euclid's hits turn with ROTATE (landing 5, seam 4): the SEL list's ROTATE moves every entry; Feel's K3 moves the sound
+# shown alone; the offset is the preview's total, turned back to 0 as it was; a refused turn leaves the last valid
+# preview; during a REC take each click from the pattern as it is; a 256-step loop steps over 255 (seam 14)
+wait 300
+# upstream's euclidrot.xy, adapted: row ROTATE / row CLEAR, GLO + OCT- undo
+euc 1 1 3 4 0 0 100
+euc 1 1 1 3 8 0 100
+tap SEQ
+wait 200
+expect page Steps
+tap SEL
+wait 200
+expect rowval CLEAR notes
+row ROTATE
+wait 50
+tap SEL
+wait 100
+expect euc 1 1 3 2 1
+expect euc 1 1 1 2 1
+expect euc 1 1 2 2 0
+press GLO
+tap OCT-
+release GLO
+wait 100
+expect euc 1 1 3 2 0
+tap SEL
+wait 200
+row CLEAR
+wait 50
+tap SEL
+wait 100
+expect euc 1 1 3 0 4
+# the total offset: Feel's K3 twice in one turn is offset 2, not 1 (the preview restores the lane from the stage)
+projnew
+wait 100
+euc 1 1 3 4 0 0 100
+tap SEQ
+wait 100
+expect page Steps
+turn SELECT 1
+wait 100
+expect page Feel
+tapkey b2
+wait 40
+expect dsound 3
+expect undos 0
+spin K3 1
+wait 40
+spin K3 1
+wait 40
+expect euc 1 1 3 2 2
+expect undos 1
+spin K3 -2
+wait 40
+expect euc 1 1 3 2 0
+# end the gesture (leaving the page) without another edit: the zero-net turn leaves no undo stage
+tap SEQ
+wait 40
+expect undos 0
+expect euc 1 1 3 2 0
+# Feel's K3 moves the hat's entry alone; SEL's ROTATE moves every entry (kick and hat)
+projnew
+wait 100
+euc 1 1 1 3 8 0 100
+euc 1 1 3 4 0 0 100
+tap SEQ
+wait 100
+turn SELECT 1
+wait 100
+expect page Feel
+tapkey b2
+wait 40
+expect dsound 3
+spin K3 1
+wait 40
+expect euc 1 1 3 2 1
+expect euc 1 1 1 2 0
+tap SEL
+wait 200
+row ROTATE
+tap SEL
+wait 100
+expect euc 1 1 3 2 2
+expect euc 1 1 1 2 1
+# a refused turn (a full page pool) leaves the offset of the last valid preview
+projnew
+wait 100
+turn ALGO 1
+expect trk 2
+tap SEQ
+wait 100
+pat 2 1 128
+step 2 1 1 60 90
+step 2 1 63 62 90
+euc 2 1 1 4 0 0 100 64
+pagefill 80
+rawpg 2 1 2 0
+rawpg 2 1 3 0
+rawpg 2 1 4 0
+expect pagesfree 3
+pat 7 8 256
+pagetake 7 8 2
+pagetake 7 8 3
+pagetake 7 8 4
+expect pagesfree 0
+turn SELECT 1
+wait 100
+expect page Feel
+spin K3 1
+wait 40
+expect euc 2 1 1 2 1
+expect note 2 1 2 60
+expect note 2 1 64 62
+listen
+spin K3 1
+wait 40
+said CAN'T MOVE
+expect euc 2 1 1 2 1
+expect rot 1
+expect note 2 1 64 62
+expect note 2 1 65 0
+# a refused turn (a full lane pool) leaves the offset of the last valid preview
+projnew
+wait 100
+turn ALGO 1
+expect trk 2
+tap SEQ
+wait 100
+pat 2 1 128
+step 2 1 1 60 90
+lock 2 1 62 cut 40
+lock 2 1 63 cut 50
+euc 2 1 1 4 0 0 100 64
+lanefill 96
+expect lanes 96
+turn SELECT 1
+wait 100
+expect page Feel
+spin K3 1
+wait 40
+expect euc 2 1 1 2 1
+expect note 2 1 2 60
+expect lock 2 1 63 cut 40
+expect lock 2 1 64 cut 50
+spin K3 1
+wait 40
+said CAN'T MOVE
+expect euc 2 1 1 2 1
+expect rot 1
+expect note 2 1 2 60
+expect note 2 1 3 0
+expect lock 2 1 63 cut 40
+expect lock 2 1 64 cut 50
+expect lock 2 1 65 cut -1
+expect lanes 96
+# during a REC take, each click starts from the pattern as it is: the offset moves by the click
+projnew
+wait 100
+turn ALGO 1
+expect trk 2
+tap SEQ
+wait 100
+step 2 1 1 60 90
+euc 2 1 1 1 0 0 100 64
+turn SELECT 1
+wait 100
+expect page Feel
+tap PLAY
+wait 100
+tap REC
+wait 1400
+spin K3 1
+wait 40
+expect euc 2 1 1 2 1
+midi 91 43 64
+wait 120
+midi 81 43 00
+wait 60
+spin K3 1
+wait 40
+expect euc 2 1 1 2 2
+expect nsteps 2 2
+tap REC
+tap PLAY
+wait 200
+# a 256-step loop: 255 clicks hold at 254; one more is 0 (none); Euclid stays on
+projnew
+wait 100
+pat 1 1 256
+euc 1 1 3 4 0 0 100
+tap SEQ
+wait 100
+turn SELECT 1
+wait 100
+expect page Feel
+tapkey b2
+wait 40
+expect dsound 3
+spin K3 255
+wait 40
+expect euc 1 1 3 2 254
+expect euc 1 1 3 0 4
+spin K3 1
+wait 40
+expect euc 1 1 3 2 0
+expect euc 1 1 3 0 4

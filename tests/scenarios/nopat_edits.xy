@@ -1,0 +1,438 @@
+# (ours) "-", no pattern: every editor refuses on a stopped track (the design's guards table). T2 has "-" in scene 1 and
+# a pattern 1 of its own (a note on step 1, a lock on step 2): each way into a pattern says NO PATTERN, or changes
+# nothing (snap 1: the project as it was). What runs: REC + PLAY with T2 selected (the other tracks record), a key on
+# T2 sounds and writes nothing, MIDI in on T3's channel records into T3. Then an undo that brings "-" back cues nothing
+# and the track stops at the bar, and a latched lock editor ends when a redo brings "-"
+wait 300
+pat 2 1 16
+notes 2 1 1 1 100 60
+lock 2 1 2 cut 40
+scenedef 1 1 - 1 1 1 1 1 1 1 1
+expect spat1.2 256
+snap 1
+track 2
+tap SEQ
+wait 300
+expect page Steps
+expect knobtext 1 -
+listen
+where
+said No pattern. T2 is stopped in this scene. Turn KNOB 1 to choose.
+expect tag T2_hybrid>->S1
+# a white key on Steps: refused (upstream's)
+tapkey w3
+wait 100
+said NO PATTERN
+expect nsteps 2 1
+# SEQ held + a key: no keyboard into a stopped track's steps
+press SEQ
+tapkey w4
+wait 100
+release SEQ
+wait 100
+said NO PATTERN
+# SEQ held + OCT+: the pattern's notes an octave up, not on a stopped track
+press SEQ
+tap OCT+
+release SEQ
+wait 100
+said NO PATTERN
+expect snap 1
+# Steps' KNOB 2 to 4 (PAT LEN, SCALE, GROOVE): nothing (upstream's)
+turn K2 3
+turn K3 1
+turn K4 5
+wait 100
+expect plen2 16
+expect snap 1
+# SEL on Steps: no list
+tap SEL
+wait 100
+said NO PATTERN
+expect listopen 0
+# PRESET on Steps: out of "-" to P1 (as KNOB 1), and KNOB 1 back into it
+turn PRESET 1
+wait 100
+expect spat1.2 1
+turn K1 -1
+wait 100
+expect spat1.2 256
+turn PRESET -1
+wait 100
+expect spat1.2 256
+# Feel: a white key, SEL, KNOB 1 to 4 (GROOVE, GATE, ROTATE, RAMP)
+turn SELECT 1
+wait 200
+expect page Feel
+tapkey w3
+wait 100
+said NO PATTERN
+tap SEL
+wait 100
+said NO PATTERN
+expect listopen 0
+turn K1 5
+wait 40
+said NO PATTERN Steps' KNOB 1
+turn K2 -20
+turn K3 2
+turn K4 30
+wait 100
+expect rot 0
+expect snap 1
+turn SELECT -1
+wait 200
+expect page Steps
+# REC tapped while stopped: no step record into a stopped track
+tap REC
+wait 100
+said NO PATTERN
+unsaid STEP RECORD
+expect recarmed 0
+# REC held + KNOB 3 (the pattern's record quantise): nothing
+press REC
+turn K3 -10
+release REC
+wait 100
+expect patquant 2 1 100
+expect snap 1
+# step record armed on P1, then "-" by KNOB 1: a key on T2's sound page, a MIDI note on its channel and REC + OCT+ (the
+# cursor's step cleared) write nothing (NO PATTERN), and PLAY with a count-in starts nothing
+turn K1 1
+wait 100
+expect spat1.2 1
+tap REC
+wait 100
+expect recarmed 1
+turn K1 -1
+wait 100
+expect spat1.2 256
+tap ENV
+wait 100
+tapkey w3
+wait 100
+said NO PATTERN
+expect nsteps 2 1
+midi 91 3C 64
+wait 40
+midi 81 3C 00
+wait 100
+said NO PATTERN
+expect snap 1
+press REC
+tap OCT+
+release REC
+wait 100
+said NO PATTERN
+expect recarmed 1
+expect snap 1
+countin 1
+tap PLAY
+wait 200
+said NO PATTERN
+expect playing 0
+expect rec 0
+countin off
+tap SEQ
+wait 200
+expect page Steps
+expect snap 1
+# SEL + a knob on T2's sound page, a lock lane on P1: NO PATTERN, the lane kept (knob_clear)
+tap ENV
+turn SELECT 1
+wait 100
+press SEL
+turn K1 1
+release SEL
+wait 100
+said NO PATTERN
+expect lane 2 1 cut 1
+# Arrange's KNOB 3 (AMOUNT: the pattern's groove): nothing
+tap HOME
+wait 200
+expect page Arrange
+expect knobtext 4 -
+turn K3 7
+wait 100
+expect snap 1
+# a kit track with "-": its black key held + KNOB 2 (DRM LEN) writes no length
+scenedef 1 - - 1 1 1 1 1 1 1 1
+track 1
+tap SEQ
+wait 200
+expect page Steps
+key b0 down
+wait 40
+turn K2 -1
+wait 40
+key b0 up
+wait 40
+expect dlen 1 1 0
+scenedef 1 1 - 1 1 1 1 1 1 1 1
+track 2
+wait 100
+# what runs: REC + PLAY with T2 selected starts, playing and recording; a key on T2's sound page sounds and writes
+# nothing into P1; MIDI in on T3's channel records into T3
+tap ENV
+wait 100
+press REC
+tap PLAY
+release REC
+wait 300
+expect playing 1
+expect rec 1
+key w3 down
+wait 40
+expect sounding 59
+key w3 up
+wait 40
+midi 92 3C 64
+wait 120
+midi 82 3C 00
+wait 400
+tap PLAY
+wait 200
+expect playing 0
+expect nsteps 2 1
+expect filled3 1
+# an undo that brings "-" back into the scene playing (ours: scene_follow): PASTE SCENE of scene 2 (T2 P1) over scene
+# 1 while it plays starts T2 at the bar; its undo cues nothing (0xFF was cued as P8) and T2 stops at the next bar,
+# its playhead still on its last step (15) half a second on
+scenedef 2 1 1 1 1 1 1 1 1 1 1
+tap HOME
+wait 200
+expect page Arrange
+tapkey w1
+wait 100
+expect scene 2
+tap SEL
+row COPY SCENE
+tap SEL
+wait 50
+tapkey w0
+wait 100
+expect scene 1
+tap PLAY
+wait 500
+expect step 2 0
+tap SEL
+row PASTE SCENE
+tap SEL
+wait 50
+expect spat1.2 1
+wait 2500
+expect step 2 10
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect spat1.2 256
+expect cue2 0
+wait 2000
+expect step 2 15
+wait 500
+expect step 2 15
+tap PLAY
+wait 200
+# a latched lock editor on T2's P1 and a redo that brings "-" back: the editor ends, the page says No pattern.
+# Scene 1 (T2 "-") copied, pasted over scene 2 (T2 P1), undone; the editor latched on Steps; GLO + OCT+ redoes
+tap SEL
+row COPY SCENE
+tap SEL
+wait 50
+tapkey w1
+wait 100
+expect scene 2
+tap SEL
+row PASTE SCENE
+tap SEL
+wait 50
+expect spat2.2 256
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect spat2.2 1
+tap SEQ
+wait 200
+expect page Steps
+key w0 down
+wait 30
+tap LFO
+wait 30
+key w0 up
+wait 60
+expect editor 1
+press GLO
+tap OCT+
+release GLO
+wait 60
+expect spat2.2 256
+expect editor 0
+expect sel 0
+where
+said No pattern. T2 is stopped in this scene. Turn KNOB 1 to choose.
+# a MIDI chord into step record across "-": its first note written on P1, "-" set on Arrange while it is held; the
+# chord's next note writes nothing, not even its velocity on the step the first wrote
+turn K1 1
+wait 100
+expect spat2.2 1
+tap REC
+wait 100
+expect recarmed 1
+tap ENV
+wait 100
+midi 91 3C 64
+wait 40
+tap HOME
+wait 200
+expect page Arrange
+turn K4 -1
+wait 100
+expect spat2.2 256
+midi 91 3E 50
+wait 40
+said NO PATTERN
+midi 81 3E 00
+midi 81 3C 00
+wait 40
+expect stepvel 2 1 2 100
+# (G7 fix rounds: R11, by construction; R12) a kit's sound pages (EDIT, ENV, FX, LFO) on a kit with "-" behave as
+# upstream's Steps page: no steps there, so a plain key plays the kit's sound and writes nothing; what would write
+# says NO PATTERN (with this page's hint) and writes nothing: SEQ held + a key, a key held + a knob (a lock), PRESET
+# over a held key (its sounds in turn), SEL over a held key (the step's list), a key while recording, a key with step
+# record armed. The key lights show nothing of pattern 1 there
+tap REC
+wait 100
+expect recarmed 0
+projnew
+wait 100
+hits 1 1 1 x...............
+lock 1 1 1 cut 40
+scenedef 1 - 1 1 1 1 1 1 1 1 1
+snap 3
+track 1
+tap ENV
+wait 100
+listen
+# the black keys' glow stays (they pick the sound the knobs edit: the one shown lit, the others dim); the white keys, none
+expect keys ................ #----------
+expect drumhits 1
+key w5 down
+wait 40
+expect drumhits 2
+key w5 up
+wait 100
+unsaid NO PATTERN
+expect snap 3
+press SEQ
+tapkey w5
+wait 40
+release SEQ
+wait 100
+said NO PATTERN SEQ, then KNOB 1
+expect drumhits 2
+expect snap 3
+key w0 down
+wait 40
+turn K1 3
+wait 40
+said NO PATTERN
+key w0 up
+wait 100
+expect snap 3
+key w0 down
+wait 40
+turn PRESET 1
+wait 40
+said NO PATTERN
+unsaid SOUND
+key w0 up
+wait 100
+key w0 down
+wait 400
+tap SEL
+wait 60
+key w0 up
+wait 60
+said NO PATTERN
+expect listopen 0
+expect snap 3
+press REC
+tap PLAY
+release REC
+wait 300
+expect rec 1
+tapkey w5
+wait 100
+said NO PATTERN
+tap PLAY
+wait 200
+expect playing 0
+expect snap 3
+scenedef 1 1 1 1 1 1 1 1 1 1 1
+tap REC
+wait 100
+expect recarmed 1
+scenedef 1 - 1 1 1 1 1 1 1 1 1
+tapkey w5
+wait 100
+said NO PATTERN
+tap REC
+wait 100
+expect recarmed 0
+expect snap 3
+# Weave's KEEP AS PATTERN on a stopped track: it would weave pattern 1, which the track is not playing
+notes 2 1 1 1 100 C4
+notes 3 1 1 1 100 E4
+weaveset 2 3 1 bars
+scenedef 1 - - 1 1 1 1 1 1 1 1
+snap 4
+track 2
+tap ARP
+turn SELECT 1
+wait 50
+expect page Weave
+tap SEL
+wait 50
+row KEEP AS PATTERN
+tap SEL
+wait 100
+said NO PATTERN
+expect snap 4
+# (re-review 1, m-c) CLEAR notes and locks from a Steps list left open (no step selected) while "-" arrives: NO
+# PATTERN, nothing cleared, never CLEARED; (m-d) SEQ + OCT on a kit with "-": NO PATTERN first, not NO OCTAVES
+projnew
+wait 100
+notes 2 1 1 1 100 60
+lock 2 1 2 cut 40
+track 2
+tap SEQ
+wait 200
+expect page Steps
+tap SEL
+wait 100
+row CLEAR
+turn ALGO 2
+wait 200
+said CLEAR notes and locks
+scenedef 1 1 - 1 1 1 1 1 1 1 1
+snap 5
+tap SEL
+wait 100
+said NO PATTERN
+unsaid CLEARED
+expect snap 5
+tap HOME
+wait 100
+scenedef 1 - - 1 1 1 1 1 1 1 1
+track 1
+tap SEQ
+wait 200
+expect page Steps
+press SEQ
+tap OCT+
+release SEQ
+wait 100
+said NO PATTERN
+unsaid NO OCTAVES

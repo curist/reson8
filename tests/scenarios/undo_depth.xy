@@ -1,0 +1,517 @@
+# how deep the undo history goes, for four ways of editing, each from a new project and one stage at a time (a wait
+# closes the stage before). undostats after each group prints the stages kept, the bytes used and the largest stage.
+# (local fork, rated-320: the depths as measured on 2026-11-06, most of them the cap, UNDO_N 16)
+wait 300
+# 1. a knob turn a stage on tracks 2-8, 40 stages
+projnew
+wait 300
+# (the tracks on the hybrid: the band is drawn at random, and the pulse's reserved knobs hold 0 alone)
+preset 2 bass
+preset 3 grand
+preset 4 grand
+preset 5 grand
+preset 6 grand
+preset 7 grand
+preset 8 grand
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO -6
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO -6
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO -6
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO -6
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO -6
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+turn ALGO 1
+tap EDIT
+turn K2 3
+wait 1200
+undostats
+expect undos 16
+
+# 2. a step a stage on tracks 1-4 and patterns 1-2 (40 stages), then 10 more, each step with a lock
+projnew
+wait 300
+tap SEQ
+tap HOME
+tap HOME
+tap SEQ
+tapkey w0
+wait 1200
+tapkey w1
+wait 1200
+tapkey w2
+wait 1200
+tapkey w3
+wait 1200
+tapkey w4
+wait 1200
+tap HOME
+turn K4 1
+tap SEQ
+tapkey w0
+wait 1200
+tapkey w1
+wait 1200
+tapkey w2
+wait 1200
+tapkey w3
+wait 1200
+tapkey w4
+wait 1200
+tap HOME
+turn ALGO 1
+tap SEQ
+tapkey w0
+wait 1200
+tapkey w1
+wait 1200
+tapkey w2
+wait 1200
+tapkey w3
+wait 1200
+tapkey w4
+wait 1200
+tap HOME
+turn K4 1
+tap SEQ
+tapkey w0
+wait 1200
+tapkey w1
+wait 1200
+tapkey w2
+wait 1200
+tapkey w3
+wait 1200
+tapkey w4
+wait 1200
+tap HOME
+turn ALGO 1
+tap SEQ
+tapkey w0
+wait 1200
+tapkey w1
+wait 1200
+tapkey w2
+wait 1200
+tapkey w3
+wait 1200
+tapkey w4
+wait 1200
+tap HOME
+turn K4 1
+tap SEQ
+tapkey w0
+wait 1200
+tapkey w1
+wait 1200
+tapkey w2
+wait 1200
+tapkey w3
+wait 1200
+tapkey w4
+wait 1200
+tap HOME
+turn ALGO 1
+tap SEQ
+tapkey w0
+wait 1200
+tapkey w1
+wait 1200
+tapkey w2
+wait 1200
+tapkey w3
+wait 1200
+tapkey w4
+wait 1200
+tap HOME
+turn K4 1
+tap SEQ
+tapkey w0
+wait 1200
+tapkey w1
+wait 1200
+tapkey w2
+wait 1200
+tapkey w3
+wait 1200
+tapkey w4
+wait 1200
+undostats
+expect undos 16
+tap HOME
+turn ALGO -2
+turn K4 -1
+tap SEQ
+tapkey w5
+lock 2 1 6 e1 20
+wait 1200
+tapkey w6
+lock 2 1 7 e1 25
+wait 1200
+tapkey w7
+lock 2 1 8 e1 30
+wait 1200
+tapkey w8
+lock 2 1 9 e1 35
+wait 1200
+tapkey w9
+lock 2 1 10 e1 40
+wait 1200
+tap HOME
+turn K4 1
+tap SEQ
+tapkey w5
+lock 2 2 6 e1 45
+wait 1200
+tapkey w6
+lock 2 2 7 e1 50
+wait 1200
+tapkey w7
+lock 2 2 8 e1 55
+wait 1200
+tapkey w8
+lock 2 2 9 e1 60
+wait 1200
+tapkey w9
+lock 2 2 10 e1 65
+wait 1200
+undostats
+expect undos 16
+
+# 3. a REC take of 4 bars on track 2 with notes, then 10 knob stages (up and down: never stuck at an end, where a
+# turn changes nothing and makes no stage)
+projnew
+wait 300
+turn ALGO 1
+expect trk 2
+tap SEQ
+press REC
+tap PLAY
+release REC
+wait 100
+key 0 down
+wait 200
+key 0 up
+wait 200
+wait 100
+key 4 down
+wait 200
+key 4 up
+wait 200
+wait 100
+key 7 down
+wait 200
+key 7 up
+wait 200
+wait 100
+key 12 down
+wait 200
+key 12 up
+wait 200
+wait 100
+key 1 down
+wait 200
+key 1 up
+wait 200
+wait 100
+key 5 down
+wait 200
+key 5 up
+wait 200
+wait 100
+key 8 down
+wait 200
+key 8 up
+wait 200
+wait 100
+key 13 down
+wait 200
+key 13 up
+wait 200
+wait 100
+key 2 down
+wait 200
+key 2 up
+wait 200
+wait 100
+key 6 down
+wait 200
+key 6 up
+wait 200
+wait 100
+key 9 down
+wait 200
+key 9 up
+wait 200
+wait 100
+key 14 down
+wait 200
+key 14 up
+wait 200
+wait 100
+key 3 down
+wait 200
+key 3 up
+wait 200
+wait 100
+key 7 down
+wait 200
+key 7 up
+wait 200
+wait 100
+key 10 down
+wait 200
+key 10 up
+wait 200
+wait 100
+key 15 down
+wait 200
+key 15 up
+wait 200
+tap PLAY
+wait 1200
+undostats
+expect undos 1
+tap EDIT
+turn K2 3
+wait 1200
+turn K2 -3
+wait 1200
+turn K2 3
+wait 1200
+turn K2 -3
+wait 1200
+turn K2 3
+wait 1200
+turn K2 -3
+wait 1200
+turn K2 3
+wait 1200
+turn K2 -3
+wait 1200
+turn K2 3
+wait 1200
+turn K2 -3
+wait 1200
+undostats
+expect undos 11
+
+# 4. mixed: steps, knobs, a master change, a song edit, then 10 more steps
+projnew
+wait 300
+tap SEQ
+turn ALGO 1
+tapkey w0
+wait 1200
+tapkey w1
+wait 1200
+tapkey w2
+wait 1200
+tapkey w3
+wait 1200
+tapkey w4
+wait 1200
+tap EDIT
+turn K2 3
+wait 1200
+turn K2 3
+wait 1200
+turn K2 3
+wait 1200
+turn K2 3
+wait 1200
+turn K2 3
+wait 1200
+mst color 18
+wait 1200
+mst lo 30
+wait 1200
+tap SEQ
+tapkey w5
+wait 1200
+tapkey w6
+wait 1200
+tapkey w7
+wait 1200
+tapkey w8
+wait 1200
+tapkey w9
+wait 1200
+song 1:2 2:2
+tap HOME
+turn SELECT 1
+tapkey w0
+wait 1200
+undostats
+expect undos 16
+tap SEQ
+tapkey w0
+wait 1200
+tapkey w1
+wait 1200
+tapkey w2
+wait 1200
+tapkey w3
+wait 1200
+tapkey w4
+wait 1200
+tapkey w5
+wait 1200
+tapkey w6
+wait 1200
+tapkey w7
+wait 1200
+tapkey w8
+wait 1200
+tapkey w9
+wait 1200
+undostats
+expect undos 16

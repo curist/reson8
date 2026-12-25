@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "reson8",
+  "name": "RESON-8",
+  "license": "MPL-2.0",
+  "tagline": "a pocket groovebox",
+  "source": "https://github.com/curist/reson8",
+  "hardware": {
+    "models": ["FM-1"],
+    "flash": ["856014", "B36014"],
+    "features": ["bluetooth-midi", "bluetooth-midi-devices", "bluetooth-audio", "usb-audio-in", "usb-midi-host", "second-core", "screen-reader", "backup", "resources"]
+  },
+  "credits": "Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments). Derived from LOOM-8 by Charles Vestal (MPL-2.0). The hybrid engine: inspired by fm1-piano by FartyPants (no code from it). Frames: LOOM-8's jacquard. h1: Jake Handy's h1 (MIT). Lofi: after Felucca-Engines by Leo Kuroshita (MIT). The chorus: after NuSaw (MIT). The hybrid's recordings: the EP200 from Wurlitzer EP200 samples by Greg Sullivan (sullivang.net, CC BY 3.0); the violin from the University of Iowa Electronic Music Studios (free for any use); the others CC0, from VCSL and VSCO 2 CE (Versilian Studios, Ivy Audio), FreePats, Meta Open Sound, and Karoryfer and bigcat. Reverb: the plate after 9W9 by athousanddetails (with permission), the PlayStation modes PSXVerb (MIT). The gate: Open-XY's Trance Gate (MIT). The x drums: after MACHINEDRUM by Omodaka9375 (MIT); sophie: Sophie by Matt Estela (MIT); clang: digisophie (MIT). USB MIDI host: Melodee's, by Adrien Tibi and Kerem Kilic (MPL-2.0). Bluetooth: Optimist's stack by Henri David (MPL-2.0), with Android's SBC encoder (Apache-2.0), micro-ecc by Kenneth MacKay (BSD-2-Clause) and the radio's set-up after JieLi's AC79 SDK (Apache-2.0). Fonts: Barlow, Terminus (SIL OFL 1.1)."
+}

@@ -1,0 +1,231 @@
+# (local fork, rated-320) undo of a scene made by a white key on Arrange: the scene goes and the one it was made
+# over plays again; redo makes it again and plays it. The song's slots and a scene cleared keep their undo
+wait 300
+expect page Arrange
+expect scene 1
+expect used 1
+scenedef 1 1 2
+# a scene a key made: one undo takes it back, the scene before it playing again; the redo plays it again
+tapkey w1
+wait 40
+expect scene 2
+expect used 3
+expect dirty 1
+expect undos 1
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect scene 1
+expect used 1
+expect undos 0
+expect redos 1
+shot scene_made_undone.png
+press GLO
+tap OCT+
+release GLO
+wait 40
+expect scene 2
+expect used 3
+expect pat2 2
+expect redos 0
+# a scene made far from the one playing: the undo comes back to it, not to its neighbour
+projnew
+wait 40
+expect used 1
+tapkey w4
+wait 40
+expect scene 5
+expect used 17
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect scene 1
+expect used 1
+# two scenes made within the undo window are one stage: the undo takes both, the redo brings both back and the
+# transport stays (which of them to play is not the history's to say: a key's)
+projnew
+wait 40
+tapkey w1
+tapkey w2
+wait 40
+expect scene 3
+expect used 7
+expect undos 1
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect scene 1
+expect used 1
+press GLO
+tap OCT+
+release GLO
+wait 40
+expect used 7
+expect scene 1
+# the song can play a scene that was never made (a slot is added for any: the white keys, the SCENE knob, a
+# cleared scene): a song undo then changes nothing to the ear and makes no scene
+projnew
+wait 40
+scenedef 1 1 2
+song 3:4
+turn SELECT 1
+expect page Song
+tap PLAY
+wait 300
+expect scene 3
+expect pat2 1
+expect used 1
+tapkey w0
+wait 100
+expect songlen 2
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect songlen 1
+expect scene 3
+expect pat2 1
+expect used 1
+tap PLAY
+# a redo that brings back the scene the song is playing while it doesn't exist keeps the scene the stage has, not
+# the empty slot's
+projnew
+wait 40
+tap HOME
+expect page Arrange
+scenedef 1 1 2
+song 3:4
+expect page Arrange
+tapkey w2
+wait 40
+expect scene 3
+expect spat3.2 2
+wait 1200
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect scene 1
+expect used 1
+turn SELECT 1
+expect page Song
+tap PLAY
+wait 300
+expect scene 3
+press GLO
+tap OCT+
+release GLO
+wait 40
+expect used 5
+expect spat3.2 2
+tap PLAY
+# the knob makes no scene (LOOM-8 d1de146/80d7fca, 2026-11-22: it steps through the scenes in use), so the undo
+# behind it is the white key's; a scene MIDI made is still unmade to the scene it was made from
+projnew
+wait 40
+tap HOME
+expect page Arrange
+tapkey w8
+wait 40
+expect scene 9
+wait 1200
+turn PRESET 1
+wait 40
+expect scene 1                 # (the scenes in use are 1 and 9: it comes round to 1)
+expect used 257                # (and makes none: 257 is scenes 1 and 9, not 769)
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect scene 1
+expect used 1                  # (the key's scene, the only one the knob did not put in between)
+projnew
+wait 40
+expect page Arrange
+tapkey w8
+wait 40
+expect scene 9
+wait 1200
+midi CA 09
+wait 40
+expect scene 10
+wait 1200
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect scene 9
+expect used 257
+# while playing: a scene made and cued, undone before the bar line: the cue is off (the bar line would apply a
+# scene that no longer exists), and the scene playing keeps its patterns; the redo cues it again
+projnew
+wait 40
+scenedef 1 1 2
+tapkey w0
+wait 40
+expect pat2 2
+tap PLAY
+wait 300
+expect scene 1
+tapkey w1
+wait 40
+expect used 3
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect used 1
+expect pat2 2
+wait 2500
+expect scene 1
+expect pat2 2
+press GLO
+tap OCT+
+release GLO
+wait 40
+expect used 3
+expect scene 1
+wait 2500
+expect scene 2
+expect pat2 2
+tap PLAY
+# the song's slots: a key's slot inserted, undone away, redone: the scene playing never moves
+turn SELECT 1
+expect page Song
+tapkey w2
+wait 40
+expect songlen 1
+expect slotsc1 3
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect songlen 0
+press GLO
+tap OCT+
+release GLO
+wait 40
+expect songlen 1
+expect scene 2
+# a scene cleared, then undone: back
+tap HOME
+expect page Arrange
+tapkey w1
+wait 40
+expect used 3
+key w1 down
+wait 1100
+expect ask 1
+key w1 up
+tap SEL
+wait 40
+expect ask 0
+expect used 1
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect used 3

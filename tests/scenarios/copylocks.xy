@@ -1,0 +1,51 @@
+# the p-lock guard (2026-11-20, plan step 1): a lock travels only where the destination names that param the same
+# way, and nothing is said when one stays behind. Cutoff (named the same on every melodic engine) and the level
+# come; the engine's own knob and the player's are left behind entirely (no lane at all), and on a MIDI track the attack (renamed to a CC knob)
+# does too
+wait 300
+projnew
+knob 2 engine hybrid
+knob 2 player arp
+turn ALGO 1
+expect trk 2
+tap SEQ
+notes 2 1 1 4 100 60 64
+lock 2 1 1 cut 40
+lock 2 1 1 a 20
+lock 2 1 1 e1 30
+lock 2 1 1 p1 3
+lock 2 1 1 level 45
+listen
+# the copy armed on T2's step 1 (held past a tap), then pasted on T3: another engine, another player
+key w0 down
+wait 800
+expect head *|S1:_C4_E4
+key w0 up
+wait 30
+knob 3 engine pulse
+knob 3 player strum
+turn ALGO 1
+expect trk 3
+tapkey w8
+wait 30
+unsaid PASTED
+expect lock 3 1 9 cut 40
+expect lock 3 1 9 a 20
+expect lock 3 1 9 level 45
+expect lock 3 1 9 e1 -1
+expect lock 3 1 9 p1 -1
+# a MIDI track renames the envelope knobs to CC numbers: the attack stays behind, the cutoff comes
+knob 3 engine midi
+turn ALGO -1
+expect trk 2
+key w0 down
+wait 800
+key w0 up
+wait 30
+turn ALGO 1
+expect trk 3
+tapkey w10
+wait 30
+expect lock 3 1 11 cut 40
+expect lock 3 1 11 a -1
+expect lock 3 1 11 level 45

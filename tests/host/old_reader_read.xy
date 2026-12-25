@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: MPL-2.0
+# what a build reads of the store tests/host/old_reader_test.sh wrote (@STORE@ and @USET@ are its runner's). uset is a
+# mask, a bit a user preset, not a count: 3 is U1 and U2 (this build), 0 is none -- the build before engine 6 reads no
+# version 2 object at all (its container is version 1's, and a version it does not know is refused, not read as
+# something else). This build also reads both projects by name; that build reads both as the defaults' NEW.
+storeload @STORE@
+presetsreload
+expect uset @USET@
+projload 2
+projload 1

@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MPL-2.0
+# The drums' sends from a synth track alone (data-centric render Task 19b): a synth track in the drums group sends into
+# dsn* (the drums' float sends) while no kit sounds and no group filter is on -- the only writer into dsn* there, so
+# render_sub adds dsn* into s1 / s2 (grp_settle's pass) on its word (dsn_w); the mix dump (tools/mix_dumps.sh) moves if
+# that word misses it. T2 a PM track in the drums group, both sends full, FX I and FX II at full level; nothing else plays.
+wait 300
+projnew
+wait 100
+knob 2 engine pm
+turn ALGO 1
+expect trk 2
+group 2 drums
+expect group2 1
+param 2 send1 127
+param 2 send2 127
+param 11 level 127
+param 12 level 127
+tap EDIT
+step 2 1 1 84
+step 2 1 5 88
+step 2 1 9 91
+step 2 1 13 95
+tap PLAY
+wait 500
+peakreset
+wait 1500
+expect peak_db_min -66
+expect heals 0
+expect fqtrips 0

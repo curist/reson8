@@ -1,0 +1,41 @@
+# the envelopes' long times (synth.h ENV_HI): attack, decay and release past 127 (10 s, as before) to 146 (~40 s), by
+# hand; a note released at the top still sounds 20 s on. A CC and the dice stay 0..127 (LOOM 6dc6ec2)
+wait 300
+spin ALGO 1
+listen
+tap ENV
+wait 100
+expect page Amp_env
+spin K4 200
+wait 100
+expect par2.r 146
+expect knobtext 4 39.7_s
+shot long_release.png
+spin K4 -19
+wait 100
+expect par2.r 127
+spin K4 19
+wait 100
+# a CC in on T2's channel reaches 127 at most (CC 72 is the release): 146 is not a CC's value
+midi B1 48 7F
+wait 20
+expect par2.r 127
+# CC OUT: the knob one step into the long times sends 127, not 146
+param 2 r 145
+ccreset
+turn K4 1
+wait 20
+expect par2.r 146
+expect ccouts 1
+expect ccst 177
+expect ccd1 72
+expect ccd2 127
+spin K4 19
+wait 100
+wav long.wav
+play 2 C3 on
+wait 200
+play 2 C3 off
+wait 20000
+expect peak_db_min -90
+wavstop

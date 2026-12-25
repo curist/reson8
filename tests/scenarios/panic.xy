@@ -1,0 +1,36 @@
+# SEL held + PLAY (upstream f5dd18c): every sound stops at once, whatever its release, and the song plays on; the SEL
+# let go after it opens nothing. T1 on a release of 127 rings for seconds after its key is up. Then the sustain pedal
+# (MIDI CC 64, upstream 3c06ce4) on T1's channel: a key let go under it is still held until it comes up
+wait 300
+projnew
+master 0
+listen
+knob 1 engine hybrid
+param 1 r 127
+tap PLAY
+wait 100
+expect playing 1
+play 1 60 on 100
+wait 100
+play 1 60 off
+wait 200
+expect voices 1                                # (its release, ringing)
+press SEL
+tap PLAY
+release SEL
+said ALL NOTES OFF
+wait 40                                        # (retrig's fade, 4 ms, and a block or two)
+expect voices 0
+expect playing 1
+expect page Arrange
+# (ALL NOTES OFF on Setup's SEL list is the same engine_panic: A_PANIC)
+midi B0 40 7F
+midi 90 3C 64
+wait 100
+midi 80 3C 00
+wait 200
+expect held1 1                                 # (the pedal holds it)
+midi B0 40 00
+wait 100
+expect held1 0
+expect voices 1                                # (let go: its release rings)

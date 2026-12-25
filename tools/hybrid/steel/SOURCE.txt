@@ -1,0 +1,11 @@
+The hybrid's steel-string (tools/hybrid_cal.py --set steel): Meta Open Sound, Meta Steel Guitar, the medium layer (Vel02) and, for E2, the hard layer (Vel03: the owner's round 3);
+CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/); repo facebookincubator/Meta-open-sound, release meta-steel-guitar-v1.0.0, meta-steel-guitar-wav.zip,
+SHA-256 771561fd4090d5614149f6dae5141586cea8dd0f5989a55fa7a9f85473fe1310. Its names sound as written.
+steel.rec and steel.atk are derived from these recordings (MIDI root, file, SHA-256):
+
+  40  INSGuitarSteel_StringLowE_Vel03_E2_01.wav  2affffd7117c886237df8cd28e5391e9580f07c72d87807264194f7fdc72bcf8
+  48  INSGuitarSteel_StringA_Vel02_C3_01.wav  bcf10e28cbae32e8754bf373d242365ec233ff2267a3afaa309b6e3d3f62bff1
+  55  INSGuitarSteel_StringD_Vel02_G3_01.wav  8ec65839671a3bec94270da0a606e491ad6b306eb282f88745fccf27cde8edbd
+  62  INSGuitarSteel_StringG_Vel02_D4_01.wav  a6c5a548919fd53a6b679e1128548058f0983328a740f046820bc3bc5b96c0f6
+  69  INSGuitarSteel_StringB_Vel02_A4_01.wav  48c3f1268da76ae9583721b0190a6ebc3fc9f3644124cfba2a09df484055e162
+  79  INSGuitarSteel_StringHighE_Vel02_G5_01.wav  4e04e091f37504988246864a912bc9dcdcaa22ee8c62cbed2da28a20884b0391

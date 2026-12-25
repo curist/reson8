@@ -1,0 +1,93 @@
+# The settings frame (app/settings_sx.c: F0 7D 4C 52 op [value] F7; tools/unit_guard.py), so a script sets AUTOSAVE
+# and AUDIO TO without driving the panel. Every request is answered: F0 7D 4C 52 op rc autosave unsaved audio_to
+# route DEVICE.. 00 F7 (rc 0 done, 1 the row's save failed, 2 a request not known; autosave 1 on; unsaved: edits not
+# saved yet; audio_to 0 FM-1, 1 BT, 2 USB, in force; route 0 settled, 1 pending; DEVICE: the AUDIO DEVICE row's
+# words). A set goes through the SETTINGS row's own code: AUTOSAVE marks and saves when stopped (so the frame leaves
+# the project saved), AUDIO TO is the knob's value, the route following 750 ms after; neither is refused while
+# playing, as the panel refuses neither.
+wait 1500
+projsave 2
+wait 100
+expect dirty 0
+sysex_out
+# get: autosave on, nothing unsaved, the computer (USB) settled, no device ("-")
+sysex F0 7D 4C 52 01 F7
+expect_sysex F0 7D 4C 52 01 00 01 00 02 00 2D 00 F7
+# AUTOSAVE off: the row's code, so saved at once (stopped, the project has a slot), nothing unsaved after
+sysex F0 7D 4C 52 02 00 F7
+expect_sysex F0 7D 4C 52 02 00 00 00 02 00 2D 00 F7
+expect dirty 0
+# ... and kept: an edit waits for SAVE (the autosave's 3 s pass with nothing saved), the get says it is unsaved
+tap SEQ
+tapkey w2
+wait 4500
+expect dirty 1
+sysex_out
+sysex F0 7D 4C 52 01 F7
+expect_sysex F0 7D 4C 52 01 00 00 01 02 00 2D 00 F7
+# off again while an edit waits: the row's save takes the edit too (what the panel's row does)
+sysex F0 7D 4C 52 02 00 F7
+expect_sysex F0 7D 4C 52 02 00 00 00 02 00 2D 00 F7
+expect dirty 0
+# requests not known: answered rc 2, nothing changed
+sysex_out
+sysex F0 7D 4C 52 02 05 F7
+expect_sysex F0 7D 4C 52 02 02 00 00 02 00 2D 00 F7
+sysex F0 7D 4C 52 03 07 F7
+expect_sysex F0 7D 4C 52 03 02 00 00 02 00 2D 00 F7
+sysex F0 7D 4C 52 09 F7
+expect_sysex F0 7D 4C 52 09 02 00 00 02 00 2D 00 F7
+sysex F0 7D 4C 52 02 F7
+expect_sysex F0 7D 4C 52 02 02 00 00 02 00 2D 00 F7
+sysex F0 7D 4C 52 01 00 F7
+expect_sysex F0 7D 4C 52 01 02 00 00 02 00 2D 00 F7
+expect audioto 2
+# AUDIO TO BT: the knob's value, answered pending (USB still in force); the route follows 750 ms after, and the choice
+# is marked as the knob's is (unsaved 1)
+sysex_out
+sysex F0 7D 4C 52 03 01 F7
+expect_sysex F0 7D 4C 52 03 00 00 00 02 01 2D 00 F7
+wait 300
+expect audioto 2
+wait 900
+expect audioto 1
+expect audioblk 1
+sysex_out
+sysex F0 7D 4C 52 01 F7
+expect_sysex F0 7D 4C 52 01 00 00 01 01 00 63 68 6F 6F 73 65 00 F7
+# a device chosen from AUDIO DEVICE's list (the simulator's "Speaker"): the get names it while it streams
+tap GLO
+tap SEL
+row AUDIO DEVICE
+wait 100
+tap SEL
+wait 1100
+tap SEL
+wait 800
+tap GLO
+wait 300
+sysex_out
+sysex F0 7D 4C 52 01 F7
+expect_sysex F0 7D 4C 52 01 00 00 01 01 00 53 70 65 61 6B 65 72 00 F7
+# AUTOSAVE off once more: saved, nothing unsaved (the guard's last step after a route change)
+sysex F0 7D 4C 52 02 00 F7
+expect_sysex F0 7D 4C 52 02 00 00 00 01 00 53 70 65 61 6B 65 72 00 F7
+expect dirty 0
+# while playing: neither refused (the panel refuses neither); AUTOSAVE on is set and marked, not saved
+tap HOME
+tap PLAY
+wait 300
+sysex_out
+sysex F0 7D 4C 52 02 01 F7
+expect_sysex F0 7D 4C 52 02 00 01 01 01 00 53 70 65 61 6B 65 72 00 F7
+expect dirty 1
+sysex F0 7D 4C 52 03 00 F7
+expect_sysex F0 7D 4C 52 03 00 01 01 01 01 53 70 65 61 6B 65 72 00 F7
+wait 1200
+expect audioto 0
+expect audioblk 0
+tap PLAY
+wait 300
+sysex_out
+sysex F0 7D 4C 52 01 F7
+expect_sysex F0 7D 4C 52 01 00 01 01 00 00 2D 00 F7

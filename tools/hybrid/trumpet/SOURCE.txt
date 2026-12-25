@@ -1,0 +1,19 @@
+The hybrid's trumpet (tools/hybrid_cal.py --set trumpet): VSCO 2 CE (VS Chamber Orchestra: Community Edition), trumpet, sustained straight (sus) for the roots and with vibrato (susvib) for the motion;
+the repository's LICENSE is CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/), and its Readme.txt asks for credit to Versilian Studios/Sam Gossner and Ivy Audio/Simon Dalzell, and a link to the VSCO: CE homepage (https://vis.versilstudios.com/vsco-community.html);
+repo sgossner/VSCO-2-CE, commit 440300901dfe9275fd84e0b7763af1f8443ae62e. VSCO 2's names run an octave low: its "F2" sounds F3 (174.61 Hz) and its "C5" sounds C6.
+trumpet.rec and trumpet.atk are derived from these recordings (MIDI root, file, SHA-256):
+
+  53  Sum_SHTrumpet_sus_F2_v1_rr1.wav  abda84b86c7eb12a236e976230bbde9898c709f39ba992424b5426bf612c915b
+  60  Sum_SHTrumpet_sus_C3_v1_rr1.wav  fc49adedf0922c42583145eedd7ba4707cf97a92fb446b73bf160003190efebe
+  63  Sum_SHTrumpet_sus_D#3_v1_rr1.wav  360a5b80fcb79e0ebe95b993eaaf031a47c1a5fbf9a235eb2c359ceb9796765d
+  67  Sum_SHTrumpet_sus_G3_v1_rr1.wav  949446498df4e1402f00023c91bd45c3b9a793ce8076a871b800e76ce144d4fa
+  70  Sum_SHTrumpet_sus_A#3_v1_rr1.wav  0a432ceeddcecea962e2e0ebb5c3e80be3d3f251d38c5d4ddc0df4089e97351b
+  74  Sum_SHTrumpet_sus_D4_v1_rr1.wav  fa4a3f77ead22cb58afdaa1732b9b6c8ec6033708ae339df6446a56c1b7cc8e9
+
+the motion (take) is measured from these (MIDI note, file, SHA-256):
+  53  Sum_SHTrumpet_susvib_F2_v1_rr1.wav  01af629ade4d4a78042da39e4326c8647b69600e9ea3c95501cd0a64c2058ee5
+  60  Sum_SHTrumpet_susvib_C3_v1_rr1.wav  4f26e4251a742f01c4423cf5039af412117ba60118763c4fcc2dfe2c52b73986
+  63  Sum_SHTrumpet_susvib_D#3_v1_rr1.wav  8c3b0580fe0a4f685e28a9fee7c421905d969c52a46bfb6a35195e31b5855e33
+  67  Sum_SHTrumpet_susvib_G3_v1_rr1.wav  726f8ecb796d82ec59277152e5dac6125991155fe75e3bab347fded2c5034ceb
+  70  Sum_SHTrumpet_susvib_A#3_v1_rr1.wav  9abc3c1ff7d47aa2cc1d1a8beb8ea90434baf0f64f0b7647d08b2e1766b21e78
+  74  Sum_SHTrumpet_susvib_D4_v1_rr1.wav  22b71e63e681fcb0c38d66a203bdf9a71f137757917f60bb573db83a603991c5

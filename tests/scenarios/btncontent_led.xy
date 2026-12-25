@@ -1,0 +1,111 @@
+# CONTENT LED (SETTINGS > SCREEN, directly under LIGHTS): the button content indicators' mode, off / on (default on),
+# independent of LIGHTS, and the FM-1's own setting across new and loaded projects
+wait 300
+bandnew keys
+wait 100
+# default on: T1 (the kit) has sends, so its FX button shows the quarter level; LIGHTS is on
+expect trk 1
+expect buttons Q-----##------
+tap GLO
+tap SEL
+expect rowval LIGHTS on
+expect rowval CONTENT_LED on
+# off: no content indicator
+row CONTENT LED
+turn ALGO -1
+expect rowval CONTENT_LED off
+tap GLO
+tap HOME
+wait 50
+expect buttons ------##------
+# on again
+tap GLO
+tap SEL
+row CONTENT LED
+turn ALGO 1
+expect rowval CONTENT_LED on
+tap GLO
+tap HOME
+wait 50
+expect buttons Q-----##------
+# the current page's own button is lit fully, not quarter, and returns to quarter on HOME
+tap FX
+wait 50
+expect buttons #------#------
+tap HOME
+wait 50
+expect buttons Q-----##------
+# independent of LIGHTS: with LIGHTS off only the keys and the glow go; the content indicators still show, and the
+# page's own button and SAVE stay lit
+tap GLO
+tap SEL
+row LIGHTS
+turn ALGO -1
+expect rowval LIGHTS off
+tap GLO
+tap HOME
+wait 50
+expect buttons Q.....##......
+# keys-only: the same for the content indicators
+tap GLO
+tap SEL
+row LIGHTS
+turn ALGO 1
+turn ALGO 1
+expect rowval LIGHTS keys
+tap GLO
+tap HOME
+wait 50
+expect buttons Q.....##......
+# save slot 1 with on and keys; a new project keeps the FM-1's settings (project_device_get / put)
+projsave 1
+wait 100
+# the setting survives a reboot: saved in slot 1's settings and loaded as the FM-1's own (0 on / 1 off)
+reboot
+wait 300
+expect buttons Q.....#.......
+tap GLO
+tap SEL
+expect rowval LIGHTS keys
+expect rowval CONTENT_LED on
+tap GLO
+tap HOME
+wait 50
+bandnew keys
+wait 100
+expect buttons Q.....##......
+tap GLO
+tap SEL
+expect rowval LIGHTS keys
+expect rowval CONTENT_LED on
+# change the device setting to off; loading slot 1 keeps the device's setting, as LIGHTS does
+row CONTENT LED
+turn ALGO -1
+expect rowval CONTENT_LED off
+tap GLO
+tap HOME
+wait 50
+expect buttons ......##......
+projload 1
+wait 100
+expect buttons ......#.......
+tap GLO
+tap SEL
+expect rowval LIGHTS keys
+expect rowval CONTENT_LED off
+# back to on: the quarter level returns, and a new project keeps it
+row CONTENT LED
+turn ALGO 1
+expect rowval CONTENT_LED on
+tap GLO
+tap HOME
+wait 50
+expect buttons Q.....##......
+bandnew keys
+wait 100
+expect buttons Q.....##......
+# an aux track (COND) shows no content indicators either
+turn ALGO 8
+wait 100
+expect trk 9
+expect buttons ......##......

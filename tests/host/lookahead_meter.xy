@@ -1,0 +1,45 @@
+# The look-ahead (engine.c) and the time signature: a pattern switch cued on the MIDI track and the meter set to 3/4
+# while playing, the write landing in the middle of a sixteenth (a UI write of the byte, as the list's: the sequencer
+# latches the meter at its next sixteenth). tests/host/lookahead_test.sh plays it with the look-ahead off and on and
+# compares the MIDI out and the projects saved: the same. Then set back to 4/4 at another offset in a sixteenth
+wait 300
+bpm 120
+param 4 engine 0
+pat 4 1 32 1 50 0 100
+notes 4 1 1 1 127 C5
+notes 4 1 5 1 100 E5
+notes 4 1 9 1 90 G5
+notes 4 1 13 1 80 C6
+notes 4 1 17 1 100 D5
+notes 4 1 29 1 100 B5
+lock 4 1 1 e1 10
+lock 4 1 9 e1 110
+pat 4 2 32 1 50 0 100
+notes 4 2 1 1 110 G4
+notes 4 2 3 1 100 A4
+notes 4 2 7 1 90 B4
+notes 4 2 11 1 80 D5
+notes 4 2 13 1 100 F5
+notes 4 2 21 1 100 E5
+notes 4 2 25 1 100 C5
+track 4
+tap SEQ
+tap PLAY
+bars 0.0625
+wait 250
+# pattern 2 cued (it takes the bar line), and the meter set 60 ms into a sixteenth (125 ms at 120 BPM)
+turn K1 1
+bars 0.0625
+wait 60
+meter 3/4
+bars 6
+# (the 4/4 back, 20 ms into a sixteenth, and pattern 1 cued again)
+turn K1 -1
+bars 0.0625
+wait 20
+meter 4/4
+bars 4
+tap PLAY
+wait 400
+expect playing 0
+projsave 1 la_test

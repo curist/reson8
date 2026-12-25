@@ -1,0 +1,423 @@
+# MOD VIEW (Setup, on by default): the LFOs and envelopes of the selected track's newest voice on the screen while
+# it sounds (silent: its free-running LFO and the shared LFO, which move the sound anyway): the Filter page's curve at
+# the cutoff as it sounds (the faint line stays at the knob), a tick on the knob an LFO moves, a dot along the
+# Amp env page's curve. Off in Setup, or while the load is high (over 80 % until under 70 %): the plain pictures
+wait 300
+# (this tree's factory project is at 120 BPM, and the LFO checks below count on it)
+expect tempo 120
+load 0                 # (the guard's own section forces its loads: a slow host must not trip it before then)
+spin ALGO 2
+expect trk 3
+knob 3 engine hybrid
+knob 3 ftype lp24
+knob 3 cut 64
+knob 3 fenv 64
+knob 3 ltype wave
+knob 3 ldest filter
+knob 3 lx cutoff
+knob 3 lx2 square
+knob 3 lamt 127
+knob 3 lspeed 1
+forget
+tap ENV
+turn SELECT 1
+expect page Filter
+expect modview 1
+wait 100
+# silent: the knob's cutoff, no tick
+expect modcut 120
+expect modticks 0
+# a note: the square LFO's first half opens the filter (bar 1 at 120 BPM: a second each half), then closes it
+play 3 C4 on
+wait 300
+expect modcut >200
+expect modticks 1
+shot mod_filter_open.png
+wait 1000
+expect modcut <40
+expect modticks 1
+shot mod_filter_shut.png
+play 3 C4 off
+wait 1500
+expect modcut 120
+expect modticks 0
+# the guard: a load over 80 % and MOD VIEW stops (the curve at the knob while the note sounds), back under 70 %
+play 3 C4 on
+wait 300
+expect modcut >200
+load 80                # (80 itself is not over the guard's line: it keeps showing)
+wait 800
+expect modview 1
+load 90
+wait 800
+expect modview 0
+expect modcut 120
+expect modticks 0
+load 75                # (between the two lines: it holds off)
+wait 300
+expect modview 0
+load 70                # (and exactly 70 is not under the release line either)
+wait 800
+expect modview 0
+load 60
+wait 800
+expect modview 1
+expect modticks 1
+play 3 C4 off
+load -1
+wait 1500
+# silent, the LFO free-running (filter free): it moves the sound with or without a note, so the curve and the tick
+# follow it with none. A regular LFO restarts its phase at a note: one here first, so the checks below know where the
+# square is (a bar at 120 BPM: a second a half)
+expect modcut 120
+play 3 C4 on
+wait 100
+knob 3 ldest 6
+play 3 C4 off
+wait 1500
+# the square's shut half, no note left, and the tick still there
+expect modcut <40
+expect modticks 1
+wait 1000
+# ... and its open half
+expect modcut >200
+expect modticks 1
+# back to the regular LFO (it waits for a note): the knob's cutoff, no tick
+knob 3 ldest filter
+wait 300
+expect modcut 120
+expect modticks 0
+wait 1000
+expect modcut 120
+# the shared LFO (GLO's LFO page: T9's LFO slots) on T3's cutoff with the track's own off, silent: it moves too. The
+# transport's start restarts the shared LFO, so its phase is known from there
+knob 3 ltype off
+knob 9 ltype 5
+knob 9 lspeed 4
+knob 9 lamt 127
+knob 9 ldest 0
+knob 9 lx 4
+wait 300
+tap PLAY
+wait 120
+tap PLAY
+wait 200
+expect modcut >200
+expect modticks 1
+wait 1000
+expect modcut <40
+expect modticks 1
+knob 9 ltype 0
+wait 300
+expect modcut 120
+expect modticks 0
+# a MIDI track and a kit have no voice of their own: no tick, whatever an LFO does (an LFO on a MIDI track's pan
+# was a tick on Mix with nothing behind it, and a shared one on a kit moved the keys, not the bus)
+knob 3 ltype wave
+knob 3 ldest 6
+knob 3 lx cutoff
+knob 3 lx2 square
+knob 3 lamt 127
+knob 3 lspeed 1
+wait 200
+expect modticks 1
+knob 3 engine midi
+wait 200
+expect modview 0
+expect modticks 0
+knob 3 engine kit
+wait 200
+expect modview 0
+expect modticks 0
+knob 3 engine hybrid
+knob 3 ftype lp24
+knob 3 cut 64
+knob 3 fenv 64
+knob 3 ltype wave       # (an engine change resets the sound: the LFO with it)
+knob 3 ldest 6
+knob 3 lx cutoff
+knob 3 lx2 square
+knob 3 lamt 127
+knob 3 lspeed 1
+forget
+tap ENV                # (and moves the pages: back to the Filter one)
+turn SELECT 1
+expect page Filter
+wait 200
+expect modview 1
+expect modticks 1
+# the Amp env page: the dot through a note (attack, decay, sustain held, release), none when it ends
+knob 3 ltype off
+knob 3 a 90
+knob 3 d 90
+knob 3 s 64
+knob 3 r 90
+turn SELECT -1
+expect page Amp_env
+wait 100
+expect envdot -1
+play 3 C4 on
+wait 60
+expect envdot >16
+expect envdot <60
+shot mod_env_attack.png
+# (a 90 attack at 120 BPM is about 686 ms: the decay is measured past it)
+wait 700
+expect envdot >63
+expect envdot <109
+shot mod_env_decay.png
+wait 2300
+expect envdot >109
+expect envdot <177
+shot mod_env_sustain.png
+wait 7000
+expect envdot 177
+# (after a hold this long the release is short: the hybrid's damper ends at an absolute floor, and a struck note's
+#  partials have decayed by now (SYNC 2026-11-24, "Open questions": gone by 320 ms at a 3 s hold, 140 at 10 s), so its
+#  release is not the check here: the fresh note below is. 400 ms: nearly three times the 140 ms a hold this
+#  long (about 10 s) leaves, so the wait is not racing the decay)
+play 3 C4 off
+wait 400
+expect envdot -1
+shot mod_env_release.png
+wait 6000
+expect envdot -1
+# released during the attack: the bead stays on the drawn curve (it used to be placed between two points, and a
+# level below the sustain's extrapolated past them: x -289)
+play 3 C4 on
+wait 100
+play 3 C4 off
+wait 40
+expect envdot >140
+expect envdot <226
+wait 6000
+expect envdot -1
+# Setup's MOD VIEW row (the FM-1's setting, as the theme): off, and the Filter page's curve stays at the knob
+tap GLO
+tap SEL
+listen
+row SHOW MODULATION
+wait 50
+turn ALGO -1
+wait 100
+expect modview 0
+shot mod_setup_off.png
+tap GLO
+wait 100
+forget
+tap EDIT
+forget
+tap ENV
+turn SELECT 1
+expect trk 3
+expect page Filter
+knob 3 ltype wave
+play 3 C4 on
+wait 300
+expect modcut 120
+expect modticks 0
+play 3 C4 off
+wait 1500
+# nor the free-running LFO while silent
+knob 3 ldest 6
+wait 300
+expect modcut 120
+expect modticks 0
+wait 1000
+expect modcut 120
+expect modticks 0
+knob 3 ldest filter
+# kept over a restart (saved with the project), and on again
+wait 5000
+expect dirty 0
+reboot
+wait 400
+expect modview 0
+tap GLO
+tap SEL
+row SHOW MODULATION
+wait 50
+turn ALGO 1
+wait 100
+expect modview 1
+# (ours) the MOD lanes in MOD VIEW (LOOM 2a7a649, 5a5942c): a lane on T3's cutoff, gliding 40 to 100 over 8 beats; on
+# the Filter page KNOB 1 shows the value playing, the knob's own (30, below the lane's values) a tick
+knob 3 ltype off
+knob 3 cut 30
+modpat 1 16 4
+modlane 1 3 cut glide
+modval 1 3 cut 1 40 9 100
+scenemod 1 1
+tap GLO
+wait 50
+forget
+tap ENV
+turn SELECT 1
+expect page Filter
+tap PLAY
+bars 0.5
+expect modpat 1
+expect knobnum1 >45
+expect knobnum1 <64
+expect knobtick1 31
+expect knoblive1 -1
+# MOD VIEW off: the knob's own, the value playing a red dot on its bar as a lock's, no tick
+tap GLO
+tap SEL
+row SHOW MODULATION
+wait 50
+turn ALGO -1
+wait 100
+expect modview 0
+tap GLO
+wait 50
+forget
+tap ENV
+turn SELECT 1
+expect page Filter
+expect knobnum1 30
+expect knobtick1 0
+expect knoblive1 >45
+expect knoblive1 <80
+tap GLO
+tap SEL
+row SHOW MODULATION
+wait 50
+turn ALGO 1
+wait 100
+expect modview 1
+# over 60 % load (the guard's average; under its 80, MOD VIEW stays on) the lanes' values are taken four times a second,
+# not each frame: the knob band and the pictures drawn again at most that often
+load 65
+wait 800
+expect modview 1
+mvreset
+wait 1000
+expect mvtakes >2
+expect mvtakes <6
+load 50
+wait 800
+mvreset
+wait 1000
+expect mvtakes >10
+load -1
+tap PLAY
+# the mod envelopes in MOD VIEW (landing 6b, task 11; spec 9.2, S9; LOOM c45306c): a tick on the knob a mod envelope
+# moves, the Filter page's curve at the cutoff as it sounds, the drawn byte (the frames picture's scan), and the dot
+# on the Mod env pages. T3 hybrid; env 1 on E2 (m1tgt 3) at +full, attack 0, decay 100, sustain 0
+knob 3 ltype off
+knob 3 cut 64
+knob 3 e2 30
+knob 3 m1tgt 3
+knob 3 m1amt 127
+knob 3 m1a 0
+knob 3 m1d 100
+knob 3 m1s 0
+forget
+tap ENV
+turn SELECT 1
+expect page Filter
+wait 100
+tap HOME
+wait 50
+forget
+tap EDIT
+wait 50
+expect page Engine
+wait 300
+expect modticks 0
+expect drawn3.e2 30
+play 3 C4 on
+wait 60
+expect modticks 2
+expect drawn3.e2 >60
+wait 1500
+expect drawn3.e2 <60
+expect modticks 2
+play 3 C4 off
+wait 3000
+expect modticks 0
+expect drawn3.e2 30
+# env 1 on the cutoff: the Filter curve at the cutoff as it sounds (the voice's own, once: no double count) and the knob's tick
+knob 3 e2 64
+knob 3 m1tgt 10
+knob 3 m1d 127
+knob 3 m1s 127
+knob 3 m1amt 100
+forget
+tap ENV
+turn SELECT 1
+expect page Filter
+wait 300
+expect modticks 0
+expect modcut 120
+play 3 C4 on
+wait 400
+expect modcut >135
+expect modticks 1
+expect drawn3.cut 64
+expect modcutdiff 0
+play 3 C4 off
+wait 3000
+expect modcut 120
+expect modticks 0
+# the Mod env 1 page: the dot along the curve while the note sounds, none off the note, none with MOD VIEW off
+forget
+tap ENV
+turn SELECT 3
+expect page Mod_env_1
+wait 100
+expect envdot -1
+play 3 C4 on
+wait 100
+expect envdot >16
+expect envdot <95     # (the dot moves along the curve: here, and further on a second and a half later)
+wait 1500
+expect envdot >100
+play 3 C4 off
+wait 3000
+expect envdot -1
+# env 2 with no target: no dot
+turn SELECT 1
+expect page Mod_env_2
+play 3 C4 on
+wait 300
+expect envdot -1
+play 3 C4 off
+wait 2000
+# env 2 on a frames track's scan (E2, m2tgt 3): the drawn byte moves with the note, and with MOD VIEW off it does not
+# (nor the tick, nor the Mod env page's dot)
+knob 3 engine frames
+knob 3 e2 20
+knob 3 m2tgt 3
+knob 3 m2amt 127
+knob 3 m2a 0
+knob 3 m2d 120
+knob 3 m2s 127
+forget
+tap ENV
+turn SELECT 4
+expect page Mod_env_2
+wait 300
+expect drawn3.e2 20
+expect modticks 0
+play 3 C4 on
+wait 400
+expect drawn3.e2 >40
+expect envdot >16
+tap GLO
+tap SEL
+row SHOW MODULATION
+wait 50
+turn ALGO -1
+wait 300
+expect modview 0
+expect drawn3.e2 20
+expect envdot -1
+expect modticks 0
+turn ALGO 1
+wait 300
+expect modview 1
+expect drawn3.e2 >40
+play 3 C4 off
+wait 2000

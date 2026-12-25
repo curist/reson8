@@ -1,0 +1,25 @@
+# a user preset keeps Insert 1's six (landing 3 of 90 put them past NTP_SOUND; user_preset_t s1mode, s1k3, s1x[4],
+# upstream's s1k3 and s1x): a delay in Insert 1 with its third knob and an extra set, saved as U1, loads back on
+# another track with them, also after a restart (the flash, not RAM). Before, a user preset loaded them at the
+# effect's defaults (the delay's K3 64)
+wait 300
+projnew
+wait 100
+param 2 ctype 11
+param 2 s1k3 90
+param 2 s1x3 70
+expect par2.ctype 11
+expect par2.s1k3 90
+expect par2.s1x3 70
+usersave 2 1
+param 3 s1k3 5
+preset 3 U1
+expect par3.ctype 11
+expect par3.s1k3 90
+expect par3.s1x3 70
+reboot
+wait 400
+preset 4 U1
+expect par4.ctype 11
+expect par4.s1k3 90
+expect par4.s1x3 70

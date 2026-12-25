@@ -1,0 +1,492 @@
+# SPDX-License-Identifier: MPL-2.0
+# h1 (engine 8): X1 the instrument, X2 its algorithm — the Engine page's K1 and K2, the sound's identity first (owner,
+# 2026-11-25) — and E1..E4 the instrument's own knobs, named by it, on the Sub page. Turning X1 loads the new
+# instrument's first preset, the whole sound and its name, said as PRESET says it, one undo away, and PRESET goes on
+# from it; turning X2 keeps E1..E4. X1 and X2 take no lock. PRESET walks the presets of the
+# track's instrument only. And an h1 track is a track: the Filter, the Character and
+# the LFO reach it like any engine's (each stage's sound differs from the one before, none silent).
+wait 300
+projnew
+knob 1 engine h1
+expect par1.engine 8
+expect par1.x1 0
+expect par1.x2 0
+expect par1.e1 70
+expect par1.e2 32
+expect par1.e3 44
+expect par1.e4 38
+tap EDIT
+expect page Engine
+# the Engine page: K1 the instrument, K2 its algorithm, K3 and K4 nothing
+listen
+turn K2 1
+wait 200
+said algo
+expect par1.x2 1
+turn K2 -1
+wait 200
+expect par1.x2 0
+turn K3 5
+turn K4 5
+expect par1.e3 44
+expect par1.e4 38
+# the instrument's four on the Sub page
+turn SELECT 3
+expect page Sub
+listen
+turn K1 -60
+said glow
+expect par1.e1 10
+# X1 to KNOT (the Engine page's K1): its first preset, PURE (its four knobs, X2 at its first, its envelope, its
+# name), under KNOT's names; one undo gives TIDE back with the knob turned on it, and the turn again
+turn SELECT -3
+expect page Engine
+wait 1100
+listen
+turn K1 1
+wait 200
+said 1/9 pure
+expect par1.x1 1
+expect par1.e1 44
+expect par1.e2 76
+expect par1.e3 15
+expect par1.e4 0
+expect par1.x2 0
+expect par1.a 6
+expect name1 112
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect par1.x1 0
+expect par1.e1 10
+expect par1.a 0
+turn K1 1
+wait 200
+expect par1.x1 1
+expect par1.a 6
+turn SELECT 3
+expect page Sub
+listen
+turn K1 1
+wait 200
+said bloom
+expect par1.e1 45
+# X2 by KNOT's names: E1..E4 stay
+knob 1 x2 organ
+expect par1.x2 3
+expect par1.e1 45
+expect par1.e2 76
+# back to TIDE: its defaults again (the knob turned on it before is not remembered: a preset's way)
+knob 1 x1 tide
+expect par1.e1 70
+expect par1.x2 0
+# TIDE's algorithms: seven (FOG gone before the engine shipped: the owner's TIDE-fit round), comet the sixth, abyss the
+# last; the knob stops there
+tap EDIT
+expect page Engine
+knob 1 x2 storm
+expect par1.x2 4
+turn K2 1
+wait 100
+expect par1.x2 5
+listen
+turn K2 5
+wait 200
+said abyss
+expect par1.x2 6
+knob 1 x2 0
+# PIP (X1 2): its four knobs at its defaults (shape 44, wobble 25, zap 64, crunch 0), X2 at its first; eight
+# algorithms, the knob stops at duo; back to TIDE, TIDE's defaults
+listen
+turn K1 2
+wait 200
+said 1/7 pip pulse
+expect msg LEAD_1/7_PIP_PULSE
+expect par1.x1 2
+expect par1.e1 44
+expect par1.e2 25
+expect par1.e3 64
+expect par1.e4 0
+expect par1.x2 0
+# PRESET within PIP: its seven (LEAP and DUO are on X2 only), never another instrument's
+listen
+turn PRESET -1
+wait 40
+said 7/7 pocket stab
+expect par1.x1 2
+expect par1.x2 0
+turn PRESET -1
+wait 40
+said 6/7 pip noise
+expect par1.x1 2
+expect par1.x2 6
+turn PRESET 2
+wait 40
+said 1/7 pip pulse
+expect par1.x1 2
+listen
+turn K2 10
+wait 200
+said duo
+expect par1.x2 7
+turn SELECT 3
+expect page Sub
+listen
+turn K1 1
+wait 200
+said shape
+expect par1.e1 45
+turn SELECT -3
+expect page Engine
+# LAVA (X1 3): its four defaults, HOOVER at the ninth position, and a clean return to PIP
+knob 1 x1 lava
+expect par1.x1 3
+expect par1.e1 44
+expect par1.e2 64
+expect par1.e3 0
+expect par1.e4 38
+expect par1.x2 0
+turn SELECT 3
+expect page Sub
+listen
+turn K1 1
+wait 200
+said fold
+expect par1.e1 45
+turn SELECT -3
+expect page Engine
+listen
+turn K2 12
+wait 200
+said hoover
+expect par1.x2 8
+turn K2 1
+expect par1.x2 8
+# PRESET walks LAVA's eight sounds, including the wrap from the first to the last.
+listen
+turn PRESET -1
+wait 40
+said 8/8 lava hoover
+expect par1.x1 3
+expect par1.x2 8
+turn PRESET 1
+wait 40
+said 1/8 lava molten
+expect par1.x1 3
+expect par1.x2 0
+# TURBO (X1 4): its four defaults, NIGHT at the eighth position and not past it, and back to LAVA's defaults
+knob 1 x1 turbo
+expect par1.x1 4
+expect par1.e1 57
+expect par1.e2 25
+expect par1.e3 70
+expect par1.e4 32
+expect par1.x2 0
+turn SELECT 3
+expect page Sub
+listen
+turn K1 1
+wait 200
+said chorus 45, tape 20, glare 55, drive 25
+expect par1.e1 58
+turn SELECT -3
+expect page Engine
+listen
+turn K2 10
+wait 200
+said night
+expect par1.x2 7
+turn K2 1
+expect par1.x2 7
+# PRESET walks TURBO's eight, including the wrap from the first to the last
+listen
+turn PRESET -1
+wait 40
+said 8/8 soft brass
+expect par1.x1 4
+expect par1.x2 3
+turn PRESET -1
+wait 40
+said 7/8 turbo night
+expect par1.x1 4
+expect par1.x2 7
+turn PRESET 2
+wait 40
+said 1/8 cruise
+expect par1.x1 4
+expect par1.x2 0
+# KOI (X1 5): its four defaults, RAIN at the eighth position and not past it, and back to TURBO's defaults
+knob 1 x1 koi
+expect par1.x1 5
+expect par1.e1 64
+expect par1.e2 38
+expect par1.e3 64
+expect par1.e4 10
+expect par1.x2 0
+turn SELECT 3
+expect page Sub
+listen
+turn K1 1
+wait 200
+said mallet 51
+expect par1.e1 65
+turn SELECT -3
+expect page Engine
+listen
+turn K2 10
+wait 200
+said algo rain
+expect par1.x2 7
+turn K2 1
+expect par1.x2 7
+# PRESET walks KOI's eight (one an algorithm, none on X2 only), including the wrap from the first to the last
+listen
+turn PRESET -1
+wait 40
+said 8/8 koi rain
+expect par1.x1 5
+expect par1.x2 7
+turn PRESET 1
+wait 40
+said 1/8 handpan
+expect par1.x1 5
+expect par1.x2 0
+# URCHIN (X1 6): its four defaults (h1's knob0 20 45 8 45), CHAOS at the eighth position and not past it, and back
+# to KOI's defaults
+knob 1 x1 urchin
+expect par1.x1 6
+expect par1.e1 25
+expect par1.e2 57
+expect par1.e3 10
+expect par1.e4 57
+expect par1.x2 0
+turn SELECT 3
+expect page Sub
+listen
+turn K1 1
+wait 200
+said ratio
+expect par1.e1 26
+turn SELECT -3
+expect page Engine
+listen
+turn K2 10
+wait 200
+said chaos
+expect par1.x2 7
+turn K2 1
+expect par1.x2 7
+# PRESET walks URCHIN's eleven, including the wrap from the first to the last
+listen
+turn PRESET -1
+wait 40
+said 11/11 tin bell
+expect par1.x1 6
+expect par1.x2 1
+turn PRESET -1
+wait 40
+said 10/11 velvet keys
+expect par1.x1 6
+expect par1.x2 0
+turn PRESET -1
+wait 40
+said 9/11 cut glass
+expect par1.x1 6
+expect par1.x2 5
+turn PRESET -1
+wait 40
+said 8/11 chaos
+expect par1.x1 6
+expect par1.x2 7
+turn PRESET 4
+wait 40
+said 1/11 urchin keys
+expect par1.x1 6
+expect par1.x2 0
+# INK (X1 7): its four defaults (h1's knob0 35 30 50 10), GLITCH at the eighth position and not past it
+knob 1 x1 ink
+expect par1.x1 7
+expect par1.e1 44
+expect par1.e2 38
+expect par1.e3 64
+expect par1.e4 13
+expect par1.x2 0
+turn SELECT 3
+expect page Sub
+listen
+turn K1 1
+wait 200
+said slide
+expect par1.e1 45
+turn K3 1
+wait 200
+said press
+expect par1.e3 65
+turn SELECT -3
+expect page Engine
+listen
+turn K2 10
+wait 200
+said glitch
+expect par1.x2 7
+turn K2 1
+expect par1.x2 7
+# PRESET walks INK's eight (one an algorithm, none on X2 only), including the wrap from the first to the last
+listen
+turn PRESET -1
+wait 40
+said 8/8 ink glitch
+expect par1.x1 7
+expect par1.x2 7
+turn PRESET 1
+wait 40
+said 1/8 ink brush
+expect par1.x1 7
+expect par1.x2 0
+# back to KOI's defaults (64 38 64 10), X2 at its first: INK's return, each instrument's own
+knob 1 x1 koi
+expect par1.x1 5
+expect par1.e1 64
+expect par1.e2 38
+expect par1.e3 64
+expect par1.e4 10
+expect par1.x2 0
+knob 1 x1 turbo
+expect par1.x1 4
+expect par1.e1 57
+expect par1.e2 25
+expect par1.e3 70
+expect par1.e4 32
+expect par1.x2 0
+knob 1 x1 lava
+expect par1.x1 3
+expect par1.e1 44
+expect par1.e2 64
+expect par1.e3 0
+expect par1.e4 38
+expect par1.x2 0
+knob 1 x1 pip
+expect par1.x1 2
+expect par1.e1 44
+expect par1.e2 25
+expect par1.e3 64
+expect par1.e4 0
+expect par1.x2 0
+knob 1 x1 tide
+expect par1.x1 0
+expect par1.e1 70
+expect par1.x2 0
+# no lock on X1 or X2: the lock editor (a step held on Steps, then EDIT: the Engine page), both knobs turned
+tap SEQ
+key w0 down
+wait 60
+tap EDIT
+wait 30
+listen
+turn K1 1
+wait 30
+turn K2 1
+wait 30
+key w0 up
+wait 30
+said NO LOCK
+expect lock 1 1 1 x1 -1
+expect lock 1 1 1 x2 -1
+expect par1.x1 0
+expect par1.x2 0
+# the lock editor latches: HOME closes it, back on Steps, and EDIT turns to its pages again
+tap HOME
+wait 30
+expect editor 0
+expect sel 0
+# PRESET within the instrument: TIDE's twelve, then KNOT's nine, never the other's
+tap EDIT
+expect page Engine
+listen
+turn PRESET -1
+wait 40
+said 12/12 low strings
+expect par1.x1 0
+expect par1.x2 1
+turn PRESET -1
+wait 40
+said 11/12 duck dive
+expect par1.x1 0
+expect par1.x2 4
+turn PRESET -1
+wait 40
+said 10/12 sour pair
+expect par1.x1 0
+expect par1.x2 5
+turn PRESET -1
+wait 40
+said 9/12 snap lead
+expect par1.x1 0
+expect par1.x2 1
+turn PRESET -1
+wait 40
+said 8/12 sun stab
+expect par1.x1 0
+expect par1.x2 1
+turn PRESET -1
+wait 40
+said 7/12 aurora
+expect par1.x1 0
+expect par1.x2 3
+turn PRESET 6
+wait 40
+said 1/12 moon
+expect par1.x1 0
+knob 1 x1 knot
+listen
+turn PRESET -1
+wait 40
+said 9/9 pinwheel
+expect par1.x1 1
+expect par1.x2 5
+turn PRESET -1
+wait 40
+said 8/9 void
+expect par1.x1 1
+expect par1.x2 7
+turn PRESET 2
+wait 40
+said 1/9 pure
+expect par1.x1 1
+knob 1 x1 tide
+# the voice path: a held chord through the filter, then the Character, then the LFO on the cutoff (each recording
+# differs from the one before and holds no non-finite sample: tests/h1_voicepath_check.py)
+knob 1 a 0
+knob 1 s 127
+knob 1 cut 50
+peakreset
+wav h1_cut.wav
+play 1 C4 on
+play 1 E4 on
+play 1 G4 on
+wait 600
+wavstop
+expect peak_db_min -70
+expect peak_db_max 0
+knob 1 ctype crush
+peakreset
+wav h1_crush.wav
+wait 600
+wavstop
+expect peak_db_min -70
+expect peak_db_max 0
+knob 1 ltype wave
+knob 1 lspeed 90
+knob 1 lamt 127
+knob 1 ldest filter
+knob 1 lx cutoff
+peakreset
+wav h1_lfo.wav
+wait 600
+wavstop
+expect peak_db_min -70
+expect peak_db_max 0
+play 1 C4 off
+play 1 E4 off
+play 1 G4 off

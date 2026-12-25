@@ -1,0 +1,17 @@
+# (format v1) a project is a container: SETG inline, PATT in the arena, object 0 written last. Here the round trip
+# and the version the flash itself holds (the container's version: 3 since the engines' order; the dump's "format 3" line
+# is tests/fixtures/dump_expected.txt).
+wait 300
+tap SEQ
+bpm 135
+wait 50
+step 2 1 1 60 100
+wait 50
+projsave 1
+wait 100
+expect storefmt 3
+reboot
+wait 400
+tap SEQ
+expect tempo 135
+expect note 2 1 1 60

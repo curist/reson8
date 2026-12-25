@@ -1,0 +1,31 @@
+# a held step's ENV pages (the lock editor) are the track's own, in its order, as ENV's alone: a synth's five (no
+# Kit filter, Mod env 2 reachable). LOOM f0d4e8d's fix (it stepped ENV by the enum); here the lock editor steps every
+# group by grp_page already, and this keeps it so. (Upstream's acid half: no acid engine here.)
+wait 300
+projnew
+wait 200
+spin ALGO 2
+expect trk 3
+knob 3 engine hybrid
+tap SEQ
+wait 50
+expect page Steps
+wait 100
+key w0 down
+wait 60
+tap ENV
+wait 100
+expect lockpage Amp_env
+turn SELECT 1
+expect lockpage Filter
+turn SELECT 1
+expect lockpage Filter_env
+turn SELECT 1
+expect lockpage Mod_env_1
+turn SELECT 1
+expect lockpage Mod_env_2
+turn SELECT 1
+expect lockpage Amp_env
+turn SELECT -1
+expect lockpage Mod_env_2
+key w0 up

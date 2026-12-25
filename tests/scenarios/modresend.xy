@@ -1,0 +1,105 @@
+# (ours, S29: landing 6's final review, I1) a MOD lane holds its target through a fresh write of the target's values:
+# the engine's C_ALL (a sound, an effect picked, an undo, a load) clears a track's locks, FX I/II's settings rewrite
+# its four knobs, and the master's undo rewrites every master value; the sequencer sends the lanes holding them again
+# (lock_put sends only a change). Step lanes, one value each at step 1, held past it: FX I's e2, kit T1's cutoff and
+# the master's drums filter
+wait 100
+knob 11 engine delay
+knob 1 engine kit
+wait 50
+modlane 1 11 e2 step
+modval 1 11 e2 1 40
+modlane 1 1 cut step
+modval 1 1 cut 1 40
+modlane 1 mst dfilt step
+modval 1 mst dfilt 1 20
+scenemod 1 1
+tap PLAY
+wait 600
+expect live11.e2 40
+expect live1.cut 40
+expect emst.dfilt 20
+# (1) a hand on another of FX I's knobs: the page sends FX I's settings again (C_FX); a hand on another of T1's
+knob 11 e1 10
+knob 1 res 10
+wait 100
+expect live11.e2 40
+expect live1.cut 40
+# (2) an undo of each: FX I's sound again (C_ALL, C_FX), T1's (C_ALL)
+press GLO
+tap OCT-
+release GLO
+wait 100
+press GLO
+tap OCT-
+release GLO
+wait 600
+expect par11.e1 83
+expect par1.res 0
+expect live11.e2 40
+expect live1.cut 40
+# (3) FX I picks another effect (C_ALL, C_FX): the lane keeps its knob (spec 4.1: FX I's lanes stay), its value on
+# the new effect's
+knob 11 engine plate
+wait 600
+expect live11.e2 40
+# (4) the master's undo writes every master value again: the drums filter's lane holds it (never a hand's: a lane on
+# any master value, not only the first four the hands' queue holds)
+tap GLO
+turn SELECT 5
+expect page Master_filter
+spin K3 -10
+wait 100
+expect emst.dfilt 20
+press GLO
+tap OCT-
+release GLO
+wait 600
+expect emst.dfilt 20
+expect mlive.dfilt 20
+# (5) a hand on the drums filter itself still takes it until the lane's next value (upstream's)
+spin K1 5
+wait 50
+expect mlive.dfilt -1
+# (6) (final review N1) a lane the change drops is not sent again: T2's bass to MIDI drops its step lane on e1 (30),
+# the UI clearing it before the sound's C_ALL; the drain's resend, before the block's mod_read, took it for one still
+# holding T2's e1 and sent 30 as the MIDI sound's CC 74 for a block, then the knob's 64
+projnew
+wait 100
+preset 2 bass
+modlane 1 2 e1 step
+modval 1 2 e1 1 30
+scenemod 1 1
+tap PLAY
+wait 600
+expect live2.e1 30
+out
+knob 2 engine midi
+wait 200
+expect_no_out USB B1 4A 1E
+expect_out USB B1 4A 40
+tap PLAY
+wait 100
+# (7) a load while playing, the loaded project's lane in the same pool slot and generation on another knob (x1): the
+# resend took the slot's lane for the one read before the load and sent its old value (30) as T2's CC 74 after the
+# load's C_ALL. (The stop letting go of e1 itself, not of the slot's new lane: S30, loadlanes.xy)
+projnew
+wait 100
+knob 2 engine midi
+modlane 1 2 x1 step
+modval 1 2 x1 1 90
+scenemod 1 1
+projsave 2
+projnew
+wait 100
+knob 2 engine midi
+modlane 1 2 e1 step
+modval 1 2 e1 1 30
+scenemod 1 1
+tap PLAY
+wait 600
+expect live2.e1 30
+out
+projload 2
+wait 300
+expect_no_out USB B1 4A 1E

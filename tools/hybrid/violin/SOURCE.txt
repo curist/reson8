@@ -1,0 +1,43 @@
+The hybrid's violin (tools/hybrid_cal.py --set violin): the University of Iowa Electronic Music Studios' Musical Instrument Samples, violin 2012 (Lawrence Fritts), arco, mf, mono:
+chromatic scale files, one note after another, cut into one note each by tools/iowa_cut.py. The MIS page (https://theremin.music.uiowa.edu/MIS.html) says its recordings
+"may be downloaded and used for any projects, without restrictions".
+The motion is borrowed from VSCO 2 CE's solo violin, Arco Vib (_f): its vibrato rate and each partial's flicker, at half its depth, the nearest of its files to each root;
+no VSCO violin audio is in the region. VSCO 2 CE (VS Chamber Orchestra: Community Edition) is CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/);
+repo sgossner/VSCO-2-CE, commit 440300901dfe9275fd84e0b7763af1f8443ae62e. Its names here sound as written, measured: its G3 is 195.9 Hz (MIDI 55) and its C7 2109.3 (96).
+The scale files, as downloaded: the folder is https://theremin.music.uiowa.edu/sound%20files/MIS/Strings/violin2012/ and a file's URL is that plus its name.
+Each line is the name, its SHA-256 and the fetch date; the roots come from the first three (D4 and G#4 from sulD, E5 from sulA C5B5, C6, F6 and A6 from sulA C6Bb6).
+  Violin.arco.mf.sulD.D4B4.mono.aif  67fa9c3e3c7b4b14cf94fe9eb5bb9d0be9a40a154f9a4aadb412beccaa7e8bd5  2026-11-18T15:10:18Z
+  Violin.arco.mf.sulA.C5B5.mono.aif  d1ae84972057318abb76e0403ec6edb533d11fbf31136d489d08207e12cd4eb6  2026-11-18T15:10:18Z
+  Violin.arco.mf.sulA.C6Bb6.mono.aif  39b913441839e147fd8f57d751c78372b70b36f11587f6355099fe42887984cb  2026-11-19T05:29:33Z
+  Violin.arco.mf.sulG.G3B3.mono.aif  87ad84228a6f8b6619586bc4378781ff743fd9786cffc25de943a60306670acc  2026-11-18T15:10:18Z (the cutter refuses it: two notes merged)
+  Violin.arco.mf.sulG.C4B5.mono.aif  40f9940cda97ca7ee0e9c4cc24cac1657897e79881041fa804d55dab365051c6  2026-11-19T05:29:33Z (refused: two notes merged)
+  Violin.arco.mf.sulA.A4B4.mono.aif  66783171f197e0d74e2b88c74343b6f3573efed45054426c67702444c4ab60ac  2026-11-18T15:10:18Z
+  Violin.arco.mf.sulE.E5B5.mono.aif  45fffe125464476c22b818e006ddb4056ebbe92f34b36280b7b184051172f121  2026-11-19T05:29:33Z
+  Violin.arco.mf.sulE.C6B6.mono.aif  0a3b9eb9b2aa5a971e5682480d2c4acbba25f108501b58e203b3b1cfdb96ab30  2026-11-19T05:29:33Z (refused: two notes merged)
+  Violin.arco.mf.sulD.C6D6.mono.aif  840ac6f55603a9f487ba221b455776e647c6fd91fc6a755553b86acdb56dd4b9  2026-11-19T05:29:33Z
+  Violin.arco.mf.sulE.C7E7.mono.aif  7e073dc7a0db5b7653ac27ecacca8906caddc27c28558d5ed7a69fb9086bd5ed  2026-11-19T05:29:33Z (C7..E7: none a root -- C7's handover dips and swells; D#7 and E7 render on the voice's 11.025 kHz tail)
+violin.rec and violin.atk are derived from these recordings (MIDI root, file, SHA-256):
+
+  62  Violin.sulD.D4B4.00_D4_62.wav  d6fa0dabb250576116e0ff18535fa01802f9587811d39482410b6d9894df171e
+  68  Violin.sulD.D4B4.06_G#4_68.wav  08214dc626608d37f7c87e9d5ab4c57ce6718242eba1a9ee2f5d1f0316c7dcbb
+  76  Violin.sulA.C5B5.04_E5_76.wav  479f35849ec0a2717c51819cd561d7039d509eacbe48af5ae1c0c4846807950d
+  84  Violin.sulA.C6Bb6.00_C6_84.wav  8218301ef7ad95f8fbda8a23917ac793903e861baedcb3da7942bb373e12fb6b
+  89  Violin.sulA.C6Bb6.05_F6_89.wav  229d784efdc30f696f4f152d1d9ead997871efa78fe53be8149ba41db09ef407
+  93  Violin.sulA.C6Bb6.09_A6_93.wav  c0c88dfe865e73333d4d8b1747d7662b661d09a3ba72770a919a9306ded927d8
+
+the motion (borrow) is measured from these (MIDI note, file, SHA-256):
+  55  LLVln_ArcoVib_G3_f.wav  80bae3776b0ccd3d4774f47429e829c7764f5fe6061ff844a8affc6ac68b7899
+  57  LLVln_ArcoVib_A3_f.wav  76934f3a85e4ba3b6518132c2fe6effa340c33fbb02f94e88c60b00073dc722f
+  60  LLVln_ArcoVib_C4_f.wav  4169605b51a72454f11bc2c34efc66c1d9993fd2b7d5f097a025ef9d3a2dbdfa
+  64  LLVln_ArcoVib_E4_f.wav  418512905f3294a23cf999f0587bf8e04d60192fe317ea8c80c150a85670eda2
+  67  LLVln_ArcoVib_G4_f.wav  14e3ea3d5172722d4d2686bae5da3d603800a7a474fa295d98275a9410913822
+  69  LLVln_ArcoVib_A4_f.wav  19e5374658351508a9e2c929e871a43caff41e62d5e3363ead6f88428a9ab863
+  72  LLVln_ArcoVib_C5_f.wav  af72f852ef2892233699851dacf5f8d97d446822d8eb4ce9e0ec27d5a721b118
+  76  LLVln_ArcoVib_E5_f.wav  5c278e263fd59650190fc58294945cd291906eb1abd8293f728a96a878d1d478
+  79  LLVln_ArcoVib_G5_f.wav  b5bb27541d6187e6eeb20baf50625ca35fc9d44c7f113936a9369bc7ce490a68
+  81  LLVln_ArcoVib_A5_f.wav  0558d79d23db55c710e664e6283b62619f5a582ce261a5c082700a0d01536627
+  84  LLVln_ArcoVib_C6_f.wav  7ec8e0c2dde75282a4aaacccc713c84faa3e84daa9cf43df45ffc0e209964d46
+  88  LLVln_ArcoVib_E6_f.wav  8d1712f5659274a83aa90807132084559633e4817027c8a5b5f40826b3d9bc84
+  91  LLVln_ArcoVib_G6_f.wav  68c49e55565810ea822866e3d39e51c1a5ad53cfa1a67bc25836ca7feac3fe0c
+  93  LLVln_ArcoVib_A6_f.wav  37f6cc2f12b1b443a77d3ee370178da4a002a2ac3b6529663cc7ee002728ddcf
+  96  LLVln_ArcoVib_C7_f.wav  f8223aed62911ef3f6937111bf3cdcc36fc25a636d4f99480b97029c4d28f393

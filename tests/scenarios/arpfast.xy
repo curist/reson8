@@ -1,0 +1,119 @@
+# (local fork) the arp's light under a long gate at a fast note, where the note's own off and on both fall inside a
+# frame or two (8 ms of gap at a 16-tick period and 120 BPM): the light must come back at every note and stay up, and it
+# must relight after a release and a press that starts the phrase over. It checks that the light keeps relighting, not
+# *which* signal does it -- at these settings a build taking the pitch for the attack would look the same here, so the
+# signal itself is the sequencer test's to hold (tests/host/seq_test.c arp-attack: one attack a note, restart included).
+# Its own scenario, so nothing above it can shift its sampling (Players 2 is two SELECT clicks away since Weave
+# became ARP's second page, LOOM ae4cd58f: they take the one click's 80 ms, and the way back its 240).
+# arlitN is the light on the key showing note N: 0 dark, ARP_LIT_STEPS full
+wait 300
+turn ALGO 1
+knob 2 player arp
+expect par2.player 1
+tap ARP
+expect page Players
+key w0 down
+wait 100
+tap PLAY
+expect playing 1
+wait 400
+turn K2 1
+expect par2.p1 8
+turn SELECT 2 40
+expect page Players_2
+turn K1 50
+expect par2.ap1 114
+# one light a note: 11 notes in these 945 ms at a 16-tick period (the count is the attacks the page saw, so a build that
+# missed them reads far fewer)
+arlreset
+# (945: the samples below are placed on the notes' phase, and the arp's notes count from PLAY's downbeat -- upstream
+# 61d9f9ab puts a held phrase on the beat at PLAY and a rate change on its next line; 800 was the phase of its own clock)
+wait 945
+expect arlights >8
+# 10 ms apart: the light is never dark, and just past a note it is full again (>3). On a build whose light is dead
+# or runs down, these read 2 or less
+expect arlit53 >3
+wait 10
+expect arlit53 >3
+wait 10
+expect arlit53 >0
+wait 10
+expect arlit53 >0
+wait 10
+expect arlit53 >0
+wait 10
+expect arlit53 >0
+wait 10
+expect arlit53 >0
+wait 10
+expect arlit53 >0
+wait 10
+expect arlit53 >0
+wait 10
+expect arlit53 >0
+wait 10
+expect arlit53 >3
+wait 10
+expect arlit53 >0
+wait 10
+expect arlit53 >0
+wait 10
+expect arlit53 >0
+wait 10
+expect arlit53 >0
+wait 10
+expect arlit53 >0
+wait 10
+expect arlit53 >0
+wait 10
+expect arlit53 >0
+wait 10
+expect arlit53 >3
+wait 10
+expect arlit53 >0
+wait 10
+expect arlit53 >0
+wait 10
+expect arlit53 >0
+wait 10
+expect arlit53 >0
+wait 10
+expect arlit53 >0
+wait 10
+expect arlit53 >0
+wait 10
+expect arlit53 >0
+wait 10
+expect arlit53 >3
+wait 10
+expect arlit53 >0
+wait 10
+expect arlit53 >0
+wait 10
+expect arlit53 >0
+wait 10
+expect arlit53 >0
+wait 10
+expect arlit53 >0
+# a release and a re-press with no frame between, the transport stopped: the arp runs from the key's own clock, so the
+# new note is a new note of the same pitch whose phrase starts over at the position the last one had -- what a position
+# (and any pitch-based attack) cannot tell from a continuation. The counted attack can. The first press and its wait are
+# what make the second one a restart rather than a start
+tap PLAY
+expect playing 0
+turn SELECT 2 120
+expect page Players
+turn K2 -7
+expect par2.p1 1
+key w0 up
+wait 100
+key w0 down
+wait 60
+expect arlit53 >0
+wait 240
+expect arlit53 0
+key w0 up
+key w0 down
+wait 60
+expect arlit53 >0
+key w0 up

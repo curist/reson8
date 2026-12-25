@@ -1,0 +1,28 @@
+# lofi's E1 across the `1bit` position's drop (2026-11-21, record 42's addendum). The list was
+# `4bit 4b/2 8bit 1bit step`, so a stored byte 4 was `step` and is 3 now; a byte 3 is `step` and stays 3, because the
+# map is idempotent (synth.c lofi_e1_load) and the store has no version to tell the two apart. A project saved before
+# the drop opens playing STEP, a project saved now still does after a reload, and a user preset saved now does too.
+wait 200
+tap SEQ
+knob 1 engine lofi
+preset 1 step_lead
+expect par1.e1 3                 # (the recipe's own byte: E1's four positions, `step` last)
+param 1 e1 4                     # a project saved before the drop: 4 was `step`
+tap SAVE
+expect dirty 0
+reboot
+wait 300
+expect par1.e1 3                 # migrated on load - and never clamped to `4bit` (a reset to the default)
+tap SAVE
+reboot
+wait 300
+expect par1.e1 3                 # ...and the migration is idempotent: `step` is stored as 3, and 3 loads as `step`
+usersave 1 1
+tap SAVE
+expect dirty 0
+reboot
+wait 300
+expect par1.e1 3
+preset 1 U1
+expect par1.e1 3                 # a user preset saved now keeps STEP as well
+expect par1.engine 5

@@ -1,0 +1,165 @@
+# (ours) TIME SIGNATURE's undo gives every length back as it was, not re-fitted from the meter it swaps out (upstream's
+# re-fit is no inverse: 256 steps made 252 by 7/4 come back as 144, a 12-step pattern left alone in 4/4 and taken as a
+# bar of 3/4 as 16); WEAVE's length too. The list reopened after an undo fits from the lengths it opens with. PAT LEN
+# and WEAVE's PAT LEN step by the time signature's bar. Last, the design's stated limit on a full page pool.
+wait 300
+projnew
+wait 100
+pat 1 1 256
+pat 2 1 12
+wvpat 1 48
+tap SEQ
+wait 100
+tap HOME
+wait 200
+expect page Arrange
+listen
+tap SEL
+wait 200
+turn SELECT -20
+wait 200
+turn SELECT 1
+wait 300
+said TIME SIGNATURE 4/4
+turn ALGO 4
+wait 300
+said 7/4
+tap HOME
+wait 200
+expect smeter 4
+expect plen1 252
+expect plen2 12
+expect wvlen1 56
+# undone: the meter and every length exactly as they were (a re-fit gives T1 144 and WEAVE 32; T2 stays 12); redone: as the change left them
+press GLO
+tap OCT-
+release GLO
+wait 300
+expect smeter 0
+expect plen1 256
+expect plen2 12
+expect wvlen1 48
+said time signature
+press GLO
+tap OCT+
+release GLO
+wait 300
+expect smeter 4
+expect plen1 252
+expect plen2 12
+expect wvlen1 56
+press GLO
+tap OCT-
+release GLO
+wait 1200
+expect smeter 0
+expect plen1 256
+# a 12-step T2 in 4/4 is no whole bar: 3/4 keeps it 12; undone it stays 12 (a re-fit takes it as a bar of 3/4: 16)
+tap SEL
+wait 200
+turn SELECT -20
+wait 200
+turn SELECT 1
+wait 300
+said TIME SIGNATURE 4/4
+turn ALGO 1
+wait 300
+said 3/4
+tap HOME
+wait 200
+expect smeter 1
+expect plen1 192
+expect plen2 12
+expect wvlen1 36
+press GLO
+tap OCT-
+release GLO
+wait 1200
+expect smeter 0
+expect plen1 256
+expect plen2 12
+expect wvlen1 48
+# the list reopened after the undo fits from the lengths it opens with (T1 made 64 since: 3/4 makes it 48)
+pat 1 1 64
+tap SEL
+wait 200
+turn SELECT -20
+wait 200
+turn SELECT 1
+wait 300
+said TIME SIGNATURE 4/4
+turn ALGO 1
+wait 300
+said 3/4
+tap HOME
+wait 200
+expect plen1 48
+expect plen2 12
+# PAT LEN in 3/4: a step at a time to 64, then a bar of 12 at a time (64 -> 72 -> 84, back to 72)
+pat 1 1 64
+tap SEQ
+wait 200
+turn K2 1
+wait 100
+expect plen1 72
+turn K2 1
+wait 100
+expect plen1 84
+turn K2 -1
+wait 100
+expect plen1 72
+# WEAVE's PAT LEN in 3/4: a bar of 12 at a time, 12 to 60 (64 is no whole bar of 12)
+turn ALGO 10
+wait 100
+expect trk 13
+tap SEQ
+wait 200
+turn K2 -10
+wait 100
+expect wvlen1 12
+turn K2 10
+wait 100
+expect wvlen1 60
+turn ALGO -10
+wait 100
+expect trk 1
+# The design's stated limit (spec, "Undo (ours)"): the steps past a shortened end are not in the meter's stage. On a
+# full pool a later write may take their page (pat_page_new takes a page wholly past its pattern's length), and the
+# meter's undo then gives the length back over empty steps.
+projnew
+wait 100
+pat 1 1 256
+step 1 1 200 1
+expect note 1 1 200 1
+pagefill 80
+tap SEQ
+wait 100
+tap HOME
+wait 200
+expect page Arrange
+tap SEL
+wait 200
+turn SELECT -20
+wait 200
+turn SELECT 1
+wait 300
+said TIME SIGNATURE 4/4
+turn ALGO 1
+wait 300
+said 3/4
+tap HOME
+wait 200
+expect plen1 192
+expect note 1 1 200 1
+# T5 P1 has no page (pagefill left it): 128 steps, its step 70 written takes T1 P1's quarter 3, the first past an end
+pat 5 1 128
+step 5 1 70 60
+expect note 5 1 70 60
+expect note 1 1 200 0
+press GLO
+tap OCT-
+release GLO
+wait 300
+expect smeter 0
+expect plen1 256
+expect note 1 1 200 0

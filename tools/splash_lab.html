@@ -1,0 +1,511 @@
+<title>RESON-8 Splash Lab</title>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<!-- The pluck splash's lab and the reference for app/splash.c (docs/superpowers/specs/2026-11-20-pluck-splash-design.md):
+     tools/splash_ref.mjs runs this page's model for tests/fixtures/splash_ref.json. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: the device screen as the bench's centrepiece, the timeline under it, the knobs in a side rack */
+:root {
+  --bg: #0f1012; --panel: #17181b; --rule: #2a2c31; --fg: #e6e6e9; --dim: #8d8f97;
+  --accent: #ff8a3d; --t1: #4a4d55; --t2: #ff8a3d; --t3: #5fb8ae; --t4: #6b6e78;
+  --sans: "Familjen Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font: 14px/1.5 var(--sans); }
+.wrap { max-width: 1120px; margin: 0 auto; padding-inline: 16px; padding-block: 24px 48px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 20px; }
+h1 { font-size: 22px; font-weight: 600; margin: 0; letter-spacing: .01em; }
+header p { margin: 0; color: var(--dim); max-width: 62ch; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; }
+@media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.bench { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.screen { width: min(480px, 100%); aspect-ratio: 1; image-rendering: pixelated; display: block;
+  border: 10px solid #050506; border-radius: 6px; box-shadow: 0 0 0 1px var(--rule); background: #000; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+button, select { font: 600 13px var(--sans); color: var(--fg); background: var(--panel); border: 1px solid var(--rule);
+  border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+button:hover, select:hover { border-color: var(--dim); }
+button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button.primary { background: var(--accent); color: #140a03; border-color: var(--accent); }
+.time { font: 600 15px var(--mono); font-variant-numeric: tabular-nums; min-width: 9ch; }
+.phase { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
+.tl { position: relative; width: min(480px, 100%); }
+.bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; margin-bottom: 4px; }
+.bar span { display: block; height: 100%; }
+.tl input[type=range] { width: 100%; margin: 0; }
+.tl .marks { display: flex; justify-content: space-between; font: 11px var(--mono); color: var(--dim); }
+.strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; width: min(480px, 100%); }
+.strip figure { margin: 0; cursor: pointer; }
+.strip canvas { width: 100%; image-rendering: pixelated; display: block; border: 1px solid var(--rule); background: #000; }
+.strip figcaption { font: 11px var(--mono); color: var(--dim); margin-top: 2px; }
+.rack { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+fieldset { border: 1px solid var(--rule); border-radius: 6px; padding: 10px 12px 12px; margin: 0; background: var(--panel);
+  display: grid; gap: 8px; }
+legend { font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--dim); padding: 0 4px; }
+.ctl { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; align-items: center; }
+.ctl label { font-size: 13px; }
+.ctl output { font: 12px var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; }
+.ctl input[type=range] { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: var(--accent); }
+.chk { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.chk input { accent-color: var(--accent); }
+textarea { width: 100%; box-sizing: border-box; min-height: 120px; font: 11px/1.4 var(--mono); color: var(--fg);
+  background: var(--bg); border: 1px solid var(--rule); border-radius: 4px; padding: 8px; resize: vertical; }
+.note { color: var(--dim); font-size: 12px; margin: 0; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>RESON-8 Splash Lab</h1>
+    <p>The boot screen at the FM-1's 240&times;240, shown at 2&times;. The name is FONT_L as the firmware draws it; the strings are a plucked-string model. Tune it, then copy the settings back.</p>
+    <p class="note">The name's gradient colour is a <strong>spike</strong> (2026-11-24): the firmware draws the name flat today, once, at power-on. Every mode is in the Name rack, and every variant beside it at a glance. Nothing here runs on a unit yet.</p>
+  </header>
+  <div class="grid">
+    <section class="bench">
+      <canvas id="scr" class="screen" width="240" height="240" aria-label="Device screen preview"></canvas>
+      <div class="row">
+        <button id="play" class="primary">Replay</button>
+        <select id="speed" aria-label="Playback speed">
+          <option value="1">1&times; speed</option><option value="0.5">0.5&times;</option>
+          <option value="0.25">0.25&times;</option><option value="0.1">0.1&times;</option>
+        </select>
+        <label class="chk"><input type="checkbox" id="loop" checked> Loop</label>
+        <span class="time" id="tnow">0 ms</span>
+        <span class="phase" id="phase">tension</span>
+      </div>
+      <div class="tl">
+        <div class="bar" id="bar"></div>
+        <input type="range" id="scrub" min="0" max="800" value="0" step="1" aria-label="Timeline">
+        <div class="marks" id="marks"></div>
+      </div>
+      <div class="strip" id="strip"></div>
+      <p class="note">Frames step every 16 ms, as the firmware's main loop draws them (about 62 frames a second at most). Click a frame to jump there. Frames are cropped around the emblem at 1&times;.</p>
+    </section>
+
+    <aside class="rack" id="rack">
+      <fieldset><legend>Variant</legend>
+        <div class="row">
+          <select id="preset" aria-label="Preset"></select>
+          <button id="reroll" title="A new random emblem with the same settings">New seed</button>
+        </div>
+        <label class="chk"><input type="checkbox" id="roll" checked> New emblem every boot (each replay)</label>
+        <p class="note">Seed <span id="seedv" class="time"></span>: the settings fix the style; the seed picks this boot's ridges.</p>
+      </fieldset>
+    </aside>
+  </div>
+</div>
+
+<script>
+const NAME = {"w": 111, "h": 32, "rows": [4, 24], "a": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005ffffffffdb5000005ffffffffffffc000005adeed940000000017cefdb71000004ffff3000009fff9000000000000000039deeda4000005fffffffffffb10005ffffffffffffd0002cffffffffa1000005efffffffe500005ffffb00000afffa0000000000000008ffffffffb10005ffffffffffffa0005ffffffffffffd001dffffffffffb00005fffffffffff40005fffff30000afffa000000000000008ffffffffffa0005ffffbbbcfffff4005ffffbbbbbbbb8007ffffeccfffff6001effffdbeffffe0005fffffa0000afffa00000000000002fffffccfffff4005ffff00004ffff9005ffff00000000000bfffd1003efffc006ffff80009ffff5005ffffff2000afffa00000000000006ffff5004efff8005ffff00000afffb005ffff00000000000dfff700007fffe009fffd00000dfff8005ffffff9000afffa00000000000007fffd0000afffa005ffff00000afffb005ffff00000000000cfff900004fffe00bfffa00000bfffa005ffffffe100afffa00000000000006fffe0000bfff8005ffff00004ffffa005ffff000000000008ffff70000000000bfffa00000afffa005fffffff800afffa00000000000001efff9217ffff2005ffffbbbcfffff5005ffffbbbbb7000001dffffc500000000bfffa00000afffa005fffeaffe10afffa000000000000006ffffffffff70005ffffffffffffc0005fffffffffb0000003efffffd5000000bfffa00000afffa005fffe3fff70afffa0000000000000009ffffffffa00005fffffffffffc10005fffffffffb00000002bffffffc30000bfffa00000afffa005fffe0bffd0afffa02bbbbbbbbb6005ffffffffff70005ffffffffff9000005fffffffffa0000000004cffffff6000bfffa00000afffa005fffe04fff6afffa03fffffffffa01efffa218ffff2005ffff009fffb000005ffff000000000000000004cfffff400bfffa00000afffa005fffe00cffdafffa03fffffffffa05ffff1000dfff7005ffff003ffff200005ffff00000000000000000005efffc00bfffa00000afffa005ffff005fffffffa02fffffffff908fffc0000afffa005ffff000dfff800005ffff00000000000deee400006ffff00bfffa00000bfffa005ffff000dffffffa00000000000009fffc00009fffb005ffff0007fffe00005ffff00000000000efff700004ffff109fffd00000dfff8005ffff0006ffffffa00000000000008fffe1000cfffa005ffff0002ffff50005ffff00000000000cfffe3001bfffe006ffff80008ffff5005ffff0000efffffa00000000000005ffff8005ffff7005ffff0000bfffb0005ffffbbbbbbbb8007fffffcbeffffa001effffdbeffffe0005ffff00007fffffa00000000000001effffccfffff2005ffff00006ffff2005ffffffffffffd001cffffffffffe20005fffffffffff40005ffff00001effffa000000000000005ffffffffff70005ffff00001ffff8005ffffffffffffd0001bffffffffd3000005efffffffe500005ffff000008ffffa0000000000000006ffffffff700005fffe00000afffd005ffffffffffffc0000049defeb61000000017cefeb71000005fffe000001efff9000000000000000028ceed930000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"};   // FONT_L "RESON-8": 4-bit alpha, row-major, NAME.w x NAME.h
+
+// ---- parameters ------------------------------------------------------------------------------------------
+const SPEC = [
+  // [key, label, min, max, step, group, unit]
+  ['tension', 'Still, before the pluck', 0, 400, 10, 'Timing', 'ms'],
+  ['pull',    'Pull (finger takes the string)', 20, 300, 5, 'Timing', 'ms'],
+  ['ring',    'Vibrate until frozen', 100, 1200, 10, 'Timing', 'ms'],
+  ['hold',    'Hold the still emblem', 0, 600, 10, 'Timing', 'ms'],
+  ['lines',   'Strings', 4, 16, 1, 'Strings', ''],
+  ['spacing', 'Spacing', 2, 12, 1, 'Strings', 'px'],
+  ['width',   'Length', 60, 220, 2, 'Strings', 'px'],
+  ['thick',   'Thickness', 1, 3, 1, 'Strings', 'px'],
+  ['nameY',   'Name top', 40, 140, 1, 'Strings', 'px'],
+  ['gap',     'Name to first string', 2, 40, 1, 'Strings', 'px'],
+  ['amp',     'Emblem ridge height', 0, 30, 0.5, 'Emblem', 'px'],
+  ['soften',  'Emblem softness (string)', 0, 8, 1, 'Emblem', 'px'],
+  ['kick',    'Pluck overshoot', 1, 3, 0.05, 'Pluck', '×'],
+  ['at',      'Ridge centre', 0.1, 0.9, 0.01, 'Emblem', ''],
+  ['peaks',   'Peaks per string', 1, 6, 1, 'Emblem', ''],
+  ['spread',  'Peak cluster width', 0.1, 0.8, 0.01, 'Emblem', ''],
+  ['jitter',  'Height variation', 0, 1, 0.01, 'Emblem', ''],
+  ['focus',   'Centre emphasis', 0, 1, 0.01, 'Emblem', ''],
+  ['stagger', 'Ripple delay per string', 0, 40, 1, 'Pluck', 'ms'],
+  ['clear',   'Clear space between strings', 1, 4, 1, 'Emblem', 'px'],
+  ['wobble',  'Vertex timing spread', 0, 80, 1, 'Vibrate', 'ms'],
+  ['freq',    'Vibration rate', 1, 20, 0.1, 'Vibrate', 'Hz'],
+  ['damp',    'Damping', 0, 40, 0.1, 'Vibrate', '/s'],
+  ['bright',  'Corners round off (string)', 0, 2, 0.01, 'Vibrate', ''],
+  // (the name's gradient, a spike: what a redrawn name band could do; see nameColor below)
+  ['ndelay',  'Hue hold at the start (the colour is there, still)', 0, 600, 10, 'Name', 'ms'],
+  ['ncycle',  'Cycle (one sweep, or one hue turn)', 200, 4000, 50, 'Name', 'ms'],
+  ['nband',   'Band width (a share of the name)', 0.05, 1, 0.01, 'Name', ''],
+  ['nhue',    'Base hue', 0, 360, 1, 'Name', 'deg'],
+  ['nspread', 'Hue across the name', 0, 360, 1, 'Name', 'deg'],
+  ['nsat',    'Saturation', 0, 1, 0.01, 'Name', ''],
+  ['nlight',  'Lightness', 0.2, 0.9, 0.01, 'Name', ''],
+  ['namt',    'Colour amount (0: the ink as it is)', 0, 1, 0.01, 'Name', ''],
+  ['nrest',   'Resting colour (before the pluck)', 0, 1, 0.01, 'Name', ''],
+  ['nfade',   'Fade in: hold to pull', 0, 600, 10, 'Name', 'ms'],
+  ['nend',    'Colour it ends on (0: the ink, so the UI gets a white name)', 0, 1, 0.01, 'Name', ''],
+  ['ndecay',  'Pluck flash decay', 40, 2000, 10, 'Name', 'ms'],
+  ['ndrift',  'Dither pattern speed', 0, 120, 1, 'Name', 'px/s'],
+];
+const BOOLS = [['occlude', 'Front strings hide those behind', 'Emblem'], ['alt', 'Alternate up/down', 'Emblem'],
+               ['aa', 'Anti-aliased strings', 'Display'],
+               ['nrev', 'Sweep runs right to left', 'Name'], ['ndither', 'Dither the name (RGB565)', 'Name']];
+const PRESETS = {
+  'Owner (2026-11-20)': { clear: 2, motion: 'angular', wobble: 10, soften: 2, kick: 1.5, tension: 300, pull: 50, ring: 750,
+    hold: 500, lines: 10, spacing: 10, width: 132, thick: 1, nameY: 50, gap: 16, amp: 17, at: 0.5, peaks: 5, spread: 0.42,
+    jitter: 0.75, focus: 0.85, stagger: 3, freq: 7, damp: 14, bright: 0.8, occlude: true, alt: false, aa: false,
+    theme: 'bw', seed: 18918 },
+  'Pulsar ridge': { clear: 2, motion: 'angular', wobble: 10, soften: 2, kick: 1.5, tension: 120, pull: 70, ring: 380, hold: 0, lines: 10, spacing: 7, width: 132, thick: 1, nameY: 70, gap: 12,
+    amp: 17, at: 0.5, peaks: 5, spread: 0.42, jitter: 0.75, focus: 0.85, stagger: 3, freq: 7, damp: 14, bright: 0.8,
+    occlude: true, alt: false, aa: false, theme: 'bw', seed: 5 },
+  'Clean pluck': { clear: 2, motion: 'angular', wobble: 10, soften: 3, kick: 1.5, spread: 0.5, tension: 100, pull: 60, ring: 380, hold: 0, lines: 10, spacing: 7, width: 132, thick: 1, nameY: 70, gap: 12,
+    amp: 9, at: 0.42, peaks: 1, jitter: 0.25, focus: 0.75, stagger: 4, freq: 7, damp: 14, bright: 0.6,
+    occlude: false, alt: false, aa: true, theme: 'bw', seed: 7 },
+  'Ridge (angular)': { clear: 2, motion: 'angular', wobble: 10, soften: 0, kick: 1.5, spread: 0.5, tension: 100, pull: 80, ring: 380, hold: 0, lines: 10, spacing: 7, width: 132, thick: 1, nameY: 70, gap: 12,
+    amp: 12, at: 0.5, peaks: 3, jitter: 0.6, focus: 0.8, stagger: 0, freq: 7, damp: 14, bright: 0.9,
+    occlude: true, alt: false, aa: false, theme: 'bw', seed: 3 },
+  'Ripple out': { clear: 2, motion: 'angular', wobble: 10, soften: 0, kick: 1.5, spread: 0.5, tension: 120, pull: 50, ring: 380, hold: 0, lines: 10, spacing: 7, width: 132, thick: 1, nameY: 70, gap: 12,
+    amp: 8, at: 0.35, peaks: 1, jitter: 0.15, focus: 0.5, stagger: 22, freq: 7, damp: 14, bright: 0.5,
+    occlude: false, alt: true, aa: true, theme: 'bw', seed: 11 },
+};
+const THEMES = { bw: { bg: [0, 0, 0], ink: [235, 235, 238], label: 'b/w' }, tape: { bg: [24, 18, 14], ink: [244, 230, 200], label: 'tape deck' } };
+// the name's gradient (spike 2026-11-24). `off` is the firmware as it stands: the name's ink, flat, drawn once
+const NAMEDEF = { nmode: 'off', ncycle: 1400, nband: 0.35, nhue: 24, nspread: 120, nsat: 0.7, namt: 1, nlight: 0.6,
+                  nrev: false, ndither: true, ndecay: 400, ndrift: 0, nrest: 0.45, ndelay: 150, nfade: 150, nend: 0 };
+const NAMES = [['off', 'off (flat ink)'], ['shine', 'shine (mono)'], ['chroma', 'shine (colour)'], ['hue', 'hue drift'],
+               ['wash', 'row wash'], ['duotone', 'duotone seam'], ['pluck', 'pluck flash']];
+let P = loadParams();
+
+function loadParams() {
+  try { const s = JSON.parse(localStorage.getItem('r8splash9')); if (s && s.lines) return { ...PRESETS['Owner (2026-11-20)'], ...NAMEDEF, ...s }; } catch (e) {}
+  return { ...PRESETS['Owner (2026-11-20)'], ...NAMEDEF };
+}
+function saveParams() { try { localStorage.setItem('r8splash9', JSON.stringify(P)); } catch (e) {} }
+
+// ---- the string model ------------------------------------------------------------------------------------
+// Each string rests, at the end, on its emblem ridge F (the peaks, softened). The pull draws it out past F to
+// S = kick * (the angular ridge); released, it vibrates about F: y = F + sum b_n sin(n pi x/L) cos(2 pi f n t)
+// e^{-(damp + bright*n^2) t}, with b_n the modes of S - F, so corners round off first, then the swing dies;
+// the last 15 % of the ring fades the swing to exactly zero: frozen on the emblem.
+const NMODES = 28;
+let model = null;
+function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+function build() {
+  const L = P.width, r = rng(P.seed), mid = (P.lines - 1) / 2, strings = [];
+  const sinT = [];
+  for (let n = 1; n <= NMODES; n++) { const row = new Float32Array(L + 1); for (let x = 0; x <= L; x++) row[x] = Math.sin(n * Math.PI * x / L); sinT.push(row); }
+  // each string its own peaks around the ridge centre (the firmware's app/splash.c follows this, draw for draw);
+  // then the emblem is kept clear: no string comes within `clear` px of the one above (or the name)
+  for (let i = 0; i < P.lines; i++) {
+    const d = mid ? Math.abs(i - mid) / mid : 0;
+    const w = (1 - P.focus) + P.focus * Math.exp(-3 * d * d);
+    const sign = P.alt && (i % 2) ? -1 : 1;
+    const shape = new Float32Array(L + 1);
+    const pts = [[0, 0]];
+    {
+      for (let k = 0; k < P.peaks; k++) {
+        const base = P.peaks === 1 ? P.at : P.at + (k - (P.peaks - 1) / 2) * (P.spread / P.peaks);
+        const xk = Math.min(0.92, Math.max(0.08, base + (r() - 0.5) * 0.25 * P.jitter));
+        const hk = (k === Math.floor((P.peaks - 1) / 2) ? 1 : 0.35 + 0.5 * r()) * (1 + (r() - 0.5) * P.jitter);
+        pts.push([xk * L, hk]);
+        if (k < P.peaks - 1) pts.push([(xk + P.spread / P.peaks * 0.5) * L, (r() - 0.3) * 0.35 * P.jitter]);
+      }
+    }
+    pts.push([L, 0]); pts.sort((a, b) => a[0] - b[0]);
+    const vx = pts.map(p => p[0]), vh = pts.map(p => p[1] * P.amp * w * sign), r2 = rng(P.seed * 31 + i);
+    const vph = pts.map(() => (r2() - 0.5) * P.wobble);   // each vertex's own lag (ms), angular motion
+    for (let x = 0, j = 0; x <= L; x++) {
+      while (j < pts.length - 2 && x > pts[j + 1][0]) j++;
+      const [x0, y0] = pts[j], [x1, y1] = pts[j + 1];
+      shape[x] = (x1 > x0 ? y0 + (y1 - y0) * (x - x0) / (x1 - x0) : y1) * P.amp * w * sign;
+    }
+    let rest = Float32Array.from(shape);                    // F: the angular ridge, box-blurred twice by soften
+    for (let pass = 0; pass < 2 && P.soften > 0; pass++) {
+      const src = rest; rest = new Float32Array(L + 1);
+      for (let x = 0; x <= L; x++) { let a = 0, c = 0; for (let k = -P.soften; k <= P.soften; k++) { const xx = x + k; if (xx >= 0 && xx <= L) { a += src[xx]; c++; } } rest[x] = a / c; }
+      rest[0] = rest[L] = 0;
+    }
+    const pull = shape.map(v => v * P.kick), b = new Float32Array(NMODES);
+    for (let n = 0; n < NMODES; n++) { let s = 0; for (let x = 0; x <= L; x++) s += (pull[x] - rest[x]) * sinT[n][x]; b[n] = 2 * s / L; }
+    if (P.motion === 'angular') rest = Float32Array.from(shape);
+    strings.push({ shape, rest, pull, b, vx, vh, vph, delay: P.stagger * Math.abs(i - mid) });
+  }
+  // the emblem kept clear: the lower of two straight-segment lines is straight segments again
+  const lim = P.spacing - P.thick - P.clear;
+  strings.forEach((s, i) => {
+    for (let x = 0; x <= L; x++) {
+      let cap = P.gap - P.clear;                     // (the name, for the first string)
+      if (i) { cap = Infinity; for (let k = -2; k <= 2; k++) { const xx = Math.min(L, Math.max(0, x + k)); cap = Math.min(cap, strings[i - 1].rest[xx] + lim); } }
+      if (s.rest[x] > cap) s.rest[x] = cap;
+      if (i && s.rest[x] < strings[i - 1].rest[x] - 2 * P.amp) s.rest[x] = strings[i - 1].rest[x] - 2 * P.amp;
+    }
+    s.fix = s.rest.map((v, x) => v - (P.motion === 'angular' ? s.shape[x] : 0));   // what the clearance took off
+  });
+  model = { strings, sinT, L };
+}
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function displace(s, t, out) {
+  const L = model.L, t0 = P.tension + s.delay, tr = t0 + P.pull, te = P.tension + P.pull + P.ring;
+  if (t <= t0) { out.fill(0); return; }              // still, flat
+  if (t >= te) { out.set(s.rest); return; }          // frozen on the emblem
+  if (P.motion === 'angular') {                      // straight segments always: only the vertices move
+    const h = s.vh.map((v, k) => {
+      if (t < tr) return v * P.kick * (1 - Math.pow(1 - (t - t0) / P.pull, 3));
+      const tau = Math.max(0, t - tr - Math.max(0, s.vph[k])) / 1000, fade = 1 - smooth(te - P.ring * 0.15, te, t);
+      return v * (1 + (P.kick - 1) * Math.cos(2 * Math.PI * P.freq * tau) * Math.exp(-P.damp * tau) * fade);
+    });
+    for (let x = 0, j = 0; x <= L; x++) {
+      while (j < s.vx.length - 2 && x > s.vx[j + 1]) j++;
+      const x0 = s.vx[j], x1 = s.vx[j + 1];
+      out[x] = (x1 > x0 ? h[j] + (h[j + 1] - h[j]) * (x - x0) / (x1 - x0) : h[j + 1]) + s.fix[x] * (t < tr ? (t - t0) / P.pull : 1);
+    }
+    return;
+  }
+  if (t < tr) {                                      // the pull: the corners appear and grow past the emblem
+    const e = 1 - Math.pow(1 - (t - t0) / P.pull, 3);
+    for (let x = 0; x <= L; x++) out[x] = s.pull[x] * e;
+    return;
+  }
+  const tau = (t - tr) / 1000, fade = 1 - smooth(te - P.ring * 0.15, te, t), c = new Float32Array(NMODES);
+  for (let n = 0; n < NMODES; n++) { const k = n + 1; c[n] = s.b[n] * Math.cos(2 * Math.PI * P.freq * k * tau) * Math.exp(-(P.damp + P.bright * k * k) * tau) * fade; }
+  for (let x = 0; x <= L; x++) { let y = s.rest[x]; for (let n = 0; n < NMODES; n++) y += c[n] * model.sinT[n][x]; out[x] = y; }
+}
+
+// ---- the name's colour: the gradient animation's model (a spike; the firmware draws the name flat) --------
+// The name is one ink per pixel, so a gradient needs no new geometry: the glyph's 4-bit coverage blends the
+// column's colour over the background, as it blends the ink today. On the device a column-wise ramp is a table.
+function hsl2rgb(h, s, l) {
+  h = (((h % 360) + 360) % 360) / 360; s = Math.min(1, Math.max(0, s)); l = Math.min(1, Math.max(0, l));
+  if (!s) { const v = Math.round(l * 255); return [v, v, v]; }
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+  const f = k => { k = (k + 1) % 1; return k < 1 / 6 ? p + (q - p) * 6 * k : k < 0.5 ? q : k < 2 / 3 ? p + (q - p) * (2 / 3 - k) * 6 : p; };
+  return [Math.round(f(h + 1 / 3) * 255), Math.round(f(h) * 255), Math.round(f(h - 1 / 3) * 255)];
+}
+const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+const wrap01 = v => v - Math.floor(v);
+/* the name's ink at (x, y) of the name's own box, t ms from the splash's first frame: the theme's ink mixed `namt`
+ * of the way toward the mode's colour (0: the splash as it is today) */
+function nameColor(x, y, t) {
+  const th = THEMES[P.theme] || THEMES.bw, ink = th.ink, m = P.nmode || 'off';
+  if (m === 'off') return ink;
+  const n = k => (P[k] === undefined ? NAMEDEF[k] : P[k]);
+  const ph = Math.max(0, t - n('ndelay')) / Math.max(60, n('ncycle')), amt = n('namt'), sat = n('nsat'), lig = n('nlight');
+  const hue = k => n('nhue') + n('nspread') * k + 360 * ph;             // one full hue turn a cycle, spread along x
+  let u = NAME.w > 1 ? x / (NAME.w - 1) : 0;
+  const row = Math.min(1, Math.max(0, (y - NAME.rows[0]) / Math.max(1, NAME.rows[1] - NAME.rows[0])));
+  if (n('nrev')) u = 1 - u;
+  const half = Math.max(0.01, n('nband') / 2), d = Math.abs(u - wrap01(ph));
+  const band = 1 - smooth(0, half, Math.min(d, 1 - d));                 // the travelling band's strength at x
+  switch (m) {
+  case 'shine': {                                                       // a light travelling: the ink over a dimmed name
+    const k = 1 - amt * (1 - band) * 0.65;                              // (the ink is 235,235,238: a white highlight over
+    return [ink[0] * k, ink[1] * k, ink[2] * k];                        // it is invisible, so the band keeps the ink bright)
+  }
+  case 'chroma':  return mix(ink, hsl2rgb(hue(u), sat, lig), amt * band);
+  case 'hue':     return mix(ink, hsl2rgb(hue(u), sat, lig), amt);      // the whole name, drifting
+  case 'wash':    return mix(ink, hsl2rgb(hue(row), sat, lig), amt);    // a ramp down the glyphs' own height
+  case 'duotone': {                                                     // two hues, their seam travelling across
+    const e = Math.max(0.01, n('nband')), s = -e + wrap01(ph) * (1 + 2 * e);
+    return mix(ink, mix(hsl2rgb(n('nhue'), sat, lig), hsl2rgb(n('nhue') + n('nspread'), sat, lig), smooth(s - e, s + e, u)), amt);
+  }
+  case 'pluck': {                                                       // coloured at rest, and it swells with the pluck
+    const t0 = P.tension + P.pull;
+    const e = t < P.tension ? 0 : t < t0 ? (t - P.tension) / Math.max(1, P.pull) : Math.exp(-(t - t0) / Math.max(40, n('ndecay')));
+    const rest = n('nrest'), hold = n('ndelay'), fade = n('nfade'), end = n('nend');
+    // the ink through the hold; the resting colour fades in and lands as the strings are pulled; the pull swells it to
+    // full; and the decay lands on `end` (0: the ink, so the arc closes and the UI gets the white logo)
+    const a = t < P.tension ? rest * smooth(hold, hold + fade, t)
+      : t < t0 ? rest + (1 - rest) * (t - P.tension) / Math.max(1, P.pull)
+      : end + (1 - end) * Math.min(1, Math.max(0, e));
+    return mix(ink, hsl2rgb(hue(u), sat, lig), amt * Math.min(1, Math.max(0, a)));
+  }
+  }
+  return ink;
+}
+
+// ---- the framebuffer, as the device would fill it --------------------------------------------------------
+const q565 = c => [(c[0] >> 3) * 255 / 31 | 0, (c[1] >> 2) * 255 / 63 | 0, (c[2] >> 3) * 255 / 31 | 0];
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];   // (ordered 4x4, the name's box only)
+function drawFrame(img, t) {
+  const th = THEMES[P.theme] || THEMES.bw, bg = th.bg, ink = th.ink, px = img.data;
+  const put = (x, y, a, c = ink) => {              // a: coverage 0..1 blended over what is there, in colour c
+    if (x < 0 || y < 0 || x >= 240 || y >= 240 || a <= 0) return;
+    const o = (y * 240 + x) * 4; if (a > 1) a = 1;
+    px[o] = px[o] * (1 - a) + c[0] * a; px[o + 1] = px[o + 1] * (1 - a) + c[1] * a; px[o + 2] = px[o + 2] * (1 - a) + c[2] * a;
+  };
+  const clr = (x, y) => { if (x < 0 || y < 0 || x >= 240 || y >= 240) return; const o = (y * 240 + x) * 4; px[o] = bg[0]; px[o + 1] = bg[1]; px[o + 2] = bg[2]; };
+  for (let o = 0; o < px.length; o += 4) { px[o] = bg[0]; px[o + 1] = bg[1]; px[o + 2] = bg[2]; px[o + 3] = 255; }
+  const nx = (240 - NAME.w) >> 1, nm = P.nmode || 'off';
+  for (let y = 0; y < NAME.h; y++) for (let x = 0; x < NAME.w; x++) {
+    const a = parseInt(NAME.a[y * NAME.w + x], 16);
+    if (a) put(nx + x, P.nameY + y, a / 15, nm === 'off' ? ink : nameColor(x, y, t));
+  }
+  const L = model.L, x0 = (240 - L) >> 1, top = P.nameY + NAME.rows[1] + 1 + P.gap, d = new Float32Array(L + 1);
+  model.strings.forEach((s, i) => {
+    displace(s, t, d);
+    const base = top + i * P.spacing;
+    for (let x = 0; x <= L; x++) {
+      const y = base - d[x], yl = x ? base - d[x - 1] : y, yr = x < L ? base - d[x + 1] : y;
+      let lo = Math.min(y, (y + yl) / 2, (y + yr) / 2), hi = Math.max(y, (y + yl) / 2, (y + yr) / 2) + P.thick;
+      if (P.occlude) for (let yy = Math.ceil(hi); yy < base + P.thick + P.spacing * 0; yy++) clr(x0 + x, yy);
+      if (P.aa) {
+        for (let yy = Math.floor(lo); yy < Math.ceil(hi); yy++) put(x0 + x, yy, Math.min(hi, yy + 1) - Math.max(lo, yy));
+      } else {
+        lo = Math.round(lo); hi = Math.round(hi); if (hi <= lo) hi = lo + 1;
+        for (let yy = lo; yy < hi; yy++) put(x0 + x, yy, 1);
+      }
+    }
+  });
+  // RGB565: 5-6-5 leaves a hue ramp across 111 px in visible steps, so the name's box can be dithered, ordered 4x4.
+  // Nothing else is: the strings and the background are flat colours in both themes, where dither is only noise.
+  // The pattern can crawl (ndrift px/s, diagonally): a still screen door under a drifting hue reads as texture.
+  const dit = nm !== 'off' && P.ndither, sR = 255 / 31, sG = 255 / 63;
+  const crawl = Math.round(t * (P.ndrift === undefined ? 0 : P.ndrift) / 1000);
+  for (let y = 0; y < 240; y++) for (let x = 0; x < 240; x++) {
+    const o = (y * 240 + x) * 4;
+    let r = px[o], g = px[o + 1], b = px[o + 2];
+    if (dit && x >= nx && x < nx + NAME.w && y >= P.nameY && y < P.nameY + NAME.h) {
+      const k = (BAYER[((y + crawl) & 3) * 4 + ((x + crawl) & 3)] + 0.5) / 16 - 0.5;
+      r = Math.min(255, Math.max(0, r + k * sR)); g = Math.min(255, Math.max(0, g + k * sG)); b = Math.min(255, Math.max(0, b + k * sR));
+    }
+    const c = q565([r, g, b]); px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2];
+  }
+}
+
+// ---- the page --------------------------------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+const scr = $('scr').getContext('2d'), img = scr.createImageData(240, 240);
+const total = () => P.tension + P.pull + P.ring + P.hold;
+const phases = () => [['tension', P.tension, 'var(--t1)'], ['pluck', P.pull, 'var(--t2)'], ['vibrate', P.ring, 'var(--t3)'], ['hold', P.hold, 'var(--t4)']];
+function phaseAt(t) { let a = 0; for (const [n, d] of phases()) { if (t < a + d) return n; a += d; } return 'ui'; }
+const FRAME_MS = 16;   // base/device/main_fm1.c: a frame when 16 ms have passed (~60 frames/s at most)
+let tNow = 0, playing = true, last = performance.now();
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function show(t) {
+  tNow = t;
+  const tq = Math.floor(t / FRAME_MS) * FRAME_MS;               // the device's frame step
+  drawFrame(img, tq); scr.putImageData(img, 0, 0);
+  $('tnow').textContent = Math.round(t) + ' ms';
+  $('phase').textContent = t >= total() ? 'to the UI' : phaseAt(t);
+  $('scrub').value = Math.round(t);
+}
+function tick(now) {
+  const dt = now - last; last = now;
+  if (playing) {
+    let t = tNow + dt * +$('speed').value;
+    if (t >= total() + 250) { if ($('loop').checked) { t = 0; bootRoll(); } else { t = total(); playing = false; } }
+    show(Math.min(t, total() + 250));
+  }
+  requestAnimationFrame(tick);
+}
+function timeline() {
+  const T = total(); $('scrub').max = T + 250;
+  $('bar').innerHTML = phases().map(([n, d, c]) => `<span title="${n}" style="flex:${d};background:${c}"></span>`).join('') + '<span style="flex:250;background:var(--rule)"></span>';
+  let a = 0; $('marks').innerHTML = '<span>0</span>' + phases().map(([, d]) => (a += d, `<span>${a}</span>`)).join('');
+}
+function strip() {
+  const T = P.tension + P.pull + P.ring, times = [0, P.tension + P.pull * 0.5, P.tension + P.pull, P.tension + P.pull + P.ring * 0.2,
+    P.tension + P.pull + P.ring * 0.45, T].map(Math.round);
+  const tmp = document.createElement('canvas'); tmp.width = tmp.height = 240; const tc = tmp.getContext('2d'), ti = tc.createImageData(240, 240);
+  const cy = Math.max(0, P.nameY - 6), ch = 104;
+  $('strip').innerHTML = '';
+  times.forEach(t => {
+    drawFrame(ti, t); tc.putImageData(ti, 0, 0);
+    const f = document.createElement('figure'), c = document.createElement('canvas'); c.width = 160; c.height = ch;
+    c.getContext('2d').drawImage(tmp, 40, cy, 160, ch, 0, 0, 160, ch);
+    f.append(c); const cap = document.createElement('figcaption'); cap.textContent = `${t} ms · ${t >= T ? 'emblem' : phaseAt(t)}`; f.append(cap);
+    f.onclick = () => { playing = false; show(t); $('play').textContent = 'Replay'; };
+    $('strip').append(f);
+  });
+}
+function rebuild() { saveParams(); build(); timeline(); strip(); nameStrip(); if (!playing) show(tNow); syncExport(); }
+
+function makeRack() {
+  const rack = $('rack'), groups = {};
+  const group = g => groups[g] || (groups[g] = (() => { const f = document.createElement('fieldset'); f.innerHTML = `<legend>${g}</legend>`; rack.append(f); return f; })());
+  const sel = $('preset'); sel.innerHTML = '<option value="">Custom</option>' + Object.keys(PRESETS).map(k => `<option>${k}</option>`).join('');
+  sel.onchange = () => { if (PRESETS[sel.value]) { P = { ...NAMEDEF, ...PRESETS[sel.value] }; syncRack(); rebuild(); replay(); } };
+  $('reroll').onclick = () => { P.seed = (P.seed * 7 + 13) % 997; sel.value = ''; rebuild(); replay(); };
+  for (const [k, label, min, max, step, g, unit] of SPEC) {
+    const d = document.createElement('div'); d.className = 'ctl';
+    d.innerHTML = `<label for="p_${k}">${label}</label><output id="o_${k}"></output><input type="range" id="p_${k}" min="${min}" max="${max}" step="${step}">`;
+    d.querySelector('input').oninput = e => { P[k] = +e.target.value; $('o_' + k).textContent = P[k] + (unit ? ' ' + unit : ''); sel.value = ''; rebuild(); };
+    group(g).append(d);
+  }
+  for (const [k, label, g] of BOOLS) {
+    const d = document.createElement('label'); d.className = 'chk';
+    d.innerHTML = `<input type="checkbox" id="p_${k}"> ${label}`;
+    d.querySelector('input').onchange = e => { P[k] = e.target.checked; sel.value = ''; rebuild(); };
+    group(g).append(d);
+  }
+  const th = document.createElement('div'); th.className = 'row';
+  th.innerHTML = '<label for="p_theme">Theme</label><select id="p_theme">' + Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('') + '</select>';
+  th.querySelector('select').onchange = e => { P.theme = e.target.value; rebuild(); };
+  group('Display').append(th);
+
+  const mo = document.createElement('div'); mo.className = 'row';
+  mo.innerHTML = '<label for="p_motion">Motion</label><select id="p_motion"><option value="angular">Angular (straight lines)</option><option value="string">String (curves)</option></select>';
+  mo.querySelector('select').onchange = e => { P.motion = e.target.value; $('preset').value = ''; rebuild(); replay(); };
+  group('Vibrate').prepend(mo); group('Vibrate').prepend(group('Vibrate').querySelector('legend'));
+
+  // the name's gradient: the mode, every mode at a glance, and what the device would pay for the redraw
+  const nf = group('Name');
+  const nr = document.createElement('div'); nr.className = 'row';
+  nr.innerHTML = '<label for="p_nmode">Animation</label><select id="p_nmode">' +
+    NAMES.map(([k, label]) => `<option value="${k}">${label}</option>`).join('') + '</select>';
+  nr.querySelector('select').onchange = e => { P.nmode = e.target.value; $('preset').value = ''; rebuild(); };
+  nf.prepend(nr);
+  const vars = document.createElement('div'); vars.className = 'strip'; vars.id = 'nvars';
+  nf.append(vars);
+  const nn = document.createElement('p'); nn.className = 'note';
+  nn.textContent = 'FONT_L is ' + NAME.w + '\u00d7' + NAME.h + ' px, its ink rows ' + NAME.rows[0] + '..' + NAME.rows[1] +
+    '. On the device the name joins the strings\u2019 per-frame redraw, and only its ink box is re-sent: 109\u00d721 px = 4,578 B a frame (0.8 ms of panel time, against the strings\u2019 29,526 B); the whole 240\u00d732 band would be 15,360 B (2.8 ms).';
+  nf.append(nn);
+
+  const ex = document.createElement('fieldset');
+  ex.innerHTML = `<legend>Settings</legend><p class="note">Copy these and paste them to Claude, or paste a set here and apply.</p>
+    <textarea id="json" spellcheck="false" aria-label="Settings as JSON"></textarea>
+    <div class="row"><button id="copy">Copy</button><button id="apply">Apply pasted</button><span class="note" id="msg"></span></div>`;
+  rack.append(ex);
+  $('copy').onclick = () => { const s = $('json').value; navigator.clipboard.writeText(s).then(() => $('msg').textContent = 'Copied', () => { $('json').select(); $('msg').textContent = 'Selected: press copy'; }); };
+  $('apply').onclick = () => { try { P = { ...P, ...JSON.parse($('json').value) }; syncRack(); rebuild(); replay(); $('msg').textContent = 'Applied'; } catch (e) { $('msg').textContent = 'That is not valid JSON'; } };
+}
+function syncRack() {
+  for (const [k, , , , , , unit] of SPEC) { $('p_' + k).value = P[k]; $('o_' + k).textContent = P[k] + (unit ? ' ' + unit : ''); }
+  for (const [k] of BOOLS) $('p_' + k).checked = !!P[k];
+  $('p_theme').value = P.theme; $('p_motion').value = P.motion || 'string'; $('p_nmode').value = P.nmode || 'off';
+}
+function syncExport() { $('seedv').textContent = P.seed; if (document.activeElement !== $('json')) $('json').value = JSON.stringify(P, null, 1); }
+function bootRoll() { if ($('roll').checked) { P.seed = 1 + (Math.random() * 65535 | 0); rebuild(); } }
+function replay() { tNow = 0; playing = true; last = performance.now(); $('play').textContent = 'Pause'; }
+
+/* every name mode beside the others, at the moment that shows it best: a sweep's band mid-name, the pluck's swell
+ * just after the pull. Click one to take it. 2x, nearest neighbour: the pixels are the device's. */
+function nameStrip() {
+  const host = $('nvars'); if (!host) return;
+  const tmp = document.createElement('canvas'); tmp.width = tmp.height = 240;
+  const tc = tmp.getContext('2d'), ti = tc.createImageData(240, 240);
+  const nx = (240 - NAME.w) >> 1, keep = P.nmode, w = NAME.w + 8;
+  host.innerHTML = '';
+  for (const [k, label] of NAMES) {
+    P.nmode = k;
+    const t = k === 'pluck' ? P.tension + P.pull + 70 : Math.round(Math.max(60, P.ncycle) / 2);
+    drawFrame(ti, t); tc.putImageData(ti, 0, 0);
+    const f = document.createElement('figure'), c = document.createElement('canvas');
+    c.width = w * 2; c.height = NAME.h * 2;
+    const cc = c.getContext('2d'); cc.imageSmoothingEnabled = false;
+    cc.drawImage(tmp, nx - 4, P.nameY, w, NAME.h, 0, 0, c.width, c.height);
+    f.append(c);
+    const cap = document.createElement('figcaption'); cap.textContent = label;
+    if (k === keep) cap.style.color = 'var(--accent)';
+    f.append(cap);
+    f.onclick = () => { P.nmode = k; syncRack(); rebuild(); };
+    host.append(f);
+  }
+  P.nmode = keep;
+}
+
+makeRack(); syncRack(); rebuild();
+try { $('roll').checked = localStorage.getItem('r8roll') !== '0'; } catch (e) {}
+$('roll').onchange = () => { try { localStorage.setItem('r8roll', $('roll').checked ? '1' : '0'); } catch (e) {} };
+$('play').onclick = () => { if (playing) { playing = false; $('play').textContent = 'Play'; } else { if (tNow >= total()) { tNow = 0; bootRoll(); } playing = true; last = performance.now(); $('play').textContent = 'Pause'; } };
+$('scrub').oninput = e => { playing = false; $('play').textContent = 'Play'; show(+e.target.value); };
+if (reduced) { playing = false; $('loop').checked = false; show(P.tension + P.pull + 40); $('play').textContent = 'Play'; }
+else $('play').textContent = 'Pause';
+show(tNow); requestAnimationFrame(tick);
+</script>

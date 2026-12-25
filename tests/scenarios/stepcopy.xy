@@ -1,0 +1,277 @@
+# step copy (2026-11-20): a white key held still past a tap copies that step *while it is still down* (the release
+# only lets go), silently - the line above the grid names the copy, and that is its whole feedback - and the Steps
+# page then pastes on a tap. There is no exit press: the copy is what a tap writes until the line names something
+# else, which is a note played (the slot the remembered notes live in) or a copy from the SEL list, or until you
+# leave Steps, enter chord mode or load a project. The copy's slot is the content kind's (2026-11-20, step 4): a track
+# of another kind puts it aside and a track of this kind has it back, and an aux track of this kind - the conductor,
+# whose steps are notes - does not touch it. A tap is still a tap, an empty step, a kit, Steps 2 and the SEL
+# list's COPY STEP arm nothing
+wait 300
+tap SEQ
+turn ALGO 1
+expect trk 2
+notes 2 1 1 4 100 60 64
+listen
+# a tap writes the remembered notes, as before: it copies nothing
+tapkey w4
+wait 30
+unsaid COPY
+expect noteat 2 1 5 1 60
+expect noteat 2 1 5 2 0
+# an empty step has nothing to copy
+key w9 down
+wait 800
+unsaid COPY
+key w9 up
+wait 30
+# the hold, on a step with notes: copied at the threshold, while the key is still down, and said nowhere but on the
+# line above the grid
+key w0 down
+wait 800
+unsaid COPY
+expect head *|S1:_C4_E4
+key w0 up
+wait 30
+expect head *|S1:_C4_E4
+# it survives a knob (the track's scale)
+turn K3 1
+wait 30
+# and a step held for its length still sets the length, armed or not (to step 7: 28, where the setup wrote 16)
+key w0 down
+wait 60
+key w6 down
+wait 60
+key w6 up
+wait 30
+key w0 up
+wait 30
+said LENGTH
+expect slen 2 1 28
+expect head *|S1:_C4_E4
+unsaid PASTED
+# a press of SEQ is SEQ's own and changes nothing: there is no exit press, and no press eaten. The copy still names
+# the line and a tap still pastes it, and SEQ's own held role works on that first press (the pattern's octave)
+tap SEQ
+wait 30
+expect head *|S1:_C4_E4
+tapkey w11
+wait 30
+expect noteat 2 1 12 1 60
+expect noteat 2 1 12 2 64
+press SEQ
+wait 30
+press OCT+
+wait 30
+release OCT+
+wait 30
+said OCTAVE
+expect noteat 2 1 1 1 72
+press OCT-
+wait 30
+release OCT-
+wait 30
+release SEQ
+wait 30
+expect noteat 2 1 1 1 60
+expect head *|S1:_C4_E4
+# a note played names the notes again: that replaces the copy - the slot it lives in - and the next tap writes them
+press SEQ
+wait 30
+key w11 down
+wait 60
+key w11 up
+wait 30
+release SEQ
+wait 30
+expect head *|C5
+tapkey w6
+wait 30
+expect noteat 2 1 7 1 72
+expect noteat 2 1 7 2 0
+# leaving Steps ends it
+key w0 down
+wait 800
+expect head *|S1:_C4_E4
+key w0 up
+wait 30
+turn SELECT 1
+wait 60
+expect page Feel
+turn SELECT -1
+wait 60
+expect page Steps
+expect head *|C5
+tapkey w12
+wait 30
+expect noteat 2 1 13 1 72
+expect noteat 2 1 13 2 0
+# on Steps 2 nothing arms (its line is the length's)
+turn SELECT 1
+wait 60
+expect page Feel
+key w0 down
+wait 800
+unsaid COPY
+key w0 up
+wait 30
+turn SELECT -1
+wait 60
+expect page Steps
+# the copy fires where the step was held: changing track before the release keeps it (T2's step 1 pastes on T3)
+key w0 down
+wait 800
+expect head *|S1:_C4_E4
+turn ALGO 1
+expect trk 3
+key w0 up
+wait 30
+expect head *|S1:_C4_E4
+tapkey w8
+wait 30
+expect noteat 3 1 9 1 60
+expect noteat 3 1 9 2 64
+# but a hold that changes track before the threshold copies nothing: the step it held was dropped with the track.
+# The slot is emptied first (a note played), or the tap below would paste the copy that is still in it
+press SEQ
+wait 30
+key w11 down
+wait 60
+key w11 up
+wait 30
+release SEQ
+wait 30
+turn ALGO -1
+expect trk 2
+key w0 down
+turn ALGO 1
+expect trk 3
+wait 800
+unsaid COPY
+key w0 up
+wait 30
+tapkey w9
+wait 30
+expect noteat 3 1 10 1 72
+expect noteat 3 1 10 2 0
+turn ALGO -1
+expect trk 2
+# chord mode: entering it ends the copy, and arming is refused while it is on; HOME, not SEQ, is its exit
+key w0 down
+wait 800
+expect head *|S1:_C4_E4
+key w0 up
+wait 30
+key w0 down
+wait 60
+tap SEQ
+wait 60
+key w0 up
+wait 30
+unsaid COPY
+tap SEQ
+wait 30
+expect editor 3
+expect sel 1
+tap HOME
+wait 30
+expect editor 0
+expect sel 0
+tapkey w13
+wait 30
+expect noteat 2 1 14 1 72
+expect noteat 2 1 14 2 0
+# the SEL list's COPY STEP arms nothing, and it drops a copy that was already what a tap wrote
+key w0 down
+wait 800
+expect head *|S1:_C4_E4
+key w0 up
+wait 30
+key w0 down
+tap SEL
+row COPY STEP
+tap SEL
+wait 30
+key w0 up
+wait 30
+expect head *|C5
+tapkey w10
+wait 30
+expect noteat 2 1 11 1 72
+expect noteat 2 1 11 2 0
+unsaid PASTED
+# a kit's occupied step copies nothing
+turn ALGO -1
+expect trk 1
+tapkey w0
+wait 30
+key w0 down
+wait 800
+unsaid COPY
+key w0 up
+wait 30
+# an aux track of the copy's own kind does not end it: the conductor's steps are notes, so the copy is still what a tap
+# writes when the note track comes back - and nothing swaps on the way, the kind never changed. The aux track itself
+# names nothing (its Steps page has no such line: copy_step_live keeps an aux track off it)
+turn ALGO 1
+expect trk 2
+key w0 down
+wait 800
+expect head *|S1:_C4_E4
+key w0 up
+wait 30
+turn ALGO 7
+wait 30
+expect trk 9
+turn ALGO -7
+wait 30
+expect trk 2
+expect head *|S1:_C4_E4
+tapkey w5
+wait 30
+expect noteat 2 1 6 1 60
+expect noteat 2 1 6 2 64
+unsaid PASTED
+# the line names the step the copy came from first, then its notes, and holds the track's name in what room is left:
+# the line is 162 px from x=6 to the bar squares, and `grand` + the tail + four notes draws to x=148
+preset 2 grand
+notes 2 1 12 4 100 58 61 63 66
+key w11 down
+wait 800
+expect head grand|S12:_Bb3_C#4_Eb4_F#4
+key w11 up
+wait 60
+expect head grand|S12:_Bb3_C#4_Eb4_F#4
+shot stepcopy_line.png
+# a kit's Steps writes a sound, not a step: the kit's own slot is empty, so its line is the shown sound and the tap is
+# the kit's own (the kit's name is the project's, so `*` stands for it). The notes' copy is put aside with its kind and
+# is named again - and pastes - on the note track
+turn ALGO -1
+expect trk 1
+expect head *|kick
+tapkey w8
+wait 30
+said step 9 on
+unsaid CAN'T PASTE
+turn ALGO 1
+expect trk 2
+expect head grand|S12:_Bb3_C#4_Eb4_F#4
+# the number is the pattern's, not the bar's: bar 2's first step is S17
+notes 2 1 17 4 100 58 61 63 66
+tap OCT+
+wait 30
+key w0 down
+wait 800
+expect head grand|S17:_Bb3_C#4_Eb4_F#4
+key w0 up
+wait 60
+tap OCT-
+wait 30
+# a new project ends it: on the kit track the new project selects, the tap is a kit's, not a paste
+projnew
+wait 60
+expect trk 1
+expect head *|kick
+tapkey w14
+wait 30
+said step 15 on
+unsaid CAN'T PASTE

@@ -1,0 +1,29 @@
+# Play's fourth mode, retrig (LOOM befcf7b, landing 7a): the first knob turned past legato names it and writes mode 3;
+# the fifth, carry (2026-12-08), is 4, and the range stops there (no CC reaches the mode, midicc.c, so no CC line). The
+# subtitle, "one voice, each note from silence", is drawn text the expects cannot read
+wait 300
+projnew
+knob 1 engine hybrid
+param 1 vmode 0
+tap EDIT
+expect page Engine
+turn SELECT 1
+expect page Notes
+expect knobtext 1 poly
+turn K1 1
+expect par1.vmode 1
+expect knobtext 1 mono
+turn K1 1
+expect par1.vmode 2
+expect knobtext 1 legato
+turn K1 1
+expect par1.vmode 3
+expect knobtext 1 retrig
+turn K1 1
+expect par1.vmode 4
+expect knobtext 1 carry
+turn K1 1
+expect par1.vmode 4
+expect knobtext 1 carry
+turn K1 -1
+expect par1.vmode 3

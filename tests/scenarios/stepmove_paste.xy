@@ -1,0 +1,94 @@
+# PASTE STEP's preview after a finished gesture (2026-12-15): the move's gesture state lives from its first OCT to the
+# last key up and nothing of it outlasts that, so the same paste shows and edits the same steps alone and after a
+# two-key gesture with an undo in it. OCT after a paste follows every pasted step (upstream: every destination held).
+wait 300
+turn ALGO 1
+expect trk 2
+tap SEQ
+step 2 1 1 60 90
+lock 2 1 1 e1 30
+key w0 down
+tap SEL
+row COPY STEP
+tap SEL
+key w0 up
+wait 40
+key w4 down
+wait 30
+tap SEL
+key w5 down
+wait 30
+key w5 up
+wait 30
+row PASTE STEP
+tap SEL
+wait 40
+tap OCT-
+wait 40
+expect note 2 1 4 60
+expect note 2 1 5 60
+expect held 24
+spin K1 2
+expect stepvel 2 1 4 92
+expect stepvel 2 1 5 92
+key w4 up
+wait 40
+expect held 0
+
+# the two-key undo gesture, every key up, another project, and the same PASTE STEP case: the same steps
+projnew
+wait 100
+turn ALGO 1
+tap EDIT
+tap SEQ
+step 2 1 1 60 90
+step 2 1 2 64 90
+key w0 down
+key w1 down
+wait 40
+tap OCT+
+spin K1 2
+press GLO
+tap OCT-
+release GLO
+wait 40
+tap OCT+
+expect held 12
+key w0 up
+key w1 up
+wait 40
+expect held 0
+projnew
+wait 100
+turn ALGO 1
+tap EDIT
+tap SEQ
+step 2 1 1 60 90
+lock 2 1 1 e1 30
+key w0 down
+tap SEL
+row COPY STEP
+tap SEL
+key w0 up
+wait 40
+key w4 down
+wait 30
+tap SEL
+key w5 down
+wait 30
+key w5 up
+wait 30
+row PASTE STEP
+tap SEL
+wait 40
+tap OCT-
+wait 40
+expect note 2 1 4 60
+expect note 2 1 5 60
+expect held 24
+spin K1 2
+expect stepvel 2 1 4 92
+expect stepvel 2 1 5 92
+key w4 up
+wait 40
+expect held 0

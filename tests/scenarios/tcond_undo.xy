@@ -1,0 +1,207 @@
+# the trick chances' seven entries and the undo history (ours: upstream's one undo stage image is a history here, ui.c
+# tc_index counts every stage's steps, pages.c undo_tconds): seven different chances in use, one of them taken off a step
+# (its entry no step names now, only the undo stage of the change) and an eighth asked for -- the entry must not be
+# reused under that stage -- then two undos: the first step's chance comes back as it was, 1 %
+wait 300
+projnew
+spin ALGO 1
+expect trk 2
+trick 2 1 1 multiply 3
+trick 2 1 2 multiply 3
+trick 2 1 3 multiply 3
+trick 2 1 4 multiply 3
+trick 2 1 5 multiply 3
+trick 2 1 6 multiply 3
+trick 2 1 7 multiply 3
+trick 2 1 8 multiply 3
+tap SEQ
+wait 100
+# steps 1..7 each their own chance: 1 % .. 7 %
+key w0 down
+wait 100
+tap ARP
+wait 100
+turn SELECT 1
+wait 100
+spin K2 1
+wait 30
+wait 100
+key w0 up
+wait 100
+tap HOME
+wait 2000
+key w1 down
+wait 100
+tap ARP
+wait 100
+turn SELECT 1
+wait 100
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+wait 100
+key w1 up
+wait 100
+tap HOME
+wait 2000
+key w2 down
+wait 100
+tap ARP
+wait 100
+turn SELECT 1
+wait 100
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+wait 100
+key w2 up
+wait 100
+tap HOME
+wait 2000
+key w3 down
+wait 100
+tap ARP
+wait 100
+turn SELECT 1
+wait 100
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+wait 100
+key w3 up
+wait 100
+tap HOME
+wait 2000
+key w4 down
+wait 100
+tap ARP
+wait 100
+turn SELECT 1
+wait 100
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+wait 100
+key w4 up
+wait 100
+tap HOME
+wait 2000
+key w5 down
+wait 100
+tap ARP
+wait 100
+turn SELECT 1
+wait 100
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+wait 100
+key w5 up
+wait 100
+tap HOME
+wait 2000
+key w6 down
+wait 100
+tap ARP
+wait 100
+turn SELECT 1
+wait 100
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+wait 100
+key w6 up
+wait 100
+tap HOME
+wait 2000
+expect tchance 2 1 1
+expect tchance 2 7 7
+# step 1 back to always: its entry is named by no step, only by the change's undo stage
+key w0 down
+wait 100
+tap ARP
+wait 100
+turn SELECT 1
+wait 100
+spin K2 -1
+wait 30
+wait 100
+key w0 up
+wait 100
+tap HOME
+wait 2000
+expect tchance 2 1 0
+# an eighth chance, 8 %: with the entry kept for the undo it has no room (and no stage); reused, it is a stage
+key w7 down
+wait 100
+tap ARP
+wait 100
+turn SELECT 1
+wait 100
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+spin K2 1
+wait 30
+wait 100
+key w7 up
+wait 100
+tap HOME
+wait 2000
+# two undos: the clear of step 1 is among them whichever way the eighth went
+press GLO
+tap OCT-
+release GLO
+wait 200
+press GLO
+tap OCT-
+release GLO
+wait 200
+expect tchance 2 1 1

@@ -1,0 +1,34 @@
+# Play 2's KNOB 3 is the low cut on a synth track (landing 7c; found on the unit: the page table held TP_HPF in an
+# int8_t, 329 became 73, a drum key's model: the knob edited that); a kit and a MIDI track have no low cut there, the knob writes
+# nothing.
+wait 300
+projnew
+
+knob 1 engine hybrid
+param 1 lowcut 0
+param 1 d2.model 0
+tap EDIT
+expect page Engine
+turn SELECT 1
+expect page Notes
+turn SELECT 1
+expect page Output
+turn K3 1
+expect par1.lowcut 1
+expect par1.d2.model 0
+
+# a kit: no low cut
+knob 1 engine kit
+param 1 lowcut 0
+param 1 d2.model 0
+turn K3 1
+expect par1.lowcut 0
+expect par1.d2.model 0
+
+# a MIDI track: none either
+knob 1 engine midi
+param 1 lowcut 0
+param 1 d2.model 0
+turn K3 1
+expect par1.lowcut 0
+expect par1.d2.model 0

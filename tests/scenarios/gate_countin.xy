@@ -1,0 +1,43 @@
+# The downbeat after a count-in, through the gate (landing 6, Task 9; spec 2026-12-16 1.2): T4's held chord (keys held,
+# so it sounds through the count-in) through the gate on its Insert 2 -- quarter (dsp/efx_ins.c GT_PAT 11: steps 1, 5, 9
+# and 13 open, the rest shut, step 16 among them), 1/16, mix 127, smooth 0 -- and REC with a bar's count-in. While it
+# counts in the place runs on at the tempo's increment; the downbeat's stretch gets place 0 wherever it falls in the
+# block (seq_song_six), so the gate's step 1 opens there. The waits put the downbeat at frame 150,920, 136 frames into
+# its block, with the place run on to 27.38 there (step 12: shut, as three steps in four are). tests/host/
+# lookahead_test.sh plays it with the look-ahead off and on and holds, in each mix dump, the first open step's rise
+# within a frame of the downbeat's frame (LOOM_SONG_LOG's line where the place is 0) and the step before it shut
+# (tests/host/gate_edge.py). Nothing else sounds: no click, no send, no Master FX
+wait 300
+bpm 120
+metronome off
+preset 4 wide_pad
+knob 4 send1 0
+knob 4 send2 0
+knob 4 i2ef gate                  # (the host's knob words set a byte, never the row's defaults: each set here)
+knob 4 i2k1 11                    # (quarter)
+knob 4 i2k2 45                    # (1/16)
+knob 4 i2k3 114                   # (90 % open)
+knob 4 i2x1 0                     # (no vary)
+knob 4 i2x2 0                     # (smooth 0)
+knob 4 i2x3 0                     # (no swing)
+knob 4 i2mix 127
+wait 100
+expect par4.i2ef 19
+expect par4.i2k1 11
+expect par4.i2x2 0
+expect slot 4 2 1
+play 4 A#3 on
+play 4 D4 on
+play 4 F4 on
+play 4 A4 on
+wait 1000
+countin 1
+press REC
+tap PLAY
+release REC
+wait 2300
+expect playing 1
+echo place: the downbeat is past
+tap PLAY
+wait 100
+expect playing 0

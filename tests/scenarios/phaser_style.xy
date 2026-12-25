@@ -1,0 +1,212 @@
+# the phaser's STYLE and SYNC (landing 6, Task 5; LOOM 4734f38f): T3's Insert 2 phaser, its SEL list's STYLE row turned
+# to jet and deep and its SYNC row through its five, the slot held at each (jet and deep take the one block the allpass
+# phaser holds), the rows naming them (dsp/efx.c efx_extra_name: upstream's PH_STYLE_N, PH_SYNC_N) and each stopping at
+# its list's last (deep, 8 bars); then Master FX the same (its cx2, cx3), FX I, and a phaser the pool refused: its
+# STYLE turned to jet says NO MEMORY jet (upstream's slot_turn hunk, 4734f38f) and stays the allpass phaser.
+wait 300
+listen
+projnew
+wait 100
+spin ALGO 2
+expect trk 3
+tap FX
+turn SELECT 1
+expect page Insert_2
+expect par3.i2ef 0
+wait 60
+# PRESETS from off: drive, rat, fold, crush, tilt, sampler, lofi, tremolo, the gate, then the phaser
+turn PRESET 10
+wait 60
+expect par3.i2ef 9
+expect par3.i2x1 80               # (its defaults: FEEDBACK 80, STYLE 0 -- the allpass phaser -- SYNC off)
+expect par3.i2x2 0
+expect par3.i2x3 0
+wait 200
+expect slot 3 2 1
+tap SEL
+expect listrow.STYLE 1
+expect listrow.SYNC 1
+expect rowval STYLE phaser        # (named, as the reverb's TYPE; the FEEDBACK a share)
+expect rowval SYNC off
+expect rowval FEEDBACK 63%
+row STYLE
+turn ALGO 1
+wait 200
+expect par3.i2x2 1                # (jet)
+expect rowval STYLE jet
+expect slot 3 2 1
+turn ALGO 1
+wait 200
+expect par3.i2x2 2                # (deep: the same run, no re-ask)
+expect rowval STYLE deep
+expect slot 3 2 1
+turn ALGO 3
+wait 60
+expect par3.i2x2 2                # (the list's last: it stops there, efx_extra_top)
+expect rowval STYLE deep
+row SYNC
+turn ALGO 1
+wait 100
+expect par3.i2x3 1
+expect rowval SYNC 1_bar
+turn ALGO 1
+expect par3.i2x3 2
+expect rowval SYNC 2_bars
+turn ALGO 1
+expect par3.i2x3 3
+expect rowval SYNC 4_bars
+turn ALGO 1
+wait 100
+expect par3.i2x3 4                # (8 bars)
+expect rowval SYNC 8_bars
+expect slot 3 2 1
+turn ALGO 5
+expect par3.i2x3 4                # (its last)
+row STYLE
+turn ALGO -2
+wait 200
+expect par3.i2x2 0                # (back to the allpass phaser: re-asked, held)
+expect rowval STYLE phaser
+expect slot 3 2 1
+# a byte past either list (a store's, the master's 127) turns from what it plays: STYLE 64 is the allpass phaser, so a
+# click up is jet; SYNC 100 is 8 bars, so a click down is 4 bars
+knob 3 i2x2 64
+expect rowval STYLE phaser
+turn ALGO 1
+wait 200
+expect par3.i2x2 1
+expect slot 3 2 1
+row SYNC
+knob 3 i2x3 100
+expect rowval SYNC 8_bars
+turn ALGO -1
+wait 100
+expect par3.i2x3 3
+row STYLE
+turn ALGO -1
+wait 200
+expect par3.i2x2 0
+tap SEL
+wait 60
+# Master FX: from off, the twelfth in the list (after the gate)
+tap GLO
+tap GLO
+expect page Mix
+turn SELECT 4
+expect page Master_FX
+expect mst.color 0
+turn PRESET 12
+wait 60
+expect mst.color 9
+expect mst.cx1 80
+expect mst.cx2 0
+expect mst.cx3 0
+wait 200
+expect slot mstr 1 1
+tap SEL
+expect listrow.STYLE 1
+expect listrow.SYNC 1
+row STYLE
+turn ALGO 1
+wait 200
+expect mst.cx2 1
+expect rowval STYLE jet
+expect slot mstr 1 1
+turn ALGO 2
+wait 200
+expect mst.cx2 2                  # (deep, and no further: the master's byte reaches 127, the turn stops at the list's)
+expect rowval STYLE deep
+expect slot mstr 1 1
+row SYNC
+turn ALGO 2
+wait 100
+expect mst.cx3 2
+expect rowval SYNC 2_bars
+expect slot mstr 1 1
+tap SEL
+# FX I (a send keeps STYLE and SYNC in its X2 and X3, the bytes of Insert 2 an FX track leaves free: spec Options (c)):
+# the delay back five to the phaser, its STYLE and SYNC turned, the slot held; the project saved and loaded back keeps them
+tap GLO
+tap GLO
+expect page Mix
+turn SELECT 1
+wait 80
+expect page FX_I
+expect par11.engine 11
+turn PRESET -5
+wait 60
+expect par11.engine 9
+expect par11.e4 80                # (FEEDBACK: its first extra, as a send's E4)
+expect par11.i2x2 0
+expect par11.i2x3 0
+wait 200
+tap SEL
+expect listrow.STYLE 1
+expect listrow.SYNC 1
+row STYLE
+turn ALGO 1
+wait 200
+expect par11.i2x2 1               # (jet)
+expect rowval STYLE jet
+expect slot fx1 1 1
+turn ALGO 2
+wait 200
+expect par11.i2x2 2               # (deep, its last)
+expect rowval STYLE deep
+expect slot fx1 1 1
+row SYNC
+turn ALGO 2
+wait 100
+expect par11.i2x3 2
+expect rowval SYNC 2_bars
+expect slot fx1 1 1
+tap SEL
+# a project round trip: saved, a restart (the project loaded back) keeps the bytes
+projsave 1
+reboot
+wait 400
+projload 1
+wait 200
+expect par11.i2x2 2
+expect par11.i2x3 2
+expect slot fx1 1 1
+# a phaser the pool refused (the master's chorus and six tracks' fill it): its STYLE turned to jet asks the pool and is
+# refused, said, the byte left at the allpass phaser
+projnew
+wait 100
+knob 12 engine lush               # (FX II's reverb at its lush: 33 blocks, FX I's delay 12 -- first, while its run can
+wait 100                          # grow in place: a new project's FX II is lush S, 17, since LOOM e1bbf4ea)
+knob 2 i2ef chorus
+knob 3 i2ef chorus
+knob 4 i2ef chorus
+knob 5 i2ef chorus
+knob 6 i2ef chorus
+knob 7 i2ef chorus
+mst color chorus
+wait 200
+expect poolfree 0
+knob 8 i2ef phaser
+wait 200
+expect slot 8 2 0
+track 8
+expect trk 8
+tap FX
+turn SELECT 1
+expect page Insert_2
+tap SEL
+row STYLE
+listen
+turn ALGO 1
+wait 100
+said NO MEMORY jet
+expect par8.i2x2 0
+expect rowval STYLE phaser
+# a STYLE past the list plays the allpass phaser too: the turn to jet asks the pool the same
+knob 8 i2x2 64
+listen
+turn ALGO 1
+wait 100
+said NO MEMORY jet
+expect par8.i2x2 64
+expect slot 8 2 0
+tap SEL

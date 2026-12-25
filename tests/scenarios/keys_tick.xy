@@ -1,0 +1,122 @@
+# the keys on time (LOOM e8292bc; docs/superpowers/specs/2026-12-01-keys-on-time-design.md): the 1 kHz tick plays a key's
+# note at its press (tkfast), the main loop takes it as its own; a press it routes elsewhere plays nothing, step record
+# while stopped stays the main loop's, a note the prediction got wrong is taken back (tkmiss), and nothing sticks across a
+# track change or a restore. Every scenario holds tkmiss at 0 (host.c app_host_fails); this one provokes one and clears it
+# (7) the power-on prediction: a key down before any frame plays nothing (tk_note's zeroed .bss is "none")
+key w5 down
+wait 20
+expect tkmiss 0
+expect voices 0
+key w5 up
+wait 300
+# (1) T2 on its Engine page: the tick plays the press, the main loop takes it; its release ends it
+# (T1 on a fresh project is a kit: its white keys on EDIT are steps)
+turn ALGO 1
+expect trk 2
+tap EDIT
+expect page Engine
+wait 50
+key w0 down
+wait 20
+expect tkfast 1
+expect voices 1
+key w0 up
+wait 3000                                       # (voices counts release tails)
+expect voices 0
+# (2) Arrange: a white key is a scene's, not a note -- the tick plays nothing
+tap HOME
+expect page Arrange
+wait 50
+key w0 down
+wait 20
+expect voices 0
+expect tkfast 1
+key w0 up
+wait 50
+# (3) step record while stopped: the main loop's, the tick plays nothing of it
+tap SEQ
+expect page Steps
+tap REC
+wait 50
+key w0 down
+wait 20
+key w0 up
+wait 60
+expect tkfast 1
+expect note 2 1 1 53
+tap REC
+wait 50
+# (4) live recording on Steps: the tick plays the press and the take holds the note
+press REC
+tap PLAY
+release REC
+expect playing 1
+wait 480
+key w0 down
+wait 20
+expect tkfast 2
+wait 100
+key w0 up
+wait 300
+tap PLAY
+expect playing 0
+expect note 2 1 6 53
+# (5) no stuck note across a track change
+tap EDIT
+expect page Engine
+wait 50
+key w0 down
+wait 20
+turn ALGO 1
+key w0 up
+wait 3000
+expect voices 0
+turn ALGO -1
+expect trk 2
+wait 50
+# (6) a miss on purpose: the prediction frozen on Engine, HOME pressed -- the tick plays, the main loop takes it back
+tkfreeze
+press HOME
+key w0 down
+wait 20
+expect tkmiss 1
+wait 3000                                       # (the take-back's off: its release tail, then nothing, the key still down)
+expect voices 0
+tkclear
+tkthaw
+release HOME
+key w0 up
+wait 50
+# (8) a restore mid-hold (ui_init drops kmode, not the key's bit): the next main-loop note on that key still ends
+key w0 down
+wait 20
+res 1
+key w0 up
+wait 50
+tap SEQ
+tap REC
+wait 50
+key w0 down
+wait 20
+key w0 up
+wait 3000
+expect voices 0
+expect tkmiss 0
+# (9) the Lanes page (S17): a white key is a MOD step, never a note -- playing, the tick plays nothing of it
+tap REC
+wait 50
+track 14
+expect page Lanes
+tap PLAY
+expect playing 1
+wait 200
+expect tkfast 4
+key w3 down
+wait 20
+expect tkfast 4
+wait 800
+key w3 up
+wait 50
+tap PLAY
+expect playing 0
+expect tkmiss 0

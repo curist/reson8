@@ -1,0 +1,153 @@
+# every engine's second page of knobs is reachable on EDIT (the Sub page, TP_X1..X4): a synth engine's last, after
+# Play 2; a MIDI track's second, named Engine 2 (pages.c x_page, group_n, page_knob). Each knob turned there writes
+# its own parameter. The pulse's four were left out of x_page when the pad landed (2026-11-18) and could not be
+# reached at all; this is the page walk that says so.
+wait 300
+projnew
+
+# the hybrid (felt): stretch, motion, width, hammer
+knob 1 engine hybrid
+param 1 x1 0
+param 1 x2 0
+param 1 x3 0
+param 1 x4 0
+tap EDIT
+expect page Engine
+turn SELECT 1
+expect page Notes
+turn SELECT 1
+expect page Output
+turn SELECT 1
+expect page Sub
+turn K1 1
+expect par1.x1 1
+turn K2 1
+expect par1.x2 1
+turn K3 1
+expect par1.x3 1
+turn K4 1
+expect par1.x4 1
+
+# PM: fm hold, keyscale (X3, X4 are reserved, "-": a turn writes nothing)
+knob 1 engine pm
+param 1 x1 0
+param 1 x2 0
+tap EDIT
+expect page Engine
+turn SELECT 1
+expect page Notes
+turn SELECT 1
+expect page Output
+turn SELECT 1
+expect page Sub
+turn K1 1
+expect par1.x1 1
+turn K2 1
+expect par1.x2 1
+
+# the pulse (the pad): osc 2, osc 3, ring, saw
+knob 1 engine pulse
+param 1 x1 0
+param 1 x2 0
+param 1 x3 0
+param 1 x4 0
+tap EDIT
+expect page Engine
+turn SELECT 1
+expect page Notes
+turn SELECT 1
+expect page Output
+turn SELECT 1
+expect page Sub
+turn K1 1
+expect par1.x1 1
+turn K2 1
+expect par1.x2 1
+turn K3 1
+expect par1.x3 1
+turn K4 1
+expect par1.x4 1
+
+# lofi: crush, table, step (X4 is "-": nothing there to turn)
+knob 1 engine lofi
+param 1 x1 0
+param 1 x2 0
+param 1 x3 0
+param 1 x4 0
+tap EDIT
+expect page Engine
+turn SELECT 1
+expect page Notes
+turn SELECT 1
+expect page Output
+turn SELECT 1
+expect page Sub
+turn K1 1
+expect par1.x1 1
+turn K2 1
+expect par1.x2 1
+turn K3 1
+expect par1.x3 1
+
+# frames: scan env, attack, decay, direction
+knob 1 engine frames
+param 1 x1 0
+param 1 x2 0
+param 1 x3 0
+param 1 x4 0
+tap EDIT
+expect page Engine
+turn SELECT 1
+expect page Notes
+turn SELECT 1
+expect page Output
+turn SELECT 1
+expect page Sub
+turn K1 1
+expect par1.x1 1
+turn K2 1
+expect par1.x2 1
+turn K3 1
+expect par1.x3 1
+turn K4 1
+expect par1.x4 1
+
+# VOX: air, human (X3, X4 are "-": a turn writes nothing)
+knob 1 engine vox
+param 1 x1 0
+param 1 x2 64
+tap EDIT
+expect page Engine
+turn SELECT 1
+expect page Notes
+turn SELECT 1
+expect page Output
+turn SELECT 1
+expect page Sub
+turn K1 1
+expect par1.x1 1
+turn K2 1
+expect par1.x2 65
+turn K3 1
+expect par1.x3 0
+turn K4 1
+expect par1.x4 0
+
+# a MIDI track: its knob 5..8's CC numbers, on Engine 2, straight after Engine
+knob 1 engine midi
+param 1 x1 0
+param 1 x2 64
+tap EDIT
+expect page Engine
+turn SELECT 1
+expect page Engine_2
+turn K1 1
+expect par1.x1 1
+turn K2 1
+expect par1.x2 65
+turn SELECT 1
+expect page Notes
+turn SELECT 1
+expect page Output
+turn SELECT 1
+expect page Engine

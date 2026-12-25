@@ -1,0 +1,103 @@
+# (local fork) the arp's light on the Players page: the key the arp sounds eases out over 200 ms instead of cutting back
+# to the key's held ink, so an arp at 1/16 does not strobe the page. The sequencer zeroes the arp's note at each note's
+# gate and sets it at the next -- two hard switches a note, the same shape the pads' flashes were fixed from -- and the
+# page draws the note's key from a light eased by the clock, advanced once a frame (app/pages.c pl_light, from drawn_take's copy). arlitN is that
+# light on the key showing note N: 0 dark, ARP_LIT_STEPS full, -1 off the keys shown. The attack it is lit by is counted
+# in the sequencer (player_t's arp_att, one a note whatever the pitch or the phrase's start): tests/host/seq_test.c's
+# arp-attack holds that end, where the timing is exact.
+wait 300
+turn ALGO 1
+tap ARP
+expect page Players
+# no player: a key held lights nothing on this page but its own held ink
+key w0 down
+wait 100
+expect arlit53 0
+key w0 up
+wait 100
+# the arp on the grid, 1/16 at 120 BPM: a note every ~125 ms and the light 200 ms, so it is never dark between them
+# (the key's ink dims 4, 3, 2, 1 and the next note takes it back to full). A key held across a player's change is not
+# the new player's: it is pressed again here
+knob 2 player arp
+expect par2.player 1
+key w0 down
+wait 100
+tap PLAY
+expect playing 1
+mainreset
+wait 300
+expect arlit53 >0
+wait 20
+expect arlit53 >0
+wait 20
+expect arlit53 >0
+wait 20
+expect arlit53 >0
+wait 20
+expect arlit53 >0
+wait 20
+expect arlit53 >0
+wait 20
+expect arlit53 >0
+wait 20
+expect arlit53 >0
+wait 20
+expect arlit53 >0
+wait 20
+expect arlit53 >0
+wait 20
+expect arlit53 >0
+wait 20
+expect arlit53 >0
+wait 20
+expect arlit53 >0
+wait 20
+expect arlit53 >0
+wait 20
+expect arlit53 >0
+wait 20
+expect arlit53 >0
+wait 20
+expect arlit53 >0
+wait 20
+expect arlit53 >0
+wait 20
+expect arlit53 >0
+wait 20
+expect arlit53 >0
+# the light costs redraws: one page update a step, not one a band. 48 main-band clears in these 400 ms on the host; a
+# page redrawn per band would be three times that
+expect maindraws <70
+# below octave zero the octave is signed: an unsigned one read -1 as 255, cleared the lights every frame and forgot the
+# note, so the key went dark at every gate again. The low F (41) is key 0 then
+key w0 up
+wait 50
+tap OCT-
+wait 50
+key w0 down
+wait 300
+expect arlit41 >0
+wait 20
+expect arlit41 >0
+wait 20
+expect arlit41 >0
+wait 20
+expect arlit41 >0
+wait 20
+expect arlit41 >0
+wait 20
+expect arlit41 >0
+key w0 up
+wait 50
+tap OCT+
+wait 50
+key w0 down
+wait 300
+# the light is the arp's alone: with the player on hold the key is lit from the player's sounding note, not from it, and
+# the light eases out after the arp's last one
+knob 2 player hold
+expect par2.player 3
+wait 500
+expect arlit53 0
+key w0 up
+tap PLAY

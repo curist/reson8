@@ -1,0 +1,117 @@
+# SETTINGS' USB PORT (LOOM b733cd4c): standard on a store without the bit, set to host, saved at once and kept through a
+# restart and another project; a USB keyboard plays, its loss is heard; a computer on the port at the start keeps the FM-1
+# a device until it is unplugged for the grace; a backup carries the setting; standard again
+projnew
+wait 1500
+projsave 2
+projsave 1
+tap GLO
+wait 200
+tap SEL
+wait 200
+row USB PORT
+expect rowval USB_PORT standard
+expect usbh 0
+turn ALGO 1
+wait 50
+expect rowval USB_PORT host
+expect usbh 1
+expect dirty 0
+usbh plug KEYS
+wait 500
+expect usbh 2
+usbh midi 90 3C 64
+wait 100
+expect usbh_in 1
+usbh unplug
+wait 300
+expect usbh 1
+# host saved and a computer on the port at the start: a device; turned to host again, a host at once, nothing to save
+reboot
+wait 5000
+expect usbh 0
+tap GLO
+wait 200
+tap SEL
+wait 200
+row USB PORT
+expect rowval USB_PORT host
+turn ALGO 1
+wait 50
+expect usbh 1
+expect dirty 0
+tap HOME
+wait 300
+# a computer on the port at the start: a device; it unplugged, the host after the grace
+reboot
+wait 5000
+expect usbh 0
+usb unplug
+wait 2000
+expect usbh 0
+wait 1500
+expect usbh 1
+usbh unplug
+usb plug
+# the FM-1's setting, not the project's
+reboot
+wait 1500
+projload 2
+wait 200
+tap GLO
+wait 200
+tap SEL
+wait 200
+row USB PORT
+expect rowval USB_PORT host
+tap HOME
+wait 300
+# a backup carries it: standard set and saved, the backup's host back
+backup out:usbport.bkp
+tap GLO
+wait 200
+tap SEL
+wait 200
+row USB PORT
+turn ALGO -1
+wait 100
+expect rowval USB_PORT standard
+tap HOME
+wait 300
+reboot
+wait 1500
+usb unplug
+wait 4000
+expect usbh 0
+usb plug
+restore out:usbport.bkp
+wait 3000
+reboot
+wait 1500
+tap GLO
+wait 200
+tap SEL
+wait 200
+row USB PORT
+expect rowval USB_PORT host
+tap HOME
+wait 300
+# standard again: at once, and kept
+usb unplug
+wait 4000
+expect usbh 1
+tap GLO
+wait 200
+tap SEL
+wait 200
+row USB PORT
+turn ALGO -1
+wait 100
+expect usbh 0
+expect rowval USB_PORT standard
+usb plug
+reboot
+wait 1500
+usb unplug
+wait 4000
+expect usbh 0

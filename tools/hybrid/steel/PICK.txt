@@ -1,0 +1,11 @@
+Contacts from Meta Steel Guitar, CC0 1.0 (release and archive in SOURCE.txt).
+tools/hybrid_pick.py, in playback order. End in ms, source file and SHA-256.
+
+ 25  INSGuitarSteel_StringD_Vel03_G3_01.wav  ab85e41e7910c77fe3844587dfae7b1e4f15f51c84930eb0b7684425b1c8329a
+ 28  INSGuitarSteel_StringG_Vel03_Cs4_01.wav  c462bfaab229510887f5c20cda23c300b97923b2bf94b7868557dd580345a4d3
+ 25  INSGuitarSteel_StringD_Vel03_Fs3_01.wav  21208135cb04963e7e88e77b8da07c956142392d0bd76ec9e99b7d6664544aac
+ 41  INSGuitarSteel_StringA_Vel03_Gs3_01.wav  d26791942334d170625d72a097ac3ee5d5d2994b2fd8014a8527d55fa7e958ca
+ 31  INSGuitarSteel_StringLowE_Vel02_D3_01.wav  fef0a098d09253bc4c9377ad2d3598be5e41bc2dc78d7620c382f44410d21b49
+121  INSGuitarSteel_StringLowE_Vel03_A2_01.wav  79685cce87cd69662880d436627b5cd35ed4a7e3d816a3746b61b06f0f7d04b9
+ 49  INSGuitarSteel_StringB_Vel03_F5_01.wav  9d4f09a30c02a02bcece3684d4bcb91712a0f5ce537bdd444c4364912d1d1ee8
+ 71  INSGuitarSteel_StringLowE_Vel02_As2_01.wav  1e01cf52039a88de2158e7410f0cf59fd752de7d38a900001ab5182e63ae1dd8

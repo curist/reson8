@@ -1,0 +1,39 @@
+# the resource region the app reads (app/dsp/sample.c): "res 0" is an FM-1 updated without the sounds, "res 1" the
+# repair, both in one session and with no reboot: the toggle runs app_ui_init as main_fm1.c does after a RES_REQ, so
+# the notice follows it. (The sample model this case used to play the rows through is gone — 10 is a hole, and a key
+# on it plays the kick, region or not — so the silence half left with the model in Task 5; the instruments to come take the
+# rest of this case with the region, Task 6.)
+#
+# The frames engine's wavetables are the region's too (synth.h synth_wt, which app_ui_init sets from instr_wavetables): a
+# frames voice held across the toggle sounds, goes silent at its next chunk under "res 0" (the voice latches the
+# pointer once a chunk, and a latch of 0 renders silence) and sounds again under "res 1", no restart between. The
+# track is dry (its sends at 0: no reverb or delay tail stays above silence) and the note is held by a MIDI note-on:
+# each "res" runs app_ui_init, whose ui_init clears the UI's state, so a key held on the keyboard may not survive it.
+wait 300
+listen
+knob 1 engine frames
+knob 1 send1 0
+knob 1 send2 0
+knob 1 a 0
+knob 1 s 127
+midi 90 3C 64
+wait 300
+peakreset
+wait 200
+expect peak_db_min -60
+res 0
+wait 50
+said SOUNDS missing: reinstall
+shot res_missing.png
+peakreset
+wait 200
+expect peak_db_max -120
+# the repair in the same session: no reboot, and the notice is not said again
+res 1
+wait 50
+unsaid SOUNDS missing
+peakreset
+wait 200
+expect peak_db_min -60
+midi 80 3C 40
+wait 500

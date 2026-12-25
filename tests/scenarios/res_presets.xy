@@ -1,0 +1,39 @@
+# the factory presets in the region's run B (gen_presets.py --region, the directory's HBS_FAM_PRESETS entry; project.c
+# presets_find): all 143 there at boot; under "res 0" (an FM-1 updated without its region, or with a damaged one) the
+# seven built in -- each engine's first: grand, e-piano, reed, pulse ld, frames, moon, aah pad -- so PRESETS on the hybrid
+# finds grand alone and a new project's band keeps the piano where its own preset is missing; "res 1" brings them all
+# back (each toggle runs app_ui_init, which finds them again), with no reboot
+wait 300
+bandnew parlour
+wait 40
+expect par6.engine 3
+preset 1 grand
+tap EDIT
+expect page Engine
+listen
+turn PRESET 1
+wait 40
+said 2/10 ep200
+res 0
+wait 50
+bandnew parlour
+wait 40
+expect par2.engine 2
+expect par6.engine 2
+expect name6 103
+preset 1 grand
+tap EDIT
+expect page Engine
+listen
+turn PRESET 1
+wait 40
+said 1/1 grand
+shot res_presets_missing.png
+res 1
+wait 50
+preset 1 grand
+tap EDIT
+listen
+turn PRESET 1
+wait 40
+said 2/10 ep200

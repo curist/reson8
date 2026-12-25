@@ -1,0 +1,36 @@
+# A shared kit's sum split between the cores (the data-centric render's shuffle test, tests/host/shuffle_test.sh): T1's
+# kit with shareable keys (the analytic and x models: the second core takes them into d2_*) and the string (DM_RESO,
+# key 6), which cannot be shared, sounding on every step -- so the first core's tl holds the string while the second's
+# d2 holds the rest, and add_in(tl, d2_l) (engine.c) joins them. Before Task 17 that sum's order read the schedule (the
+# keys the cores gave back went into tl beside the string); since, the leftovers go into d2_* in voice order, so tl + d2
+# is one fixed sum on one core or two. Nothing else plays: no synth track (no mel + c2), FX I and FX II the lofi and the
+# phaser, no master or send events -- the kit's sum the only cause (spec 1.3, plan Task 17). The USB audio input's
+# track channel 1 recorded (usbwav): the kit's tap, which the second core writes into c2_trk and the first adds in
+# (engine.c tap_drum, tap_c2) -- the shuffle test compares it byte for byte with the one-core run, and here the second
+# core takes no synth voice at all, so its store is zeroed at the kit's post (dg_post). Four bars.
+wait 300
+bpm 120
+master 4096
+knob 11 engine lofi
+knob 12 engine phaser
+knob 1 d1.model 0
+knob 1 d3.model 2
+knob 1 d4.model 2
+knob 1 d5.model 3
+knob 1 d6.model 6
+knob 1 d8.model 7
+knob 1 d9.model 4
+pat 1 1 16
+hits 1 1 1 x...x...x...x.x.
+hits 1 1 3 xxxxxxxxxxxxxxxx
+hits 1 1 4 ..x...x...x...x.
+hits 1 1 5 ....x.......x...
+hits 1 1 6 xxxxxxxxxxxxxxxx
+hits 1 1 8 .x.x.x.x.x.x.x.x
+hits 1 1 9 ..x..x..x..x..x.
+usbwav tap.wav
+tap PLAY
+bars 4
+expect playing 1
+usbwavstop
+tap PLAY

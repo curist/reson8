@@ -1,0 +1,413 @@
+# Band's screen: the eight tracks' sounds at the left, at the right the picked track's sound in the middle of its list,
+# three before it and three after; the tag says the role and the place. expect bandsees K: the K-th of the seven rows
+# (4 the middle one). Drawn again only when something shown changed
+wait 300
+preset 2 lava_growl
+preset 3 ep200
+preset 4 pm_pad
+preset 5 saw_lead
+preset 6 nylon
+preset 7 cut_glass
+preset 8 violin
+track 2
+turn SELECT -1
+expect page Band
+wait 60
+expect knobval 1 bass
+expect tag bass_16/22
+expect bandsees 1 pip_stairs|pip
+expect bandsees 2 lava_molten|lava
+expect bandsees 3 lava_square|lava
+expect bandsees 4 lava_growl|lava
+expect bandsees 5 lava_reed|lava
+expect bandsees 6 lava_hollow|lava
+expect bandsees 7 lava_shred|lava
+shot synth_bass.png
+
+# ---- nothing shown changed: nothing drawn, and the list not looked through again; a note moves its
+# track's meter alone, and once it is silent that rests (first the meters' fall from power-on)
+wait 2000
+mainreset
+wait 500
+expect maindraws 0
+expect bandlooks 0
+tap PLAY
+wait 1500
+expect playing 1
+expect maindraws 0
+expect bandlooks 0
+tap PLAY
+wait 200
+mainreset
+key w7 down
+wait 200
+expect maindraws >0
+expect bandlooks 0
+shot meter.png
+key w7 up
+wait 8000
+mainreset
+wait 500
+expect maindraws 0
+expect bandlooks 0
+# a value Band does not show: the same
+param 2 cut 40
+wait 100
+expect maindraws 0
+expect bandlooks 0
+# x1 off h1 (its list shows an instrument there alone): the same
+track 4
+wait 60
+mainreset
+param 4 x1 5
+wait 60
+param 4 x1 9
+wait 60
+expect maindraws 0
+expect bandlooks 0
+# a kit's: a kit of no kit's name is found by its sounds, so it is looked for again, and nothing drawn
+trkname 1 Loom
+track 1
+wait 60
+mainreset
+param 1 volume 90
+wait 100
+expect maindraws 0
+expect bandlooks 1
+track 2
+wait 60
+
+# ---- a turn: the list moves up a row
+mainreset
+turn PRESET 1
+wait 60
+expect maindraws >0
+expect bandlooks 1
+expect tag bass_17/22
+expect bandsees 3 lava_growl|lava
+expect bandsees 4 lava_reed|lava
+# the octave: the page drawn again, the list the same
+mainreset
+tap OCT+
+wait 60
+expect maindraws >0
+expect bandlooks 0
+param 5 oct 4
+param 6 oct 0
+wait 60
+shot octaves.png
+# KEEP's dot
+mainreset
+bandkeep 21
+wait 60
+expect maindraws >0
+expect bandlooks 0
+shot kept.png
+bandkeep 0
+
+# ---- round: before the first the last ones
+preset 3 grand
+track 3
+spin K1 -9
+wait 60
+expect tag all_1/165
+expect bandsees 3 ink_glitch|ink
+expect bandsees 4 grand|hybrid
+expect bandsees 5 ep200|hybrid
+turn PRESET -1
+wait 60
+expect tag all_165/165
+expect bandsees 4 ink_glitch|ink
+expect bandsees 5 grand|hybrid
+
+# ---- a short list shows each sound once
+preset 3 pulse_bass
+track 4
+track 3
+spin K2 3
+expect knobval 2 pulse
+expect tag bass_1/3
+expect bandsees 2 -
+expect bandsees 3 squelch|pulse
+expect bandsees 4 pulse_bass|pulse
+expect bandsees 5 rubber|pulse
+expect bandsees 6 -
+wait 60
+shot short_list.png
+turn PRESET 1
+expect bandsees 3 pulse_bass|pulse
+expect bandsees 5 squelch|pulse
+
+# ---- the sound not in the list: the rows stay together, none highlighted; the middle one is what a turn right loads, the
+# one over it what a turn left does. Narrowed by ENGINE, by ROLE, and back
+spin K2 -1
+expect knobval 2 pm
+expect tag bass_-/1
+expect bandsees 3 -
+expect bandsees 4 e-bass|pm
+expect bandsees 5 -
+wait 60
+shot not_in_one.png
+track 4
+track 3
+spin K1 12
+expect knobval 1 drum
+expect tag drum_-/2
+expect bandsees 3 -
+expect bandsees 4 noise_perc|lofi
+expect bandsees 5 pip_noise|pip
+expect bandsees 6 -
+wait 60
+shot not_in_role.png
+trkname 3 foo
+track 4
+track 3
+wait 60
+expect tag all_-/165
+expect bandsees 1 theremin|ink
+expect bandsees 3 ink_glitch|ink
+expect bandsees 4 grand|hybrid
+expect bandsees 5 ep200|hybrid
+expect bandsees 7 steel|hybrid
+shot not_in_list.png
+mainreset
+turn PRESET 1
+wait 60
+expect maindraws >0
+expect tag all_1/165
+expect bandsees 4 grand|hybrid
+expect bandsees 5 ep200|hybrid
+
+# ---- the user's presets, and the widest names there can be: cut to their column (the layout audit)
+preset 3 grand
+usersave 3 1
+preset 3 urchin_bell
+trkname 3 wwwwwwwwwww
+usersave 3 64
+track 4
+track 3
+wait 60
+expect tag all_167/167
+expect bandsees 3 U1_grand|hybrid
+expect bandsees 4 U64_wwwwwwwwwww|urchin
+expect bandsees 5 grand|hybrid
+shot user_preset.png
+trkname 1 wwwwwwwwwww
+trkname 2 WWWWWWWWWWW
+trkname 4 WWWWWWWWWWW
+trkname 5 mmmmmmmmmmm
+trkname 6 throat_bass
+trkname 7 lava_hollow
+trkname 8 WWWWWWWWWWW
+param 2 oct 0
+param 3 oct 0
+param 4 oct 4
+param 5 oct 4
+param 6 oct 0
+param 7 oct 2
+param 8 oct 0
+bandkeep 255
+wait 60
+shot long_names.png
+turn PRESET -1
+wait 60
+expect bandsees 5 U64_wwwwwwwwwww|urchin
+bandkeep 0
+
+# ---- a preset sent over USB while the page shows: in the list and drawn at once
+mainreset
+sysexfile tests/fixtures/presetpack.syx
+wait 60
+expect maindraws >0
+expect tag all_166/170
+
+# ---- a kit: the kits, with no engine; its octave is none. Of no kit's name it is found by its sounds, and lost with them;
+# while they move it is not looked for
+track 1
+wait 60
+expect tag kit_-/11
+expect enc PRESET_sound
+mainreset
+param 1 volume 60
+wait 17
+param 1 volume 61
+wait 17
+param 1 volume 62
+wait 17
+param 1 volume 63
+wait 17
+param 1 volume 64
+wait 17
+param 1 volume 65
+wait 17
+param 1 volume 66
+wait 17
+param 1 volume 67
+wait 17
+param 1 volume 68
+wait 17
+param 1 volume 69
+wait 17
+param 1 volume 70
+wait 17
+param 1 volume 71
+wait 17
+expect bandlooks 0
+wait 100
+expect bandlooks 1
+expect maindraws 0
+trkname 1 Loom
+param 1 oct 4
+track 1
+wait 60
+expect tag kit_1/11
+expect bandsees 4 Loom|-
+shot kit.png
+mainreset
+turn PRESET 1
+wait 60
+expect maindraws >0
+expect tag kit_2/11
+expect bandsees 3 Loom|-
+# a stored kit's sounds under no kit's name: its place, until one of them moves; then, the wait over, none, and drawn
+turn PRESET -1
+trkname 1 foo
+wait 60
+expect tag kit_1/11
+mainreset
+param 1 volume 90
+wait 100
+expect maindraws >0
+expect tag kit_-/11
+
+# ---- a MIDI track: no presets
+knob 6 engine midi
+track 6
+wait 60
+expect tag midi
+expect enc ALGO_track
+expect encnot PRESET
+expect bandsees 4 -
+shot midi.png
+
+# ---- step record: its 16 cells in the tag's place
+preset 3 e-bass
+track 3
+tap REC
+wait 60
+expect recarmed 1
+expect recstrip 1
+shot step_record.png
+tap REC
+wait 60
+expect recstrip 0
+expect tag bass_2/22
+
+# ---- a list closed over it: drawn again
+tap SEL
+wait 60
+mainreset
+tap HOME
+wait 60
+expect page Band
+expect maindraws >0
+
+# ---- every track picked, in each theme: the text on its color
+preset 2 lava_growl
+preset 4 pm_pad
+preset 5 saw_lead
+preset 6 nylon
+preset 7 cut_glass
+preset 8 violin
+param 2 oct 0
+param 5 oct 3
+bandkeep 21
+expect theme 2
+track 1
+wait 60
+shot theme_bw_1.png
+track 2
+wait 60
+shot theme_bw_2.png
+track 3
+wait 60
+shot theme_bw_3.png
+track 4
+wait 60
+shot theme_bw_4.png
+track 5
+wait 60
+shot theme_bw_5.png
+track 6
+wait 60
+shot theme_bw_6.png
+track 7
+wait 60
+shot theme_bw_7.png
+track 8
+wait 60
+shot theme_bw_8.png
+tap GLO
+tap SEL
+row THEME
+turn ALGO -2
+tap GLO
+tap HOME
+expect page Band
+expect theme 0
+track 1
+wait 60
+shot theme_tape_1.png
+track 2
+wait 60
+shot theme_tape_2.png
+track 3
+wait 60
+shot theme_tape_3.png
+track 4
+wait 60
+shot theme_tape_4.png
+track 5
+wait 60
+shot theme_tape_5.png
+track 6
+wait 60
+shot theme_tape_6.png
+track 7
+wait 60
+shot theme_tape_7.png
+track 8
+wait 60
+shot theme_tape_8.png
+tap GLO
+tap SEL
+row THEME
+turn ALGO 1
+tap GLO
+tap HOME
+expect page Band
+expect theme 1
+track 1
+wait 60
+shot theme_blueprint_1.png
+track 2
+wait 60
+shot theme_blueprint_2.png
+track 3
+wait 60
+shot theme_blueprint_3.png
+track 4
+wait 60
+shot theme_blueprint_4.png
+track 5
+wait 60
+shot theme_blueprint_5.png
+track 6
+wait 60
+shot theme_blueprint_6.png
+track 7
+wait 60
+shot theme_blueprint_7.png
+track 8
+wait 60
+shot theme_blueprint_8.png

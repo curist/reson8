@@ -1,0 +1,788 @@
+# Band: a browse through the sounds is one undo step, however slowly PRESETS turns and whatever locks a sound on the way
+# drops; it ends at another track, any other edit, an undo or redo, leaving the page and a take, and never takes back a
+# step that is not its own
+wait 300
+preset 3 rubber
+param 3 hpf 20
+param 3 oct 3
+lock 3 1 1 e1 90
+lock 3 1 5 cut 40
+lock 3 2 2 e2 33
+track 3
+turn SELECT -1
+expect page Band
+expect bandat 4
+wait 1300
+snap 1
+
+# ---- pulse, pulse, then lofi, which drops the engine's locks: seconds apart, one step
+turn PRESET 1
+expect msg BASS_5/22_SQUELCH
+expect lanes 3
+expect undos 2
+wait 1300
+turn PRESET 1
+expect msg BASS_6/22_WAVE_BASS
+expect lanes 1
+wait 2500
+turn PRESET 1
+expect msg BASS_7/22_UNDERTONE
+expect lanes 1
+snap 2
+wait 1300
+press GLO
+tap OCT-
+release GLO
+expect msg UNDO_T3_SOUND
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+expect msg REDO_T3_SOUND
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+expect snap 1
+expect lock 3 1 1 e1 90
+expect lock 3 2 2 e2 33
+
+# ---- an undo in the middle, then a turn: a browse of its own, from the sound the undo gave; nothing left to redo
+turn PRESET 1
+expect msg BASS_5/22_SQUELCH
+expect redos 0
+wait 1300
+turn PRESET 1
+expect lanes 1
+press GLO
+tap OCT-
+release GLO
+expect snap 1
+# a redo in the middle ends it too: the sound it gave back is where the next browse starts
+press GLO
+tap OCT+
+release GLO
+expect lanes 1
+snap 3
+turn PRESET 1
+expect msg BASS_7/22_UNDERTONE
+wait 1300
+turn PRESET 1
+press GLO
+tap OCT-
+release GLO
+expect snap 3
+press GLO
+tap OCT-
+release GLO
+expect snap 1
+
+# ---- across the engines and back to the first: every lock there, those a sound on the way could not hold too
+wait 1300
+turn PRESET 7
+turn PRESET 1
+expect msg BASS_12/22_ABYSS
+expect lanes 1
+expect par3.engine 8
+turn PRESET -1
+turn PRESET -1
+turn PRESET -1
+turn PRESET -1
+turn PRESET -1
+turn PRESET -1
+turn PRESET -1
+expect msg BASS_5/22_SQUELCH
+expect lanes 3
+expect lock 3 1 1 e1 90
+expect lock 3 1 5 cut 40
+expect lock 3 2 2 e2 33
+press GLO
+tap OCT-
+release GLO
+expect snap 1
+# hybrid and two h1 instruments, over the end of the list, and home: nothing changed but what a preset sets
+preset 3 bass
+lock 3 1 3 e1 70
+wait 1300
+turn PRESET -1
+expect msg BASS_22/22_URCHIN_BASS
+expect par3.engine 8
+turn PRESET -1
+expect par3.engine 8
+turn PRESET 1
+turn PRESET 1
+expect msg BASS_1/22_BASS
+expect par3.engine 2
+expect lock 3 1 3 e1 70
+# round to where it began, its undo is still the browse's: it changes nothing, and the step before it is the one after
+snap 23
+expect undos 4
+press GLO
+tap OCT-
+release GLO
+expect msg UNDO_T3_SOUND
+expect snap 23
+expect undos 3
+
+# ---- OCT ends it, and is a step of its own even at once after a turn; so is a browse at once after OCT
+wait 1300
+preset 3 rubber
+lock 3 1 1 e1 90
+wait 1300
+snap 4
+turn PRESET 1
+wait 1300
+turn PRESET 1
+expect msg BASS_6/22_WAVE_BASS
+snap 5
+tap OCT+
+snap 6
+turn PRESET 1
+wait 1300
+turn PRESET 1
+press GLO
+tap OCT-
+release GLO
+expect snap 6
+press GLO
+tap OCT-
+release GLO
+expect snap 5
+press GLO
+tap OCT-
+release GLO
+expect snap 4
+
+# ---- a knob turned from outside (MIDI in's CC 74, T3's channel) ends it: the turn after takes back no part of it
+turn PRESET 1
+wait 1300
+midi B2 4A 0B
+wait 20
+expect par3.cut 11
+snap 7
+turn PRESET 1
+wait 1300
+turn PRESET 1
+press GLO
+tap OCT-
+release GLO
+expect snap 7
+press GLO
+tap OCT-
+release GLO
+press GLO
+tap OCT-
+release GLO
+expect snap 4
+
+# ---- another track, and back: two browses
+wait 1300
+turn PRESET 1
+wait 1300
+turn PRESET 1
+snap 8
+turn ALGO 1
+expect trk 4
+turn PRESET 1
+turn ALGO -1
+expect trk 3
+snap 9
+turn PRESET 1
+wait 1300
+turn PRESET 1
+press GLO
+tap OCT-
+release GLO
+expect snap 9
+press GLO
+tap OCT-
+release GLO
+expect snap 8
+press GLO
+tap OCT-
+release GLO
+expect snap 4
+
+# ---- the page left and come back to, within a second too: two browses. EDIT's PRESETS takes nothing back
+wait 1300
+turn PRESET 1
+snap 10
+tap HOME
+turn SELECT -1
+expect page Band
+turn PRESET 1
+press GLO
+tap OCT-
+release GLO
+expect snap 10
+press GLO
+tap OCT-
+release GLO
+expect snap 4
+wait 1300
+turn PRESET 1
+snap 11
+tap EDIT
+turn PRESET 1
+press GLO
+tap OCT-
+release GLO
+expect snap 11
+press GLO
+tap OCT-
+release GLO
+expect snap 4
+tap HOME
+expect page Band
+
+# ---- ROLE, ENGINE and a list opened and closed are no edit: still one browse
+wait 1300
+turn PRESET 1
+spin K1 1
+expect knobval 1 lead
+turn PRESET 1
+tap SEL
+tap HOME
+expect page Band
+turn PRESET 1
+press GLO
+tap OCT-
+release GLO
+expect snap 4
+spin K1 -9
+spin K1 1
+expect knobval 1 bass
+
+# ---- thirty turns eat no more of the history than a few: the steps before them are all still there
+knob 3 cut 20
+wait 1300
+knob 3 cut 21
+wait 1300
+knob 3 cut 22
+wait 1300
+knob 3 cut 23
+wait 1300
+snap 12
+turn PRESET 1
+turn PRESET 1
+wait 1300
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+turn PRESET 1
+undostats
+press GLO
+tap OCT-
+release GLO
+expect snap 12
+press GLO
+tap OCT-
+release GLO
+press GLO
+tap OCT-
+release GLO
+press GLO
+tap OCT-
+release GLO
+press GLO
+tap OCT-
+release GLO
+expect snap 4
+
+# ---- a kit: its kits, one step
+track 1
+param 1 d1.decay 77
+wait 1300
+snap 13
+turn PRESET 1
+wait 1300
+turn PRESET 1
+wait 1300
+turn PRESET 1
+snap 14
+press GLO
+tap OCT-
+release GLO
+expect snap 13
+press GLO
+tap OCT+
+release GLO
+expect snap 14
+press GLO
+tap OCT-
+release GLO
+expect snap 13
+
+# a user kit the flash does not give back, in the middle: the kit heard, and the one step, stay
+storesave build/gen/band_undo_store.bin
+tap EDIT
+tap SEL
+row SAVE KIT
+tap SEL
+tap SEL
+wait 100
+tap HOME
+tap HOME
+tap HOME
+expect page Arrange
+turn SELECT -1
+expect page Band
+expect trk 1
+expect bandlen 12
+storeload build/gen/band_undo_store.bin
+wait 1300
+snap 19
+turn PRESET 1
+wait 1300
+turn PRESET 1
+expect bandat 2
+wait 1300
+turn PRESET -1
+expect bandat 1
+snap 20
+turn PRESET -1
+expect msg NO_KIT_K1_KIT
+expect snap 20
+expect bandat 1
+wait 1300
+turn PRESET 1
+press GLO
+tap OCT-
+release GLO
+expect snap 19
+
+# ---- a take: a browse before it ended by it; one in it is an ordinary step, and the take stays whole
+track 3
+wait 1300
+snap 15
+turn PRESET 1
+wait 1300
+turn PRESET 1
+snap 16
+tap PLAY
+press REC
+key w3 down
+wait 150
+key w3 up
+wait 200
+turn PRESET 1
+wait 1300
+turn PRESET 1
+key w5 down
+wait 150
+key w5 up
+release REC
+tap PLAY
+wait 300
+snap 17
+turn PRESET 1
+wait 1300
+turn PRESET 1
+press GLO
+tap OCT-
+release GLO
+expect snap 17
+press GLO
+tap OCT-
+release GLO
+press GLO
+tap OCT-
+release GLO
+press GLO
+tap OCT-
+release GLO
+expect snap 16
+press GLO
+tap OCT-
+release GLO
+expect snap 15
+
+# ---- the user preset picked stays the one shown when an edit after it is undone and redone; the browse itself undone,
+# the factory sound of its name, and redone, the user preset again
+preset 3 bass
+param 3 cut 50
+usersave 3 1
+knob 3 cut 60
+track 3
+spin K1 -9
+wait 1300
+expect bandat 5
+turn PRESET -1
+turn PRESET -1
+turn PRESET -1
+turn PRESET -1
+turn PRESET -1
+expect bandat 166
+tap OCT+
+expect bandat 166
+wait 1300
+press GLO
+tap OCT-
+release GLO
+expect bandat 166
+press GLO
+tap OCT+
+release GLO
+expect bandat 166
+press GLO
+tap OCT-
+release GLO
+turn PRESET 1
+expect msg KEYS_1/166_GRAND
+turn PRESET -1
+expect bandat 166
+press GLO
+tap OCT-
+release GLO
+expect bandat 5
+press GLO
+tap OCT+
+release GLO
+expect bandat 166
+press GLO
+tap OCT-
+release GLO
+expect bandat 5
+# an older load undone and redone before it: the factory sound of the name it gives, not the user preset
+turn PRESET 1
+wait 1300
+turn PRESET -1
+expect bandat 5
+tap OCT+
+wait 1300
+turn PRESET -1
+turn PRESET -1
+turn PRESET -1
+turn PRESET -1
+turn PRESET -1
+expect bandat 166
+press GLO
+tap OCT-
+release GLO
+press GLO
+tap OCT-
+release GLO
+press GLO
+tap OCT-
+release GLO
+expect bandat 5
+press GLO
+tap OCT+
+release GLO
+press GLO
+tap OCT+
+release GLO
+expect bandat 5
+# and the user preset's own load after them: its place again
+press GLO
+tap OCT+
+release GLO
+expect bandat 166
+
+# ---- user presets the flash does not give back, passed in a browse: the browse goes on over them
+storesave build/gen/band_undo_store.bin
+usersave 3 2
+usersave 3 3
+storeload build/gen/band_undo_store.bin
+track 3
+spin K1 -9
+preset 3 grand
+wait 1300
+snap 18
+turn PRESET 1
+wait 1300
+turn PRESET -1
+wait 1300
+turn PRESET -1
+expect msg PRESET_166/168_U1_BASS
+press GLO
+tap OCT-
+release GLO
+expect snap 18
+
+# ---- a full history (sixteen steps: a new one pushes the oldest out, so their number stays): still its own step only
+preset 3 rubber
+lock 3 1 1 e1 90
+spin K1 1
+expect knobval 1 bass
+knob 3 cut 30
+wait 1300
+knob 3 cut 31
+wait 1300
+knob 3 cut 32
+wait 1300
+knob 3 cut 33
+wait 1300
+knob 3 cut 34
+wait 1300
+knob 3 cut 35
+wait 1300
+knob 3 cut 36
+wait 1300
+knob 3 cut 37
+wait 1300
+knob 3 cut 38
+wait 1300
+knob 3 cut 39
+wait 1300
+knob 3 cut 40
+wait 1300
+knob 3 cut 41
+wait 1300
+knob 3 cut 42
+wait 1300
+knob 3 cut 43
+wait 1300
+knob 3 cut 44
+wait 1300
+knob 3 cut 45
+wait 1300
+knob 3 cut 46
+wait 1300
+knob 3 cut 47
+wait 1300
+expect undos 16
+snap 21
+turn PRESET 1
+expect undos 16
+wait 1300
+turn PRESET 1
+expect msg BASS_6/22_WAVE_BASS
+wait 1300
+turn PRESET 1
+tap OCT+
+expect undos 16
+turn PRESET 1
+wait 1300
+turn PRESET 1
+press GLO
+tap OCT-
+release GLO
+press GLO
+tap OCT-
+release GLO
+press GLO
+tap OCT-
+release GLO
+expect snap 21
+press GLO
+tap OCT-
+release GLO
+expect par3.cut 46
+
+# ---- a project loaded in the middle: the next turn starts from its sound
+projsave 1 BAND
+wait 50
+turn PRESET 1
+turn PRESET 1
+projload 1
+wait 50
+expect page Band
+expect undos 0
+snap 22
+turn PRESET 1
+wait 1300
+turn PRESET 1
+press GLO
+tap OCT-
+release GLO
+expect snap 22
+expect undos 0
+expect dirtywarn 0
+
+# ---- more locks on the track than an undo step holds (26; seven patterns' and the MOD lanes count): a sound that would drop
+# any is refused, with nothing changed, and one that drops none loads, in a browse and out of it
+projnew
+wait 50
+preset 3 squelch
+track 3
+lock 3 1 1 cut 40
+lock 3 1 1 res 40
+lock 3 1 1 pan 40
+lock 3 2 1 cut 40
+lock 3 2 1 res 40
+lock 3 2 1 pan 40
+lock 3 3 1 cut 40
+lock 3 3 1 res 40
+lock 3 3 1 pan 40
+lock 3 4 1 cut 40
+lock 3 4 1 res 40
+lock 3 4 1 pan 40
+lock 3 5 1 cut 40
+lock 3 5 1 res 40
+lock 3 5 1 pan 40
+lock 3 6 1 cut 40
+lock 3 6 1 res 40
+lock 3 6 1 pan 40
+lock 3 7 1 cut 40
+lock 3 7 1 res 40
+lock 3 7 1 pan 40
+lock 3 8 1 cut 40
+lock 3 8 1 res 40
+lock 3 8 1 pan 40
+lock 3 1 1 e1 90
+lock 3 1 5 e2 33
+tap HOME
+tap HOME
+turn SELECT -1
+expect page Band
+expect trk 3
+# 26: they fit, so the locks go and come back
+expect lanes 26
+expect undos 1
+projsave 1 BAND
+snap 24
+turn PRESET 1
+expect msg BASS_6/22_WAVE_BASS
+expect lanes 24
+press GLO
+tap OCT-
+release GLO
+expect snap 24
+expect redos 2
+# 27: refused, the redo still there; the same turn again too
+lock 3 2 5 e1 77
+expect lanes 27
+snap 25
+listen
+turn PRESET 1
+wait 50
+said CAN'T LOAD clear locks first
+expect msg CAN'T_LOAD_CLEAR_LOCKS_FIRST
+expect snap 25
+expect bandat 5
+expect undos 1
+expect redos 2
+turn PRESET 1
+expect msg CAN'T_LOAD_CLEAR_LOCKS_FIRST
+expect snap 25
+expect bandat 5
+expect redos 2
+# one that drops none loads; a refusal after it leaves that sound and the browse, which goes on: one undo
+turn PRESET -1
+expect msg BASS_4/22_RUBBER
+expect undos 2
+wait 1300
+turn PRESET -1
+expect msg BASS_3/22_PULSE_BASS
+expect lanes 27
+expect undos 2
+snap 26
+wait 1300
+turn PRESET -1
+expect msg CAN'T_LOAD_CLEAR_LOCKS_FIRST
+expect snap 26
+expect bandat 3
+expect undos 2
+expect redos 0
+wait 1300
+turn PRESET 1
+expect msg BASS_4/22_RUBBER
+expect bandat 4
+expect undos 2
+wait 1300
+turn PRESET -1
+turn PRESET -1
+expect msg CAN'T_LOAD_CLEAR_LOCKS_FIRST
+expect snap 26
+press GLO
+tap OCT-
+release GLO
+expect snap 25
+expect lock 3 1 1 e1 90
+expect lock 3 1 5 e2 33
+expect lock 3 2 5 e1 77
+expect undos 1
+press GLO
+tap OCT+
+release GLO
+expect snap 26
+expect redos 0
+press GLO
+tap OCT-
+release GLO
+expect snap 25
+
+# RANDOMIZE PRESET, only sounds that drop them left to take: refused, its row kept, nothing changed
+spin K2 4
+expect knobval 2 lofi
+tap SEL
+row RANDOMIZE PRESET
+tap SEL
+expect msg CAN'T_LOAD_CLEAR_LOCKS_FIRST
+expect listopen 1
+expect listsel RANDOMIZE_PRESET
+expect snap 25
+expect undos 1
+expect redos 1
+tap HOME
+# a user preset that would drop them, refused as a factory one is; one of its own engine loads
+usersave 3 1
+preset 5 growl
+usersave 5 2
+track 3
+spin K1 -9
+spin K2 -9
+spin K2 4
+expect knobval 2 lofi
+wait 1300
+snap 27
+expect undos 2
+listen
+turn PRESET -1
+wait 50
+said CAN'T LOAD clear locks first
+expect snap 27
+expect undos 2
+expect bandat 0
+spin K2 -1
+expect knobval 2 pulse
+turn PRESET -1
+expect lanes 27
+expect undos 3
+turn PRESET -1
+expect lanes 27
+expect undos 3
+press GLO
+tap OCT-
+release GLO
+expect snap 27
+# 26 locks and a MOD lane on the track are 27; its own knob, which any sound of the engine has, alone is none dropped
+projload 1
+wait 50
+expect page Band
+expect lanes 26
+modlane 1 3 res step
+expect lanes 27
+snap 29
+turn PRESET 1
+expect msg CAN'T_LOAD_CLEAR_LOCKS_FIRST
+expect snap 29
+expect undos 0
+turn PRESET -1
+expect msg BASS_4/22_RUBBER
+expect undos 1

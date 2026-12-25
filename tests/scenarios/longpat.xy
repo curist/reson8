@@ -1,0 +1,117 @@
+# patterns past 64 steps (format 37): LENGTH turns a step at a time to 64, then a bar at a time to 256; OCT goes on
+# past bar 4 (the bars shown four at a time: 9-12 on bar 10); a step on bar 10 (its page taken then), its undo and redo
+# (steps 129-192: the undo images the pattern, ours S1), and the pattern saved and loaded
+wait 300
+tap EDIT
+tap SEQ
+wait 50
+turn ALGO 1
+wait 50
+expect trk 2
+turn K2 48
+wait 20
+expect plen2 64
+turn K2 2
+wait 20
+expect plen2 96
+turn K2 20
+wait 20
+expect plen2 256
+turn K2 -1
+wait 20
+expect plen2 240
+turn K2 1
+wait 20
+expect plen2 256
+expect pagesfree 80
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+wait 50
+expect bar 10
+shot bar10.png
+turn SELECT 1
+wait 50
+shot bars9to12.png
+turn SELECT -1
+wait 50
+tapkey w4
+wait 50
+expect note 2 1 149 60
+expect pagesfree 79
+# (the page the step took; the undo images the pattern, so it holds no page of the pool, ours S1)
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect note 2 1 149 0
+expect pagesfree 80
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect pagesfree 79
+expect note 2 1 149 60
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+wait 50
+expect bar 16
+projsave 1 longpat
+reboot
+wait 400
+expect plen2 256
+expect note 2 1 149 60
+expect pagesfree 79
+# ROTATE across the pages: a 128-step pattern with a note on step 1 and one on step 128, a lock on step 64 (page 1's lane)
+# and one on step 65 (page 2's): forward, each moves a step and the last comes round to the first; DOUBLE: 256 steps, the
+# first 128 again with their locks (a lane for each page of the copy)
+projnew
+tap SEQ
+turn ALGO 1
+expect trk 2
+pat 2 1 128
+step 2 1 1 60 100
+step 2 1 128 62 100
+lock 2 1 64 cut 40
+lock 2 1 65 cut 50
+tap SEL
+row ROTATE
+tap SEL
+wait 40
+expect note 2 1 2 60
+expect note 2 1 1 62
+expect note 2 1 128 0
+expect lock 2 1 65 cut 40
+expect lock 2 1 66 cut 50
+expect lock 2 1 64 cut -1               # (its page's lane has nothing left and goes: no 255 kept in it)
+expect lane 2 1 cut 2
+expect plen2 128
+tap SEL
+turn ALGO -1
+tap SEL
+wait 40
+expect note 2 1 1 60
+expect note 2 1 128 62
+expect lock 2 1 64 cut 40
+expect lock 2 1 65 cut 50
+tap SEL
+row DOUBLE PATTERN
+tap SEL
+wait 40
+expect plen2 256
+expect note 2 1 129 60
+expect note 2 1 256 62
+expect lock 2 1 192 cut 40
+expect lock 2 1 193 cut 50
+expect lane 2 1 cut 4

@@ -1,0 +1,176 @@
+# 64 user presets (LOOM b471084: 32 an object of their own in the pool, OBJ_UP0 and OBJ_UP1). SAVE AS PRESET reaches
+# U40 and U64 (its pick wraps from U1 back to U64), each kept through a restart; PRESETS steps to them on their engine;
+# a backup holds them: changed, restored, back
+wait 300
+projnew
+wait 100
+track 2
+tap EDIT
+expect page Engine
+param 2 cut 77
+tap SEL
+wait 100
+row SAVE AS PRESET
+rowval SAVE AS PRESET = U1 (empty)
+turn ALGO 39
+rowval SAVE AS PRESET = U40 (empty)
+listen
+tap SEL
+wait 100
+said PRESET SAVED U40
+param 2 cut 33
+tap SEL
+wait 100
+row SAVE AS PRESET
+turn ALGO -40
+rowval SAVE AS PRESET = U64 (empty)
+tap SEL
+wait 100
+said PRESET SAVED U64
+expect ucount 2
+# kept through a restart (the flash, not RAM)
+reboot
+wait 400
+expect ucount 2
+preset 3 U40
+expect par3.cut 77
+preset 3 U64
+expect par3.cut 33
+# a backup holds them: U64 changed, the backup restored, U64 as it was
+backup out:up64.bkp
+param 2 cut 5
+usersave 2 64
+preset 3 U64
+expect par3.cut 5
+restore out:up64.bkp
+expect restore_rc 0
+wait 300
+preset 3 U64
+expect par3.cut 33
+expect ucount 2
+# a full store through a backup: all eight slots, U1..U64 and K1, backed up; slot 8, U1, U33 and U64 changed; the
+# backup restored: each as it was (the image's 59 objects: the kits, 56 of the slots, then OBJ_UP0 and OBJ_UP1)
+param 2 cut 60
+usersave 2 1
+usersave 2 2
+usersave 2 3
+usersave 2 4
+usersave 2 5
+usersave 2 6
+usersave 2 7
+usersave 2 8
+usersave 2 9
+usersave 2 10
+usersave 2 11
+usersave 2 12
+usersave 2 13
+usersave 2 14
+usersave 2 15
+usersave 2 16
+usersave 2 17
+usersave 2 18
+usersave 2 19
+usersave 2 20
+usersave 2 21
+usersave 2 22
+usersave 2 23
+usersave 2 24
+usersave 2 25
+usersave 2 26
+usersave 2 27
+usersave 2 28
+usersave 2 29
+usersave 2 30
+usersave 2 31
+usersave 2 32
+usersave 2 33
+usersave 2 34
+usersave 2 35
+usersave 2 36
+usersave 2 37
+usersave 2 38
+usersave 2 39
+usersave 2 40
+usersave 2 41
+usersave 2 42
+usersave 2 43
+usersave 2 44
+usersave 2 45
+usersave 2 46
+usersave 2 47
+usersave 2 48
+usersave 2 49
+usersave 2 50
+usersave 2 51
+usersave 2 52
+usersave 2 53
+usersave 2 54
+usersave 2 55
+usersave 2 56
+usersave 2 57
+usersave 2 58
+usersave 2 59
+usersave 2 60
+usersave 2 61
+usersave 2 62
+usersave 2 63
+usersave 2 64
+expect ucount 64
+track 1
+tap EDIT
+tap SEL
+row SAVE KIT
+tap SEL
+wait 40
+bpm 101
+wait 20
+projsave 1
+bpm 102
+wait 20
+projsave 2
+bpm 103
+wait 20
+projsave 3
+bpm 104
+wait 20
+projsave 4
+bpm 105
+wait 20
+projsave 5
+bpm 106
+wait 20
+projsave 6
+bpm 107
+wait 20
+projsave 7
+bpm 108
+wait 20
+projsave 8
+wait 100
+backup out:full.bkp
+param 2 cut 9
+usersave 2 1
+usersave 2 33
+usersave 2 64
+bpm 150
+wait 20
+projsave 8
+wait 100
+restore out:full.bkp
+expect restore_rc 0
+wait 300
+expect ucount 64
+preset 3 U1
+expect par3.cut 60
+preset 3 U32
+expect par3.cut 60
+preset 3 U33
+expect par3.cut 60
+preset 3 U64
+expect par3.cut 60
+projload 8
+wait 100
+expect tempo 108
+projload 1
+wait 100
+expect tempo 101

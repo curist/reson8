@@ -1,0 +1,70 @@
+# project operations keep the page they were opened from (NEW PROJECT, SAVE TO and a load row on Song stay on
+# Song); a load whose page the loaded project's track has not falls back as a track change does (the button's first
+# page, the MOD track's Lanes page and the page it came from)
+wait 300
+expect page Arrange
+turn SELECT 1
+expect page Song
+# NEW PROJECT from Song stays on Song
+tap SEL
+wait 100
+row NEW PROJECT
+tap SEL
+wait 100
+tap SEL
+wait 200
+expect listopen 0
+expect page Song
+# SAVE TO from Song stays on Song (slot 2)
+tap SEL
+wait 100
+row SAVE TO
+turn ALGO 1
+tap SEL
+wait 200
+expect listopen 0
+expect projslot 1
+expect page Song
+# a load row from Song stays on Song
+tap SEL
+wait 100
+row PROJ 2 (OPEN)
+tap SEL
+wait 200
+expect listopen 0
+expect page Song
+# slot 2: T3 hybrid, selected; slot 3: the MOD track, selected
+knob 3 engine hybrid
+track 3
+projsave 2
+track 14
+projsave 3
+# T1's kit has a Kit filter page; loading slot 2 (T3 hybrid) leaves it for ENV's first page
+track 1
+tap ENV
+expect page Amp_env
+turn SELECT 3
+expect page Kit_filter
+projload 2
+wait 100
+expect page Amp_env
+# Lanes, loading a project that is not MOD's: back to the page it was reached from (Steps)
+track 14
+tap SEQ
+expect page Lanes
+projload 2
+wait 100
+expect page Steps
+# a page the loaded track has stays: T3's Engine page
+tap EDIT
+expect page Engine
+projload 2
+wait 100
+expect page Engine
+# loading a MOD-track project on a track page goes to Lanes; another project returns to the page it came from
+projload 3
+wait 100
+expect page Lanes
+projload 2
+wait 100
+expect page Engine

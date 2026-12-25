@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MPL-2.0
+# The host audit's kit fixture (tests/host/audit_test.sh, app/dsp/audit.h): two kits sounding, T1 and T2, and T1's
+# Insert 2 a plate reverb that rings past their notes -- so the sink's kit entries run inside the audit's brackets while
+# the kits sound (synth_kit_ring, then synth_kit_slots with both inserts) and after the pattern stops, for T1's tail
+# alone (synth_kit_ring's efx_slot_rings, synth_kit_slots' Insert 2 alone). Two bars, then the tail.
+wait 300
+projnew
+wait 100
+bpm 140
+knob 2 engine kit
+pat 1 1 16
+hits 1 1 1 x...x...x...x...
+hits 1 1 3 ..x...x...x...x.
+pat 2 1 16
+hits 2 1 1 ....x.......x...
+hits 2 1 6 x.x.x.x.x.x.x.x.
+knob 1 i2ef reverb
+knob 1 i2mix 100
+wait 100
+expect par1.i2ef 12               # (the reverb, plate)
+expect par2.engine 1              # (T2 a kit too)
+tap PLAY
+bars 2
+expect playing 1
+tap PLAY
+wait 400
+expect playing 0
+expect heals 0
+expect fqtrips 0

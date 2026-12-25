@@ -1,0 +1,59 @@
+# (S1a) a scene's kit-sound mutes and its conductor's scale and degree: set, stored by scenedef, applied when the scene
+# is switched to, kept over a save and a load. kmute, condscale and conddeg set what the scene holds as it stands
+# (Arrange's black keys, the conductor's page); scenedef copies it into scene N.
+wait 300
+projnew
+wait 100
+kmute 1 1 3
+condscale minor
+conddeg 2
+wait 20
+expect kmute1 5
+expect condscale 1
+expect conddeg 2
+scenedef 1 1 1 1 1 1 1 1 1 1 1
+kmute 1 none
+condscale dorian
+conddeg -1
+wait 20
+expect kmute1 0
+expect condscale 2
+expect conddeg -1
+scenedef 2 1 1 1 1 1 1 1 1 1 1
+song 1:1 2:1
+# (a switch to the scene it is already on changes nothing: go to 2 and back)
+scene 2
+wait 100
+scene 1
+wait 100
+expect kmute1 5
+expect condscale 1
+expect conddeg 2
+scene 2
+wait 100
+expect kmute1 0
+expect condscale 2
+expect conddeg -1
+# saved and loaded: the scenes hold them (their kit mutes applied on a switch, their conductor as stored)
+# (saved on scene 1: the BRAIN knob writes its key and scale into the scene that is current when it is set, so the
+# knob a project is saved with is the scene it is saved on's; a load sets the knob from the saved scene's own)
+scene 1
+wait 100
+projsave 2
+projnew
+wait 100
+expect scenecond 1 0 0
+projload 2
+wait 100
+expect scenecond 1 1 2
+expect scenecond 2 2 -1
+scene 2
+wait 100
+scene 1
+wait 100
+expect kmute1 5
+expect conddeg 2
+scene 2
+wait 100
+expect kmute1 0
+expect conddeg -1

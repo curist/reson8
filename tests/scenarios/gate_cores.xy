@@ -1,0 +1,91 @@
+# The gate and jet on two cores and under the look-ahead (landing 6, Task 9; spec 2026-12-16 1.3): a harbor-like two
+# bars (tools/demos/harbor.xy's tempo, a kit, a bass, a held pad chord, a lead) with the gate on T4's Insert 2 (the held
+# chord, four voices: a track the cores share -- with the bass's and the lead's overlapping tails, T2 and T7, at every
+# seed of the task's count), on the kit's Insert 2, on FX I (in time: the gate is no lag effect, efx.c ef_lags), and jet
+# synced to 1 bar on Master FX. render_sub publishes the stretch's place (efx_song_set) before the second core is
+# handed it, so a slot on either core reads this stretch's: tests/host/shuffle_test.sh holds the mix the same under its
+# REFUSE and SEED placements (in SHARED: some seed shares a track); tests/host/lookahead_test.sh plays it with the
+# look-ahead off and on, the place log and the mix dump the same up to the tempo change, last (Task 0's rule: the
+# change lands a block later with the look-ahead)
+wait 300
+bpm 104
+master 4096
+knob 1 engine kit
+pat 1 1 32
+hits 1 1 1 x.....x...x.....x.....x...x.....
+hits 1 1 2 ....x.......x.......x.......x...
+hits 1 1 3 xgogxgogxgogxgogxgogxgogxgogxgog
+knob 1 i2ef gate                  # (the host's knob words set a byte, never the row's defaults: each set here,
+knob 1 i2k1 4                     # the gate's row as its pick writes it but the pattern -- offbeat -- and the mix)
+knob 1 i2k2 45
+knob 1 i2k3 114
+knob 1 i2x1 0
+knob 1 i2x2 19
+knob 1 i2x3 0
+knob 1 i2mix 110
+preset 2 turbo_slap
+pat 2 1 32
+notes 2 1 1 3 118 A#1
+notes 2 1 4 0.5 100 A#2
+notes 2 1 7 0.5 70 A#1
+notes 2 1 9 1 112 A#1
+notes 2 1 13 1.5 96 F2
+notes 2 1 17 3 118 A1
+notes 2 1 20 0.5 100 A2
+notes 2 1 25 1 112 A1
+notes 2 1 29 1.5 96 E2
+knob 2 send1 30
+preset 4 wide_pad
+pat 4 1 32
+notes 4 1 1 32 100 A#3 D4 F4 A4
+knob 4 i2ef gate
+knob 4 i2k1 1                     # (trance)
+knob 4 i2k2 45
+knob 4 i2k3 114
+knob 4 i2x1 0
+knob 4 i2x2 19
+knob 4 i2x3 0
+knob 4 i2mix 127
+knob 4 send1 90
+preset 7 turbo_lead
+pat 7 1 32
+notes 7 1 3 2 100 F5
+notes 7 1 7 1 90 D5
+notes 7 1 11 3 100 C5
+notes 7 1 19 2 100 A4
+notes 7 1 23 4 96 C5
+knob 7 send1 60
+knob 11 engine 19                 # (FX I: the gate, by id)
+knob 11 e1 10                     # (half)
+knob 11 e2 58                     # (1/8T)
+knob 11 e3 100
+knob 11 e4 0
+knob 11 i2x2 19
+knob 11 i2x3 40                   # (a swing)
+mst color phaser                  # (Master FX: the phaser's row, STYLE jet and SYNC 1 bar)
+mst camount 50
+mst ctone 90
+mst ck3 50
+mst cx1 80
+mst cx2 1
+mst cx3 1
+mst cmix 100
+wait 200
+expect par4.i2ef 19
+expect par1.i2ef 19
+expect par11.engine 19
+expect par4.i2k3 114
+expect par11.e3 100
+expect slot 4 2 1
+expect slot 1 2 1
+expect slot mstr 1 1
+expect slotmode mstr 1 4          # (jet, 1 bar: style + 3 x SYNC)
+tap PLAY
+bars 2
+expect playing 1
+echo place: the tempo change (the look-ahead's comparison stops here)
+bpm 140
+wait 300
+tap PLAY
+wait 200
+expect playing 0

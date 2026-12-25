@@ -1,0 +1,15 @@
+# the conductor's SNAP (knob 4, its TP_X1; LOOM 81d4d21): off in a new project, and a turn either way from off is
+# one step, never a jump to on from a byte the hybrid's defaults left at 64 (aux_defaults; aux_knob steps the bit)
+wait 200
+spin ALGO 8
+expect trk 9
+tap EDIT
+expect par9.x1 0
+spin K4 -1
+expect par9.x1 0
+spin K4 1
+expect par9.x1 1
+spin K4 1
+expect par9.x1 1
+spin K4 -1
+expect par9.x1 0

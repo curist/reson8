@@ -1,0 +1,191 @@
+# Move previews apply plan 1's capacity checks before each turn: a refused turn keeps the last valid preview and
+# offset, a later turn can go on from there, reversing to zero restores the original, and a completed move is one undo
+# with redo.
+wait 300
+# ---- a destination quarter needs a page: refused with the pool full, then allowed once one is free ----
+projnew
+wait 100
+turn ALGO 1
+expect trk 2
+tap SEQ
+pat 2 1 128
+step 2 1 63 60 90
+lock 2 1 63 e1 30
+pagefill 80
+rawpg 2 1 2 0                       # T2 P1's second quarter (steps 65..128) has no page
+rawpg 2 1 3 0
+rawpg 2 1 4 0
+expect pagesfree 3
+pat 7 8 256
+pagetake 7 8 2                      # another pattern takes those pages: the pool is full again
+pagetake 7 8 3
+pagetake 7 8 4
+expect pagesfree 0
+tap OCT+
+tap OCT+
+tap OCT+
+expect bar 4
+key w14 down
+wait 40
+tap OCT+                            # 63 -> 64: quarter 0's page exists
+expect note 2 1 63 0
+expect note 2 1 64 60
+expect lock 2 1 64 e1 30
+expect bar 4
+listen
+tap OCT+                            # 64 -> 65 needs a page for quarter 1: refused, keeping 64 at offset +1
+said CAN'T MOVE
+expect dirtywarn 0
+expect note 2 1 64 60
+expect note 2 1 65 0
+expect lock 2 1 64 e1 30
+expect lock 2 1 65 e1 -1
+expect bar 4
+rawpg 7 8 2 0                       # free that page and go on from the kept preview
+expect pagesfree 1
+tap OCT+
+expect note 2 1 64 0
+expect note 2 1 65 60
+expect lock 2 1 65 e1 30
+expect bar 5
+tap OCT-                            # reverse to zero: the original music, the extra quarter's page free
+tap OCT-
+expect bar 4
+expect note 2 1 63 60
+expect note 2 1 64 0
+expect note 2 1 65 0
+expect lock 2 1 63 e1 30
+expect lock 2 1 64 e1 255
+expect pagesfree 1
+key w14 up
+wait 40
+expect note 2 1 63 60
+# a completed move and its undo and redo, with the destination quarter's page
+key w14 down
+wait 40
+tap OCT+
+tap OCT+
+expect note 2 1 65 60
+expect lock 2 1 65 e1 30
+expect pagesfree 0
+key w14 up
+wait 40
+expect undos 1
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect note 2 1 63 60
+expect note 2 1 65 0
+expect lock 2 1 63 e1 30
+expect lock 2 1 65 e1 -1
+expect pagesfree 1
+expect redos 1
+press GLO
+tap OCT+
+release GLO
+wait 40
+expect note 2 1 63 0
+expect note 2 1 65 60
+expect lock 2 1 65 e1 30
+expect pagesfree 0
+expect redos 0
+
+# ---- a destination page needs a new lane: refused with the pool full, keeping the last preview ----
+projnew
+wait 100
+turn ALGO 1
+expect trk 2
+tap EDIT
+tap SEQ
+pat 2 1 128
+step 2 1 63 60 90
+lock 2 1 1 cut 20
+lock 2 1 63 cut 40
+lanefill 96
+expect lanes 96
+tap OCT+
+tap OCT+
+tap OCT+
+expect bar 4
+key w14 down
+wait 40
+tap OCT+                            # 63 -> 64: the cut lane is quarter 0's
+expect note 2 1 64 60
+expect lock 2 1 64 cut 40
+expect lock 2 1 1 cut 20
+listen
+tap OCT+                            # 64 -> 65 needs cut on quarter 1: no lane free, refused, keeping 64
+said CAN'T MOVE
+expect dirtywarn 0
+expect note 2 1 64 60
+expect note 2 1 65 0
+expect lock 2 1 64 cut 40
+expect lock 2 1 65 cut -1
+expect lanes 96
+tap OCT-                            # back to zero from the kept offset (quarter 0's lane still exists)
+expect note 2 1 63 60
+expect note 2 1 64 0
+expect lock 2 1 63 cut 40
+key w14 up
+wait 40
+expect note 2 1 63 60
+expect lock 2 1 63 cut 40
+expect lock 2 1 1 cut 20
+expect lanes 96
+
+# ---- final review m1: a refused first OCT leaves the history as it was -- a redo pending stays, and redoes
+projnew
+wait 100
+turn ALGO 1
+expect trk 2
+tap EDIT
+tap SEQ
+pat 2 1 128
+step 2 1 64 60 90
+lock 2 1 64 e1 30
+pagefill 80
+rawpg 2 1 2 0
+rawpg 2 1 3 0
+rawpg 2 1 4 0
+pat 7 8 256
+pagetake 7 8 2
+pagetake 7 8 3
+pagetake 7 8 4
+expect pagesfree 0
+tapkey w2
+wait 40
+expect nsteps 2 2
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect nsteps 2 1
+expect undos 0
+expect redos 1
+tap OCT+
+tap OCT+
+tap OCT+
+expect bar 4
+key w15 down
+wait 40
+listen
+tap OCT+                            # 64 -> 65 needs a page for quarter 1: refused, no stage opened
+said CAN'T MOVE
+expect note 2 1 64 60
+expect note 2 1 65 0
+expect undos 0
+expect redos 1
+expect dirtywarn 0
+key w15 up
+wait 40
+expect undos 0
+expect redos 1
+press GLO
+tap OCT+
+release GLO
+wait 40
+expect nsteps 2 2
+expect note 2 1 64 60
+expect undos 1
+expect redos 0

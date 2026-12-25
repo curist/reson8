@@ -1,0 +1,38 @@
+# a project opened after another gets the sends' memory as it would at a fresh start (LOOM 544a52dc: FX I's delay asked
+# for what its time needs, never fewer than it held, so the last project's longer delay kept FX II's reverb out). Here
+# efx_pool_reset gives every run back on a load and a delay asks for its time's need alone, so the case is a guard: the
+# user's two projects, a short delay and a lush, a long delay at a faster tempo and a smaller reverb, and back
+wait 300
+projnew
+wait 40
+bpm 95
+param 11 engine delay
+param 11 e1 64
+param 12 engine lush
+wait 400
+expect slot fx1 1 1
+expect slot fx2 1 1
+expect poolfree >0
+projsave 1 short
+# project 2: the delay's time at its longest, at 127 BPM, and FX II's plate (a smaller reverb)
+projnew
+wait 40
+bpm 127
+param 11 engine delay
+param 11 e1 110
+param 12 engine lush
+wait 400
+expect slot fx1 1 1
+expect slot fx2 1 1
+projsave 2 long
+# back to 1: the reverb has its memory again, as after every other order of the two
+projload 1
+wait 400
+expect slot fx1 1 1
+expect slot fx2 1 1
+projload 2
+wait 400
+projload 1
+wait 400
+expect slot fx1 1 1
+expect slot fx2 1 1

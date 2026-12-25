@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: MPL-2.0
+# A steal across tracks while the old track is shared between the cores (the data-centric render's shuffle test,
+# tests/host/shuffle_test.sh; the plan's Review Focus 3). T2 and T3 hold eight notes each, all sixteen voices, so the
+# queue is the two tracks' voices and the cores' meeting point falls inside one of them; then T4 plays four notes, each
+# stealing the oldest voice -- T2's, while T2 is the track the cores share at some seeds. voice_take moves the stolen
+# voice to T4 when the steal starts, so the old note's 15 ms fade sums through T4's sink (spec 1.5: the new track's
+# sound, the owner's), and the plan fixes each voice's track once a stretch: the bits are the one core's, byte for byte,
+# at every seed. The script checks the steals happened (T2 down to four voices, T4 up to four).
+wait 300
+projnew
+wait 100
+bpm 120
+master 4096
+preset 2 pm_pad
+preset 3 wide_pad
+preset 4 e-piano
+play 2 C3 on 100
+play 2 E3 on 100
+play 2 G3 on 100
+play 2 B3 on 100
+play 2 D4 on 100
+play 2 F4 on 100
+play 2 A4 on 100
+play 2 C5 on 100
+wait 50
+play 3 C4 on 90
+play 3 E4 on 90
+play 3 G4 on 90
+play 3 B4 on 90
+play 3 D5 on 90
+play 3 F5 on 90
+play 3 A5 on 90
+play 3 C6 on 90
+wait 200
+expect held2 8
+expect held3 8
+play 4 C5 on 110
+wait 9
+play 4 E5 on 110
+wait 13
+play 4 G5 on 110
+wait 7
+play 4 B5 on 110
+wait 300
+expect held2 4
+expect held4 4
+play 4 C5 off
+play 4 E5 off
+play 4 G5 off
+play 4 B5 off
+wait 100

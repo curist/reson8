@@ -1,0 +1,128 @@
+# ROTATE's scopes on a 128-step kit (plan 3): Feel's KNOB 3 turns the sound shown alone, with its hit's own settings and its
+# own locks (both parameter banks); the other sounds' locks and the kit-wide locks stay where they are. SEL's ROTATE moves
+# the entire kit, every lock with it. A turn and its reverse restore the original; undo and redo, both scopes
+wait 300
+projnew
+wait 100
+expect trk 1
+pat 1 1 128
+hits 1 1 1 ...............................................................x
+hits 1 1 3 ...............................................................x
+chance 1 1 64 50 3
+lock 1 1 64 d1.cut 40
+lock 1 1 64 level 45
+lock 1 1 64 d3.decay 30
+lock 1 1 64 d3.k5 3
+euc 1 1 3 4 0 0 100
+tap SEQ
+tapkey b2
+wait 40
+expect dsound 3
+turn SELECT 1
+expect page Feel
+expect rot 0
+# KNOB 3: the hat alone, to 65 with its chance and both banks; the kick and its lock and the kit-wide lock stay at 64
+spin K3 1
+wait 40
+expect rot 1
+expect smask 1 64 1
+expect smask 1 65 4
+expect kcond1.1.65.3 50
+expect kcond1.1.64.3 0
+expect kcond1.1.64.1 0
+expect lock 1 1 64 d1.cut 40
+expect lock 1 1 64 level 45
+expect lock 1 1 64 d3.decay -1
+expect lock 1 1 64 d3.k5 -1
+expect lock 1 1 65 d3.decay 30
+expect lock 1 1 65 d3.k5 3
+expect lock 1 1 65 d1.cut -1
+expect lock 1 1 65 level -1
+expect euc 1 1 3 2 1
+expect undos 1
+# reversed: as it was, and the turn is no undo (its stage taken back)
+spin K3 -1
+wait 40
+expect rot 0
+expect smask 1 64 5
+expect smask 1 65 0
+expect kcond1.1.64.3 50
+expect lock 1 1 64 d3.decay 30
+expect lock 1 1 64 d3.k5 3
+expect lock 1 1 65 d3.decay -1
+expect euc 1 1 3 2 0
+# SEL's ROTATE: the entire kit, every lock, to 65; the knob does not count it (it is not the hat's turn)
+tap SEL
+row ROTATE
+tap SEL
+wait 40
+expect smask 1 64 0
+expect smask 1 65 5
+expect kcond1.1.65.3 50
+expect lock 1 1 65 d1.cut 40
+expect lock 1 1 65 level 45
+expect lock 1 1 65 d3.decay 30
+expect lock 1 1 65 d3.k5 3
+expect lock 1 1 64 d1.cut -1
+expect lock 1 1 64 level -1
+expect lock 1 1 64 d3.decay -1
+expect euc 1 1 3 2 1
+expect rot 1                          # (the tag counts SEL's turn on the sound shown)
+expect undos 1
+# undo and redo: the whole kit back and forward
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect smask 1 64 5
+expect smask 1 65 0
+expect lock 1 1 64 d1.cut 40
+expect lock 1 1 64 level 45
+expect lock 1 1 64 d3.decay 30
+expect lock 1 1 65 level -1
+expect euc 1 1 3 2 0
+press GLO
+tap OCT+
+release GLO
+wait 40
+expect smask 1 64 0
+expect smask 1 65 5
+expect lock 1 1 65 level 45
+expect lock 1 1 65 d3.k5 3
+expect euc 1 1 3 2 1
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect smask 1 64 5
+expect euc 1 1 3 2 0
+# the same for the hat's turn: undone (one stage), redone
+spin K3 1
+spin K3 1
+wait 40
+expect rot 2
+expect smask 1 64 1
+expect smask 1 66 4
+expect lock 1 1 66 d3.decay 30
+expect lock 1 1 64 level 45
+expect euc 1 1 3 2 2
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect rot 0
+expect smask 1 64 5
+expect smask 1 66 0
+expect lock 1 1 64 d3.decay 30
+expect lock 1 1 66 d3.decay -1                # (the lane the turn made is gone with the undo)
+expect euc 1 1 3 2 0
+press GLO
+tap OCT+
+release GLO
+wait 40
+expect smask 1 64 1
+expect smask 1 66 4
+expect lock 1 1 66 d3.k5 3
+expect lock 1 1 64 d1.cut 40
+expect lock 1 1 64 level 45
+expect euc 1 1 3 2 2

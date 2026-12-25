@@ -1,0 +1,78 @@
+# tremolo on a synth track's Insert 2 (landing 4, Task 4): PRESETS walks the list in upstream's order (drive, rat, fold,
+# crush, tilt, sampler, lofi, then tremolo: ring and tape run on the voices and a synth track's Insert 2 passes them),
+# the row's defaults and words (its rate a division of the tempo, as the LFO's speed prints; depth and pan percentages),
+# no memory asked and the place held, the knobs turned and read back, the project saved and loaded with the same values.
+# The slot page's picture is dumped with the slot off, at the row's defaults, with its second knob (the depth, which the
+# picture reads) turned, and the drive's at its defaults: tests/host/slot_pic_test.py compares them in the picture's
+# box
+wait 300
+listen
+projnew
+wait 100
+spin ALGO 1
+expect trk 2
+tap FX
+turn SELECT 1
+expect page Insert_2
+expect par2.i2ef 0
+wait 60
+fbdump slot_off.fb
+# the drive at its defaults, by the host's knob (the picture's comparison: a character row's curve; the five older
+# bus rows are insert2_older.xy's)
+knob 2 i2ef drive
+wait 60
+fbdump slot_drive.fb
+knob 2 i2ef off
+wait 100
+expect par2.i2ef 0
+# PRESETS from off: drive, rat, fold, crush, tilt, sampler, lofi, tremolo
+turn PRESET 7
+wait 40
+expect par2.i2ef 8                # (lofi)
+turn PRESET 1
+wait 60
+expect par2.i2ef 13               # (tremolo: after the lofi, before the phaser)
+said EFFECT 10/19 tremolo
+expect par2.i2k1 4                # (its defaults: upstream's row)
+expect par2.i2k2 80
+expect par2.i2k3 0
+expect par2.i2mix 127
+expect knobtext 1 1/8             # (the rate: a division of the tempo, the LFO's speed's text)
+expect knobtext 2 63%
+expect knobtext 3 0%
+expect knobtext 4 100%
+wait 200
+expect slot 2 2 1                 # (it asks no memory: the place holds)
+fbdump slot_tremolo.fb
+# its knobs: the rate on past the divisions into Hz, the depth, the pan, the mix
+spin K2 40
+wait 60
+expect par2.i2k2 120
+fbdump slot_tremolo_k2.fb
+spin K1 20
+expect par2.i2k1 24
+expect knobtext 1 0.2_Hz          # (past the eight divisions: Hz)
+wait 60
+fbdump slot_tremolo_k1.fb         # (the rate, which the picture does not read: the box's control)
+spin K3 30
+expect par2.i2k3 30
+expect knobtext 3 24%
+spin K4 -10
+expect par2.i2mix 117
+wait 200
+# (the page's words, as the reader hears them)
+said pan 24%, mix 92%
+expect slot 2 2 1
+# saved and loaded: the same row and knobs, the place held again
+projsave 2 TREMOLO
+projnew
+wait 200
+expect par2.i2ef 0
+projload 2
+wait 300
+expect par2.i2ef 13
+expect par2.i2k1 24
+expect par2.i2k2 120
+expect par2.i2k3 30
+expect par2.i2mix 117
+expect slot 2 2 1

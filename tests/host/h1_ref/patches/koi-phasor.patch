@@ -1,0 +1,59 @@
+--- a/h1/inst_koi.c
++++ b/h1/inst_koi.c
+@@ -64,11 +64,22 @@
+     v->s[9] = 0.0f;                              /* the soft mallet's way in */
+ }
+ 
++/* RESON-8's cheap maths (its spec's 5.4): a partial as a phasor in the coupled form, taken from its phase p and step d
++ * at each render -- s = sin p, c = cos(p - d/2), e = 2 sin(d/2) -- and a sample s, then c -= e s; s += e c; the
++ * phase moved on once a render, p + n d wrapped below 1 (app/dsp/h1/koi.c koi_rot, koi_on) */
++static void koi_rot(f32 p, f32 d, f32 *s, f32 *c, f32 *e)
++{
++    *s = sin_turns(p);
++    *c = sin_turns(p + 0.25f - 0.5f * d);
++    *e = 2.0f * sin_turns(0.5f * d);
++}
++
+ static void koi_render(Voice *v, const Blk *b, f32 *out, int n)
+ {
+     const KAlgo *a = &KA[K.algo];
+     f32 dt = (f32)n * b->isr, pitch = v->pitch + b->bend, m = K.mallet, ks, f, d0, d[4], g[4], d4, rd, inv, hit, hk, nlp = v->s[10], nk, att = v->s[9], da, atk, amp;
+     f32 p0 = v->ph[0], p1 = v->ph[1], p2 = v->ph[2], p3 = v->ph[3], p4 = v->ph[4], strike;
++    f32 s0, c0, e0, s1, c1, e1, s2, c2, e2, s3, c3, e3, s4, c4, e4;
+     int algo = K.algo, i, k;
+     f32 trim = algo == 4 ? 0.8f : (algo == 7 || algo == 3 ? 0.68f : 0.55f);
+ 
+@@ -118,20 +129,26 @@
+     atk = 0.007f * (1.0f - m) * (1.0f - m) + (algo == 4 ? 0.004f : 0.0f) + (algo == 6 ? 0.012f : 0.0f);
+     da = atk > 0.0f ? b->isr / atk : 1.0f;
+ 
++    koi_rot(p0, d0, &s0, &c0, &e0);
++    koi_rot(p1, d[1], &s1, &c1, &e1);
++    koi_rot(p2, d[2], &s2, &c2, &e2);
++    koi_rot(p3, d[3], &s3, &c3, &e3);
++    koi_rot(p4, d4, &s4, &c4, &e4);
+     for (i = 0; i < n; i++) {
+         f32 x;
+         nlp += (noise_s(&v->u[0]) - nlp) * nk;
+-        x = g[0] * (tsin(p0) + rd * tsin(p4)) * inv + g[1] * tsin(p1) + g[2] * tsin(p2) + g[3] * tsin(p3) + nlp * hit * strike;
++        x = g[0] * (s0 + rd * s4) * inv + g[1] * s1 + g[2] * s2 + g[3] * s3 + nlp * hit * strike;
+         out[i] = x * trim * att * amp;
+-        p0 += d0; if (p0 >= 1.0f) p0 -= 1.0f;
+-        p1 += d[1]; if (p1 >= 1.0f) p1 -= 1.0f;
+-        p2 += d[2]; if (p2 >= 1.0f) p2 -= 1.0f;
+-        p3 += d[3]; if (p3 >= 1.0f) p3 -= 1.0f;
+-        p4 += d4; if (p4 >= 1.0f) p4 -= 1.0f;
++        c0 -= e0 * s0; s0 += e0 * c0;
++        c1 -= e1 * s1; s1 += e1 * c1;
++        c2 -= e2 * s2; s2 += e2 * c2;
++        c3 -= e3 * s3; s3 += e3 * c3;
++        c4 -= e4 * s4; s4 += e4 * c4;
+         hit *= hk;
+         att += da; if (att > 1.0f) att = 1.0f;
+     }
+-    v->ph[0] = p0; v->ph[1] = p1; v->ph[2] = p2; v->ph[3] = p3; v->ph[4] = p4;
++    v->ph[0] = fractf(p0 + (f32)n * d0); v->ph[1] = fractf(p1 + (f32)n * d[1]); v->ph[2] = fractf(p2 + (f32)n * d[2]);
++    v->ph[3] = fractf(p3 + (f32)n * d[3]); v->ph[4] = fractf(p4 + (f32)n * d4);
+     for (k = 0; k < 4; k++)
+         v->s[k] *= exp2fx(-dt * 1.4427f / (a->d[k] * K.lmul * ks));
+     v->s[4] = hit;

@@ -1,0 +1,19 @@
+The hybrid's flute (tools/hybrid_cal.py --set flute): VSCO 2 CE (VS Chamber Orchestra: Community Edition), flute, sustained without vibrato (susNV) for the roots and with vibrato (susvib) for the motion;
+the repository's LICENSE is CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/), and its Readme.txt asks for credit to Versilian Studios/Sam Gossner and Ivy Audio/Simon Dalzell, and a link to the VSCO: CE homepage (https://vis.versilstudios.com/vsco-community.html);
+repo sgossner/VSCO-2-CE, commit 440300901dfe9275fd84e0b7763af1f8443ae62e. VSCO 2's names run an octave low: its "E3" sounds E4 (329.63 Hz) and its "C6" sounds C7.
+flute.rec and flute.atk are derived from these recordings (MIDI root, file, SHA-256):
+
+  64  LDFlute_susNV_E3_v1_1.wav  87c667c2af888ed86dff87f2452248de3e3d958fc93848a4426b7c16f85f09da
+  69  LDFlute_susNV_A3_v1_1.wav  6fc8d707afddfaaf3003551b95a83b52f514adbe488bfea1c8c5250080a07278
+  76  LDFlute_susNV_E4_v1_1.wav  b609d37fb577e2a0f64f20800fba4bed067151375349bf713c0d4e803f862580
+  88  LDFlute_susNV_E5_v1_1.wav  660df172b551dfd7859dade283cb1e8dd6eac8095ccaabb5b19416caaacdef87
+  93  LDFlute_susNV_A5_v1_1.wav  d35c9b6cc3fa887cb93042b901ddaa6a05c72eb9040bd125d82a0940366f9022
+  96  LDFlute_susNV_C6_v1_1.wav  0d1c902873564fac780ded78ce54788745bc81b0b3113b311169cfee9fdf9357
+
+the motion (take) is measured from these (MIDI note, file, SHA-256):
+  64  LDFlute_susvib_E3_v1_1.wav  831386b21a704a5fccf204b18a536d638ea191f1b56662200192241215e21abd
+  69  LDFlute_susvib_A3_v1_1.wav  4ea04a7a2ba152752e1b475798619a62f2546f54972caa6ddcd88f29a2046c81
+  76  LDFlute_susvib_E4_v1_1.wav  83d4eed0c54ebfe25fe9dfb0475fb90a88a43d11777bc2afac879b8b695e494c
+  88  LDFlute_susvib_E5_v1_1.wav  6eab0a4827c43b49415cb0c846affd40e9555c884c74683422554923faf17681
+  93  LDFlute_susvib_A5_v1_1.wav  067a42df19ec1864389c28235a6794033471c0ffa3d7e16637396a505ca7d7fd
+  96  LDFlute_susvib_C6_v1_1.wav  0ead172a529daad09ecbab66027027b92189afe79f50f71dc20ee58ca66c9135

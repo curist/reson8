@@ -1,0 +1,48 @@
+# The master's events against a pending master (the data-centric render's shuffle test, tests/host/shuffle_test.sh; the
+# plan's Review Focus 1): a MOD lane on the master's PUMP -- its depth and its source -- moving on every step, while T1's
+# kick and hats key the pump on those same steps. Until plan Task 11 the master on the second core queued the keys in
+# mk_q and the lane's values in mst_modm, and mst_finish applied the keys, then the values, while on the first core both
+# applied in event order -- so where the master ran reached the bits; now every master write goes through one queue in
+# event order while a master is pending, directly otherwise (engine.c mst_write_key, mst_write_val; spec 1.2). T1's kit shareable (split_drums.xy's analytic and x models), so a failing second core (LOOM_C2_DEFER=2) has
+# a shared kit's post to fail after; FX I and FX II hold the lofi and the phaser, which do not lag (efx.c ef_lags), so
+# no effects' job holds the second core at the block's start and the voices' job always runs there. A chord under it
+# on T3 for the pump to duck. Eight bars.
+wait 300
+bpm 120
+master 4096
+knob 11 engine lofi
+knob 12 engine phaser
+knob 1 d1.model 0
+knob 1 d3.model 2
+knob 1 d4.model 2
+knob 1 d5.model 3
+knob 1 d6.model 8
+knob 1 d7.model 8
+knob 1 d8.model 7
+knob 1 d9.model 4
+knob 1 d10.model 13
+knob 1 d11.model 17
+pat 1 1 16
+hits 1 1 1 x.x.x.xxx.x.x.xx
+hits 1 1 3 xxxxxxxxxxxxxxxx
+hits 1 1 5 ....x.......x...
+hits 1 1 8 .x.x.x.x.x.x.x.x
+hits 1 1 9 ..x...x...x...x.
+preset 3 grand
+pat 3 1 16
+notes 3 1 1 16 100 C4 E4 G4 B4
+mst pump 100
+mst accent off
+mst release 40
+modpat 1 16 1
+modlane 1 mst pump step
+modval 1 mst pump 1 127 2 20 3 90 4 0 5 127 6 60 7 10 8 110 9 127 10 30 11 80 12 0 13 100 14 50 15 127 16 15
+modlane 1 mst pumpby step
+modval 1 mst pumpby 1 kick 2 t1 3 kick 4 t3 5 t1 6 kick 7 t1 8 kick 9 kick 10 t1 11 t3 12 kick 13 t1 14 kick 15 t1 16 kick
+scenemod 1 1
+tap PLAY
+bars 1
+expect modpat 1
+bars 7
+expect playing 1
+tap PLAY

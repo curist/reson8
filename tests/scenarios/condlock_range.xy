@@ -1,0 +1,34 @@
+# a lock on the conductor (and on THROW's one knob) is held at the load to its knob's own range, as the knob holds it
+# (aux_knob, glfo_knob, throws_knob: aux_top): key 0..11, scale its list, link and FOLLOW off/T1-T8, SNAP 0..1, the
+# shared LFO's shape and target their lists (its rate 0..127; a pump's source and release by the knob's shape: the
+# conductor's own TP_LTYPE, pump among the shapes since LOOM 1f20d84c), THROW's latch 0..1. lock_range held an aux
+# track's lock to 0..127, set_tp's byte, so a load kept a key of 100 (a host script's, or an older build's) the knob
+# could never reach. (The panel's lock editor opens on no aux track; recording a turn writes no conductor lane)
+wait 300
+projnew
+wait 40
+lock 9 1 2 e2 100
+lock 9 1 2 e3 120
+lock 9 1 2 e4 90
+lock 9 1 2 x1 64
+lock 9 1 3 e1 50
+lock 9 1 3 ltype 40
+lock 9 1 3 ldest 127
+lock 9 1 3 lspeed 127
+lock 9 1 4 e2 7
+lock 10 1 1 e1 9
+projsave 1
+reboot
+wait 400
+projload 1
+wait 40
+expect lock 9 1 2 e2 11
+expect lock 9 1 2 e3 9
+expect lock 9 1 2 e4 8
+expect lock 9 1 2 x1 1
+expect lock 9 1 3 e1 8
+expect lock 9 1 3 ltype 7
+expect lock 9 1 3 ldest 7
+expect lock 9 1 3 lspeed 127
+expect lock 9 1 4 e2 7
+expect lock 10 1 1 e1 1

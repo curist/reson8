@@ -1,0 +1,257 @@
+# ROTATE's room (plan 3): a turn or SEL's ROTATE that needs a page or a lane the pool has not is refused whole, the pattern
+# and the lanes as they were, and said (CAN'T MOVE); a turn that can go on from where it stopped does, once there is room.
+# Sparse pages cost nothing: only the pages a rotated note or lock lands on. SEL's refusal keeps the list's row
+wait 300
+# ---- sparse: a 256-step pattern with notes on pages 1 and 3 alone; one step on moves them within their pages
+projnew
+wait 100
+turn ALGO 1
+expect trk 2
+tap SEQ
+pat 2 1 256
+step 2 1 1 60 90
+step 2 1 130 62 90
+turn SELECT 1
+expect page Feel
+expect pagesfree 78
+spin K3 1
+expect note 2 1 2 60
+expect note 2 1 131 62
+expect pagesfree 78
+# 64 steps on: the notes land on pages 2 and 4 (the pages they left stay, empty)
+spin K3 63
+wait 40
+expect rot 64
+expect note 2 1 65 60
+expect note 2 1 194 62
+expect pagesfree 76
+spin K3 -64
+wait 40
+expect rot 0
+expect note 2 1 1 60
+expect note 2 1 130 62
+expect pagesfree 78
+# SEL's ROTATE (R1): the same, one step on
+tap SEL
+row ROTATE
+tap SEL
+wait 40
+expect note 2 1 2 60
+expect note 2 1 131 62
+expect pagesfree 78
+# ---- the pool full, forward: step 64 to 65 needs the second page
+projnew
+wait 100
+turn ALGO 1
+expect trk 2
+tap SEQ
+pat 2 1 128
+step 2 1 64 60 90
+lock 2 1 64 e1 30
+pagefill 80
+rawpg 2 1 2 0
+rawpg 2 1 3 0
+rawpg 2 1 4 0
+expect pagesfree 3
+pat 7 8 256
+pagetake 7 8 2
+pagetake 7 8 3
+pagetake 7 8 4
+expect pagesfree 0
+turn SELECT 1
+expect page Feel
+listen
+spin K3 1
+said CAN'T MOVE
+expect note 2 1 64 60
+expect note 2 1 65 0
+expect lock 2 1 64 e1 30
+expect lock 2 1 65 e1 -1
+expect pagesfree 0
+expect rot 0
+expect dirtywarn 0
+# SEL's ROTATE (R1) is refused the same: said, the list on its row, nothing changed, no stage left behind
+tap SEL
+row ROTATE
+tap SEL
+wait 50
+said CAN'T MOVE
+expect listopen 1
+expect listsel ROTATE
+expect note 2 1 64 60
+expect note 2 1 65 0
+expect lock 2 1 64 e1 30
+expect pagesfree 0
+tap HOME
+wait 30
+expect listopen 0
+expect undos 0
+expect redos 0
+spin K3 -1
+wait 40
+expect note 2 1 63 60                 # (the other way needs no page: it goes)
+expect rot -1
+expect lock 2 1 63 e1 30
+spin K3 1
+wait 40
+expect note 2 1 64 60
+expect rot 0
+rawpg 7 8 2 0                         # a page free: forward goes, from the kept preview
+expect pagesfree 1
+spin K3 1
+wait 40
+expect note 2 1 65 60
+expect lock 2 1 65 e1 30
+expect rot 1
+expect pagesfree 0
+# ---- the pool full, backward: step 65 to 64 needs the first page
+projnew
+wait 100
+turn ALGO 1
+tap SEQ
+pat 2 1 128
+step 2 1 65 60 90
+lock 2 1 65 e1 30
+pagefill 80
+rawpg 2 1 3 0
+rawpg 2 1 4 0
+expect pagesfree 2
+pat 7 8 256
+pagetake 7 8 2
+pagetake 7 8 3
+expect pagesfree 0
+turn SELECT 1
+listen
+spin K3 -1
+said CAN'T MOVE
+expect note 2 1 65 60
+expect note 2 1 64 0
+expect lock 2 1 65 e1 30
+expect rot 0
+expect pagesfree 0
+rawpg 7 8 2 0
+spin K3 -1
+wait 40
+expect note 2 1 64 60
+expect lock 2 1 64 e1 30
+expect rot -1
+# ---- the lanes full: two locks on one page, one moving onto a page that has no lane for its parameter
+projnew
+wait 100
+turn ALGO 1
+expect trk 2
+tap SEQ
+pat 2 1 128
+step 2 1 1 60 90
+lock 2 1 63 cut 40
+lock 2 1 64 cut 50
+lanefill 96
+expect lanes 96
+turn SELECT 1
+listen
+spin K3 1
+said CAN'T MOVE
+expect lock 2 1 63 cut 40
+expect lock 2 1 64 cut 50
+expect lock 2 1 65 cut -1
+expect note 2 1 1 60
+expect note 2 1 2 0
+expect lanes 96
+expect rot 0
+# SEL's: refused the same, the list stays on its row, nothing changed, and no stage left behind
+tap SEL
+row ROTATE
+tap SEL
+wait 50
+said CAN'T MOVE
+expect listopen 1
+expect listsel ROTATE
+expect lock 2 1 64 cut 50
+expect lock 2 1 65 cut -1
+expect note 2 1 1 60
+expect lanes 96
+tap HOME
+wait 30
+expect listopen 0
+expect undos 0
+expect redos 0
+# ---- the lanes full, backward: two locks on the second page, one moving onto the first, which has no lane for it
+projnew
+wait 100
+turn ALGO 1
+expect trk 2
+tap SEQ
+pat 2 1 128
+step 2 1 70 60 90
+lock 2 1 65 cut 40
+lock 2 1 66 cut 50
+lanefill 96
+expect lanes 96
+turn SELECT 1
+listen
+spin K3 -1
+said CAN'T MOVE
+expect lock 2 1 65 cut 40
+expect lock 2 1 66 cut 50
+expect lock 2 1 64 cut -1
+expect note 2 1 70 60
+expect note 2 1 69 0
+expect lanes 96
+expect rot 0
+# ---- final review m1: a refused click leaves the history as it was -- a redo pending stays, and redoes
+projnew
+wait 100
+turn ALGO 1
+expect trk 2
+tap SEQ
+pat 2 1 128
+step 2 1 64 60 90
+lock 2 1 64 e1 30
+pagefill 80
+rawpg 2 1 2 0
+rawpg 2 1 3 0
+rawpg 2 1 4 0
+pat 7 8 256
+pagetake 7 8 2
+pagetake 7 8 3
+pagetake 7 8 4
+expect pagesfree 0
+tapkey w2
+wait 40
+expect nsteps 2 2
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect nsteps 2 1
+expect undos 0
+expect redos 1
+turn SELECT 1
+expect page Feel
+listen
+spin K3 1
+said CAN'T MOVE
+expect note 2 1 64 60
+expect note 2 1 65 0
+expect rot 0
+expect undos 0
+expect redos 1
+expect dirtywarn 0
+tap SEL
+row ROTATE
+tap SEL
+wait 50
+said CAN'T MOVE
+tap HOME
+wait 30
+expect listopen 0
+expect undos 0
+expect redos 1
+press GLO
+tap OCT+
+release GLO
+wait 40
+expect nsteps 2 2
+expect note 2 1 64 60
+expect undos 1
+expect redos 0

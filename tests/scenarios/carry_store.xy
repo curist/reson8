@@ -1,0 +1,21 @@
+# carry in the store: no new section, the voice-mode byte is saved per track and in locks (spec "Store and presets"). A
+# base mode of 4 and a step lock of 4 survive a project save, a reboot and a load. A project saved before carry loads
+# unchanged: the store tests (store-migrate, store_v2, p64) load the committed pre-branch fixtures
+wait 300
+projnew
+wait 40
+param 1 vmode 4
+lock 1 1 3 vmode 4
+param 2 vmode 2
+lock 2 1 3 vmode 1
+expect par1.vmode 4
+expect lock 1 1 3 vmode 4
+projsave 1
+reboot
+wait 400
+projload 1
+wait 40
+expect par1.vmode 4
+expect lock 1 1 3 vmode 4
+expect par2.vmode 2
+expect lock 2 1 3 vmode 1

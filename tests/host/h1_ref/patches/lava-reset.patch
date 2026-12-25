@@ -1,0 +1,8 @@
+--- a/h1/inst_lava.c
++++ b/h1/inst_lava.c
+@@ -317,3 +317,5 @@
+     0.3f,
+     lava_block, lava_note, lava_render, 0, lava_draw,
+ };
++
++void lava_reset(void) { wob_ph = pwm_ph = 0.0f; }

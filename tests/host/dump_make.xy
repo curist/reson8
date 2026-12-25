@@ -1,0 +1,39 @@
+# tools/loom_dump.py's golden project (tests/host/dump_test.sh): presets loaded and edited, an engine changed, notes,
+# a condition, a trick, locks (two on a step, recorded out of order; one on a pattern with no notes), a throw step,
+# drum hits, a scene and a song, T2 saved as user preset 1 (its name now shared), saved in slot 2; the store to
+# build/app/tests/dump/
+wait 300
+# a new project as band parlour (tools/bands.py), not drawn: the golden does not move with the draw or a reorder
+bandnew parlour
+bpm 97.5
+groove lilt
+preset 2 grand
+knob 2 cut 90
+param 2 m1tgt 10
+param 2 m1amt 100
+usersave 2 1
+preset 3 grand
+preset 4 grand
+knob 4 res 90
+knob 3 engine midi
+notes 2 1 1 1 100 C3 E3
+notes 2 1 5 2 80 G3
+chance 2 1 5 1:2
+trick 2 1 1 pulse 2
+lock 2 1 5 cut 40
+lock 2 3 1 res 30
+lock 2 3 1 cut 50
+lock 2 2 3 cut 40
+notes 10 1 1 1 100 2 18
+knob 7 engine hybrid
+hits 1 1 1 x...x...x...x...
+scenedef 2 2 1 1 1 1 1 1 1 1 1
+scenemute 2 x.........
+song 1:2 2:4
+songloop 1
+# FX I a phaser at jet, sync 2: its STYLE and SYNC the X2 and X3 of the bytes its Insert 2 leaves free (app/dump.c)
+param 11 engine 9
+param 11 i2x2 1
+param 11 i2x3 2
+projsave 2 golden_song
+storesave build/app/tests/dump/dump.store

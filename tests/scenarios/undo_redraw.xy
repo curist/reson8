@@ -1,0 +1,35 @@
+# Steps drawn again when an undo or a redo changes its notes. A pattern's steps are on the pool's pages, and tpat_t
+# holds only its settings and the pages' numbers: Steps' key, which hashed the tpat_t, missed a change to the notes of
+# a page the pattern already had. A note's key press redrew it anyway (ui.in.held), but an undo of that note, or its
+# redo, rewrote the page in place and left the screen as it was (on unit 1). mainreset /
+# expect maindraws: the host's count of begin_main's clears (app/pages.c)
+wait 300
+projnew
+turn ALGO 1
+expect trk 2
+tap SEQ
+tapkey w0
+wait 1200
+tapkey w2
+wait 1200
+expect note 2 1 3 60
+mainreset
+press GLO
+tap OCT-
+release GLO
+wait 200
+expect note 2 1 3 0
+expect note 2 1 1 60
+expect maindraws >0
+mainreset
+press GLO
+tap OCT+
+release GLO
+wait 200
+expect note 2 1 3 60
+expect maindraws >0
+# a step written from outside the keys (MIDI's, a restore's): the same page, drawn again
+mainreset
+step 2 1 5 60
+wait 200
+expect maindraws >0

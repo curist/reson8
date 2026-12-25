@@ -1,0 +1,77 @@
+# The autosave that cannot save says so, once: the store's pool full, a write that did not take; a manual SAVE says it
+# itself; a save that works, or another project, makes the next failure said again; one held by a backup is not said
+wait 300
+listen
+storeroom 0
+tap SEQ
+tapkey w0
+expect dirty 1
+wait 3800
+said MEMORY FULL
+expect dirty 1
+# it tries again every 3 s and stays quiet
+listen
+wait 10000
+unsaid NOT SAVED
+expect dirty 1
+# room again: saved by itself, and nothing said
+storeroom 40
+listen
+wait 3500
+expect dirty 0
+unsaid NOT SAVED
+# full again after a save that worked: said again
+storeroom 0
+tapkey w1
+listen
+wait 3800
+said MEMORY FULL
+# SAVE says it, and the autosave after it does not repeat it
+storeroom 40
+wait 3500
+expect dirty 0
+storeroom 0
+tapkey w2
+listen
+tap SAVE
+wait 100
+said MEMORY FULL
+listen
+wait 7000
+unsaid NOT SAVED
+storeroom -1
+wait 3500
+expect dirty 0
+# a write that did not take: said with its number, saved at the next try
+storefail 1
+tapkey w3
+listen
+wait 3800
+said flash error 1
+wait 3500
+expect dirty 0
+# held while a backup reads the store: not a failure, not said
+hold 1
+tapkey w4
+listen
+wait 7000
+unsaid NOT SAVED
+expect dirty 1
+hold 0
+wait 3500
+expect dirty 0
+# another project opened over an unsaved one: its own failure is said too
+storeroom 0
+tapkey w5
+listen
+wait 3800
+said MEMORY FULL
+storeroom 40
+projnew
+tap SAVE
+wait 100
+storeroom 0
+tapkey w6
+listen
+wait 3800
+said MEMORY FULL

@@ -1,0 +1,106 @@
+# TIME SIGNATURE on HOME's list: the patterns of whole bars resized with it (and back), one passed on the way changing
+# nothing; Arrange names one that is not 4/4; undone and redone, kept over a save and a restart; song slots count its bars
+# (LOOM a552ed2e's, with our undo: GLO + OCT- / GLO + OCT+ for upstream's HOME + REC / HOME + PLAY)
+wait 300
+projnew
+wait 100
+tap SEQ
+wait 100
+tapkey w0
+wait 100
+tapkey w13
+wait 100
+tap HOME
+wait 200
+expect page Arrange
+listen
+tap SEL
+wait 200
+turn SELECT 1
+wait 300
+said TIME SIGNATURE 4/4
+turn ALGO 4
+wait 300
+said 7/4
+shot meter_list.png
+turn ALGO -3
+wait 300
+said 3/4
+tap HOME
+wait 300
+shot meter_34.png
+tap SEQ
+wait 300
+expect plen1 12
+expect note 1 1 14 1
+shot meter_steps.png
+# undone: 4/4 and 16 steps, the step past the end there still; redone
+press GLO
+tap OCT-
+release GLO
+wait 300
+expect plen1 16
+expect smeter 0
+expect note 1 1 14 1
+shot meter_undone.png
+press GLO
+tap OCT+
+release GLO
+wait 300
+expect plen1 12
+expect smeter 1
+# a song: two scenes, a bar of 12 each (120 bpm: 1.5 s)
+tap HOME
+wait 200
+tapkey w1
+wait 200
+song 1:1 2:1
+songloop 1
+turn SELECT 1
+wait 200
+expect page Song
+tap PLAY
+wait 1300
+expect songpos 1
+wait 400
+expect songpos 2
+wait 1100
+expect songpos 2
+wait 400
+expect songpos 1
+tap PLAY
+wait 200
+# (ours, plan Task 3.7) the host's bars count the stored meter's bar: from the start, a bar of 3/4 is 12 sixteenths
+# (six counts the sixteenths begun: the 12th is slot 1's last, the 24th slot 2's), so the song is on slot 1 after one
+# and on slot 2 after two (bars of 16 would end at 16, then 32: slot 1 again)
+tap PLAY
+bars 1
+expect six 12
+expect songpos 1
+bars 1
+expect six 24
+expect songpos 2
+tap PLAY
+wait 200
+projsave 1
+reboot
+wait 500
+tap SEQ
+wait 100
+tap HOME
+wait 200
+expect page Arrange
+tap SEL
+wait 200
+turn SELECT -20
+wait 200
+turn SELECT 1
+wait 300
+said TIME SIGNATURE 3/4
+turn ALGO -1
+wait 200
+tap HOME
+wait 200
+tap SEQ
+wait 300
+expect plen1 16

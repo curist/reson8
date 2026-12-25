@@ -1,0 +1,62 @@
+# Button content indicators on tracks 1-8: SEQ, ARP, FX and LFO show the quarter level when their pages hold
+# something (steps, a player or weave, an LFO, an Insert 1/Insert 2 effect or sends); the current page's button
+# stays lit, and aux tracks show no content lights
+wait 300
+bandnew keys
+wait 100
+# T1 is the kit: its default kit's clap and fm sends light FX; no steps, player, weave or LFO
+expect trk 1
+expect buttons Q-----##------
+# T2 (piano) starts empty: only the current page (HOME) and dirty SAVE are lit
+turn ALGO 1
+wait 100
+expect trk 2
+expect buttons ------##------
+# one step lights SEQ
+tap SEQ
+wait 50
+expect page Steps
+tapkey w0
+wait 50
+tap HOME
+wait 50
+expect buttons ------##-Q----
+# a player lights ARP
+tap ARP
+wait 50
+turn K1 1
+wait 50
+tap HOME
+wait 50
+expect buttons ------##QQ----
+# an LFO lights LFO
+tap LFO
+wait 50
+turn K1 1
+wait 50
+tap HOME
+wait 50
+expect buttons ---Q--##QQ----
+# sends light FX; on the FX page its own button is lit, not quarter
+tap FX
+wait 50
+turn SELECT 2
+wait 50
+expect page Sends
+turn K1 1
+wait 50
+expect buttons #--Q---#QQ----
+tap HOME
+wait 50
+expect buttons Q--Q--##QQ----
+# the current page's button stays full lit (SEQ here)
+tap SEQ
+wait 50
+expect buttons Q--Q---#Q#----
+# an aux track shows no content lights
+tap HOME
+wait 50
+turn ALGO 7
+wait 100
+expect trk 9
+expect buttons ------##------

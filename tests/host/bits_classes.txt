@@ -1,0 +1,86 @@
+# The classes tools/bits_bound.py judges a case by (data-centric render spec 1.7): globs over dsp_hash's case names
+# (DSP_HASH_DUMP) and the mix dumps' scenario and demo score names (tools/mix_dumps.sh). A case matching several takes
+# the strongest: quantiser, then recursive; a case matching none is plain (held to 1 LSB at 16 bits).
+# A scenario or a demo score is classed by the strongest it holds; the lists below were read off their scripts
+# (2026-12-10, step 3): a sampler character, a CT_CRUSH preset or a delay (FX I's, the default send, with a send1 into
+# it; a delay picked anywhere) make it a quantiser, juno alone recursive. A new fixture that holds one goes in its list.
+# A case gone from the newer dump fails unless `retired:` names it.
+
+quantiser:      # reported, not judged: their steps were chosen by rounding, so any bit change can flip one
+  # the sampler character (CT_SAMPLER, 7): the synth cases, a kit's, the master's
+  synth * * 7
+  *sampler*
+  # CT_CRUSH's presets (build/gen/presets.h: radio, robot vox, the six pip ones), as either of a pair
+  preset radio / *
+  preset * / radio
+  preset robot vox / *
+  preset * / robot vox
+  preset pip * / *
+  preset * / pip *
+  # the delay: its lines are int16 (app/dsp/fx.c: f16 / f16h into dl / dr, its feedback through
+  # them), a 16-bit rounding in the signal path, so a sub-LSB input change flips whole line steps that the feedback
+  # recirculates. One kernel for every place (EF_DELAY: a send, as FX I's and the dub delay, a track's or a kit's
+  # insert). The case that showed it: short_stretch.xy, 7.06 LSB at step 3 (each track alone moved 0.001)
+  *delay*
+  # scenarios and demo scores holding one of the above
+  h1.xy
+  insert2.xy
+  hot_mix.xy               # (send1 127 into FX I's default delay)
+  perc_sends.xy            # (a drums group track's send1 127 into FX I's default delay)
+  kitsends.xy
+  loadlanes.xy
+  loadmodel_filters.xy
+  mixmute.xy
+  modresend.xy
+  modundo.xy
+  pages.xy
+  send_moves.xy
+  short_stretch.xy
+  arcade.xy
+  dusk_dub.xy
+  dust.xy
+  funk_strut.xy
+  glass_tide.xy
+  harbor.xy
+  late_landing.xy
+  long_exposure.xy
+  mirrorball.xy
+  paper_lantern.xy
+  porchlight.xy
+  rainy_sunday.xy
+  ramps.xy
+  shallows.xy
+  slackwater.xy
+  slow_tide.xy
+  sugarglass.xy
+  tirta.xy
+  underpass.xy
+  waterdrum.xy
+  whale.xy
+
+recursive:      # held to 2 LSB: a sub-LSB difference recirculating
+  # juno's chorus (its line is int16 too -- efx_ins.c juno_piece -- but fed from the input alone, no feedback)
+  *juno*
+  insert2_juno.xy
+  # the sends into FX I's chorus (an int16 line with feedback, fx.c) and FX I's return into FX II's send; juno cannot be
+  # a send's engine, so this is not juno's case. Step 4 (Q12.20 sends) moved it 0.222 against step 3's merge
+  sends_fx.xy
+
+retired:        # gone from the newer dump, reported, not judged: LOOM's fifteen hand-written demo scores, retired on main
+  # (88390cf9, each stopped at its first line the simulator cannot take), so step 3's mix dumps
+  # hold their openings and step 4's do not hold them
+  ambient.xy
+  garage.xy
+  hiphop.xy
+  house.xy
+  house_909.xy
+  house_acid.xy
+  hyperpop.xy
+  jungle.xy
+  pop.xy
+  rain_window.xy
+  rain_window_restore.xy
+  stress.xy
+  stress_acid.xy
+  weave_demo.xy
+  weave_live.xy

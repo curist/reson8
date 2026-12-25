@@ -1,0 +1,171 @@
+# The landing's whole-system song (docs/superpowers/plans/2026-11-17-pm-pulse-landing.md Task 6; spec §7 step 3): the
+# kit, the hybrid, PM, the pulse and lofi together, four bars looping at 120 BPM, C - Am - F - G. Saved into slot 1
+# as "engines" and written as a backup (the device route: restore it, PROJ 1 on HOME's list, tools/load_probe.py --slot 1).
+#   T1 kit: kick on the beats, snare on 2 and 4, closed hat in eighths
+#   T2 grand (hybrid): the chords in half notes        T3 e-bass (PM, mono): the root in eighths
+#   T4 organ (PM): the chords held a bar               T5 reed (pulse): a melody in quarters
+#   T6 pulse ld (lofi): an arpeggio in sixteenths      T7, T8: silent (no notes)
+#   build/host: build/app/host/reson8_host tools/demos/engines_song.xy build/engines-song
+wait 300
+projnew
+bpm 120
+preset 2 grand
+preset 3 e-bass
+preset 4 organ
+preset 5 reed
+preset 6 pulse_ld
+pat 1 1 64
+pat 2 1 64
+pat 3 1 64
+pat 4 1 64
+pat 5 1 64
+pat 6 1 64
+
+# T1 the kit, four bars of the same
+hits 1 1 1 x...x...x...x...x...x...x...x...x...x...x...x...x...x...x...x...
+hits 1 1 2 ....x.......x.......x.......x.......x.......x.......x.......x...
+hits 1 1 3 o.o.o.o.o.o.o.o.o.o.o.o.o.o.o.o.o.o.o.o.o.o.o.o.o.o.o.o.o.o.o.o.
+
+# T2 grand: half notes (C, Am, F, G)
+notes 2 1 1 8 90 C4 E4 G4
+notes 2 1 9 8 80 C4 E4 G4
+notes 2 1 17 8 90 A3 C4 E4
+notes 2 1 25 8 80 A3 C4 E4
+notes 2 1 33 8 90 F3 A3 C4
+notes 2 1 41 8 80 F3 A3 C4
+notes 2 1 49 8 90 G3 B3 D4
+notes 2 1 57 8 80 G3 B3 D4
+
+# T3 e-bass: the root in eighths (the bass role's octave -2 takes C4 to C2)
+notes 3 1 1 1.5 100 C4
+notes 3 1 3 1.5 90 C4
+notes 3 1 5 1.5 100 C4
+notes 3 1 7 1.5 90 C4
+notes 3 1 9 1.5 100 C4
+notes 3 1 11 1.5 90 C4
+notes 3 1 13 1.5 100 C4
+notes 3 1 15 1.5 90 C4
+notes 3 1 17 1.5 100 A3
+notes 3 1 19 1.5 90 A3
+notes 3 1 21 1.5 100 A3
+notes 3 1 23 1.5 90 A3
+notes 3 1 25 1.5 100 A3
+notes 3 1 27 1.5 90 A3
+notes 3 1 29 1.5 100 A3
+notes 3 1 31 1.5 90 A3
+notes 3 1 33 1.5 100 F3
+notes 3 1 35 1.5 90 F3
+notes 3 1 37 1.5 100 F3
+notes 3 1 39 1.5 90 F3
+notes 3 1 41 1.5 100 F3
+notes 3 1 43 1.5 90 F3
+notes 3 1 45 1.5 100 F3
+notes 3 1 47 1.5 90 F3
+notes 3 1 49 1.5 100 G3
+notes 3 1 51 1.5 90 G3
+notes 3 1 53 1.5 100 G3
+notes 3 1 55 1.5 90 G3
+notes 3 1 57 1.5 100 G3
+notes 3 1 59 1.5 90 G3
+notes 3 1 61 1.5 100 G3
+notes 3 1 63 1.5 90 G3
+
+# T4 organ: the chords held a bar
+notes 4 1 1 16 80 E4 G4 C5
+notes 4 1 17 16 80 E4 A4 C5
+notes 4 1 33 16 80 F4 A4 C5
+notes 4 1 49 16 80 D4 G4 B4
+
+# T5 reed: a melody in quarters
+notes 5 1 1 4 100 E5
+notes 5 1 5 4 90 G5
+notes 5 1 9 4 100 C6
+notes 5 1 13 4 90 B5
+notes 5 1 17 4 100 A5
+notes 5 1 21 4 90 E5
+notes 5 1 25 4 100 C5
+notes 5 1 29 4 90 E5
+notes 5 1 33 4 100 F5
+notes 5 1 37 4 90 A5
+notes 5 1 41 4 100 C6
+notes 5 1 45 4 90 A5
+notes 5 1 49 4 100 G5
+notes 5 1 53 4 90 D5
+notes 5 1 57 4 100 B4
+notes 5 1 61 4 90 D5
+
+# T6 pulse ld: the chord's tones up and down in sixteenths
+notes 6 1 1 1 90 C5
+notes 6 1 2 1 70 E5
+notes 6 1 3 1 70 G5
+notes 6 1 4 1 70 C6
+notes 6 1 5 1 90 G5
+notes 6 1 6 1 70 E5
+notes 6 1 7 1 70 C5
+notes 6 1 8 1 70 E5
+notes 6 1 9 1 90 C5
+notes 6 1 10 1 70 E5
+notes 6 1 11 1 70 G5
+notes 6 1 12 1 70 C6
+notes 6 1 13 1 90 G5
+notes 6 1 14 1 70 E5
+notes 6 1 15 1 70 C5
+notes 6 1 16 1 70 E5
+notes 6 1 17 1 90 A4
+notes 6 1 18 1 70 C5
+notes 6 1 19 1 70 E5
+notes 6 1 20 1 70 A5
+notes 6 1 21 1 90 E5
+notes 6 1 22 1 70 C5
+notes 6 1 23 1 70 A4
+notes 6 1 24 1 70 C5
+notes 6 1 25 1 90 A4
+notes 6 1 26 1 70 C5
+notes 6 1 27 1 70 E5
+notes 6 1 28 1 70 A5
+notes 6 1 29 1 90 E5
+notes 6 1 30 1 70 C5
+notes 6 1 31 1 70 A4
+notes 6 1 32 1 70 C5
+notes 6 1 33 1 90 F4
+notes 6 1 34 1 70 A4
+notes 6 1 35 1 70 C5
+notes 6 1 36 1 70 F5
+notes 6 1 37 1 90 C5
+notes 6 1 38 1 70 A4
+notes 6 1 39 1 70 F4
+notes 6 1 40 1 70 A4
+notes 6 1 41 1 90 F4
+notes 6 1 42 1 70 A4
+notes 6 1 43 1 70 C5
+notes 6 1 44 1 70 F5
+notes 6 1 45 1 90 C5
+notes 6 1 46 1 70 A4
+notes 6 1 47 1 70 F4
+notes 6 1 48 1 70 A4
+notes 6 1 49 1 90 G4
+notes 6 1 50 1 70 B4
+notes 6 1 51 1 70 D5
+notes 6 1 52 1 70 G5
+notes 6 1 53 1 90 D5
+notes 6 1 54 1 70 B4
+notes 6 1 55 1 70 G4
+notes 6 1 56 1 70 B4
+notes 6 1 57 1 90 G4
+notes 6 1 58 1 70 B4
+notes 6 1 59 1 70 D5
+notes 6 1 60 1 70 G5
+notes 6 1 61 1 90 D5
+notes 6 1 62 1 70 B4
+notes 6 1 63 1 70 G4
+notes 6 1 64 1 70 B4
+
+expect par2.engine 2
+expect par3.engine 3
+expect par4.engine 3
+expect par5.engine 4
+expect par6.engine 5
+expect tempo 120
+projsave 1 engines
+wait 200
+backup out:engines.bkp

@@ -1,0 +1,61 @@
+# Euclid's lane in the store (landing 5 of 81): one lane for the whole pattern (pattern.h LANE_EUC), written, saved
+# and reloaded; a malformed lane is clamped at load (project.c patterns_clamp): LENGTH 0 or over EU_MAX, VELOCITY 0 or
+# over 127 and a note over 127 become none; a lane with no PULSES is dropped, as is one past T8 or a second on the same
+# pattern. The dump's euc lines are checked by hand in the commit that added them
+wait 300
+projnew
+euc 1 1 3 4 0 0 100
+euc 1 1 1 3 8 2 70
+euc 2 1 1 3 8 1 90 64
+projsave 2 euc_store
+projnew
+projload 2
+wait 40
+expect euc 1 1 3 0 4
+expect euc 1 1 1 1 8
+expect euc 1 1 1 2 2
+expect euc 1 1 1 3 70
+expect euc 2 1 1 4 64
+dump build/gen/euclid_store.dump 2
+# a kit entry's LENGTH 200 and VELOCITY 0 are none after a load, PULSES 200 is kept (a stored 1..254, its byte's)
+projnew
+rawlane 0 0 0xFFFA 4 200 0 0 200 0 0 0
+projsave 1
+projload 1
+wait 40
+expect euc 1 1 1 0 4
+expect euc 1 1 1 1 0
+expect euc 1 1 1 3 0
+expect euc 1 1 2 0 200
+# a note over 127 becomes none
+projnew
+rawlane 1 0 0xFFFA 3 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 255 200
+projsave 1
+projload 1
+wait 40
+expect euc 2 1 1 0 3
+expect euc 2 1 1 4 0
+# a lane with every PULSES none or 0 is dropped
+projnew
+rawlane 0 0 0xFFFA 0
+projsave 1
+projload 1
+wait 40
+expect lanes 0
+# a second Euclid lane for the same pattern is dropped
+projnew
+rawlane 0 0 0xFFFA 4
+rawlane 0 0 0xFFFA 6
+expect lanes 2
+projsave 1
+projload 1
+wait 40
+expect lanes 1
+expect euc 1 1 1 0 4
+# one on track 10 is dropped
+projnew
+rawlane 9 0 0xFFFA 4
+projsave 1
+projload 1
+wait 40
+expect lanes 0

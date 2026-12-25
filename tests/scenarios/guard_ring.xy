@@ -1,0 +1,57 @@
+# Ring headroom is allowed to cover load above the old 85% margin.
+# "ring" injects spare blocks, not configured ring depth.
+load 60
+ring 1
+wait 1000
+load 95
+wait 1000
+expect guard 16
+# Consuming the last queued block successfully is not an underrun. A renderer
+# below its deadline can be recovering from a prior spike for several blocks.
+load 60
+ring 0
+wait 25
+ring 1
+wait 200
+expect guard 16
+# Even with no spare, repeated sub-budget blocks must not shed.
+ring 0
+load 98
+wait 1000
+expect guard 16
+# Three consecutive over-budget blocks without a spare trip the guard: the tracks' inserts shed (the ladder's level 2,
+# every voice still there -- shed.xy pins the levels), and a load that goes on caps the voices as it always did.
+load 110
+wait 25
+expect guard 16
+expect shed >1 0
+load 110
+wait 1500
+expect guard 8
+load 60
+ring 1
+wait 4500
+expect guard 16
+# A claimed spare cannot excuse sustained rendering demand above capacity.
+load 110
+wait 1500
+expect guard 8
+load 60
+wait 4500
+expect guard 16
+# A capped pool, then a load in the band a split that evens the cores out reads (over the no-ring release's 70 %, under
+# the ring's budget): the ladder must come down, or one trip keeps the pool at eight for the rest of the song (measured
+# on unit 2 with twenty voices: 18 and 20 read identically, both capped at eight). The level is read, not only the
+# voices: at 16 voices the ladder could still be at 3 with the cap not yet applied.
+ring 0
+load 110
+wait 60
+expect guard 8                          # (level 3: the voices capped)
+expect shed 3 0
+ring 1
+load 78
+wait 4500
+expect shed 0 0                          # (the ring's release line is 85 %, so 78 % lets it go, level by level)
+expect guard 16
+ring -1
+load 0

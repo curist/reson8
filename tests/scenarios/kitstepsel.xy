@@ -1,0 +1,298 @@
+# a held step + SEL on a kit's sound pages: the held step's list, as on Steps (its sounds to remove, CLEAR STEP, COPY,
+# PASTE, CLEAR STEP LOCKS); it showed the page's own list, every section the lock page's knobs (LFO's TYPE twice).
+# The list owns its steps: the keys let go and the selection stays (sel) until the list closes (HOME, SEL's back, an
+# action), and the release toggles nothing. On Steps too
+wait 300
+listen
+expect trk 1
+tap LFO
+expect page LFO
+tapkey b1
+tapkey w5
+expect note 1 1 6 2
+key w5 down
+wait 400
+tap SEL
+wait 60
+expect listopen 1
+expect listrow.CLEAR_STEP 1
+expect listrow.REMOVE_snare 1
+expect listrow.TYPE 0
+key w5 up
+wait 60
+expect listopen 1
+expect held 0
+expect sel 32
+expect note 1 1 6 2
+tap HOME
+wait 60
+expect listopen 0
+expect held 0
+expect sel 0
+# the key let go, an action: CLEAR STEP on the step the list selected
+key w5 down
+wait 400
+tap SEL
+wait 60
+key w5 up
+wait 60
+expect sel 32
+row CLEAR STEP
+tap SEL
+wait 60
+expect note 1 1 6 0
+expect held 0
+expect sel 0
+# Steps: the same ownership
+tap SEQ
+tapkey w3
+expect note 1 1 4 2
+key w3 down
+wait 400
+tap SEL
+wait 60
+key w3 up
+wait 60
+expect listopen 1
+expect held 0
+expect sel 8
+expect listrow.CLEAR_STEP 1
+tap HOME
+wait 60
+expect listopen 0
+expect held 0
+expect sel 0
+expect note 1 1 4 2
+# a hold past the copy's 700 ms with the list open arms no copy (the line above the grid names the key, not a copy):
+# the step stays, and after the list closes a tap is a tap again
+key w3 down
+wait 60
+tap SEL
+wait 800
+key w3 up
+wait 60
+expect listopen 1
+expect held 0
+expect sel 8
+expect note 1 1 4 2
+expect head *|snare
+tap HOME
+wait 60
+expect listopen 0
+tapkey w3
+wait 60
+expect note 1 1 4 0
+# A standalone step list's white keys change its selection (Q1: a press replaces, keys down together add), the row
+# it picked follows what it is (a REMOVE row by its sound, else the first action), and an action after the keys were
+# let go edits only the selected steps. Step 6 gets snare, step 8 hat, step 10 snare
+tap LFO
+wait 60
+expect page LFO
+tapkey b1
+tapkey w5
+tapkey b2
+tapkey w7
+tapkey b1
+tapkey w9
+wait 60
+expect note 1 1 6 2
+expect note 1 1 8 3
+expect note 1 1 10 2
+expect drumhits 4
+# step 6's list, REMOVE snare picked, its key let go: the selection kept
+key w5 down
+wait 60
+tap SEL
+wait 60
+row REMOVE snare
+wait 60
+key w5 up
+wait 60
+expect listopen 1
+expect held 0
+expect sel 32
+expect listsel REMOVE_snare
+# a step key pressed now replaces the selection (step 8, hat only): the row it named is gone, so CLEAR STEP
+tapkey w7
+wait 60
+expect sel 128
+expect held 0
+expect listopen 1
+expect listrow.REMOVE_hat 1
+expect listrow.REMOVE_snare 0
+expect listsel CLEAR_STEP
+expect note 1 1 6 2
+expect note 1 1 8 3
+expect note 1 1 10 2
+expect tkmiss 0
+expect drumhits 4
+tap HOME
+wait 60
+expect listopen 0
+expect sel 0
+# kick and snare onto step 8 too (its list closed: a white key is the kit's again)
+tapkey b0
+tapkey w7
+tapkey b1
+tapkey w7
+wait 60
+expect note 1 1 8 1
+# the list on step 8: REMOVE snare is its second row; step 6 pressed, and the row survives at another row
+key w7 down
+wait 60
+tap SEL
+wait 60
+key w7 up
+wait 60
+expect sel 128
+row REMOVE snare
+wait 60
+expect listsel REMOVE_snare
+key w5 down
+wait 60
+key w5 up
+wait 60
+expect sel 32
+expect listrow.REMOVE_snare 1
+expect listsel REMOVE_snare
+# CLEAR STEP is kept when the selection changes
+row CLEAR STEP
+wait 60
+expect listsel CLEAR_STEP
+key w7 down
+wait 60
+key w7 up
+wait 60
+expect sel 128
+expect listsel CLEAR_STEP
+# the keys down together add: step 6 replaces the selection, step 8 adds to it
+key w5 down
+wait 60
+expect sel 32
+key w7 down
+wait 60
+expect sel 160
+key w5 up
+wait 60
+key w7 up
+wait 60
+expect listopen 1
+expect held 0
+expect sel 160
+expect tkmiss 0
+expect drumhits 6
+# the action after the keys were let go: CLEAR STEP clears the two selected steps, and step 10 keeps its sound
+row CLEAR STEP
+tap SEL
+wait 60
+expect listopen 0
+expect sel 0
+expect held 0
+expect note 1 1 6 0
+expect note 1 1 8 0
+expect note 1 1 10 2
+# ALGORITHM on the picked action leaves the track and the list in place; closed, it changes tracks
+key w5 down
+wait 60
+tap SEL
+wait 60
+key w5 up
+wait 60
+expect sel 32
+turn ALGO 1
+wait 60
+expect trk 1
+expect listopen 1
+expect listsel CLEAR_STEP
+tap HOME
+wait 60
+expect listopen 0
+expect sel 0
+turn ALGO 1
+wait 60
+expect trk 2
+turn ALGO -1
+wait 60
+expect trk 1
+# a scene change with the standalone list open: the list and the selection go with the context
+key w5 down
+wait 60
+tap SEL
+wait 60
+key w5 up
+wait 60
+expect listopen 1
+expect sel 32
+scene 2
+wait 100
+expect scene 2
+expect listopen 0
+expect held 0
+expect sel 0
+# HOME closes the standalone list before the last key: the kit hold's temporary page ends with that key too (SELECT
+# turns the page again, not the lock editor's pages)
+key w5 down
+wait 60
+tap SEL
+wait 60
+key w5 up
+wait 60
+expect listopen 1
+expect sel 32
+key w7 down
+wait 60
+expect sel 128
+tap HOME
+wait 60
+expect listopen 0
+key w7 up
+wait 60
+expect held 0
+expect sel 0
+# (the LFO's second page is there only while it is on: LOOM ae4cd58f)
+turn K1 1
+wait 60
+spin SELECT 1
+wait 60
+expect page LFO_2
+spin SELECT -1
+wait 60
+expect page LFO
+turn K1 -1
+wait 60
+# A selection key that has done its work does not dismiss a page's own list: the list the kit page opened after HOME
+# keeps its own exits (the page's button), not the key's release
+key w5 down
+wait 60
+tap SEL
+wait 60
+key w5 up
+wait 60
+expect listopen 1
+expect sel 32
+key w7 down
+wait 60
+expect sel 128
+tap HOME
+wait 60
+expect listopen 0
+expect sel 0
+press LFO
+wait 60
+tap SEL
+wait 60
+expect listopen 1
+expect listrow.CLEAR_STEP 0
+tapkey b1
+wait 60
+release LFO
+wait 60
+expect listopen 1
+key w7 up
+wait 60
+expect listopen 1
+expect held 0
+expect sel 0
+tap LFO
+wait 60
+expect listopen 0

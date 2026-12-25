@@ -1,0 +1,40 @@
+# the guard's tail trim (engine.c engine_load, synth.c synth_trim_tail; Part 3 Task 10): a block over budget with no
+# block ahead, the second in a row and on while there is a ring (tests/host/engine_slot_test.c counts the blocks), ends
+# the quietest release tail with retrig's 4 ms fade, at most one a block, counted as a trim (not a steal). A held note
+# is never cut for the load, and with a block ahead (the ring's spare) a block is not over, so no trim.
+wait 300
+load 0                                   # (the guard's input is this script's: a slow host must not trip it first)
+preset 4 grand
+knob 4 vmode poly
+param 4 r 120                            # (a long release: the tail outlasts the waits)
+# a held note is never cut for the load: over with ring 0, held voices stay and no trim is counted
+play 4 G4 on
+wait 100
+expect held4 1
+ring 0
+load 110
+wait 30
+expect trims 0
+expect loadsteals 0
+expect held4 1
+expect voices 1
+# released, the same over-budget run trims its release tail (the 4 ms fade): trims 1, voices 0, no steal
+play 4 G4 off
+wait 30
+expect trims 1
+expect loadsteals 0
+expect voices 0
+# a fresh tail with a block ahead (ring 1): not over, so no trim; the tail stays and the trims stay at 1
+load 0
+play 4 E4 on
+wait 100
+play 4 E4 off
+wait 50
+expect voices 1
+ring 1
+load 110
+wait 20
+expect trims 1
+expect voices 1
+ring -1
+load 0

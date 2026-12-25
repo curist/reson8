@@ -1,0 +1,11 @@
+The hybrid's upright bass (tools/hybrid_cal.py --set bass): VSCO 2 CE (VS Chamber Orchestra: Community Edition), solo contrabass pizzicato, recorded by Sam Gossner and Simon Dalzell;
+the repository's LICENSE is CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/), and its Readme.txt asks for credit to Versilian Studios/Sam Gossner and Ivy Audio/Simon Dalzell, and a link to the VSCO: CE homepage (https://vis.versilstudios.com/vsco-community.html);
+repo sgossner/VSCO-2-CE, commit 440300901dfe9275fd84e0b7763af1f8443ae62e. VSCO 2's names run an octave low too: its "E0" sounds E1 (41.20 Hz) and its "B2" sounds B3.
+bass.rec and bass.atk are derived from these recordings (MIDI root, file, SHA-256):
+
+  30  BKCtbss_Pizz_F#0_v3_rr1.wav  4bfdab1976e121136ab5d0bfb1e4b79523d5b0c7adf0d35704c98f5cb26713d1
+  34  BKCtbss_Pizz_A#0_v3_rr2.wav  47ca23f0950ab1ad7c07fd3d4743d826985cc3b79f997c372ead51ebd538a60b
+  38  BKCtbss_Pizz_D1_v1_rr1.wav  c4db29ae6949cb6c0d24201bb444c1d5b3806505bae47785cb199f5f0f4f02d2
+  40  BKCtbss_Pizz_E1_v3_rr1.wav  7628daebe4a9f8524d46e6d58eee811f437e73c77eb6c21396152af58a062506
+  49  BKCtbss_Pizz_C#2_v1_rr2.wav  326fa0536c5487af2a500423e6b6d1c2acfe005cb40268c7c2f152b6ca71517c
+  52  BKCtbss_Pizz_E2_v1_rr2.wav  24278fedd0c37885bc109bfa4620b32f447cd031d328f393cdc58898ff42cc37

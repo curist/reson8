@@ -1,0 +1,58 @@
+# The guitars' Sub KNOB 2 is pick; the same stored byte stays motion on the piano and the held sets. A project made
+# before pick keeps its bytes: an off-centre X2 and a step lock of it on nylon and steel survive a save, a reboot and a
+# load, and now set pick there. 64 shows 0, the clean centre.
+wait 300
+projnew
+wait 40
+knob 1 engine hybrid
+param 1 e1 1
+param 1 x2 40
+lock 1 1 3 x2 100
+knob 2 engine hybrid
+param 2 e1 8
+param 2 x2 127
+lock 2 1 5 x2 0
+knob 3 engine hybrid
+param 3 e1 0
+param 3 x2 40
+knob 4 engine hybrid
+param 4 e1 3
+param 4 x2 40
+expect lock 1 1 3 x2 100
+expect lock 2 1 5 x2 0
+projsave 1
+reboot
+wait 400
+projload 1
+wait 40
+expect par1.e1 1
+expect par1.x2 40
+expect lock 1 1 3 x2 100
+expect par2.e1 8
+expect par2.x2 127
+expect lock 2 1 5 x2 0
+expect par3.x2 40
+expect par4.x2 40
+# the names and values on the Sub page, track by track
+track 1
+tap EDIT
+expect page Engine
+turn SELECT 3
+expect page Sub
+expect knobname 2 pick
+expect knobtext 2 -24
+track 2
+expect page Sub
+expect knobname 2 pick
+expect knobtext 2 +63
+track 3
+expect page Sub
+expect knobname 2 motion
+expect knobtext 2 31
+track 4
+expect page Sub
+expect knobname 2 motion
+param 1 x2 64
+track 1
+expect page Sub
+expect knobtext 2 0

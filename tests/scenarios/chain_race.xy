@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: MPL-2.0
+# The second core's chained job against the Bluetooth encode's (the data-centric render's step 5b, spec 4.5b 2; the
+# shuffle test, tests/host/shuffle_test.sh). Four kits, T1..T4, each a 32nd grid (scale h) nudged two ticks from the
+# next, so a block holds several stretches: after each but the last the second core runs the master and the encode
+# (mst_job's arg 1, c2_tail) and then looks for the next stretch's voices (c2_chain). Keys 1 and 3 of every kit send
+# into FX I's delay and FX II's hall, which both lag, so their returns join in the stretch's voices' job (ws_ret, on
+# whichever core runs it). Only kits sound and the stretches are mostly short (no kit shared): the first core renders
+# them in render_drums and reaches the queue's end with few looks, so at some seeds the second core is still at the
+# encode there. The window: it reads the slot, the first core looks at c2_chained (0) and clears the slot, the second
+# sets the flag and runs the voices' job -- the queue empty, its returns in (ws_ret_done). Before the fix the first
+# core then skipped its own returns and dropped c2_*: the returns lost; since, render_sub reads c2_chained again after
+# its wait (LOOM_C2_DIMS' chain_late: those stretches). The host's switch point C2_POINT (engine.h) places the
+# interleave under LOOM_C2_SEED on the Bluetooth host. Two bars.
+wait 300
+projnew
+wait 100
+bpm 180
+master 4096
+knob 11 engine delay
+knob 12 engine hall
+pat 1 1 4 h
+hits 1 1 1 x.x.
+hits 1 1 3 .x.x
+knob 1 d1.send1 100
+knob 1 d1.send2 100
+knob 1 d3.send1 100
+knob 1 d3.send2 100
+nudge 1 1 1 -3
+nudge 1 1 2 -3
+nudge 1 1 3 -3
+nudge 1 1 4 -3
+knob 2 engine kit
+pat 2 1 4 h
+hits 2 1 1 x.x.
+hits 2 1 3 .x.x
+knob 2 d1.send1 100
+knob 2 d1.send2 100
+knob 2 d3.send1 100
+knob 2 d3.send2 100
+nudge 2 1 1 -1
+nudge 2 1 2 -1
+nudge 2 1 3 -1
+nudge 2 1 4 -1
+knob 3 engine kit
+pat 3 1 4 h
+hits 3 1 1 x.x.
+hits 3 1 3 .x.x
+knob 3 d1.send1 100
+knob 3 d1.send2 100
+knob 3 d3.send1 100
+knob 3 d3.send2 100
+nudge 3 1 1 1
+nudge 3 1 2 1
+nudge 3 1 3 1
+nudge 3 1 4 1
+knob 4 engine kit
+pat 4 1 4 h
+hits 4 1 1 x.x.
+hits 4 1 3 .x.x
+knob 4 d1.send1 100
+knob 4 d1.send2 100
+knob 4 d3.send1 100
+knob 4 d3.send2 100
+nudge 4 1 1 3
+nudge 4 1 2 3
+nudge 4 1 3 3
+nudge 4 1 4 3
+tap PLAY
+bars 2
+expect playing 1
+tap PLAY
+wait 200

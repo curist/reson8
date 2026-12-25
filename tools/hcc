@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MPL-2.0
+"""The test suite's C compiler: the host's own (HCC_CC, else cc), with its outputs kept by what went into them.
+
+  CC=$PWD/tools/hcc sh tests/host/seq_test.sh       (make test sets it: tests/run_parallel.py)
+
+Most of the suite's time was compiling the same programs again: some 25 test binaries each build synth.c and the DSP
+modules at -O2, render_par.sh rebuilt itself for every render it was asked for, and the old-format tests build a pinned
+old tree's host simulator every run. An output here is named by the compiler's --version, the command line (the output's
+own name aside) and each source as the preprocessor sees it -- every header it reads and every macro, so a change to
+any of them is another name and a compile -- and the content of any object or archive linked in. What cannot reach the
+preprocessed text cannot change the output: a file the program opens at run time is the program's input, not the
+compiler's.
+
+A hit copies the kept output into place; a miss compiles and keeps it. Either way the output is renamed over the old
+one, so a test that runs a program while another test rebuilds it never runs half a file. A cached output had no
+diagnostics to repeat: a warning under -Werror was a failure, and failures are never kept.
+
+  HCC=0           compile every time (this file only passes the command through)
+  HCC_DIR         where outputs are kept (default: build/cache/hcc beside tools/); the oldest go past HCC_KEEP (600)
+"""
+import hashlib
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+CC = os.environ.get("HCC_CC", "cc")
+SRC_EXT = (".c", ".S", ".s", ".m", ".cc", ".cpp")
+LINK_EXT = (".o", ".a")
+
+
+def run(args):
+    os.execvp(CC, [CC, *args])
+
+
+def main(args):
+    if os.environ.get("HCC", "1") == "0":
+        run(args)
+    out, at, srcs, links, flags, i = None, None, [], [], [], 0
+    while i < len(args):
+        a = args[i]
+        if a == "-o" and i + 1 < len(args):
+            out, at, i = args[i + 1], i + 1, i + 2
+            continue
+        if a in ("-E", "-M", "-MM", "-MD", "-MMD", "-MF", "-MT", "-MQ", "-", "-save-temps") or a.startswith("-o"):
+            run(args)                            # (output that is not one file named by -o: never kept)
+        if a.endswith(SRC_EXT) and not a.startswith("-"):
+            srcs.append(a)
+        elif a.endswith(LINK_EXT) and not a.startswith("-"):
+            links.append(a)
+        flags.append(a)
+        i += 1
+    if out is None or not (srcs or links):
+        run(args)
+    # the preprocessor's flags: the command's own without what only the link or the output reads
+    pp = [a for a in flags if a not in srcs and a not in links and a != "-c" and not a.startswith(("-l", "-L", "-Wl,"))]
+    version = subprocess.run([CC, "--version"], capture_output=True, text=True).stdout
+
+    def text(src):
+        r = subprocess.run([CC, *pp, "-E", src], capture_output=True)
+        if r.returncode:
+            return None
+        return hashlib.sha256(r.stdout).digest()
+    with ThreadPoolExecutor(8) as ex:
+        texts = list(ex.map(text, srcs))
+    if None in texts:                            # (a source the preprocessor refuses: the compiler says why)
+        run(args)
+    h = hashlib.sha256()
+    h.update(version.encode())
+    h.update("\0".join(flags).encode())
+    for s, t in zip(srcs, texts):
+        h.update(s.encode() + t)
+    for f in links:
+        h.update(f.encode() + hashlib.sha256(Path(f).read_bytes()).digest())
+    key = h.hexdigest()
+    store = Path(os.environ.get("HCC_DIR") or Path(__file__).resolve().parents[1] / "build/cache/hcc")
+    kept = store / key
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=out.parent, prefix="." + out.name + ".")
+    os.close(fd)
+    try:
+        if kept.is_file():
+            shutil.copyfile(kept, tmp)
+            os.chmod(tmp, kept.stat().st_mode & 0o777)
+            os.utime(kept)                       # (kept by use: the oldest unused go first)
+        else:
+            r = subprocess.run([CC, *args[:at], tmp, *args[at + 1:]])
+            if r.returncode:
+                return r.returncode
+            keep(store, tmp, key)
+        os.replace(tmp, out)
+        tmp = None
+    finally:
+        if tmp:
+            Path(tmp).unlink(missing_ok=True)
+    return 0
+
+
+def keep(store, path, key):
+    """path's bytes kept under key, whole (another compile of the same key may be keeping it at the same time)"""
+    store.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=store, prefix=".")
+    os.close(fd)
+    shutil.copyfile(path, tmp)
+    os.chmod(tmp, Path(path).stat().st_mode & 0o777)
+    os.replace(tmp, store / key)
+    entries = [e for e in os.scandir(store) if not e.name.startswith(".")]
+    limit = int(os.environ.get("HCC_KEEP", "600"))
+    if len(entries) > limit:
+        entries.sort(key=lambda e: e.stat().st_mtime)
+        for e in entries[:len(entries) - limit]:
+            Path(e.path).unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

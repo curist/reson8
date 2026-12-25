@@ -1,0 +1,16 @@
+# the guard's over-run high-water (engine.c guard_run_max, eng_guard_run_max): the longest run of blocks over 100 %
+# with no block ahead, reset when read. A wait in milliseconds cannot hit an exact block count (a 256-frame block is
+# 5.805 ms and the block phase varies), so pin the high-water rather than the count.
+ring 0
+load 110
+wait 25
+expect overrun >1                         # (several over blocks; the read resets the high-water)
+load 60
+wait 25
+expect overrun 0                          # (no over since the reset)
+ring 1
+load 110
+wait 25
+expect overrun 0                          # (a block ahead is not over)
+ring -1
+load 0

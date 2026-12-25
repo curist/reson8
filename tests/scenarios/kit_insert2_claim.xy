@@ -1,0 +1,25 @@
+# a kit's Insert 2 claims the pool as a synth track's does (landing 8): from off by the host's knob the mix is 0 (a pair's
+# entry with no mix is none: synth.c ins_tell), so nothing is claimed until the mix is up; and a project loaded from its
+# save claims it again
+wait 300
+listen
+projnew
+wait 100
+expect poolfree 37
+expect par1.engine 1
+knob 1 i2ef reverb
+wait 200
+expect poolfree 37                # (mix 0: none)
+knob 1 i2mix 100
+wait 200
+expect poolfree 25
+projsave 2 KITPLATE
+projnew
+wait 200
+expect poolfree 37
+projload 2
+wait 300
+expect par1.i2ef 12
+expect par1.i2mix 100
+expect poolfree 25
+expect slot 1 2 1                 # (the kit's place T1, Insert 2: held)

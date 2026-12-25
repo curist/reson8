@@ -1,0 +1,52 @@
+# (local fork) REPLACE clears the steps of the track the take records into, never another's (G13; owner,
+# 2026-11-11): a THROW take clears the throw track's old steps, a WEAVE take clears nothing
+wait 300
+projnew
+wait 40
+step 2 1 1 60 100
+step 2 1 5 60 100
+step 2 1 9 60 100
+step 10 1 13 2 100
+turn ALGO 1
+expect trk 2
+press REC
+turn K4 2
+release REC
+spin ALGO -3
+expect trk 10
+wait 1200
+press REC
+tap PLAY
+release REC
+wait 2600
+tap PLAY
+wait 40
+expect note 2 1 1 60
+expect note 2 1 5 60
+expect note 2 1 9 60
+expect note 10 1 13 0
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect note 10 1 13 2
+# WEAVE: nothing cleared
+projnew
+wait 40
+step 2 1 1 60 100
+step 2 1 5 60 100
+turn ALGO 1
+press REC
+turn K4 2
+release REC
+track 13                  # (WEAVE: ALGORITHM passes it on Arrange)
+expect trk 13
+wait 1200
+press REC
+tap PLAY
+release REC
+wait 2600
+tap PLAY
+wait 40
+expect note 2 1 1 60
+expect note 2 1 5 60

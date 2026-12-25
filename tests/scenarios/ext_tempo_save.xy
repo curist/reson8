@@ -1,0 +1,13 @@
+# (local fork) a MIDI clock's tempo is the clock's, not the project's: saved while the clock leads, the project keeps its own (G9)
+wait 300
+projnew
+wait 40
+bpm 100
+expect tempo10 1000
+clock 24 20
+expect ext 1
+projsave 1
+reboot
+wait 400
+expect ext 0
+expect tempo10 1000

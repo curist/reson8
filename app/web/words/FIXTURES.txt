@@ -1,0 +1,10 @@
+SPDX-License-Identifier: MPL-2.0
+The generated file in this directory that cannot carry a licence line of its own
+
+  <id>.json   the firmware's screen-reader words, generated from app/words.tsv by base/tools/gen_words.py. <id> is a
+              fingerprint of the content, and every file ever published stays in the repo because a device in the
+              wild points at its own (base/tools/gen_words.py:12-16). 343beac1a6.json is the file this landing's
+              words made. Generated, but tracked: it keeps its place and this sidecar, not its deletion.
+
+The work is the licence of the generator (base/tools/gen_words.py, MPL-2.0) and of the words it prints; no third
+party's data is in it.

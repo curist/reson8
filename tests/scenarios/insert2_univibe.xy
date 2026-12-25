@@ -1,0 +1,75 @@
+# univibe on a synth track's Insert 2 (landing 4, Task 6): PRESETS walks the list in upstream's order (drive, rat, fold,
+# crush, tilt, sampler, lofi, tremolo, gate, phaser, then univibe: ring and tape run on the voices and a synth track's
+# Insert 2 passes them), the row's defaults and words (its rate a division of the tempo or Hz, as the LFO's speed
+# prints; depth and vibrato percentages), no memory asked and the place held, the knobs turned and read back, the
+# project saved and loaded with the same values. The slot page's picture is dumped at the row's defaults, with its
+# second knob (the depth, which the picture reads) turned, and with its first (the rate, which it does not) turned
+# after: tests/host/slot_pic_test.py compares them in the picture's box
+wait 300
+listen
+projnew
+wait 100
+spin ALGO 1
+expect trk 2
+tap FX
+turn SELECT 1
+expect page Insert_2
+expect par2.i2ef 0
+wait 60
+# PRESETS from off: drive, rat, fold, crush, tilt, sampler, lofi, tremolo, the gate, phaser, univibe
+turn PRESET 8
+wait 40
+expect par2.i2ef 13               # (tremolo)
+turn PRESET 1
+wait 40
+expect par2.i2ef 19               # (the gate: beside the tremolo, LOOM 7c312d88's order)
+turn PRESET 1
+wait 40
+expect par2.i2ef 9                # (phaser)
+turn PRESET 1
+wait 60
+expect par2.i2ef 15               # (univibe: after the phaser, before the chorus)
+said EFFECT 13/19 univibe
+expect par2.i2k1 70               # (its defaults: upstream's row)
+expect par2.i2k2 90
+expect par2.i2k3 0
+expect par2.i2mix 127
+expect knobtext 1 2.0_Hz          # (the rate: past the eight divisions, Hz: the LFO's speed's text)
+expect knobtext 2 71%
+expect knobtext 3 0%
+expect knobtext 4 100%
+wait 200
+expect slot 2 2 1                 # (it asks no memory: the place holds)
+fbdump slot_univibe.fb
+# its knobs: the depth, the rate back into the divisions, the vibrato, the mix
+spin K2 -40
+wait 60
+expect par2.i2k2 50
+fbdump slot_univibe_k2.fb
+spin K1 -66
+expect par2.i2k1 4
+expect knobtext 1 1/8             # (a division of the tempo)
+wait 60
+fbdump slot_univibe_k1.fb         # (the rate, which the picture does not read: the box's control)
+spin K3 30
+expect par2.i2k3 30
+expect knobtext 3 24%
+spin K4 -10
+expect par2.i2mix 117
+wait 200
+# (the page's words, as the reader hears them)
+said vibrato 24%, mix 92%
+expect slot 2 2 1
+# saved and loaded: the same row and knobs, the place held again
+projsave 2 UNIVIBE
+projnew
+wait 200
+expect par2.i2ef 0
+projload 2
+wait 300
+expect par2.i2ef 15
+expect par2.i2k1 4
+expect par2.i2k2 50
+expect par2.i2k3 30
+expect par2.i2mix 117
+expect slot 2 2 1

@@ -1,0 +1,37 @@
+--- a/frames_ref.c	2026-12-17 14:59:13
++++ b/frames_ref.c	2026-12-17 15:25:49
+@@ -14,6 +14,7 @@
+ #include <string.h>
+ #include "frames_ref.h"
+ #include "fastmath.h"
++#include "qmath.h"                        /* (the cheap maths, as app/dsp/frames.h) */
+ #include "wavetables_ref.h"
+ 
+ /* ------------------------------------------------------------- the fork's constants --- */
+@@ -45,7 +46,7 @@
+     p += d;
+     return p >= 1.0f ? p - 1.0f : p;
+ }
+-static float env_seconds(float p) { return p < 0.001f ? 0.001f : 0.001f * fm_exp2f(p * 13.2877124f); }  /* :318 */
++static float env_seconds(float p) { return p < 0.001f ? 0.001f : 0.001f * qm_exp2(p * 13.2877124f); }  /* :318 */
+ static inline float glide_to(float from, float to)                                     /* synth.c:52 */
+ {
+     float d = to - from;
+@@ -65,7 +66,7 @@
+     c->ex[2] = fm_minf(fr, (float)(WT_NFRAME - 2));
+     c->ex[3] = pos - c->ex[2];
+     c->ex[4] = 0.5f + c->e[2] * 0.45f;           /* the warp point: 0.5 = straight */
+-    c->ex[5] = dr > 0.001f ? c->freq * fm_exp2f(-7.0f + 8.0f * dr) * INV_SR : 0.0f;   /* 1/128 .. 2x the note */
++    c->ex[5] = dr > 0.001f ? c->freq * qm_exp2_fine(-7.0f + 8.0f * dr) * INV_SR : 0.0f;   /* 1/128 .. 2x the note */
+     c->ex[6] = dr * dr * 0.6f;                   /* depth, turns */
+     rate = c->ex[0];                             /* (the note's rate: bend's faster half left to alias, as it did) */
+     for (l = 0; l < WT_NLEVEL - 1; l++) {
+@@ -306,7 +307,7 @@
+     }
+     if ((float)dc != c->ex[14]) {
+         c->ex[14] = (float)dc;
+-        c->ex[12] = fm_expf(-6.9f * CHUNK_S / env_seconds((float)dc * (1.0f / 127.0f)));
++        c->ex[12] = qm_decay(6.9f * CHUNK_S / env_seconds((float)dc * (1.0f / 127.0f)));
+     }
+ }
+ 

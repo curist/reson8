@@ -1,0 +1,54 @@
+# a paste is one undo level, and a cheap one (2026-11-17): eight taps in a row are eight stages - not the one merged
+# stage a second's run would make - so an undo takes the last paste alone and the sixteen levels stay sixteen
+wait 300
+tap SEQ
+turn ALGO 1
+expect trk 2
+notes 2 1 1 4 100 60 64
+listen
+undostats
+key w0 down
+wait 800
+expect head *|S1:_C4_E4
+key w0 up
+wait 60
+tapkey w8
+tapkey w9
+tapkey w10
+tapkey w11
+tapkey w12
+tapkey w13
+tapkey w14
+tapkey w15
+wait 60
+expect undos 8
+undostats
+# one undo takes the last paste off, and the ones before it stay
+press GLO
+tap OCT-
+release GLO
+wait 60
+expect noteat 2 1 16 1 0
+expect noteat 2 1 15 1 60
+undostats
+
+# a step pressed before a take started belongs to the take: its release neither writes nor pastes, and the take
+# keeps the one stage it opened
+key w0 down
+wait 800
+expect head *|S1:_C4_E4
+key w0 up
+wait 60
+expect undos 7
+key w15 down
+press REC
+tap PLAY
+release REC
+wait 60
+key w15 up
+wait 30
+unsaid PASTED
+expect noteat 2 1 16 1 0
+expect undos 8
+tap PLAY
+wait 60

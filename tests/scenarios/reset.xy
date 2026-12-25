@@ -1,0 +1,204 @@
+# (landing 1b, upstream 3574aca) HOME held and a knob turned: that knob back to its default, said, undoable, on any
+# sound, effect or master page: a track's parameter tp_info's, an effect's knob the effect's own, a master value a new
+# project's. Not Arrange (KNOB 1 the tempo's tenths), not a held step, and a reset while recording writes no lock.
+# HOME tapped, HOME + SELECT keep what they did.
+wait 300
+spin ALGO 1
+expect trk 2
+listen
+# a track's parameter: Amp env's attack, undone with GLO + OCT-
+forget
+tap ENV
+expect page Amp_env
+knob 2 a 90
+wait 1100                 # (a second apart: its own undo stage, UNDO_RUN_MS)
+press HOME
+spin K1 5
+release HOME
+expect par2.a 0
+said attack
+press GLO
+tap OCT-
+release GLO
+expect par2.a 90
+# Sends: the pan to its centre
+forget
+tap FX
+turn SELECT 2
+expect page Sends
+knob 2 pan 20
+press HOME
+spin K3 -3
+release HOME
+expect par2.pan 64
+said pan
+# Mix: the level
+tap GLO
+tap GLO
+expect page Mix
+knob 2 level 50
+press HOME
+spin K4 2
+release HOME
+expect par2.level 100
+# Insert 1: the amount
+forget
+tap FX
+expect page Insert_1
+knob 2 camt 10
+press HOME
+spin K1 1
+release HOME
+expect par2.camt 64
+said amount
+# FX I: the delay's time, the effect's own default (fx.h: 83)
+tap GLO
+turn SELECT 1
+expect page FX_I
+knob 11 e1 20
+press HOME
+spin K1 1
+release HOME
+expect par11.e1 83
+said time
+# a send's return: HOME + KNOB 4 restores its level's default (100), not an insert's 127
+knob 11 level 80
+press HOME
+spin K4 1
+release HOME
+expect par11.level 100
+# FX II: the same
+turn SELECT 1
+expect page FX_II
+knob 12 level 70
+press HOME
+spin K4 1
+release HOME
+expect par12.level 100
+turn SELECT -1
+expect page FX_I
+# the master: EQ low, then Master out's comp, a new project's values
+turn SELECT 2
+expect page Master_EQ
+mst lo 10
+press HOME
+spin K1 -1
+release HOME
+expect mst.lo 64
+turn SELECT 3
+expect page Master_out
+mst comp 90
+press HOME
+spin K3 1
+release HOME
+expect mst.comp 30
+# the controls: Arrange's KNOB 1 with HOME is still the tempo's tenths, and HOME + SELECT still the tempo
+tap HOME
+expect page Arrange
+bpm 120
+press HOME
+spin K1 5
+release HOME
+expect tempo10 1205
+press HOME
+turn SELECT 1
+release HOME
+expect tempo10 >1205
+# a held step: HOME + a knob is not a reset there
+forget
+tap ENV
+knob 2 a 90
+forget
+tap SEQ
+key 0 down
+wait 40
+forget
+tap ENV
+press HOME
+spin K1 5
+release HOME
+key 0 up
+wait 40
+expect par2.a 90
+# the lock editor latched: HOME closes it, back on Steps
+tap HOME
+wait 40
+expect editor 0
+expect sel 0
+# recording: a knob turned writes its lane, a reset writes none
+forget
+tap ENV
+expect page Amp_env
+press REC
+tap PLAY
+release REC
+expect playing 1
+wait 200
+spin K1 3
+wait 100
+expect lane 2 1 a 1
+knob 2 d 100
+press HOME
+spin K2 3
+release HOME
+wait 100
+expect par2.d 60
+expect lane 2 1 d 0
+tap PLAY
+# a kit key's model has no default to go back to: HOME + KNOB 1 on Key leaves the model (and its knobs) as they are,
+# while HOME + a knob with a default there (pan) still resets
+spin ALGO -1
+expect trk 1
+forget
+tap EDIT
+turn SELECT 1
+expect page Sound
+knob 1 d1.model 3
+knob 1 d1.pan 20
+wait 1100
+press HOME
+spin K1 1
+spin K3 1
+release HOME
+expect par1.d1.model 3
+expect par1.d1.pan 64
+# an insert's mix: 100 % on Insert 1 as on Insert 2 (it went to 79 %, #112), and an effect picked with the mix at 0
+spin ALGO 1
+expect trk 2
+forget
+tap FX
+expect page Insert_1
+spin K4 -20
+expect par2.cmix 107
+press HOME
+spin K4 1
+release HOME
+expect par2.cmix 127
+turn PRESET -1
+spin K4 -200
+expect par2.cmix 0
+turn PRESET 1
+expect par2.cmix 127
+# Throws' KNOB 4: the mix's filter (#115), and back to off
+turn SELECT 3
+expect page Throws
+mst mfilt 64
+wait 600
+spin K4 -30
+expect mst.mfilt 34
+press HOME
+spin K4 1
+release HOME
+expect mst.mfilt 64
+# its KNOB 2 and 3: the drums' and the melodic tracks' filters; the mix's as it was
+mst dfilt 64
+mst melf 64
+spin K2 -20
+expect mst.dfilt 44
+expect mst.melf 64
+spin K3 20
+expect mst.melf 84
+expect mst.dfilt 44
+expect mst.mfilt 64
+mst dfilt 64
+mst melf 64

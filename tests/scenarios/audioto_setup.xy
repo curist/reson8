@@ -1,0 +1,364 @@
+# AUDIO TO in SETTINGS (GLO's SEL list, every GLO page; LOOM 8965f3a1 took the Setup page away: app/ui.c setup_knobs,
+# app/pages.c list_settings): its row (FM-1, BT, USB: the shown value at once, the route 750 ms after ALGORITHM rests),
+# the generic hint (the row is a setting's: ALGORITHM changes it, SEL goes back), the destination's own level row (USB
+# AUDIO with USB shown, BT AUDIO with BT shown; neither row on FM-1), BLUETOOTH > AUDIO DEVICE and its refusal, THEME
+# as a row. The arbiter itself is audioto.xy's.
+wait 1500
+listen
+tap GLO
+tap SEL
+row AUDIO TO
+wait 100
+# SETTINGS' top level: USB PORT, AUDIO TO, USB AUDIO (the level row of the shown destination), the submenus; no BT
+# AUDIO row while USB is shown
+expect listrow.AUDIO_TO 1
+expect listrow.USB_AUDIO 1
+expect listrow.Bluetooth 1
+expect listrow.MIDI 1
+expect listrow.Screen 1
+expect listrow.Playing 1
+expect listrow.BT_AUDIO 0
+expect rowval AUDIO_TO USB
+expect rowval USB_AUDIO follows_volume
+expect usb_audio_full 0
+expect hint ALGO_change|SEL_back
+shot setup_usb.png
+
+# An external AUDIO TO turn removes or inserts the level row above Bluetooth. Keep the row, not its number.
+row Bluetooth
+expect listsel Bluetooth
+sysex F0 7D 4C 52 03 00 F7
+wait 100
+expect rowval AUDIO_TO FM-1
+expect listsel Bluetooth
+row Bluetooth
+sysex F0 7D 4C 52 03 02 F7
+wait 100
+expect rowval AUDIO_TO USB
+expect listsel Bluetooth
+# When the selected level row itself disappears, fall back to AUDIO TO.
+row USB AUDIO
+sysex F0 7D 4C 52 03 00 F7
+wait 100
+expect listsel AUDIO_TO
+sysex F0 7D 4C 52 03 02 F7
+wait 100
+expect listsel AUDIO_TO
+wait 900
+
+# ALGORITHM: BT with no device remembered (nothing on the row says where to choose one: AUDIO DEVICE, beside it, reads
+# "choose"), and the route follows 750 ms after it
+# rests (a lone detent, USB down to BT: the block stays USB's until then, and nothing is saved)
+tap SAVE
+wait 200
+expect dirty 0
+expect listopen 1
+row AUDIO TO
+turn ALGO -1
+expect rowval AUDIO_TO BT
+expect hint ALGO_change|SEL_back
+wait 300
+expect audioblk 2
+expect dirty 0
+expect btalends 0
+expect audioto 2
+expect listrow.USB_AUDIO 0
+expect listrow.BT_AUDIO 1
+expect rowval BT_AUDIO full_level
+expect bt_audio_full 1
+shot setup_knob_bt_nodevice.png
+wait 450
+expect dirty 1
+wait 300
+expect audioblk 1
+expect btalends 1
+expect rowval BT_AUDIO full_level
+expect rowval AUDIO_DEVICE choose
+shot setup_bt_none.png
+
+# a device chosen from AUDIO DEVICE's list (BLUETOOTH > AUDIO DEVICE, SEL), remembered: the row still says BT, AUDIO
+# DEVICE names it
+row AUDIO DEVICE
+wait 100
+said AUDIO DEVICE choose, action
+tap SEL
+wait 1100
+said choose one and press SEL. Speaker new
+tap SEL
+wait 800
+said BT AUDIO Speaker
+wait 100
+# (the device list went up one: BLUETOOTH, on the row the device was chosen from)
+expect listopen 1
+expect listsel AUDIO_DEVICE
+rowval AUDIO DEVICE = Speaker
+tap GLO
+tap SEL
+expect rowval AUDIO_TO BT
+expect rowval AUDIO_DEVICE Speaker
+shot setup_bt_speaker.png
+
+# the same generic hint on all three values (BT with a device known)
+row AUDIO TO
+turn ALGO -1
+expect rowval AUDIO_TO FM-1
+expect hint ALGO_change|SEL_back
+shot setup_knob_fm1.png
+turn ALGO 1
+expect rowval AUDIO_TO BT
+expect hint ALGO_change|SEL_back
+shot setup_knob_bt.png
+turn ALGO 1
+expect rowval AUDIO_TO USB
+expect hint ALGO_change|SEL_back
+shot setup_knob_usb.png
+# it stops at the ends: no wrap
+turn ALGO 2
+expect rowval AUDIO_TO USB
+# a spin that comes back to its start moves nothing: USB, down to FM-1, up to USB (the route never changes)
+turn ALGO -2 40
+turn ALGO 2 40
+expect rowval AUDIO_TO USB
+wait 1200
+expect audioto 2
+expect btalends 1
+expect usblends 2
+expect audioblk 2
+# the pending value shown, the choice not changed yet: Bluetooth was the choice before, so the radio went off and
+# on again with each real change (the lends above are the check)
+
+# a fast spin from USB down to FM-1 (three detents within 200 ms): no radio start, then the block free
+turn ALGO -3 50
+expect rowval AUDIO_TO FM-1
+wait 300
+expect audioblk 2
+wait 800
+expect audioblk 0
+expect btalends 1
+expect audioto 0
+expect listrow.USB_AUDIO 0
+expect listrow.BT_AUDIO 0
+expect rowval AUDIO_DEVICE -
+shot setup_fm1.png
+# at FM-1, turned further down: still FM-1
+row AUDIO TO
+turn ALGO -3
+expect rowval AUDIO_TO FM-1
+# a spin that comes back to its start (FM-1 up and down) moves nothing
+tap SAVE
+wait 200
+expect dirty 0
+turn ALGO 2 40
+turn ALGO -2 40
+wait 1200
+expect dirty 0
+expect audioblk 0
+expect btalends 1
+expect usblends 2
+tap GLO
+
+# the rows that don't apply read -, and say why when picked
+audioto usb
+wait 500
+tap SEL
+row AUDIO TO
+wait 100
+said AUDIO TO USB
+row AUDIO DEVICE
+wait 100
+said AUDIO DEVICE -
+row USB AUDIO
+wait 100
+said USB AUDIO follows volume
+# SEL on AUDIO DEVICE with the computer chosen: why not, and no device list
+row AUDIO DEVICE
+tap SEL
+wait 100
+said AUDIO DEVICE choose BT first
+expect listrow.LOOK_AGAIN 0
+# AUDIO TO moved from the list, shown at once and applied after 750 ms
+row AUDIO TO
+turn ALGO -1
+wait 100
+said AUDIO TO BT
+wait 900
+expect audioto 1
+expect audioblk 1
+expect listopen 1
+wait 700
+said BT AUDIO Speaker
+# BT AUDIO, the row the shown destination has now; ALGORITHM sets Bluetooth's own value
+row BT AUDIO
+wait 100
+said BT AUDIO full level
+expect listrow.USB_AUDIO 0
+# Keep slot 2 with the two defaults; all subsequent edits and saves go elsewhere.
+expect usb_audio_full 0
+expect bt_audio_full 1
+projsave 2
+projsave 1
+turn ALGO -1
+wait 100
+expect rowval BT_AUDIO follows_volume
+expect bt_audio_full 0
+expect listopen 1
+
+# AUDIO TO turned to USB, and the audio device list opened before it rests (a pending value is not cancelled by a
+# list): once it rests the list closes
+row AUDIO TO
+turn ALGO 1
+row AUDIO DEVICE
+tap SEL
+expect listopen 1
+expect listrow.LOOK_AGAIN 1
+wait 900
+expect audioto 2
+expect listopen 0
+
+# Bluetooth chosen again, and USB audio open on the computer's side (usb record): said once, "Bluetooth has it"
+audioto bt
+wait 700
+unsaid USB AUDIO
+usb record
+wait 100
+said USB AUDIO Bluetooth has it
+usb stop
+wait 100
+usb record
+wait 100
+unsaid USB AUDIO Bluetooth has it
+usb stop
+# ... and again after a restart (the choice saved: the once is per power-on)
+tap SAVE
+wait 100
+reboot
+wait 2500
+listen
+expect audioto 1
+usb record
+wait 100
+said USB AUDIO Bluetooth has it
+usb stop
+
+# Bluetooth chosen and the list opened at once, while the block still moves (the radio is not up yet after a restart,
+# and no device is remembered, so it looks once the block is Bluetooth's): it opens, says it is looking, and does
+tap GLO
+tap SEL
+expect rowval BT_AUDIO follows_volume
+expect bt_audio_full 0
+row AUDIO DEVICE
+tap SEL
+wait 1100
+said choose one and press SEL. Speaker
+row FORGET
+tap SEL
+tap SEL
+wait 200
+said FORGOTTEN
+expect listopen 1
+expect listsel AUDIO_DEVICE
+tap SAVE
+wait 100
+reboot
+listen
+tap GLO
+tap SEL
+row AUDIO DEVICE
+expect audioblk 3
+tap SEL
+expect listrow.LOOK_AGAIN 1
+wait 1500
+expect audioblk 1
+expect bta 1
+said looking for devices...
+wait 800
+expect listrow.Speaker 1
+tap GLO
+
+# THEME is a row of its own (SETTINGS > SCREEN), and ALGORITHM changes it
+tap GLO
+tap SEL
+row THEME
+turn ALGO 1
+expect theme 3
+turn ALGO 1
+expect theme 4
+turn ALGO 1
+expect theme 5
+turn ALGO 1
+expect theme 0
+tap GLO
+
+# the USB port as a MIDI host: the row still says the choice, and choosing USB says it is a host
+audioto usb
+wait 200
+tap SEL
+row USB PORT
+turn ALGO 1
+wait 400
+tap GLO
+tap SEL
+expect rowval AUDIO_TO USB
+tap GLO
+shot setup_usb_host.png
+audioto fm1
+wait 200
+audioto usb
+wait 100
+said AUDIO TO USB is a host
+
+# the level row follows AUDIO TO's shown destination; USB and Bluetooth keep their own values across a new project
+# and a load, and FM-1 has neither row
+tap SEL
+expect rowval USB_AUDIO follows_volume
+row USB AUDIO
+turn ALGO 1
+wait 100
+expect rowval USB_AUDIO full_level
+expect usb_audio_full 1
+expect bt_audio_full 0
+row AUDIO TO
+turn ALGO -1
+expect rowval BT_AUDIO follows_volume
+expect listrow.USB_AUDIO 0
+expect audioto 2
+wait 900
+expect audioto 1
+row BT AUDIO
+turn ALGO 1
+wait 100
+expect rowval BT_AUDIO full_level
+expect bt_audio_full 1
+expect usb_audio_full 1
+turn ALGO -1
+wait 100
+expect rowval BT_AUDIO follows_volume
+expect bt_audio_full 0
+expect usb_audio_full 1
+tap GLO
+projnew
+tap GLO
+tap SEL
+expect rowval BT_AUDIO follows_volume
+expect bt_audio_full 0
+expect usb_audio_full 1
+tap GLO
+# Slot 2 was saved with USB following and Bluetooth full, both opposite to the device now.
+projload 2
+expect projslot 1
+tap GLO
+tap SEL
+expect rowval BT_AUDIO follows_volume
+expect bt_audio_full 0
+expect usb_audio_full 1
+row AUDIO TO
+turn ALGO 1
+wait 900
+expect audioto 2
+expect rowval USB_AUDIO full_level
+turn ALGO -2
+wait 1000
+expect audioto 0
+expect listrow.USB_AUDIO 0
+expect listrow.BT_AUDIO 0
+tap GLO

@@ -1,0 +1,75 @@
+# ALGORITHM past the MOD track keeps the page it was turned on (#54: LFO, ENV, FX or EDIT came out on Steps); EDIT on
+# the MOD track, then ALGORITHM, gives the next track's EDIT page; SEQ's gives Steps (upstream 49c377b)
+wait 300
+tap LFO
+wait 30
+turn ALGO -1
+wait 30
+expect trk 14
+expect page Lanes
+turn ALGO -1
+wait 30
+expect trk 13
+expect page LFO
+turn ALGO 1
+turn ALGO 1
+wait 30
+expect trk 1
+expect page LFO
+tap ENV
+turn ALGO -1
+turn ALGO -1
+wait 30
+expect page Amp_env
+tap FX
+turn ALGO 1
+turn ALGO 1
+wait 30
+expect trk 1
+expect page Insert_1
+turn ALGO -1
+wait 30
+expect trk 14
+tap EDIT
+wait 30
+expect page Lanes
+turn ALGO 1
+wait 30
+expect trk 1
+expect page Engine
+turn ALGO -1
+wait 30
+tap SEQ
+turn ALGO 1
+wait 30
+expect trk 1
+expect page Steps
+# LEARN TARGET turned on a GLO page: the page it was turned on is where ALGORITHM past the MOD track comes back (#54;
+# a GLO page records nothing in track_select, and the LEARN jumps to the Lanes page from there)
+turn ALGO -1
+wait 30
+expect trk 14
+expect page Lanes
+spin K1 1
+wait 30
+expect smod1 1
+tap SEL
+wait 100
+row LEARN
+tap SEL
+wait 100
+expect page Lanes
+tap GLO
+wait 100
+expect page Mix
+turn SELECT 5
+wait 30
+expect page Master_filter
+spin K2 -10
+wait 100
+expect page Lanes
+expect trk 14
+turn ALGO 1
+wait 30
+expect trk 1
+expect page Master_filter

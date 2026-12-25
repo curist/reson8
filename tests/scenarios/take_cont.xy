@@ -1,0 +1,199 @@
+# (local fork) a take's continuations: what a take writes besides its first pattern — a throw's pattern, the
+# pattern a pick moved it to, the pattern a scene change plays — each a stage joined to the take's, and the take's
+# own level kept whatever else happens (the branch review's findings 1-4 of 2026-11-12)
+
+# an undo during a take, then a throw: the throw opens a level of its own, never the older edit's (I1)
+wait 300
+projnew
+wait 40
+# (T2 on the hybrid's bass: a new project's band is drawn at random, and PM's E2 is a list of eight ratios)
+preset 2 bass
+turn ALGO 1
+expect trk 2
+forget
+tap EDIT
+param 2 e2 40
+turn K2 5
+expect par2.e2 45
+wait 1200
+press REC
+tap PLAY
+release REC
+wait 480
+key 0 down
+wait 120
+key 0 up
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect undos 1
+expect par2.e2 45
+forget
+tap FX
+turn SELECT 3
+wait 160                  # (the three detents Insert 2, FX I and FX II took)
+expect page Throws
+key 0 down
+wait 300
+key 0 up
+wait 300
+tap PLAY
+wait 40
+expect undos 2
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect par2.e2 45
+expect note 10 1 10 0
+
+# a throw during a take leaves room for the levels under it: the throw's stage closes small at its release, and the
+# take's own stage still keeps the take (I2)
+projnew
+wait 40
+preset 2 bass
+turn ALGO 1
+expect trk 2
+forget
+tap EDIT
+param 2 e2 40
+turn K2 5
+wait 1200
+turn K2 5
+wait 1200
+turn K2 5
+expect par2.e2 55
+expect undos 3
+press REC
+tap PLAY
+release REC
+wait 480
+key 0 down
+wait 120
+key 0 up
+forget
+tap FX
+turn SELECT 3
+wait 160                  # (the three detents Insert 2, FX I and FX II took)
+expect page Throws
+key 0 down
+wait 300
+key 0 up
+wait 300
+tap PLAY
+wait 40
+expect undos 5
+forget
+tap EDIT
+turn K2 5
+expect par2.e2 60
+expect undos 6
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect par2.e2 55
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect note 10 1 10 0
+expect filled2 0
+expect par2.e2 55
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect par2.e2 50
+
+# a throw during a take, then a pick: the pick's pattern is a level of its own, and one undo takes its notes back
+# (I3)
+projnew
+wait 40
+turn ALGO 1
+expect trk 2
+forget
+tap SEQ
+expect pat2 1
+step 2 1 1 60 100
+step 2 2 1 64 100
+forget
+tap EDIT
+press REC
+tap PLAY
+release REC
+wait 480
+key 0 down
+wait 120
+key 0 up
+forget
+tap FX
+turn SELECT 3
+wait 160                  # (the three detents Insert 2, FX I and FX II took)
+expect page Throws
+key 0 down
+wait 300
+key 0 up
+forget
+tap SEQ
+expect trk 2
+turn K2 1
+expect pat2 1
+wait 2200
+forget
+tap EDIT
+key 1 down
+wait 120
+key 1 up
+wait 400
+tap PLAY
+wait 40
+expect note 10 1 10 1
+expect filled2 3
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect note 10 1 10 1
+expect note 2 2 1 64
+expect filled2 2
+
+# a scene change during a take: the continuation is the new scene's pattern for the track, so one undo takes the
+# notes recorded there (I4)
+projnew
+wait 40
+scenedef 2 1 2
+step 2 2 1 64 100
+turn ALGO 1
+expect trk 2
+forget
+tap EDIT
+press REC
+tap PLAY
+release REC
+wait 480
+key 0 down
+wait 120
+key 0 up
+tap HOME
+expect page Arrange
+tapkey w1
+wait 1500
+expect scene 2
+expect pat2 2
+forget
+tap EDIT
+key 1 down
+wait 120
+key 1 up
+wait 400
+tap PLAY
+wait 40
+expect filled2 2
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect filled2 1
+expect note 2 2 1 64

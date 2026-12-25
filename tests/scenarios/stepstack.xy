@@ -1,0 +1,110 @@
+# Steps with six lengths over one another and everything a cell can hold on top of them (a chord and its bass, tricks, a
+# kit's six sounds), a step held: the lengths' bars run under the text and the marks, and the playhead's cells drawn alone
+# are the page drawn whole, to the pixel
+wait 300
+forget
+tap SEQ
+expect page Steps
+notes 1 1 1 8 100 C4
+notes 1 1 2 8 100 C4
+notes 1 1 3 8 100 C4
+notes 1 1 4 8 100 C4
+notes 1 1 5 8 100 C4
+notes 1 1 6 8 100 C4
+hits 1 1 1 .....x
+hits 1 1 2 .....x
+hits 1 1 3 .....x
+hits 1 1 4 .....x
+hits 1 1 5 .....x
+hits 1 1 6 .....x
+hits 1 1 7 .....x
+hits 1 1 1 ....x
+hits 1 1 2 ....x
+hits 1 1 3 ....x
+chance 1 1 6 50
+chance 2 1 6 50
+notes 2 1 1 8 100 C4 E4 G4
+notes 2 1 2 8 100 D4 F4
+notes 2 1 3 8 100 E4 G4 B4
+notes 2 1 4 8 100 F4 A4
+notes 2 1 5 8 100 G4 B4 D5
+notes 2 1 6 8 100 A4 C5 E5
+trick 2 1 6 multiply 3
+trick 2 1 6 skip 2
+trick 2 1 5 multiply 2
+key w4 down
+wait 900
+shot stack_kit.png
+tap PLAY
+wait 300
+cellreset
+cellcheck 1
+wait 2000
+expect cellchecks >5
+expect cellbad 0
+cellcheck 0
+key w4 up
+tap PLAY
+wait 200
+turn ALGO 1
+expect trk 2
+key w4 down
+wait 900
+shot stack_held.png
+tap PLAY
+wait 300
+cellreset
+cellcheck 1
+wait 2000
+expect cellchecks >5
+expect cellbad 0
+shot stack_play.png
+cellcheck 0
+key w4 up
+tap PLAY
+# a held step's length has the lowest lane, clear of the marks: a quarter step under a chance's sign, and one step under a
+# kit's five sounds (in a higher lane the ground behind the mark hid all of it)
+notes 3 1 1 8 100 C4
+notes 3 1 2 0.25 100 D4
+chance 3 1 2 50
+turn ALGO 1
+expect trk 3
+key w1 down
+wait 900
+expect barpx2 5
+shot stack_quarter.png
+# the long note under it held too: the short one keeps the lowest lane
+key w0 down
+wait 900
+expect barpx2 5
+key w0 up
+key w1 up
+param 4 0 1
+notes 4 1 1 4.25 100 C4
+notes 4 1 2 8 100 C4
+notes 4 1 3 8 100 C4
+notes 4 1 4 8 100 C4
+notes 4 1 5 1 100 C4
+hits 4 1 1 ....x
+hits 4 1 2 ....x
+hits 4 1 3 ....x
+hits 4 1 4 ....x
+hits 4 1 5 ....x
+turn ALGO 1
+expect trk 4
+key w4 down
+wait 900
+expect barpx5 21
+shot stack_five.png
+key w4 up
+# and not held, under a long note held at the pattern's end that comes round over it
+notes 5 1 2 0.25 100 D4
+chance 5 1 2 50
+notes 5 1 16 3 100 C4
+turn ALGO 1
+expect trk 5
+expect plen5 16
+key w15 down
+wait 900
+expect barpx2 5
+key w15 up

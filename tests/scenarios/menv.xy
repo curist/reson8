@@ -1,0 +1,280 @@
+# the mod envelopes' pages (landing 6b, task 9; spec 9.1, 10; LOOM c45306c's menv.xy on our engines): ENV's pages
+# Amp env, Filter, Filter env, Mod env 1, Mod env 2 on a synth (a kit: its four, a MIDI track: its Engine page instead); their knobs
+# attack, decay, release, amount; the SEL list's TARGET (only what the engine has), SUSTAIN, LOOP; each knob and row
+# undone and redone through the sound's stage
+wait 300
+spin ALGO 2
+expect trk 3
+knob 3 engine pm
+tap ENV
+expect page Amp_env
+turn SELECT 3
+expect page Mod_env_1
+# KNOB 1..4: attack, decay, release, amount
+param 3 m1a 50
+param 3 m1d 64
+param 3 m1r 64
+param 3 m1amt 64
+spin K2 20
+expect par3.m1d 84
+spin K1 5
+expect par3.m1a 55
+spin K3 6
+expect par3.m1r 70
+spin K4 30
+expect par3.m1amt 94
+expect par3.m1s 0
+wait 50
+shot menv_none.png
+turn SELECT 1
+expect page Mod_env_2
+turn SELECT 1
+expect page Amp_env
+turn SELECT -1
+expect page Mod_env_2
+spin K1 3
+expect par3.m2a 3
+spin K4 -20
+expect par3.m2amt 44
+turn SELECT -1
+expect page Mod_env_1
+# the list under the knobs: TARGET, SUSTAIN, LOOP; TARGET steps over what pm lacks (its ratio is a list: no target)
+tap SEL
+row TARGET
+wait 50
+turn ALGO 1
+expect par3.m1tgt 1
+wait 50
+turn ALGO 1
+expect par3.m1tgt 2
+wait 50
+turn ALGO 1
+expect par3.m1tgt 4
+wait 100
+shot menv_list.png
+turn ALGO -1
+expect par3.m1tgt 2
+turn ALGO -2
+expect par3.m1tgt 0
+turn ALGO -1
+expect par3.m1tgt 0
+turn SELECT 1
+turn ALGO 1
+expect par3.m1s 1
+turn SELECT 1
+turn ALGO 1
+expect par3.m1loop 1
+turn ALGO -1
+expect par3.m1loop 0
+turn ALGO 1
+expect par3.m1loop 1
+tap SEL
+wait 100
+shot menv_wave.png
+# the caption: none, then "to <knob>, +50 %, loop"; the frame redraws when a byte it shows changes, not otherwise
+mainreset
+wait 200
+expect maindraws <3
+knob 3 m1tgt 0
+wait 100
+expect envcap no_target:_SEL_picks_one
+shot menv_caption_none.png
+knob 3 m1tgt 2
+knob 3 m1amt 96
+wait 100
+expect envcap to_bright,_+32,_loop
+shot menv_caption.png
+# Mod env 2's rows are the second set
+tap SEL
+row TARGET
+turn SELECT 7
+turn ALGO 1
+expect par3.m2tgt 1
+expect par3.m1tgt 2
+turn SELECT 1
+turn ALGO 2
+expect par3.m2s 2
+turn SELECT 1
+turn ALGO 1
+expect par3.m2loop 1
+tap SEL
+# a target the engine lacks (pm's X3: no knob): stored as it is, shown "-", stepped off by ALGORITHM to the next the engine has
+knob 3 m1tgt 8
+expect par3.m1tgt 8
+tap SEL
+row TARGET
+turn ALGO 1
+expect par3.m1tgt 10
+knob 3 m1tgt 8
+turn ALGO -1
+expect par3.m1tgt 7
+knob 3 m1tgt 15
+turn ALGO 1
+expect par3.m1tgt 15
+tap SEL
+# undo and redo: each knob, then each row, with no undo-guard warning (the sound's stage)
+wait 1200
+param 3 m1a 50
+param 3 m1d 64
+param 3 m1r 64
+param 3 m1amt 64
+wait 1200
+snap 1
+spin K1 5
+expect par3.m1a 55
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect par3.m1a 50
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect par3.m1a 55
+expect snap 2
+expect dirtywarn 0
+wait 1200
+snap 1
+spin K2 5
+expect par3.m1d 69
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect par3.m1d 64
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect par3.m1d 69
+expect snap 2
+expect dirtywarn 0
+wait 1200
+snap 1
+spin K3 5
+expect par3.m1r 69
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect par3.m1r 64
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect par3.m1r 69
+expect snap 2
+expect dirtywarn 0
+wait 1200
+snap 1
+spin K4 5
+expect par3.m1amt 69
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect par3.m1amt 64
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect par3.m1amt 69
+expect snap 2
+expect dirtywarn 0
+wait 1200
+param 3 m1tgt 0
+param 3 m1s 0
+param 3 m1loop 0
+tap SEL
+row TARGET
+wait 1200
+snap 1
+turn ALGO 1
+expect par3.m1tgt 1
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect par3.m1tgt 0
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect par3.m1tgt 1
+expect snap 2
+expect dirtywarn 0
+wait 1200
+snap 1
+turn SELECT 1
+turn ALGO 4
+expect par3.m1s 4
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect par3.m1s 0
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect par3.m1s 4
+expect snap 2
+expect dirtywarn 0
+wait 1200
+snap 1
+turn SELECT 1
+turn ALGO 1
+expect par3.m1loop 1
+snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect par3.m1loop 0
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect par3.m1loop 1
+expect snap 2
+expect dirtywarn 0
+expect dirtywarn 0
+tap SEL
+# a kit's ENV still has its four pages, a MIDI track's one
+tap ENV
+spin ALGO -2
+expect trk 1
+tap ENV
+expect page Amp_env
+turn SELECT 3
+expect page Kit_filter
+turn SELECT 1
+expect page Amp_env
+# a MIDI track has no sound to shape: its ENV opens the Engine page, no Mod env
+spin ALGO 1
+knob 2 engine midi
+tap ENV
+expect page Engine
+# a kit's filter envelope lock (the drum filter envelope: TP_DFE(2, DFE_D) = 349, drum 3's filter decay) is no mod envelope's: it
+# is kept while ENGINE is a synth (its to_par is no kit) and is still there on the way back to the kit; xl_dead's `>= TP_ME0`
+# without the `< TP_DFE0` bound took it for a mod envelope's and dropped it on the way back
+lock 1 1 1 349 40
+expect lane 1 1 349 1
+knob 1 engine pm
+expect lane 1 1 349 1
+knob 1 engine kit
+expect lane 1 1 349 1

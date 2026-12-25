@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: MPL-2.0
+# The wavetable picture across a reset (a resource write, a restore: ui_init). ui_init zeroes ui.frame while the picture
+# keeps the values it resolved last (one a frame, for a frame's whole draw), and the frame numbers can meet again — then
+# the first Engine frame after the reset would paint the moment before it (res 1's pre-reset scan, 2,686 wrong crop
+# bytes). The cache goes with ui.frame (pages.c wave_forget), and the picture's box below says so in pixels: the first
+# frame is the settled one. The timings are the review's own repro, kept so the numbers do meet on a build that keeps the
+# cache (frames_pic_test.py's frames_reset_first; the deterministic half is `expect pictrack -1`).
+wait 300
+projnew
+knob 1 engine frames
+knob 1 e1 3
+knob 1 e2 40
+knob 1 e3 20
+knob 1 e4 0
+load 0
+tap EDIT
+wait 100
+expect page Engine
+fbdump reset_old.fb              # (the picture before the reset: scan 40)
+res 1
+expect page Arrange
+expect pictrack -1               # (the cached values went with ui.frame)
+knob 1 e2 100                    # (the value the first frame after the reset must show)
+wait 444
+press EDIT
+wait 30
+release EDIT
+wait 14
+expect page Engine
+expect pictrack 0
+fbdump reset_first.fb            # (the first Engine frame: 100's picture, not 40's)
+wait 50
+fbdump reset_ref.fb              # (settled: what reset_first must equal)
+# ---- the pictures' clock across a reset ----
+# pic_clock's speed and phase are keyed on the frame counter too. A reset that finds the track sounding leaves the speed
+# up and the old frame number ahead of the new one, so the delta is negative and enormous — the phase jumped to
+# 4,278,190,080 and took ~255 draws to come back (the ripple's second cycle swinging wildly all the while). The clock is
+# forgotten with the frame count (pages.c bands_forget), so the ripple moves only as long as the sound does.
+knob 1 e1 3
+knob 1 e2 40
+knob 1 e3 20
+knob 1 e4 60                  # (the ripple on: its second cycle slides with the clock)
+play 1 C4 on                  # (sounding, so the clock's speed is up when the reset comes)
+wait 300
+res 1
+expect page Arrange
+play 1 C4 off
+wait 444
+press EDIT
+wait 30
+release EDIT
+wait 14
+expect page Engine
+play 1 C4 on                  # (sounding again: the clock runs from the reset's own zero)
+wait 300
+fbdump reset_ripple_live.fb   # (the ripple sliding: the phase is in this picture)
+play 1 C4 off
+wait 1500
+fbdump reset_ripple_a.fb      # (quiet, so it rests here)
+wait 300
+fbdump reset_ripple_b.fb      # (and it is still: a wrong phase would still be swinging)

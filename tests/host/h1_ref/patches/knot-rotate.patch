@@ -1,0 +1,42 @@
+--- a/h1/inst_knot.c
++++ b/h1/inst_knot.c
+@@ -85,6 +85,39 @@
+         if (a->swell > 0.0f)
+             amp[j] *= lerpf(1.0f, late * (1.0f + (f32)j * 0.3f), a->swell);
+     }
++    if (warp == 0.0f) {                          /* (no WARP, KNOT's default: five plain sines, each a rotation from
++                                                  * its phase for the call, its phase moved on once after it; the start
++                                                  * and the step from h1's accurate sin_turns, so the pitch is exact) */
++        f32 sn[NPART + 1], cs[NPART + 1], rs[NPART + 1], rc[NPART + 1], inc[NPART + 1], ga[NPART + 1];
++        inc[0] = f;
++        ga[0] = g0;
++        for (j = 0; j < NPART; j++) {
++            inc[j + 1] = d[j];
++            ga[j + 1] = amp[j];
++        }
++        for (j = 0; j <= NPART; j++) {
++            sn[j] = sin_turns(v->ph[j]);
++            cs[j] = sin_turns(v->ph[j] + 0.25f);
++            rs[j] = sin_turns(inc[j]);
++            rc[j] = sin_turns(inc[j] + 0.25f);
++        }
++        for (i = 0; i < n; i++) {
++            f32 x = 0.0f;
++            for (j = 0; j <= NPART; j++) {
++                f32 s0 = sn[j];
++                x += ga[j] * s0;
++                sn[j] = s0 * rc[j] + cs[j] * rs[j];
++                cs[j] = cs[j] * rc[j] - s0 * rs[j];
++            }
++            if (strike > 0.002f) {
++                x += strike * 0.35f * (0.3f + N.bloom) * noise_s(&v->u[0]);
++                strike *= 0.993f;
++            }
++            out[i] = x * 0.6f;
++        }
++        for (j = 0; j <= NPART; j++)
++            v->ph[j] = fractf(v->ph[j] + inc[j] * (f32)n);
++    } else
+     for (i = 0; i < n; i++) {
+         f32 x0 = tsin(v->ph[0]), pm = x0 * warp, x = x0 * g0;
+         for (j = 0; j < NPART; j++) {

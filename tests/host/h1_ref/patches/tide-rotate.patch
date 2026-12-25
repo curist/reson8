@@ -1,0 +1,39 @@
+--- a/h1/inst_tide.c
++++ b/h1/inst_tide.c
+@@ -38,7 +38,7 @@
+ static void tide_render(Voice *v, const Blk *b, f32 *out, int n)
+ {
+     f32 pitch = v->pitch + b->bend, det = D.det, l2, amp, nz = 0.0f, sub = 0.0f, hi = 0.0f, duty = 0.5f;
+-    f32 da, db, dc, dd, pa = v->ph[0], pb = v->ph[1], pc = v->ph[2], pd = v->ph[3], shim = 0.0f;
++    f32 da, db, dc, dd, pa = v->ph[0], pb = v->ph[1], pc = v->ph[2], pd = v->ph[3], shim = 0.0f, sn, cs, rs, rc;
+     int i, algo = D.algo;
+ 
+     /* each voice wanders a little by itself, and breathes on its own slow clock */
+@@ -67,17 +67,24 @@
+     dc = da * exp2fx(-det * 0.8f * (1.0f / 12.0f));
+     dd = sub > 0.0f ? da * 0.5f : (shim > 0.0f ? minf(da * 3.0f, 0.45f) : minf(da * 2.0f, 0.45f));
+ 
++    sn = sin_turns(pd);                               /* (the sub's and the shimmer's sine: a rotation from pd for the
++                                                  * call, set once from h1's accurate sin_turns; the 80 % line's rung 2) */
++    cs = sin_turns(pd + 0.25f);
++    rs = sin_turns(dd);
++    rc = sin_turns(dd + 0.25f);
+     for (i = 0; i < n; i++) {
+-        f32 x;
++        f32 x, s0 = sn;
+         switch (algo) {
+         case 2: x = 0.5f * (pulse_bl(pa, da, duty) + pulse_bl(pb, db, 1.0f - duty * 0.9f)); break;
+         case 5: x = 0.12f * saw_bl(pa, da); break;
+         default: x = 0.36f * (saw_bl(pa, da) + saw_bl(pb, db) + saw_bl(pc, dc)); break;
+         }
+-        if (sub > 0.0f) x += sub * tsin(pd);
++        if (sub > 0.0f) x += sub * s0;
+         else if (hi > 0.0f) x += hi * saw_bl(pd, dd);
+         if (nz > 0.0f) x += nz * noise_s(&v->u[0]);
+-        if (shim > 0.0f) x += 0.16f * shim * (tsin(pd) + 0.6f * tsin(pd * 2.0f));
++        if (shim > 0.0f) x += 0.16f * shim * (s0 + 0.6f * 2.0f * s0 * cs);   /* (sin 2a = 2 sin a cos a) */
++        sn = s0 * rc + cs * rs;
++        cs = cs * rc - s0 * rs;
+         out[i] = x * amp;
+         pa += da; if (pa >= 1.0f) pa -= 1.0f;
+         pb += db; if (pb >= 1.0f) pb -= 1.0f;

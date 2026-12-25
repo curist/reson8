@@ -1,0 +1,28 @@
+# (local fork, rated-320) tools/loom_empty_backup.py's image (build/gen/empty.bkp, tests/run_tests.sh), restored: every
+# slot empty, the next project's saves as ever; what a unit does once after the pool's install
+wait 300
+bpm 91
+wait 50
+projsave 1
+bpm 98
+wait 50
+projsave 8
+restore build/gen/empty.bkp
+expect restore_rc 0
+wait 200
+tap HOME
+tap SEL
+listen
+rowval PROJ 1 (OPEN) = empty
+row PROJ 8
+wait 400
+said PROJ 8 empty
+shot wipe_list.png
+tap HOME
+wait 100
+bpm 77
+wait 50
+projsave 8
+reboot
+wait 400
+expect tempo 77

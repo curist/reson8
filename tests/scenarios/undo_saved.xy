@@ -1,0 +1,510 @@
+# (local fork) undo covers the saved content (docs/superpowers/specs/2026-11-11-undo-covers-saved-state-design.md):
+# each block one family, undone and checked
+
+# a scene pasted over the playing one, undone: its patterns and mutes come back and the engine follows (upstream's
+# copy-back wrote the pasted values straight back, so the undo did nothing: G6)
+wait 300
+projnew
+wait 40
+scenedef 1 1 1
+scenedef 2 2 2
+scenemute 2 .x
+expect page Arrange
+tap SEL
+row COPY SCENE
+tap SEL
+tapkey w1
+wait 40
+expect scene 2
+expect pat2 2
+expect mute 2
+tap SEL
+row PASTE SCENE
+tap SEL
+wait 40
+expect pat2 1
+expect mute 0
+expect undos 1
+listen
+press GLO
+tap OCT-
+release GLO
+wait 60
+said UNDO song and scenes
+expect scene 2
+expect pat2 2
+expect mute 2
+expect spat2.2 2
+
+# a mute, a kit sound's mute and a pattern pick stay out of the history: no level, the project
+# unsaved, and an undo takes the note before them
+projnew
+wait 40
+turn ALGO 1
+tap SEQ
+tapkey w0
+expect note 2 1 1 60
+expect undos 1
+tap HOME
+expect page Arrange
+tapkey b1
+expect mute 2
+key b0 down
+tapkey w2
+key b0 up
+wait 40
+expect kmute1 4
+turn K4 1
+expect spat1.2 2
+expect undos 1
+expect dirty 1
+listen
+press GLO
+tap OCT-
+release GLO
+wait 40
+said UNDO T2 P1
+expect note 2 1 1 0
+expect mute 2
+expect kmute1 4
+expect spat1.2 2
+# a mute after a song edit: the edit goes, the mute stays (the mute closed the song edit's stage before it wrote)
+projnew
+wait 40
+song 1:4
+turn SELECT 1
+expect page Song
+tap SEL
+row DUPLICATE SLOT
+tap SEL
+wait 50
+expect songlen 2
+turn SELECT -1
+expect page Arrange
+tapkey b1
+expect mute 2
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect songlen 1
+expect mute 2
+# the conductor's key and scale undo against the playing scene's own (G12: scene 2 in 7, scene 1 changed 0 -> 5,
+# undone while scene 2 plays: scene 1 back to 0, scene 2 still 7)
+projnew
+wait 40
+expect page Arrange
+tapkey w1
+wait 40
+expect scene 2
+knob 9 e2 7
+wait 1200
+tapkey w0
+wait 40
+expect scene 1
+expect par9.e2 0
+knob 9 e2 5
+wait 1200
+tapkey w1
+wait 40
+expect scene 2
+expect par9.e2 7
+listen
+press GLO
+tap OCT-
+release GLO
+wait 40
+said UNDO COND key
+expect scene 2
+expect par9.e2 7
+tapkey w0
+wait 40
+expect scene 1
+expect par9.e2 0
+tapkey w1
+wait 40
+expect scene 2
+expect par9.e2 7
+
+# the settings header stays out of the history: tempo, theme and AUTOSAVE marked unsaved with no level, and the undo
+# takes the note before them (AUTOSAVE off saves at once when stopped, so no "dirty" check after it)
+projnew
+wait 40
+turn ALGO 1
+tap SEQ
+tapkey w0
+expect note 2 1 1 60
+expect undos 1
+tap HOME
+expect page Arrange
+turn K1 1
+expect tempo 121
+tap GLO
+expect theme 2
+tap SEL
+row THEME
+turn ALGO -2
+row AUTOSAVE
+turn ALGO -1
+tap GLO
+expect theme 0
+expect undos 1
+expect dirtywarn 0
+listen
+press GLO
+tap OCT-
+release GLO
+wait 40
+said UNDO T2 P1
+expect note 2 1 1 0
+expect tempo 121
+expect theme 0
+# a pattern's record quantise (REC held, KNOB 3) is the pattern's: a level, undone with it
+wait 1200
+press REC
+turn K3 -5
+release REC
+expect quant 95
+expect undos 1
+expect dirtywarn 0
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect quant 100
+
+# a track's weave is its sound's: WITH and RULE each a level, undone (G3)
+projnew
+wait 40
+turn ALGO 1
+tap ARP
+turn SELECT 1
+wait 50
+expect page Weave
+tapkey b0
+wait 50
+expect wv2.from 1
+expect undos 1
+wait 1200
+turn K3 2
+wait 50
+expect undos 2
+expect dirtywarn 0
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect wv2.rule 0
+expect wv2.from 1
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect wv2.from 0
+
+# a take kept whole while a sound knob is turned during it (review focus 1): the knob its own level, and one undo
+# still takes the whole take. (T2 on the hybrid's bass first: the band is drawn at random, and the pulse's reserved
+# knobs hold 0 alone; the host's preset write is a level of its own, under the take's)
+wait 1200
+preset 2 bass
+tap EDIT
+expect trk 2
+expect filled2 0
+press REC
+tap PLAY
+release REC
+wait 480
+key 0 down
+wait 120
+key 0 up
+turn K2 5
+wait 300
+tap PLAY
+wait 40
+expect filled2 1
+expect undos 3
+expect dirtywarn 0
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect filled2 1
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect filled2 0
+
+# a pattern's locks undo whole up to 26 lanes (G8: 13 before)
+projnew
+wait 40
+step 2 1 1 60 100
+lock 2 1 1 e1 30
+lock 2 1 1 e2 30
+lock 2 1 1 e3 30
+lock 2 1 1 e4 30
+lock 2 1 1 cut 30
+lock 2 1 1 res 30
+lock 2 1 1 fenv 30
+lock 2 1 1 a 30
+lock 2 1 1 d 30
+lock 2 1 1 s 30
+lock 2 1 1 r 30
+lock 2 1 1 volume 30
+lock 2 1 1 pan 30
+lock 2 1 1 level 30
+turn ALGO 1
+expect trk 2
+tap SEQ
+expect lanes 14
+tap SEL
+row CLEAR
+turn ALGO -2
+turn ALGO 1
+tap SEL
+expect lanes 0
+press GLO
+tap OCT-
+release GLO
+expect lanes 14
+
+# the locks a sound change drops come back (G10): an engine change drops T2's second-page lock, one undo restores it
+# (and says what the sound stage says)
+projnew
+wait 40
+knob 2 engine midi
+wait 1200
+step 2 1 1 60 100
+lock 2 1 1 x1 30
+expect lane 2 1 x1 1
+knob 2 engine hybrid
+expect lane 2 1 x1 0
+expect par2.engine 2
+listen
+press GLO
+tap OCT-
+release GLO
+wait 40
+said UNDO T2 sound
+expect lane 2 1 x1 1
+expect par2.engine 0
+# a random player's POOL lane, dropped when the player changes: back with the player
+projnew
+wait 40
+turn ALGO 1
+expect trk 2
+knob 2 player random
+expect par2.player 4
+tap ARP
+tap SEQ
+expect page Steps
+key w0 down
+tap SEQ
+key w0 up
+tapkey w4
+tapkey w6
+expect pool 2 1 0x11
+wait 1200
+knob 2 player arp
+expect pool 2 1 0x000
+expect par2.player 1
+listen
+press GLO
+tap OCT-
+release GLO
+wait 40
+said UNDO T2 sound
+expect pool 2 1 0x11
+expect par2.player 4
+expect dirtywarn 0
+
+# COPY TO EMPTY undoes whole: the copy and the pick it makes (G7)
+projnew
+wait 40
+turn ALGO 1
+expect trk 2
+tap SEQ
+wait 40
+step 2 1 1 60 100
+lock 2 1 1 e1 30
+expect pat2 1
+tap SEL
+wait 100
+row COPY TO EMPTY
+tap SEL
+wait 100
+expect pat2 2
+expect note 2 2 1 60
+expect lane 2 2 e1 1
+expect undos 2
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect pat2 1
+expect note 2 2 1 0
+expect lane 2 2 e1 0
+expect undos 0
+press GLO
+tap OCT+
+release GLO
+wait 40
+expect pat2 2
+expect note 2 2 1 60
+expect lane 2 2 e1 1
+
+# a WEAVE take is one level: its stage is the arrangement's, which holds the weave (G5)
+projnew
+wait 40
+step 2 1 1 60 100
+spin ALGO -2               # (MOD, then WEAVE)
+expect trk 13
+tap EDIT
+wait 600
+press REC
+tap PLAY
+release REC
+wait 700
+key w0 down
+wait 600
+key w0 up
+wait 400
+tap PLAY
+wait 60
+expect weave 1 8 1 5
+expect dirty 1
+listen
+press GLO
+tap OCT-
+release GLO
+wait 40
+said UNDO song and scenes
+expect weave 1 8 0 0
+expect note 2 1 1 60
+expect dirtywarn 0
+
+# a throw thrown during a take undoes with it (joined to the take's stage)
+projnew
+wait 40
+turn ALGO 1
+expect trk 2
+tap EDIT
+press REC
+tap PLAY
+release REC
+wait 480
+key 0 down
+wait 120
+key 0 up
+tap FX
+turn SELECT 3
+wait 160                  # (the three detents Insert 2, FX I and FX II took, so the key lands where it did)
+expect page Throws
+key 0 down
+wait 300
+key 0 up
+wait 300
+tap PLAY
+wait 40
+expect filled2 1
+expect note 10 1 10 1
+expect undos 2
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect filled2 0
+expect note 10 1 10 0
+press GLO
+tap OCT+
+release GLO
+wait 40
+expect filled2 1
+expect note 10 1 10 1
+expect dirtywarn 0
+
+# a take whose pattern changes mid-way keeps both patterns in its undo (8d): the pick's stage joined to the
+# take's, the pick itself out of the history as ever
+projnew
+wait 40
+turn ALGO 1
+expect trk 2
+tap SEQ
+expect pat2 1
+step 2 1 1 60 100
+step 2 2 1 64 100
+tap EDIT
+press REC
+tap PLAY
+release REC
+wait 480
+key 0 down
+wait 120
+key 0 up
+tap SEQ
+turn K1 1
+expect pat2 2
+wait 300
+tap EDIT
+key 1 down
+wait 120
+key 1 up
+wait 400
+tap PLAY
+wait 40
+expect undos 2
+expect filled2 3
+expect pat2 2
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect note 2 1 1 60
+expect note 2 2 1 64
+expect filled2 1
+expect pat2 2
+press GLO
+tap OCT+
+release GLO
+wait 40
+expect filled2 3
+expect dirtywarn 0
+
+# an EDIT-held ALGORITHM pick on a track with a second-page lock undoes whole: the locks' stage is the pair's
+# lower one and the pick's first preset merges into the sound's, so one undo restores engine and lock (I5). The pick
+# steps up (ALGO +1) from the kit's 1 to the hybrid's 2, and a turn applies the picked engine's first factory preset,
+# so that is the step that carries a sound
+projnew
+wait 40
+turn ALGO 1
+expect trk 2
+knob 2 engine kit
+wait 1200
+step 2 1 1 60 100
+lock 2 1 1 x1 30
+tap EDIT
+press EDIT
+turn ALGO 1
+expect par2.engine 2
+expect lane 2 1 x1 0
+expect undos 3
+listen
+press GLO
+tap OCT-
+release GLO
+wait 40
+said UNDO T2 sound
+expect par2.engine 1
+expect lane 2 1 x1 1
+expect undos 1
+expect dirtywarn 0
+
+
+# the same pick redone: engine and lock both back (U_XL's redo, review M5)
+press GLO
+tap OCT+
+release GLO
+wait 40
+expect par2.engine 2
+expect lane 2 1 x1 0
+expect undos 3

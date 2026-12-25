@@ -1,0 +1,355 @@
+# Edits elsewhere meet Euclid (landing 5, seams 15, 16, 18, 19): a sound of the other kind drops the lane and the
+# undo brings it back, COPY TO EMPTY and KEEP AS PATTERN never take a pattern that holds one, the undo holds 26
+# lanes, and DOUBLE plays a committed pattern twice; the upstream edits still re-spread a pattern's entry
+wait 300
+listen
+master 0
+bpm 120
+wait 50
+
+# ---- seam 15: a sound of the other kind drops it; the undo brings the sound back and the lane with it -------------
+projnew
+wait 100
+# T1 a kit, the kick's Euclid 4 over 16: load a synth preset; the lane goes and no C4 plays over the bar
+euc 1 1 1 4 0 0 100
+expect lanes 1
+expect euc 1 1 1 0 4
+preset 1 grand
+wait 100
+expect par1.engine >1
+expect lanes 0
+expect euc 1 1 1 0 0
+tap PLAY
+bars 1
+tap PLAY
+wait 200
+expect noteons 0
+# GLO + OCT-: the kit and its Euclid back
+press GLO
+tap OCT-
+release GLO
+wait 100
+expect par1.engine 1
+expect lanes 1
+expect euc 1 1 1 0 4
+
+# T2 a synth with 3 over 8, E4: the kit engine drops the lane, and its kick is silent over a bar
+projnew
+wait 100
+euc 2 1 1 3 8 0 90 64
+expect lanes 1
+knob 2 engine kit
+wait 100
+expect par2.engine 1
+expect lanes 0
+expect euc 2 1 1 0 0
+tap PLAY
+bars 1
+tap PLAY
+wait 200
+expect drumhits 0
+
+# a kit preset on a kit keeps it; a synth preset on a synth too
+projnew
+wait 100
+euc 1 1 3 4 0 0 100
+expect lanes 1
+tap EDIT
+wait 100
+expect page Engine
+turn PRESET 1
+wait 100
+expect euc 1 1 3 0 4
+euc 2 1 1 3 8 0 90 64
+preset 2 grand
+wait 100
+expect euc 2 1 1 0 3
+expect euc 2 1 1 1 8
+expect euc 2 1 1 2 0
+expect euc 2 1 1 3 90
+expect euc 2 1 1 4 64
+
+# ---- seam 16: COPY TO EMPTY skips a pattern that holds an Euclid; KEEP WEAVE never its B -------------------------
+projnew
+wait 100
+hits 1 1 1 x...............
+euc 1 2 3 4 0 0 100
+expect lanes 1
+tap SEQ
+wait 200
+expect page Steps
+tap SEL
+wait 200
+expect rowval COPY_TO_EMPTY P3
+row COPY TO EMPTY
+tap SEL
+wait 100
+said COPIED TO P3
+expect spat1.1 3
+expect euc 1 2 3 0 4
+expect lanes 1
+
+# KEEP AS PATTERN the same: P2 holds an Euclid, so never P2
+projnew
+wait 100
+hits 1 1 1 x...............
+euc 1 2 3 4 0 0 100
+expect lanes 1
+weaveset 1 1 1 bars
+tap ARP
+wait 100
+expect page Weave
+tap SEL
+wait 200
+expect rowval KEEP_AS_PATTERN P3
+row KEEP AS PATTERN
+tap SEL
+wait 100
+said KEPT AS P3
+expect euc 1 2 3 0 4
+expect lanes 1
+
+# ---- seam 18: the undo holds 26 lanes: 24 locks, the drum length and the Euclid --------------------------------
+projnew
+wait 100
+hits 1 1 1 x...............
+hits 1 1 2 x...............
+tap SEQ
+wait 100
+lock 1 1 1 d1.decay 10
+lock 1 1 1 d2.decay 10
+lock 1 1 1 d3.decay 10
+lock 1 1 1 d4.decay 10
+lock 1 1 1 d5.decay 10
+lock 1 1 1 d6.decay 10
+lock 1 1 1 d7.decay 10
+lock 1 1 1 d8.decay 10
+lock 1 1 1 d9.decay 10
+lock 1 1 1 d10.decay 10
+lock 1 1 1 d11.decay 10
+lock 1 1 1 d1.cut 10
+lock 1 1 1 d2.cut 10
+lock 1 1 1 d3.cut 10
+lock 1 1 1 d4.cut 10
+lock 1 1 1 d5.cut 10
+lock 1 1 1 d6.cut 10
+lock 1 1 1 d7.cut 10
+lock 1 1 1 d8.cut 10
+lock 1 1 1 d9.cut 10
+lock 1 1 1 d10.cut 10
+lock 1 1 1 d11.cut 10
+lock 1 1 1 d1.res 10
+lock 1 1 1 d2.res 10
+expect lanes 24
+tapkey b2
+wait 100
+key b2 down
+wait 20
+spin K2 -5
+key b2 up
+wait 20
+expect dlen 1 3 12
+expect lanes 25
+euc 1 1 3 4 0 0 100
+expect lanes 26
+wait 1200
+# an edit (the hat's own length one step shorter, an existing lane): the undo brings the lanes back and the length with them
+key b2 down
+wait 20
+spin K2 -1
+key b2 up
+wait 20
+expect dlen 1 3 11
+expect lanes 26
+press GLO
+tap OCT-
+release GLO
+wait 100
+expect dlen 1 3 12
+expect lanes 26
+# ROTATE one click is not refused ("clear locks first" before)
+tapkey b2
+wait 100
+expect dsound 3
+turn SELECT 1
+wait 100
+expect page Feel
+spin K3 1
+wait 100
+expect rot 1
+expect euc 1 1 3 2 1
+
+# a sound change of the same kind keeps Euclid out of the U_XL room: 19 locks and Euclid on 8 patterns (27 lanes)
+# on a synth track; a synth preset drops the locks, and the undo restores all 19 (Euclid was never dropped)
+projnew
+wait 100
+preset 2 grand
+lock 2 1 1 e1 30
+lock 2 1 1 e2 30
+lock 2 1 1 e3 30
+lock 2 2 1 e1 30
+lock 2 2 1 e2 30
+lock 2 3 1 e1 30
+lock 2 3 1 e2 30
+lock 2 3 1 e3 30
+lock 2 4 1 e1 30
+lock 2 4 1 e2 30
+lock 2 5 1 e1 30
+lock 2 5 1 e2 30
+lock 2 6 1 e1 30
+lock 2 6 1 e2 30
+lock 2 7 1 e1 30
+lock 2 7 1 e2 30
+lock 2 8 1 e1 30
+lock 2 8 1 e2 30
+lock 2 8 1 e3 30
+euc 2 1 1 4 0 0 100
+euc 2 2 1 4 0 0 100
+euc 2 3 1 4 0 0 100
+euc 2 4 1 4 0 0 100
+euc 2 5 1 4 0 0 100
+euc 2 6 1 4 0 0 100
+euc 2 7 1 4 0 0 100
+euc 2 8 1 4 0 0 100
+expect lanes 27
+preset 2 e-bass
+wait 100
+expect par2.engine 3
+expect lanes 8
+press GLO
+tap OCT-
+release GLO
+wait 100
+expect par2.engine 2
+expect lanes 27
+expect lock 2 1 1 e1 30
+expect lock 2 1 1 e2 30
+expect lock 2 1 1 e3 30
+expect lock 2 8 1 e1 30
+expect lock 2 8 1 e2 30
+expect lock 2 8 1 e3 30
+expect euc 2 1 1 0 4
+expect euc 2 8 1 0 4
+
+# ---- seam 19: DOUBLE plays a committed pattern twice, its own-length entry untouched ---------------------------
+projnew
+wait 100
+# the hat's 4 over the pattern's 16, offset 2; the drumhits are its pattern entry's alone (the kick's own-length
+# entry below has its own phase)
+euc 1 1 3 4 0 2 100
+expect lanes 1
+tap PLAY
+bars 1
+tap PLAY
+wait 200
+expect drumhits 8
+tap SEQ
+wait 100
+tap SEL
+wait 100
+row DOUBLE PATTERN
+tap SEL
+wait 100
+expect euc 1 1 3 0 8
+expect euc 1 1 3 1 0
+expect euc 1 1 3 2 2
+expect euc 1 1 3 3 100
+tap PLAY
+bars 2
+tap PLAY
+wait 200
+expect drumhits 16
+# undo the DOUBLE; the kick's 5 over 7 has its own length and stays untouched by the second DOUBLE
+press GLO
+tap OCT-
+release GLO
+wait 100
+expect euc 1 1 3 0 4
+euc 1 1 1 5 7 0 100
+tap SEQ
+wait 100
+tap SEL
+wait 100
+row DOUBLE PATTERN
+tap SEL
+wait 100
+expect euc 1 1 3 0 8
+expect euc 1 1 3 2 2
+expect euc 1 1 1 0 5
+expect euc 1 1 1 1 7
+expect euc 1 1 1 2 0
+expect euc 1 1 1 3 100
+
+# ---- upstream's, kept and checked: PAT LEN, DUP BAR, DEL BAR re-spread a pattern entry; CLEAR HAT leaves it ----
+# PAT LEN 16 -> 32: 4 hits over 32 steps
+projnew
+wait 100
+euc 1 1 3 4 0 0 100
+pat 1 1 32
+expect plen1 32
+tap PLAY
+bars 2
+tap PLAY
+wait 200
+expect drumhits 20
+# DUP BAR: the pattern 32, the same entry plays 4 over 32
+projnew
+wait 100
+euc 1 1 3 4 0 0 100
+tap SEQ
+wait 100
+tap SEL
+wait 100
+row DUPLICATE BAR
+tap SEL
+wait 100
+expect plen1 32
+tap PLAY
+bars 2
+tap PLAY
+wait 200
+expect drumhits 24
+# DEL BAR: back to 16, the entry spreads over the shorter loop (8 hits in two bars)
+projnew
+wait 100
+euc 1 1 3 4 0 0 100
+pat 1 1 32
+tap SEQ
+wait 100
+tap SEL
+wait 100
+row DELETE BAR
+tap SEL
+wait 100
+expect plen1 16
+expect euc 1 1 3 0 4
+tap PLAY
+bars 2
+tap PLAY
+wait 200
+expect drumhits 32
+# CLEAR HAT: the written hats go, the Euclid's still play
+projnew
+wait 100
+hits 1 1 3 x.x.x.x.x.x.x.x.
+euc 1 1 3 4 0 0 100
+tap SEQ
+wait 200
+expect page Steps
+tapkey b2
+wait 100
+expect dsound 3
+tap SEL
+wait 200
+row CLEAR HAT
+wait 50
+tap SEL
+wait 100
+said CLEARED hat
+expect euc 1 1 3 0 4
+expect smask 1 1 0
+tap PLAY
+bars 1
+tap PLAY
+wait 200
+expect drumhits 37

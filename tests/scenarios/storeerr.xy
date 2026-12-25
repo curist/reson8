@@ -1,0 +1,22 @@
+# NOT SAVED says why: "flash error N", the store's own code (project.c store_err), not a bare "flash error"; a save
+# that does write says SAVED and leaves nothing of the failure behind
+wait 300
+bpm 121
+expect dirty 1
+storefail 1                     # the next store save fails (host.c: a write that did not take)
+listen
+tap SAVE
+said flash error 1
+expect dirty 1                  # (nothing was written: the project is still unsaved)
+listen
+tap SAVE
+said SAVED
+expect dirty 0
+# a second failure says its own code: the number is the failing save's, not the first one's (a save that writes says
+# SAVED and keeps nothing of an earlier error)
+storefail 1
+listen
+projnew
+bpm 130
+tap SAVE
+said flash error 1

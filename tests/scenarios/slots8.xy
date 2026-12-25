@@ -1,0 +1,129 @@
+# eight slots: a project in each of the eight slots (tempos 91..98), all of them there after a power cycle and each
+# loads through its row on HOME's list; SAVE held + white key 8 saves slot 8; white key 9 says "EIGHT SLOTS"; NEW PROJECT
+# with every slot full says "no free slot"
+wait 300
+bpm 91
+wait 50
+projsave 1
+bpm 92
+wait 50
+projsave 2
+bpm 93
+wait 50
+projsave 3
+bpm 94
+wait 50
+projsave 4
+bpm 95
+wait 50
+projsave 5
+bpm 96
+wait 50
+projsave 6
+bpm 97
+wait 50
+projsave 7
+bpm 98
+wait 50
+projsave 8
+reboot
+wait 400
+# (power-on opens slot 8, saved last); slot 1 through HOME's list, then each one up
+expect tempo 98
+tap HOME
+tap SEL
+rowval PROJ 1 = 91 bpm, 1 scene
+rowval PROJ 8 (OPEN) = 98 bpm, 1 scene
+row PROJ 1
+wait 50
+shot list_eight.png
+tap SEL
+wait 400
+expect tempo 91
+tap HOME
+tap SEL
+row PROJ 2
+wait 50
+tap SEL
+wait 400
+expect tempo 92
+tap HOME
+tap SEL
+row PROJ 3
+wait 50
+tap SEL
+wait 400
+expect tempo 93
+tap HOME
+tap SEL
+row PROJ 4
+wait 50
+tap SEL
+wait 400
+expect tempo 94
+tap HOME
+tap SEL
+row PROJ 5
+wait 50
+tap SEL
+wait 400
+expect tempo 95
+tap HOME
+tap SEL
+row PROJ 6
+wait 50
+tap SEL
+wait 400
+expect tempo 96
+tap HOME
+tap SEL
+row PROJ 7
+wait 50
+tap SEL
+wait 400
+expect tempo 97
+tap HOME
+tap SEL
+row PROJ 8
+wait 50
+tap SEL
+wait 400
+expect tempo 98
+# slot 3's song at a new tempo, saved to slot 8 with SAVE held + white key 8
+tap HOME
+tap SEL
+row PROJ 3
+wait 50
+tap SEL
+wait 400
+expect tempo 93
+bpm 99
+wait 50
+press SAVE
+tapkey w7
+release SAVE
+wait 100
+shot save_to_8.png
+# (slot 8 holds another song: asked first)
+expect ask 1
+tap SEL
+wait 300
+reboot
+wait 400
+expect tempo 99
+# white key 9: no ninth slot
+press SAVE
+tapkey w8
+release SAVE
+wait 100
+shot eight_slots.png
+expect tempo 99
+# NEW PROJECT with all eight full: no slot to take
+tap HOME
+tap SEL
+row NEW PROJECT
+tap SEL
+wait 100
+tap SEL
+wait 200
+shot new_full.png

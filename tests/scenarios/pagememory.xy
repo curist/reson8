@@ -1,0 +1,167 @@
+# each button opens the page last turned to under it, pressed again its first: HOME twice is Arrange. The THROW track's
+# EDIT and FX are the one Throws page; ALGORITHM past it from EDIT's pages comes out on EDIT's, from FX's Throws on Throws
+wait 300
+tap FX
+expect page Insert_1
+turn SELECT 3
+expect page Throws
+tap SEQ
+expect page Steps
+tap FX
+expect page Throws
+tap FX
+expect page Insert_1
+turn SELECT 2
+expect page Sends
+tap EDIT
+expect page Engine
+turn SELECT 2
+tap ENV
+turn SELECT 1
+expect page Filter
+tap EDIT
+tap ENV
+expect page Filter
+tap SEQ
+turn SELECT 1
+expect page Feel
+tap HOME
+expect page Arrange
+tap SEQ
+expect page Feel
+tap SEQ
+expect page Steps
+tap HOME
+turn SELECT 1
+expect page Song
+tap SEQ
+tap HOME
+expect page Song
+tap HOME
+expect page Arrange
+tap HOME
+expect page Arrange
+# Arrange is then the page last used; then Band
+tap SEQ
+tap HOME
+expect page Arrange
+turn SELECT -1
+expect page Band
+tap EDIT
+expect page Sends
+tap ENV
+tap HOME
+expect page Band
+tap HOME
+expect page Arrange
+# a list open on another button's page, or the step editor: HOME closes it, and once more opens the page
+turn SELECT -1
+expect page Band
+tap EDIT
+tap SEL
+expect listopen 1
+tap HOME
+expect listopen 0
+expect page Sends
+tap HOME
+expect page Band
+tap SEQ
+key w0 down
+tap EDIT
+key w0 up
+expect editor 1
+tap HOME
+expect editor 0
+tap HOME
+expect page Band
+# HOME held for the tempo opens nothing
+tap EDIT
+press HOME
+turn SELECT 1
+release HOME
+expect page Sends
+tap HOME
+expect page Band
+# back on Band with MOD, an effect's or the throws' track picked: the instrument played last
+expect trk 1
+track 3
+tap SEQ
+track 14
+expect page Lanes
+tap HOME
+expect page Band
+expect trk 3
+tap GLO
+track 12
+tap HOME
+expect page Band
+expect trk 3
+tap FX
+turn SELECT 1
+expect page Throws
+track 10
+tap HOME
+expect page Band
+expect trk 3
+# Song with the MOD track picked keeps it
+turn SELECT -1
+expect page Song
+track 14
+expect page Song
+tap SEQ
+expect page Lanes
+tap HOME
+expect page Song
+expect trk 14
+track 1
+# a project loaded leaves the page remembered, as the other buttons' (the project's own track then on Band)
+projsave 1 HOME
+turn SELECT 1
+expect page Band
+tap SEQ
+projload 1
+wait 50
+tap HOME
+expect page Band
+expect trk 1
+# PLAY SONG, from Arrange's list, turns to Song: the page last used
+tap HOME
+expect page Arrange
+song 1:4
+tap SEL
+row PLAY SONG
+tap SEL
+expect page Song
+wait 100
+tap PLAY
+tap EDIT
+tap HOME
+expect page Song
+tap HOME
+expect page Arrange
+# ALGORITHM through THROW from EDIT, and back
+tap EDIT
+tap EDIT
+expect page Engine
+turn ALGO 9
+expect page Throws
+turn ALGO 1
+expect page Weave
+turn ALGO -1
+expect page Throws
+turn ALGO -2
+expect page Engine
+# from FX's Throws: stays
+tap FX
+tap FX
+turn SELECT 3
+expect page Throws
+turn ALGO 2
+expect page Throws
+turn ALGO -2
+expect page Throws
+turn ALGO 2
+tap EDIT
+expect page Throws
+tap FX
+expect page Throws

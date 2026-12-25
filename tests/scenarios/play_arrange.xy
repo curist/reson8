@@ -1,0 +1,55 @@
+# Play is mode, glide, bend and the octave; Play 2 the low cut (knob 3) and the volume (knob 4), knob 1 empty until
+# a track's group takes it (upstream LOOM 66a56eb's arrangement, the synth half). The parameters
+# are as they were: projects, presets, locks, motion and CCs go by parameter. A kit's and a MIDI track's pages stay.
+wait 300
+projnew
+
+knob 1 engine hybrid
+param 1 oct 2
+param 1 volume 100
+param 1 lowcut 0
+tap EDIT
+expect page Engine
+turn SELECT 1
+expect page Notes
+turn K4 1
+expect par1.oct 3
+expect par1.volume 100
+turn K1 1
+expect par1.vmode 1
+turn SELECT 1
+expect page Output
+turn K4 -1
+expect par1.volume 99
+expect par1.oct 3
+turn K1 1
+expect par1.oct 3
+expect par1.volume 99
+turn K3 1
+expect par1.lowcut 1
+
+# a MIDI track keeps its Play (the volume fourth) and Play 2 (the octave alone)
+knob 1 engine midi
+param 1 oct 2
+param 1 volume 100
+param 1 lowcut 0
+turn K1 1
+expect par1.oct 3
+turn K3 1
+expect par1.lowcut 0
+turn K4 1
+expect par1.volume 100
+turn SELECT -1
+expect page Notes
+turn K4 1
+expect par1.volume 101
+expect par1.oct 3
+
+# a kit: Play 2 is the key's sends, the low cut and the volume are not there
+knob 1 engine kit
+param 1 volume 100
+param 1 lowcut 0
+turn K3 1
+expect par1.lowcut 0
+turn K4 1
+expect par1.volume 100

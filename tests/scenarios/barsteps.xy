@@ -1,0 +1,117 @@
+# SEQ's second page of knobs (Feel: GROOVE, GATE, ROTATE, RAMP, QUANT in the SEL list; the Bar page's view gone, LOOM
+# a064603) writes steps as
+# Steps does: a kit's white keys toggle steps (on the bar OCT picks), a black key picks the sound, a held step takes black
+# keys as its sounds and ARP its tricks (the sound shown's); a synth track's white keys write the notes played last, a
+# held step's second white key its length. SEQ + black keys 1-4 are no bar jump or loop, and the black keys no scale
+wait 300
+expect trk 1
+tap SEQ
+expect knobname 2 PAT_LEN
+turn SELECT 1
+expect page Feel
+expect knobname 4 RAMP
+tapkey w0
+expect note 1 1 1 1
+tapkey b1
+tapkey w4
+expect note 1 1 5 2
+tap OCT+
+key w0 down
+expect title Step_17
+key w0 up
+expect title Feel
+expect note 1 1 17 2
+tap OCT-
+key w2 down
+wait 60
+tapkey b2
+key w2 up
+expect note 1 1 3 3
+key w4 down
+wait 60
+tap ARP
+turn K1 3
+turn K2 1
+wait 40
+shot bar_trick.png
+key w4 up
+expect ktrick1.1.5.2 3
+expect comp 1 5 0
+expect note 1 1 5 2
+# the trick editor latches: HOME closes it, and the page's knobs and keys answer again
+tap HOME
+wait 60
+expect editor 0
+expect sel 0
+wait 40
+shot bar_kit.png
+# SEQ + black key 1 is no bar jump or loop: it picks a sound (the fourth shown first, so the pick is seen to move)
+expect knobname 2 GATE
+tapkey b3
+expect dsound 4
+press SEQ
+tapkey b1
+unsaid JUMP TO BAR
+unsaid LOOP BAR
+expect hint KEYS_choose_sound
+expect dsound 2
+release SEQ
+expect dsound 2
+spin ALGO 2
+expect trk 3
+tapkey 0
+tap SEQ
+turn SELECT 1
+expect page Feel
+tapkey w1
+expect note 3 1 2 60
+key w4 down
+wait 60
+tapkey w6
+key w4 up
+tapkey b1
+expect page Feel
+wait 40
+shot bar_synth.png
+# a melodic track: SEQ + black key 1 jumps nowhere, and the black keys set no scale
+expect patscale 3 1 1
+press SEQ
+tapkey b1
+unsaid JUMP TO BAR
+unsaid LOOP BAR
+release SEQ
+tapkey b1
+expect patscale 3 1 1
+# Steps' fourth knob is the play direction (LOOM cac0c5be: it keeps the pattern's own, apart from the groove), and the
+# groove is Feel's first, its own level; the two do not meet
+tap SEQ
+wait 40
+expect page Steps
+expect knobname 4 PLAY_DIR
+expect knobtext 4 forward
+turn K4 5
+expect knobtext 4 random
+turn SELECT 1
+expect page Feel
+expect knobname 1 GROOVE
+expect knobtext 1 0
+turn K1 5
+expect knobtext 1 5
+expect knobname 2 GATE
+expect knobname 3 ROTATE
+expect knobname 4 RAMP
+turn K1 -2
+expect knobtext 1 3
+tap SEQ
+expect page Steps
+expect knobtext 4 random
+# QUANT is not on Feel's knobs: K3 there rotates, and the list's row is the pattern's quantise (REC's K3 the same)
+turn SELECT 1
+tap SEL
+row QUANT
+expect rowval QUANT 100
+expect knobname 3 QUANT
+tap SEQ
+wait 40
+expect listopen 0
+expect knobname 3 ROTATE

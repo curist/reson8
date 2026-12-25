@@ -1,0 +1,86 @@
+# chord mode on Steps (a melodic track): hold a step and tap SEQ, and the keys write that step's chord - its notes
+# only (its length stays) - on past the step's own release; OCT moves the keys' octave; the step written is the
+# one held, in the bar and pattern it was held in. The active pattern's change ends it: the chord stays on the
+# pattern it was written to and the other gets none. HOME ends it (SEQ tapped again does nothing: Q2), and so does
+# leaving Steps (SELECT to Feel)
+wait 300
+tap SEQ
+turn ALGO 1
+expect trk 2
+notes 2 1 1 4 100 60
+expect slen 2 1 16
+key w0 down
+wait 30
+tap SEQ
+wait 30
+key w0 up
+wait 30
+expect sel 1
+key 9 down
+wait 30
+key 11 down
+wait 30
+key 9 up
+key 11 up
+wait 30
+expect note 2 1 1 62
+expect slen 2 1 16
+tap OCT+
+wait 30
+tapkey 9
+wait 30
+expect note 2 1 1 74
+# the pattern change (K1 picks P2): the selection ends on the actual change, P1 keeps the chord it had and P2 gets
+# none - and a key after it is a step again, writing that step's own note on P2
+spin K1 1
+wait 60
+expect sel 0
+expect note 2 1 1 74
+expect note 2 2 1 0
+tapkey 9
+wait 30
+expect note 2 2 1 0
+expect note 2 2 6 60
+expect note 2 1 1 74
+# a session of its own, back on P1: SELECT to Feel ends it (the page it was opened on)
+spin K1 -1
+wait 60
+expect note 2 1 1 74
+key w0 down
+wait 30
+tap SEQ
+wait 30
+key w0 up
+wait 30
+expect sel 1
+turn SELECT 1
+wait 60
+expect page Feel
+expect sel 0
+turn SELECT -1
+wait 60
+expect page Steps
+tapkey 11
+wait 30
+expect note 2 1 1 74
+# and chord mode's own exit, HOME: SEQ tapped again is consumed and changes nothing (Q2)
+key w0 down
+wait 30
+tap SEQ
+wait 30
+key w0 up
+wait 30
+expect editor 3
+expect sel 1
+tap SEQ
+wait 30
+expect editor 3
+expect sel 1
+expect held 0
+tap HOME
+wait 30
+expect editor 0
+expect sel 0
+tapkey 11
+wait 30
+expect note 2 1 1 74

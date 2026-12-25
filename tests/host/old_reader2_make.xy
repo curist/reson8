@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: MPL-2.0
+# the store tests/host/old_reader_test.sh's second leg hands the build before the page pool (temporary file: @STORE@ is the
+# path its runner writes it to): a project in slot 2, saved by the build under test, whose PATT is the pool's length
+wait 300
+bpm 133
+notes 2 1 1 1 100 60
+notes 2 1 5 1 100 64
+projsave 2
+wait 100
+storesave @STORE@

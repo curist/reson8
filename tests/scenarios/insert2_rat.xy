@@ -1,0 +1,67 @@
+# rat on a synth track's Insert 2 (landing 4, Task 8): PRESETS walks the list in upstream's order (drive, then rat:
+# the dirt rows' second, before fold), the row's defaults and words (distort, filter and level plain numbers), no memory
+# asked and the place held, the knobs turned and read back, the project saved and loaded with the same values. The slot
+# page's picture is dumped at the row's defaults, with its first knob (the distort, which the picture reads) turned, and
+# with its second (the filter, which it does not) turned after: tests/host/slot_pic_test.py compares them in the
+# picture's box
+wait 300
+listen
+projnew
+wait 100
+spin ALGO 1
+expect trk 2
+tap FX
+turn SELECT 1
+expect page Insert_2
+expect par2.i2ef 0
+wait 60
+# PRESETS from off: drive, rat
+turn PRESET 1
+wait 40
+expect par2.i2ef 1                # (drive)
+turn PRESET 1
+wait 60
+expect par2.i2ef 17               # (rat: after the drive, before the fold)
+said EFFECT 2/19 rat
+expect par2.i2k1 70               # (its defaults: upstream's row)
+expect par2.i2k2 50
+expect par2.i2k3 80
+expect par2.i2mix 127
+expect knobtext 1 55              # (plain numbers, 00..99)
+expect knobtext 2 39
+expect knobtext 3 63
+expect knobtext 4 100%
+wait 200
+expect slot 2 2 1                 # (it asks no memory: the place holds)
+fbdump slot_rat.fb
+# its knobs: the distort, the filter, the level, the mix
+spin K1 -40
+wait 60
+expect par2.i2k1 30
+fbdump slot_rat_k1.fb
+spin K2 40
+expect par2.i2k2 90
+wait 60
+fbdump slot_rat_k2.fb             # (the filter, which the picture does not read: the box's control)
+spin K3 -30
+expect par2.i2k3 50
+expect knobtext 3 39
+spin K4 -10
+expect par2.i2mix 117
+wait 200
+# (the page's words, as the reader hears them)
+said level 39, mix 92%
+expect slot 2 2 1
+# saved and loaded: the same row and knobs, the place held again
+projsave 2 RAT
+projnew
+wait 200
+expect par2.i2ef 0
+projload 2
+wait 300
+expect par2.i2ef 17
+expect par2.i2k1 30
+expect par2.i2k2 90
+expect par2.i2k3 50
+expect par2.i2mix 117
+expect slot 2 2 1

@@ -1,0 +1,373 @@
+# A preset with two roles, and the role a track's sound was picked under: Band lists a preset under each of its roles; a
+# track keeps the role its sound was picked under for as long as its sound has that role
+wait 300
+turn SELECT -1
+expect page Band
+
+# ---- strings: the presets with it as main or second role, in the presets' order, the message and the tag by the list's
+preset 3 violin
+track 3
+expect knobval 1 strings
+expect bandlen 7
+expect bandat 1
+expect bandrow 1 violin|hybrid
+expect bandrow 2 cello|hybrid
+expect bandrow 3 wide_pad|pulse
+expect bandrow 4 ensemble|pulse
+expect bandrow 5 string_box|pulse
+expect bandrow 6 low_strings|tide
+expect bandrow 7 ink_erhu|ink
+turn PRESET 2
+expect msg STRINGS_3/7_WIDE_PAD
+wait 60
+expect tag strings_3/7
+expect bandsees 4 wide_pad|pulse
+expect bandsees 7 low_strings|tide
+turn PRESET 1
+expect msg STRINGS_4/7_ENSEMBLE
+turn PRESET 3
+expect msg STRINGS_7/7_INK_ERHU
+expect knobval 1 strings
+# ENGINE's entries are those of either role: ink, for its erhu alone
+spin K2 9
+expect knobval 2 ink
+expect bandlen 1
+expect bandat 1
+spin K2 -9
+
+# ---- under its main role too, and under no other
+spin K1 -9
+spin K1 2
+expect knobval 1 lead
+expect bandlen 34
+expect bandat >0
+spin K1 1
+expect knobval 1 pad
+expect bandlen 24
+expect bandat 0
+spin K1 -9
+expect knobval 1 all
+expect bandlen 165
+expect bandat >0
+# each of the other lists that second roles made longer; the ones they did not are as they were
+spin K1 1
+expect knobval 1 bass
+expect bandlen 22
+spin K1 3
+expect knobval 1 keys
+expect bandlen 18
+spin K1 1
+expect knobval 1 pluck
+expect bandlen 16
+spin K1 1
+expect knobval 1 bell
+expect bandlen 21
+spin K1 1
+expect knobval 1 stab
+expect bandlen 8
+spin K1 1
+expect knobval 1 strings
+spin K1 1
+expect knobval 1 brass
+expect bandlen 7
+spin K1 1
+expect knobval 1 voice
+expect bandlen 8
+spin K1 1
+expect knobval 1 chord
+expect bandlen 6
+expect bandrow 5 pulse_stab|pulse
+spin K1 1
+expect knobval 1 fx
+expect bandlen 9
+spin K1 1
+expect knobval 1 drum
+expect bandlen 2
+expect bandrow 1 noise_perc|lofi
+expect bandrow 2 pip_noise|pip
+
+# ---- arrived on again, from another track or from EDIT: the role it was picked under, not its main one
+track 4
+track 3
+expect knobval 1 strings
+expect bandat 7
+tap EDIT
+tap HOME
+expect page Band
+expect knobval 1 strings
+expect bandat 7
+# EDIT's PRESETS says the main role; a sound without the picked one goes by its own; back on one with it, that again
+tap EDIT
+turn PRESET 1
+turn PRESET -1
+expect msg LEAD_4/8_INK_ERHU
+tap HOME
+expect knobval 1 strings
+tap EDIT
+turn PRESET 1
+tap HOME
+expect knobval 1 lead
+tap EDIT
+turn PRESET -1
+tap HOME
+expect knobval 1 strings
+expect bandat 7
+# the same preset put on a track that never picked it: its main role
+preset 5 ink_erhu
+track 5
+expect knobval 1 lead
+track 3
+expect knobval 1 strings
+
+# ---- undo and redo: each sound by the role picked last if it has it, else its own
+wait 1300
+turn PRESET -4
+expect msg STRINGS_3/7_WIDE_PAD
+wait 1300
+spin K1 -9
+spin K1 3
+expect knobval 1 pad
+turn PRESET 1
+expect knobval 1 pad
+track 4
+track 3
+expect knobval 1 pad
+press GLO
+tap OCT-
+release GLO
+track 4
+track 3
+expect knobval 1 lead
+expect bandat >0
+press GLO
+tap OCT+
+release GLO
+track 4
+track 3
+expect knobval 1 pad
+
+# ---- RANDOMIZE PRESET remembers it too; with ROLE all there is none
+spin K1 -9
+spin K1 8
+expect knobval 1 strings
+tap SEL
+row RANDOMIZE PRESET
+tap SEL
+expect bandat >0
+track 4
+track 3
+expect knobval 1 strings
+preset 3 wide_pad
+track 4
+track 3
+expect knobval 1 strings
+spin K1 -9
+expect knobval 1 all
+turn PRESET 1
+turn PRESET -1
+track 4
+track 3
+expect knobval 1 pad
+
+# ---- RANDOMIZE T2 TO T8 draws from the role picked: six strings parts stay strings, roll after roll (most of these sounds'
+# main role is another), and a part picked under its main role stays that
+bandkeep 1
+preset 2 violin
+track 2
+turn PRESET 2
+expect msg STRINGS_3/7_WIDE_PAD
+preset 3 violin
+track 3
+turn PRESET 2
+expect msg STRINGS_3/7_WIDE_PAD
+preset 4 violin
+track 4
+turn PRESET 2
+expect msg STRINGS_3/7_WIDE_PAD
+preset 5 violin
+track 5
+turn PRESET 2
+expect msg STRINGS_3/7_WIDE_PAD
+preset 6 violin
+track 6
+turn PRESET 2
+expect msg STRINGS_3/7_WIDE_PAD
+preset 7 violin
+track 7
+turn PRESET 2
+expect msg STRINGS_3/7_WIDE_PAD
+preset 8 wide_pad
+track 8
+expect knobval 1 pad
+tap SEL
+row RANDOMIZE T2 TO T8
+tap SEL
+tap SEL
+expect msg RANDOMIZED_T2_TO_T8
+track 2
+expect knobval 1 strings
+expect bandat >0
+expect bandlen 7
+track 3
+expect knobval 1 strings
+expect bandat >0
+expect bandlen 7
+track 4
+expect knobval 1 strings
+expect bandat >0
+expect bandlen 7
+track 5
+expect knobval 1 strings
+expect bandat >0
+expect bandlen 7
+track 6
+expect knobval 1 strings
+expect bandat >0
+expect bandlen 7
+track 7
+expect knobval 1 strings
+expect bandat >0
+expect bandlen 7
+track 8
+expect knobval 1 pad
+expect bandat >0
+tap SEL
+row RANDOMIZE T2 TO T8
+tap SEL
+tap SEL
+expect msg RANDOMIZED_T2_TO_T8
+track 2
+expect knobval 1 strings
+expect bandat >0
+expect bandlen 7
+track 3
+expect knobval 1 strings
+expect bandat >0
+expect bandlen 7
+track 4
+expect knobval 1 strings
+expect bandat >0
+expect bandlen 7
+track 5
+expect knobval 1 strings
+expect bandat >0
+expect bandlen 7
+track 6
+expect knobval 1 strings
+expect bandat >0
+expect bandlen 7
+track 7
+expect knobval 1 strings
+expect bandat >0
+expect bandlen 7
+track 8
+tap SEL
+row RANDOMIZE T2 TO T8
+tap SEL
+tap SEL
+expect msg RANDOMIZED_T2_TO_T8
+track 2
+expect knobval 1 strings
+expect bandat >0
+expect bandlen 7
+track 3
+expect knobval 1 strings
+expect bandat >0
+expect bandlen 7
+track 4
+expect knobval 1 strings
+expect bandat >0
+expect bandlen 7
+track 5
+expect knobval 1 strings
+expect bandat >0
+expect bandlen 7
+track 6
+expect knobval 1 strings
+expect bandat >0
+expect bandlen 7
+track 7
+expect knobval 1 strings
+expect bandat >0
+expect bandlen 7
+track 8
+# a sound that lacks it: that sound's own role, in the roll too
+preset 7 rubber
+track 7
+expect knobval 1 bass
+tap SEL
+row RANDOMIZE T2 TO T8
+tap SEL
+tap SEL
+track 6
+track 7
+expect knobval 1 bass
+expect bandat >0
+
+# ---- a project loaded, the same one or another, and a new one: none remembered
+preset 3 violin
+track 3
+turn PRESET 6
+expect msg STRINGS_7/7_INK_ERHU
+track 4
+track 3
+expect knobval 1 strings
+projsave 1 BAND
+wait 50
+projload 1
+wait 50
+expect page Band
+expect trk 3
+expect knobval 1 lead
+spin K1 -9
+spin K1 8
+expect knobval 1 strings
+turn PRESET 1
+turn PRESET -1
+expect msg STRINGS_7/7_INK_ERHU
+track 4
+track 3
+expect knobval 1 strings
+projnew
+wait 50
+preset 3 ink_erhu
+track 4
+track 3
+expect page Band
+expect knobval 1 lead
+
+# ---- a role picked that one preset alone has (without the region's presets, voice: aah pad) has no other to give: the part
+# of T5's place in a new band, a mono lead; one undo brings it back
+res 0
+wait 50
+bandkeep 0
+preset 5 grand
+track 5
+turn SELECT -1
+expect page Band
+spin K1 -9
+spin K1 4
+expect knobval 1 voice
+expect bandlen 1
+turn PRESET 1
+expect msg VOICE_1/1_AAH_PAD
+param 5 vmode 0
+track 4
+track 5
+expect knobval 1 voice
+wait 1300
+snap 1
+tap SEL
+row RANDOMIZE T2 TO T8
+tap SEL
+tap SEL
+expect msg RANDOMIZED_T2_TO_T8
+expect par5.vmode 1
+track 4
+track 5
+expect knobval 1 lead
+expect bandat >0
+press GLO
+tap OCT-
+release GLO
+expect snap 1

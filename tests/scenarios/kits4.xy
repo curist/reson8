@@ -1,0 +1,37 @@
+# three kits sound at once (engine.c NDL, the RAM): a fourth, however picked, says "T4 SILENT only 3 kits play" and its
+# Engine page shows its pads faint behind a SILENT box, "only 3 kits play"; it sounds once another kit changes engine (dl_rehome). T1 is a kit to
+# start with (upstream fm1-loom a308c4f; our engine numbers: the kit is 1)
+wait 300
+listen
+expect par1.engine 1
+param 2 0 1
+param 3 0 1
+wait 20
+expect kitsilent 0
+spin ALGO 3
+expect trk 4
+tap EDIT
+expect page Engine
+param 4 0 1
+wait 20
+expect kitsilent 8
+said T4 SILENT
+wait 2200
+shot kit_silent.png
+fbdump kit_silent.fb          # (tests/host/kit_silent_pic_test.py: the pads faint, the header line gone)
+# T2 a synth again: its unit goes to T4
+param 2 0 2
+wait 20
+expect kitsilent 0
+unsaid SILENT
+param 2 0 1
+wait 20
+expect kitsilent 2
+said T2 SILENT
+# a silent kit that becomes a synth leaves the mask (the review's case: the engine change is not an allocation one, so
+# the publish used to keep the bit)
+param 2 0 2
+wait 20
+expect kitsilent 0
+unsaid SILENT
+expect par2.engine 2

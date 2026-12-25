@@ -1,0 +1,8 @@
+--- a/h1/inst_koi.c
++++ b/h1/inst_koi.c
+@@ -692,3 +692,5 @@
+     0.3f,
+     koi_block, koi_note, koi_render, koi_post, koi_draw,
+ };
++
++void koi_reset(void) { sink_l[0] = sink_l[1] = sink_r[0] = sink_r[1] = 0.0f; }

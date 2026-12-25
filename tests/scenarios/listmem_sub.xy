@@ -1,0 +1,71 @@
+# Submenus open on the row used last too: SETTINGS on MIDI, MIDI on SYNC, and a page's knobs submenu (Notes on
+# bend). HOME still goes up to the row that opened the submenu. The device lists are listmem_bt.xy's.
+wait 300
+tap GLO
+tap GLO
+expect page Mix
+tap SEL
+wait 200
+expect listopen 1
+row Settings
+tap SEL
+wait 100
+expect listopen 1
+row MIDI
+expect listsel MIDI
+tap SEL
+wait 100
+expect listsel CLOCK
+row SYNC
+expect listsel SYNC
+# GLO closes the list from any level
+tap GLO
+wait 100
+expect listopen 0
+# reopened: the GLO list has Settings, SETTINGS has MIDI, MIDI has SYNC
+tap SEL
+wait 200
+expect listsel Settings
+tap SEL
+wait 100
+expect listsel MIDI
+tap SEL
+wait 100
+expect listsel SYNC
+tap HOME
+wait 100
+expect listopen 1
+expect listsel MIDI
+tap HOME
+wait 100
+expect listsel Settings
+tap HOME
+wait 100
+expect listopen 0
+# a page's knobs submenu (SM_PAGE + page): Notes > bend
+track 2
+tap EDIT
+expect page Engine
+tap SEL
+wait 100
+row Notes
+tap SEL
+wait 100
+expect listsel mode
+row bend
+expect listsel bend
+tap HOME
+wait 100
+expect listopen 1
+expect listsel Notes
+tap HOME
+wait 100
+expect listopen 0
+# reopened: Notes opens on bend
+tap SEL
+wait 100
+row Notes
+tap SEL
+wait 100
+expect listopen 1
+expect listsel bend

@@ -1,0 +1,132 @@
+# a kit's FX group is a synth track's (landing 8, Task 7): Insert 1, Insert 2, Sends, Throws, Insert 2 the one slot page
+# with its knobs, PRESETS, SEL list and "no memory" mark; ring and tape are offered on a kit's pair and not on a synth
+# track's; a kit with no drum unit says why its slot is silent
+wait 300
+listen
+expect par1.engine 1              # (T1 a kit to start with)
+forget
+tap FX
+expect page Insert_1
+turn SELECT 1
+expect page Insert_2
+expect trk 1
+expect par1.i2ef 0
+turn SELECT 1
+expect page Sends
+turn SELECT 1
+expect page Throws
+turn SELECT 1
+expect page Insert_1
+forget
+tap FX                            # (FX again on an FX page: the page it stood on)
+expect page Insert_1
+turn SELECT 1
+expect page Insert_2
+# PRESETS steps the catalog a kit's pair offers, ring and tape among it (a synth track's passes them by, below): drive,
+# rat, fold, crush, ring, tilt, tape, sampler, lofi, tremolo, the gate, phaser (the gate beside the tremolo: LOOM
+# 7c312d88's order)
+turn PRESET 5
+wait 40
+expect par1.i2ef 4                # (ring)
+turn PRESET 2
+wait 40
+expect par1.i2ef 6                # (tilt passed: tape)
+turn PRESET 5
+wait 40
+expect par1.i2ef 9                # (sampler, lofi, tremolo, gate, phaser)
+expect par1.i2k1 50
+expect par1.i2mix 127
+spin K4 -20                       # (K4 its mix)
+expect par1.i2mix 107
+wait 40
+shot kit_insert2.png
+# the list: FX II's lush (33 blocks) and FX I's delay (12) hold 45 of the pool's 66; the reverb on the kit's Insert 2
+# fits at its plate, but its TYPE turned down from the plate (the row's last: RV_ORDER, LOOM e1bbf4ea) asks shimmer's,
+# lush's and the SPU modes' 33, more than is left: each is refused, naming the mode it met first, and the turn lands on
+# lush S (17), the row's first
+knob 12 engine lush
+wait 100
+knob 1 i2ef reverb
+wait 100
+expect par1.i2mode 0
+tap SEL
+row TYPE
+turn ALGO -10
+wait 60
+said NO MEMORY shimmer
+expect par1.i2mode 12
+tap SEL
+wait 40
+knob 1 i2ef phaser
+wait 40
+# four choruses (3 each) on T5 to T8 leave 8 free with the phaser's own block given back, so the reverb at the catalog's
+# lush S (17) asks more than is left: marked, and SEL refuses it, naming it; the slot stays the phaser
+knob 5 i2ef chorus
+knob 6 i2ef chorus
+knob 7 i2ef chorus
+knob 8 i2ef chorus
+wait 200
+expect poolfree 8
+tap SEL
+expect listrow.reverb 1
+row reverb
+tap SEL
+wait 40
+said NO MEMORY
+expect msg NO_MEMORY_REVERB
+expect par1.i2ef 9
+tap HOME
+# a step held + FX opens the lock editor on a kit; SELECT walks to Insert 2 and a lock on its mix is made
+forget
+tap SEQ
+key w0 down
+wait 100
+forget
+tap FX
+wait 40
+turn SELECT 1                     # (Sends, then Throws passed: Insert 1)
+wait 40
+turn SELECT 1                     # (and on: Insert 2)
+wait 40
+spin K4 5
+key w0 up
+wait 60
+expect lock 1 1 1 i2mix 112
+# the same walk on a synth track's Insert 2 passes ring and tape by (insert2.xy's list, from off: drive, rat, fold,
+# crush, tilt, sampler)
+spin ALGO 2
+expect trk 3
+param 3 0 2
+forget
+tap FX
+expect page Insert_1
+turn SELECT 1
+expect page Insert_2
+turn PRESET 5
+wait 40
+expect par3.i2ef 5                # (tilt: ring passed)
+turn PRESET 1
+wait 40
+expect par3.i2ef 7                # (sampler: tape passed)
+# a fourth kit has no drum unit (engine.c NDL: three at once): its Insert 2 page says why a plate picked on it is silent
+param 2 0 1
+param 3 0 1
+spin ALGO 1
+expect trk 4
+param 4 0 1
+wait 40
+expect kitsilent 8
+forget
+tap FX
+turn SELECT 1
+expect page Insert_2
+knob 4 i2ef reverb
+wait 40
+expect par4.i2ef 12               # (the reverb, plate)
+expect slotwhy not_playing:_no_drum_unit
+shot kit_insert2_silent.png
+# a kit with a unit reads as any page: no reason
+spin ALGO -3
+expect trk 1
+expect page Insert_2
+expect slotwhy -

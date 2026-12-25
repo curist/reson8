@@ -1,0 +1,151 @@
+# carry, Play's fifth voice mode (docs/superpowers/specs/2026-12-07-chord-moves-design.md): a chord change carries the
+# held voices when the old step's written length runs past the new one's step, and attacks otherwise. T1 is the only
+# sounding track, a hybrid pad with a long release, so "voices" (tails counted) says whether the old chord was carried
+# (3) or left to ring beside the new one (6), and "held1" (voices whose note is still on) says it kept all three at the
+# change
+load 0                                         # (the note-start check's input is this script's: on a busy Mac it stole a tail)
+wait 300
+projnew
+master 0
+bpm 120
+knob 1 engine hybrid
+param 1 vmode 4
+param 1 porta 60
+param 1 r 90
+# The notes sound about 45 ms behind the sequencer's tick (the look-ahead), and a step is 125 ms at 120 BPM. "bars"
+# waits for a tick, then 70 ms lands after the new chord has sounded and before a step-and-a-quarter's off (about 76 ms
+# after the tick), and 60 ms more lands after it
+# (1) a tie: step 1 a step and a quarter, step 2 a full step. The change adds no voice, and when the first step's off has
+# come the carried voices are still held
+notes 1 1 1 1.25 100 C3 E3 G3
+notes 1 1 2 1 100 D3 F3 A3
+tap PLAY
+bars 0.0625
+wait 70
+expect held1 3
+expect voices 3
+wait 60
+expect held1 3
+expect voices 3
+tap PLAY
+wait 4000                                      # (the tails run out: voices counts them)
+# (2) a full-length step: the same notes, the first at length 1, re-attack. Just after the change the old chord is in its
+# release while the new one attacks
+notes 1 1 1 1 100 C3 E3 G3
+tap PLAY
+bars 0.0625
+wait 70
+expect held1 3
+expect voices 6
+wait 60
+expect held1 3
+expect voices 6
+tap PLAY
+wait 4000
+# (3) a lock back to poly: a lock vmode 0 on step 2 of the tied pair re-attacks too
+notes 1 1 1 1.25 100 C3 E3 G3
+lock 1 1 2 vmode 0
+tap PLAY
+bars 0.0625
+wait 70
+expect held1 6
+expect voices 6
+wait 60
+expect held1 3
+expect voices 6
+tap PLAY
+wait 4000
+# (4) across the loop: pattern 2 is two steps, both a step and a quarter, so the second runs past the pattern's end into
+# the first. Through two loops and into a third, nothing is added and nothing ends
+pat 1 2 2
+notes 1 2 1 1.25 100 C3 E3 G3
+notes 1 2 2 1.25 100 D3 F3 A3
+scenedef 2 2
+scene 2
+tap PLAY
+bars 0.0625
+wait 70
+expect held1 3
+expect voices 3
+bars 0.125
+wait 70
+expect held1 3
+expect voices 3
+bars 0.1875
+wait 70
+expect held1 3
+expect voices 3
+tap PLAY
+wait 4000
+# (5) across a scene switch: scene 1 plays pattern 3, whose step 16 is a chord a step and a quarter long, and scene 2
+# plays pattern 4, whose step 1 is another. The key cues scene 2 on the bar line, which the stretched step runs past
+pat 1 3 16
+notes 1 3 16 1.25 100 C3 E3 G3
+notes 1 4 1 1 100 D3 F3 A3
+scenedef 1 3
+scenedef 2 4
+scene 1
+expect page Arrange
+tap PLAY
+bars 0.5
+tapkey w1
+wait 1070                                       # (the bar line, and 70 ms; "bars" loses its count at the pattern's wrap)
+expect scene 2
+expect held1 3
+expect voices 3
+wait 60
+expect held1 3
+expect voices 3
+tap PLAY
+wait 4000
+# (6) live (Review Focus 5): C, E and G held, then B while G is down. B takes G's voice at once, so there are still three
+# voices, and G's key-up ends nothing, as the voice is B's now
+play 1 C3 on
+play 1 E3 on
+play 1 G3 on
+wait 100
+expect held1 3
+wait 100
+play 1 B3 on
+wait 50
+expect held1 3
+expect voices 3
+play 1 G3 off
+wait 50
+expect held1 3
+expect voices 3
+play 1 B3 off
+play 1 E3 off
+play 1 C3 off
+wait 100
+expect held1 0
+wait 4000
+# (7) swung: the groove at 99 puts the upbeats half a step late, and the written length decides the
+# tie. Step 1 a step and a quarter on the beat ties into step 2, which comes after its length's end (3 voices: on poly
+# timing it would strike, 6)
+groove swing
+pat 1 5 16 1 100 99
+notes 1 5 1 1.25 100 C3 E3 G3
+notes 1 5 2 1 100 D3 F3 A3
+scenedef 3 5
+scene 3
+tap PLAY
+bars 0.0625
+wait 135                                        # (step 2 fires 62 ms after its tick, sounding 45 ms later)
+expect held1 3
+expect voices 3
+tap PLAY
+wait 4000
+# (8) and a full step on the late step 2 strikes step 3 on the beat, which comes before its length's end (6: on poly
+# timing it would tie, 3)
+pat 1 6 16 1 100 99
+notes 1 6 2 1 100 D3 F3 A3
+notes 1 6 3 1 100 E3 G3 B3
+scenedef 4 6
+scene 4
+tap PLAY
+bars 0.125
+wait 70
+expect held1 3
+expect voices 6
+tap PLAY

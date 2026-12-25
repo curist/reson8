@@ -1,0 +1,204 @@
+# AUDIO TO's arbiter (app/bt.c): the one 17,728 B block, lent to Bluetooth audio or to USB audio by the player's
+# choice (FM-1, BT, USB), one owner at a time. The stand-ins: the Bluetooth radio (Speaker found 0.5 s into a scan,
+# streaming 0.3 s after a connect; its block taken back 100 ms after the radio's off, as bti_busy() would hold it) and
+# the USB ring (sim_usb_mem). The host fails every scenario in which both held the block in one frame (app/host.c
+# audio_poll's check), so each section below also checks that. `audioto X` is the choice at once, with no settle: the
+# knob's settle is audioto_setup.xy's. audioblk: 0 free, 1 Bluetooth, 2 USB, 3 switching.
+
+# audioto_boot: a fresh unit sends to the computer (neither bit), and USB holds the block from the start
+wait 1500
+expect audioto 2
+expect audioblk 2
+expect usblends 1
+expect btalends 0
+expect bta 0
+
+# audioto_bt: the block moves USB -> Bluetooth (3 while it does), the radio starts, and a device chosen from AUDIO DEVICE's
+# list streams
+listen
+audioto bt
+expect audioblk 3
+wait 300
+expect audioblk 1
+expect btalends 1
+expect bta 3
+tap GLO
+tap SEL
+row AUDIO DEVICE
+tap SEL
+wait 1100
+said choose one and press SEL. Speaker new
+tap SEL
+wait 800
+said BT AUDIO Speaker
+expect bta 7
+tap HOME
+# the radio switched off from outside (the remote bta command): the arbiter turns it on again and asks for the device at
+# once (this is not a drop: no 10 s wait)
+bta off
+expect bta 0
+wait 600
+said BT AUDIO Speaker
+expect bta 7
+expect btalends 1
+expect audioblk 1
+
+# audioto_fm1: nothing leaves the FM-1; the radio is off and the block free
+audioto fm1
+wait 400
+expect audioblk 0
+expect bta 0
+expect usblends 1
+
+# audioto_usb: the block goes to the USB ring (one more lend)
+audioto usb
+wait 100
+expect audioblk 2
+expect usblends 2
+expect bta 0
+
+# audioto_race: Bluetooth streaming; USB, then Bluetooth within 50 ms (inside the radio's 100 ms let-go), USB and
+# Bluetooth again: 3 during the let-go, 1 in the end, no second lend of the block while it was still Bluetooth's
+audioto bt
+wait 500
+expect audioblk 1
+expect bta 7
+expect btalends 2
+audioto usb
+wait 20
+expect audioblk 3
+audioto bt
+wait 10
+expect audioblk 3
+audioto usb
+wait 10
+audioto bt
+expect audioblk 3
+wait 600
+expect audioblk 1
+expect bta 7
+expect btalends 3
+expect usblends 2
+# something turns the radio on while the block is still lent (the remote bta 1): the arbiter turns it off again, and
+# the let-go finishes at the last choice
+audioto usb
+wait 20
+bta on
+wait 20
+expect audioblk 3
+wait 400
+expect audioblk 2
+expect bta 0
+expect usblends 3
+# while letting go toward USB the device list does not open (the choice isn't BT), and the let-go completes
+audioto bt
+wait 500
+expect audioblk 1
+tap GLO
+tap SEL
+row AUDIO DEVICE
+audioto usb
+tap SEL
+said AUDIO DEVICE choose BT first
+expect audioblk 3
+wait 400
+expect audioblk 2
+expect listopen 1
+expect listrow.LOOK_AGAIN 0
+tap GLO
+
+# audioto_drop: Bluetooth chosen and streaming; the link is lost: the FM-1 plays again (said), nothing for 10 s after the
+# state settles, then fm1-base's own retries being over the arbiter asks the device again (no scan)
+audioto bt
+wait 600
+expect bta 7
+said BT AUDIO Speaker
+bta drop
+expect btascans 1
+wait 100
+said BT AUDIO lost: FM-1
+expect bta 10
+wait 4500
+expect bta 10
+wait 4500
+expect bta 10
+wait 1500
+said BT AUDIO Speaker
+expect bta 7
+expect btascans 1
+expect audioblk 1
+
+# audioto_restore: a restore in the middle of a stream (app_ui_init alone): the block, the stream and the radio stay;
+# no second lend, nobody says CONNECTING
+said_none
+res 1
+wait 600
+expect audioblk 1
+expect bta 7
+expect btalends 5
+unsaid CONNECTING
+# a backup made while FM-1 was chosen, restored while Bluetooth is chosen: the choice stays Bluetooth (only the player
+# changes it), and a save and a restart keep it
+audioto fm1
+tap SAVE
+wait 300
+backup out:audioto_fm1.bkp
+audioto bt
+wait 400
+expect audioblk 1
+restore out:audioto_fm1.bkp
+expect restore_rc 0
+wait 300
+expect audioto 1
+expect audioblk 1
+tap SAVE
+wait 100
+reboot
+wait 2500
+expect audioto 1
+expect audioblk 1
+
+# audioto_bits: the saved bits (BT_AUDIO_ON in rsv[2], AUDIO_FM1 in rsv[3]) read as computer, Bluetooth, computer,
+# FM-1 (AUDIO_FM1 wins over the other): (0 0), (1 0), (0 1), (1 1)
+devbits 0 0
+tap SAVE
+wait 100
+reboot
+wait 1500
+expect audioto 2
+devbits 1 0
+tap SAVE
+wait 100
+reboot
+wait 1500
+expect audioto 1
+devbits 0 1
+tap SAVE
+wait 100
+reboot
+wait 1500
+expect audioto 0
+devbits 1 1
+tap SAVE
+wait 100
+reboot
+wait 1500
+expect audioto 0
+expect audioblk 0
+
+# audioto_host: computer chosen with the USB port a MIDI host: the block is lent to USB anyway (the ring is never fed)
+audioto usb
+wait 100
+expect audioblk 2
+tap GLO
+tap SEL
+row USB PORT
+turn ALGO 1
+wait 400
+expect usbh 1
+audioto fm1
+wait 200
+audioto usb
+wait 100
+said AUDIO TO USB is a host
+expect audioblk 2

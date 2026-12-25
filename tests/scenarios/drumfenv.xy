@@ -1,0 +1,133 @@
+# a drum's own filter envelope (ENV's Filter env on a kit): attack, decay, its reach; "as amp" until it has a decay; the
+# pages' names; kept over a save, a restart, a kit saved and loaded, a drum pasted (and the paste undone), a held step's
+# lock; the black keys show each drum's own (upstream LOOM 3e210782's, the kit, the paste and the lock ours)
+wait 300
+projnew
+wait 200
+forget
+tap SEQ
+tapkey b1
+wait 100
+listen
+forget
+tap ENV
+wait 300
+expect page Amp_env
+shot fenv_amp.png
+turn SELECT 1
+wait 300
+expect page Filter
+turn PRESET 1
+wait 100
+spin K1 -60
+wait 100
+spin K3 40
+wait 1600
+shot fenv_filter.png
+turn SELECT 1
+wait 300
+expect page Filter_env
+said decay as amp
+expect hint PRESET_next_kit|BLACK_choose_sound|WHITE_set_its_steps
+wait 1600
+shot fenv_flat.png
+spin K2 -50
+wait 1600
+expect par1.d2.fdecay 77
+shot fenv_own.png
+spin K1 30
+wait 1600
+expect par1.d2.fattack 30
+shot fenv_attack.png
+turn SELECT 1
+wait 300
+expect page Kit_filter
+wait 1600
+shot fenv_kit.png
+turn SELECT 1
+wait 300
+expect page Amp_env
+projsave 1
+reboot
+wait 500
+expect par1.d2.fdecay 77
+expect par1.d2.fattack 30
+forget
+tap SEQ
+wait 100
+tapkey b1
+wait 100
+forget
+tap ENV
+wait 200
+turn SELECT 2
+wait 2000
+expect page Filter_env
+shot fenv_reload.png
+# SAVE KIT keeps the drums' filter envelopes: K1 loaded on T3, a kit too, brings drum 2's
+forget
+tap EDIT
+tap SEL
+row SAVE KIT
+tap SEL
+wait 40
+said KIT SAVED
+knob 3 engine kit
+expect par3.d2.fdecay 127
+turn ALGO 2
+expect trk 3
+forget
+tap EDIT
+tap SEL
+row KIT
+turn ALGO -8
+tap SEL
+wait 40
+said K1
+expect par3.d2.fdecay 77
+expect par3.d2.fattack 30
+# COPY SOUND / PASTE SOUND: drum 2's onto drum 5, its filter envelope with it; undone, drum 5's own again
+turn ALGO -2
+expect trk 1
+tapkey b1
+tap SEL
+row COPY SOUND
+tap SEL
+tapkey b4
+tap SEL
+row PASTE SOUND
+wait 200
+said PASTE SOUND from snare
+tap SEL
+wait 50
+expect par1.d5.fdecay 77
+expect par1.d5.fattack 30
+press GLO
+tap OCT-
+release GLO
+expect par1.d5.fdecay 127
+expect par1.d5.fattack 0
+# a held step on Filter env: K2 locks drum 2's decay on it
+forget
+tap ENV
+turn SELECT 2
+expect page Filter_env
+tapkey b1
+key w5 down
+wait 100
+turn K2 5
+wait 800
+key w5 up
+wait 100
+expect lane 1 1 d2.fdecay 1
+expect lane 1 1 d2.fattack 0
+# the black keys: drum 3's own values on its knobs, drum 2's on its
+param 1 d3.fattack 0
+param 1 d3.fdecay 127
+tapkey b2
+wait 100
+expect page Filter_env
+expect knobtext 2 as_amp
+tapkey b1
+wait 100
+expect knobtext 2 266_ms

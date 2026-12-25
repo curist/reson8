@@ -1,0 +1,89 @@
+# projects: the autosave (stopped and quiet, 3 s after the last change), RENAME on the keys (OCT- capitals, OCT+ digits,
+# G5 deletes), NEW PROJECT in the first free slot, the Song page's knobs on the slot just added (its bars the one before's)
+wait 300
+tap SEQ
+tapkey w0
+expect dirty 1
+wait 3500
+expect dirty 0
+# HOME's list: the projects, a row a slot (a project is its slot: no names)
+tap HOME
+tap SEL
+row PROJ 1 (OPEN)
+wait 100
+shot proj_list.png
+tap HOME
+wait 100
+expect page Arrange
+# new project: slot 2 (slot 1 is taken), asked first
+tap SEL
+row NEW PROJECT
+tap SEL
+wait 100
+tap SEL
+wait 200
+shot proj_new.png
+# the song: two slots, the knobs on the second, its bars
+turn SELECT 1
+wait 50
+tapkey w0
+tapkey w1
+wait 50
+shot proj_song.png
+# RANDOMIZE T2 TO T8 (after NEW PROJECT on HOME's list), asked first: a sound that is no preset's takes its track's part
+# in a new band and that part's voice mode, T2 a bass, mono; T3 polyphonic; T5 a mono lead (a preset is the sound: the low
+# cut goes to 0 on T2 to T8, as a factory preset's load does -- landing 7c, final review)
+trkname 2 foo
+trkname 3 foo
+trkname 5 foo
+param 2 lowcut 40
+param 5 lowcut 90
+tap SEL
+row RANDOMIZE T2 TO T8
+tap SEL
+wait 100
+shot proj_random_ask.png
+tap SEL
+wait 200
+expect par2.vmode 1
+expect par2.lowcut 0
+expect par5.lowcut 0
+expect par3.vmode 0
+# (T5's lead role has presets to draw since PM and the pulse landed, 2026-11-17: before, it kept its poly sound)
+expect par5.vmode 1
+expect par1.engine 1
+expect dirty 1
+# ---- the project's rows close every level once the project is in place, and keep the page they were opened from:
+# from HOME's two pages (Arrange and Song) that page stays, and from GLO's PROJECTS list the GLO page stays
+tap SAVE                              # (written: the loads below are not asked about)
+wait 200
+expect dirty 0
+tap SEL
+wait 100
+row SAVE TO
+tap SEL
+wait 300
+expect listopen 0
+expect page Song                      # (from Song, the completed project row stays on Song)
+tap SEL
+wait 100
+row PROJ 2 (OPEN)
+tap SEL
+wait 300
+expect listopen 0
+expect page Song
+tap GLO
+tap GLO
+expect page Mix
+turn SELECT 1
+expect page FX_I
+tap SEL
+wait 100
+row Projects
+tap SEL
+wait 100
+row PROJ 2 (OPEN)
+tap SEL
+wait 300
+expect listopen 0
+expect page FX_I                      # (GLO's PROJECTS list keeps the page it was opened from)

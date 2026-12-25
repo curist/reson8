@@ -1,0 +1,560 @@
+# Band's SEL list: RANDOMIZE PRESET, KEEP and RANDOMIZE T2 TO T8, then the projects and the knobs, by the lists' rules
+# (docs/superpowers/specs/2026-12-14-sel-list-exits-design.md); RANDOMIZE T2 TO T8 is the same on Arrange and Song
+wait 300
+preset 2 lava_growl
+preset 3 ep200
+preset 4 pm_pad
+preset 5 saw_lead
+preset 6 nylon
+preset 7 cut_glass
+preset 8 violin
+wait 1300
+track 2
+turn SELECT -1
+expect page Band
+
+# ---- the list opens on RANDOMIZE PRESET; HOME closes it and nothing has run
+snap 1
+expect undos 7
+tap SEL
+wait 60
+expect listsel RANDOMIZE_PRESET
+expect rowval RANDOMIZE_PRESET T2
+expect rowval KEEP off
+rowval RANDOMIZE T2 TO T8 = 
+expect foot SEL_confirm
+shot list_normal.png
+tap HOME
+expect listopen 0
+expect page Band
+expect snap 1
+expect undos 7
+
+# ---- SEL loads another sound of the list and closes it; SEL twice does it again: a step each time, within a second too
+tap SEL
+tap SEL
+expect listopen 0
+expect page Band
+expect undos 8
+expect knobval 1 bass
+expect bandlen 22
+expect bandat >0
+snap 2
+tap SEL
+expect listsel RANDOMIZE_PRESET
+tap SEL
+expect undos 9
+expect bandat >0
+snap 3
+# an edit at once after it is a step of its own
+tap OCT+
+expect undos 10
+press GLO
+tap OCT-
+release GLO
+expect snap 3
+press GLO
+tap OCT-
+release GLO
+expect msg UNDO_T2_SOUND
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+expect snap 1
+expect undos 7
+press GLO
+tap OCT+
+tap OCT+
+release GLO
+expect snap 3
+# and it is never run on from: OCT, then it, at once
+tap OCT-
+snap 4
+tap SEL
+tap SEL
+press GLO
+tap OCT-
+release GLO
+expect snap 4
+
+# ---- a browse ends at it, and the browse after it is a step of its own
+wait 1300
+snap 5
+turn PRESET 1
+turn PRESET 1
+snap 6
+tap SEL
+tap SEL
+snap 7
+turn PRESET 1
+wait 1300
+turn PRESET 1
+press GLO
+tap OCT-
+release GLO
+expect snap 7
+press GLO
+tap OCT-
+release GLO
+expect snap 6
+press GLO
+tap OCT-
+release GLO
+expect snap 5
+
+# ---- never the sound it has: of a list of two always the other; ROLE and ENGINE stay, through the list, its knobs too
+preset 5 saw_lead
+track 5
+spin K2 5
+turn PRESET 1
+expect knobval 1 lead
+expect knobval 2 vox
+expect bandlen 2
+expect bandat 1
+tap SEL
+tap SEL
+expect bandat 2
+tap SEL
+tap SEL
+expect bandat 1
+tap SEL
+tap SEL
+expect bandat 2
+expect knobval 1 lead
+expect bandlen 2
+tap SEL
+row ROLE
+expect listsel ROLE
+expect bandlen 2
+turn ALGO -1
+expect knobval 1 bass
+tap SEL
+expect listopen 1
+expect listsel Band
+tap HOME
+expect listopen 0
+expect knobval 1 bass
+
+# ---- a sound that is in no list of its own role: any of the list
+trkname 5 foo
+track 4
+track 5
+expect knobval 1 all
+expect bandat 0
+expect bandlen 165
+tap SEL
+tap SEL
+expect bandat >0
+
+# ---- KEEP: ALGORITHM turns it, SEL only goes back; the row above is dimmed and says why; not undone; PRESETS still
+# changes the track
+track 3
+tap SEL
+row KEEP
+turn ALGO -1
+expect rowval KEEP off
+expect foot ALGO_change
+tap SEL
+expect listopen 0
+expect rowval KEEP off
+undostats
+snap 8
+tap SEL
+expect listsel KEEP
+turn ALGO 1
+expect rowval KEEP on
+expect rowval RANDOMIZE_PRESET kept
+expect rowval RANDOMIZE_T2_TO_T8 1_kept
+turn ALGO 1
+expect rowval KEEP on
+wait 60
+shot list_kept_row.png
+row RANDOMIZE PRESET
+wait 60
+shot list_dim_kept.png
+tap SEL
+expect msg RANDOMIZE_PRESET_KEPT
+expect listopen 1
+expect listsel RANDOMIZE_PRESET
+expect snap 8
+row KEEP
+wait 60
+shot list_dim_unpicked.png
+tap HOME
+expect listopen 0
+expect snap 8
+wait 60
+shot list_kept_page.png
+wait 1300
+turn PRESET 1
+snap 9
+press GLO
+tap OCT-
+release GLO
+expect snap 8
+expect rowval KEEP on
+
+# ---- T1's KEEP is its own, and not one of T2 to T8's; a kit's RANDOMIZE PRESET is another kit
+track 1
+expect bandlen 11
+wait 1300
+snap 10
+expect rowval KEEP off
+tap SEL
+row RANDOMIZE PRESET
+expect rowval RANDOMIZE_PRESET T1
+tap SEL
+expect listopen 0
+expect par1.engine 1
+expect bandat >0
+snap 11
+tap SEL
+tap SEL
+press GLO
+tap OCT-
+release GLO
+expect snap 11
+press GLO
+tap OCT-
+release GLO
+expect snap 10
+tap SEL
+row KEEP
+turn ALGO 1
+expect rowval RANDOMIZE_PRESET kept
+expect rowval RANDOMIZE_T2_TO_T8 1_kept
+turn ALGO -1
+expect rowval RANDOMIZE_PRESET T1
+tap HOME
+
+# ---- no other to take: a list of the one sound it has; a MIDI track has none
+preset 5 e-bass
+track 5
+spin K2 2
+expect knobval 2 pm
+expect bandlen 1
+expect bandat 1
+tap SEL
+row RANDOMIZE PRESET
+expect rowval RANDOMIZE_PRESET no_other
+wait 60
+shot list_dim_no_other.png
+tap SEL
+expect msg RANDOMIZE_PRESET_NO_OTHER
+expect listopen 1
+tap HOME
+# (PRESETS there loads it again, as it was made)
+param 5 hpf 20
+turn PRESET 1
+expect msg BASS_1/1_E-BASS
+expect par5.hpf 0
+knob 6 engine midi
+track 6
+tap SEL
+expect listsel RANDOMIZE_PRESET
+expect rowval RANDOMIZE_PRESET no_presets
+wait 60
+shot list_dim_midi.png
+tap SEL
+expect msg RANDOMIZE_PRESET_NO_PRESETS
+expect listopen 1
+expect par6.engine 0
+tap HOME
+
+# ---- RANDOMIZE T2 TO T8, asked first: no changes nothing and keeps the row; yes changes each that is not kept, a kit or
+# a MIDI track, to a sound of its own role (its voice mode with it), and goes up one; ROLE and ENGINE stay
+bandkeep 136
+param 4 vmode 1
+param 8 cut 33
+param 4 cut 33
+param 6 cut 33
+lock 4 1 1 e1 90
+lock 8 1 1 e1 91
+preset 2 rubber
+param 2 hpf 20
+lock 2 1 1 e1 92
+trkname 7 foo
+preset 5 e-bass
+knob 3 engine kit
+param 3 cut 33
+track 5
+spin K1 1
+spin K2 1
+expect knobval 1 lead
+expect knobval 2 hybrid
+wait 1300
+snap 12
+tap SEL
+row RANDOMIZE T2 TO T8
+expect rowval RANDOMIZE_T2_TO_T8 2_kept
+tap SEL
+wait 60
+expect ask 1
+expect snap 12
+shot list_question.png
+tap HOME
+expect ask 0
+expect listopen 1
+expect listsel RANDOMIZE_T2_TO_T8
+expect snap 12
+expect knobval 1 lead
+tap SEL
+tap SEL
+expect msg RANDOMIZED_T2_TO_T8
+expect ask 0
+expect listopen 0
+expect page Band
+expect knobval 1 lead
+expect knobval 2 hybrid
+expect par4.vmode 1
+expect par4.cut 33
+expect par8.cut 33
+expect par6.engine 0
+expect par6.cut 33
+expect par3.engine 1
+expect par3.cut 33
+expect lock 4 1 1 e1 90
+expect lock 8 1 1 e1 91
+expect lock 2 1 1 e1 -1
+expect par2.hpf 0
+track 2
+expect knobval 1 bass
+expect bandat >0
+track 5
+expect knobval 1 bass
+expect bandat >0
+# (no role of its own: the part T7 has in a new band)
+track 7
+expect bandat >0
+press GLO
+tap OCT-
+release GLO
+expect snap 12
+expect lock 2 1 1 e1 92
+
+# ---- the same row on Arrange and on Song: the kept, the kit and the MIDI track as they were, one undo
+tap HOME
+expect page Arrange
+wait 1300
+snap 13
+tap SEL
+norow KEEP
+norow RANDOMIZE PRESET
+row RANDOMIZE T2 TO T8
+expect rowval RANDOMIZE_T2_TO_T8 2_kept
+wait 60
+shot list_arrange.png
+tap SEL
+expect ask 1
+tap SEL
+expect msg RANDOMIZED_T2_TO_T8
+expect listopen 0
+expect page Arrange
+expect par4.cut 33
+expect par8.cut 33
+expect par6.engine 0
+expect par6.cut 33
+expect par3.engine 1
+expect par3.cut 33
+press GLO
+tap OCT-
+release GLO
+expect snap 13
+turn SELECT 1
+expect page Song
+wait 1300
+tap SEL
+norow KEEP
+row RANDOMIZE T2 TO T8
+expect rowval RANDOMIZE_T2_TO_T8 2_kept
+tap SEL
+tap SEL
+expect msg RANDOMIZED_T2_TO_T8
+expect listopen 0
+expect page Song
+expect par4.cut 33
+expect par8.cut 33
+expect par6.engine 0
+expect par3.engine 1
+expect par3.cut 33
+press GLO
+tap OCT-
+release GLO
+expect snap 13
+
+# ---- none of T2 to T8 free (kept, a kit, a MIDI track): dimmed on all three, and nothing asked
+bandkeep 219
+tap SEL
+expect listsel RANDOMIZE_T2_TO_T8
+expect rowval RANDOMIZE_T2_TO_T8 none_free
+tap SEL
+expect msg RANDOMIZE_T2_TO_T8_NONE_FREE
+expect ask 0
+expect listopen 1
+tap HOME
+turn SELECT 1
+expect page Band
+tap SEL
+row RANDOMIZE T2 TO T8
+expect rowval RANDOMIZE_T2_TO_T8 none_free
+wait 60
+shot list_dim_none_free.png
+tap SEL
+expect ask 0
+expect listopen 1
+tap HOME
+tap HOME
+expect page Arrange
+tap SEL
+row RANDOMIZE T2 TO T8
+expect rowval RANDOMIZE_T2_TO_T8 none_free
+tap SEL
+expect ask 0
+expect snap 13
+
+# ---- the project's rows: Band's list keeps a row of its own, whatever row Arrange's was left on; SAVE TO starts on the
+# slot open and a completed one closes the list on Band
+row SAVE TO
+tap SEL
+expect listopen 0
+expect page Arrange
+expect projslot 0
+tap SEL
+expect listsel SAVE_TO
+row PROJ 1 (OPEN)
+tap HOME
+turn SELECT -1
+expect page Band
+tap SEL
+expect listsel RANDOMIZE_T2_TO_T8
+row RANDOMIZE PRESET
+tap HOME
+turn SELECT 1
+expect page Arrange
+tap SEL
+expect listsel PROJ_1_(OPEN)
+tap HOME
+turn SELECT -1
+expect page Band
+tap SEL
+expect listsel RANDOMIZE_PRESET
+row SAVE TO
+expect rowval SAVE_TO Project_1_(open)
+wait 60
+shot list_project.png
+tap SEL
+expect listopen 0
+expect page Band
+# ALL NOTES OFF: an action, up one; HOME from it
+tap SEL
+row ALL NOTES OFF
+tap SEL
+expect msg ALL_NOTES_OFF_
+expect listopen 0
+tap SEL
+expect listsel ALL_NOTES_OFF
+# the pages' knobs, Band's among them: a level down, HOME up one to its row
+row Band
+wait 60
+shot list_knobs.png
+tap SEL
+expect listopen 1
+expect rowval ROLE all
+expect rowval ENGINE all
+turn ALGO 1
+expect rowval ROLE bass
+tap HOME
+expect listopen 1
+expect listsel Band
+tap HOME
+expect listopen 0
+expect page Band
+expect knobval 1 bass
+
+# ---- a project loaded clears KEEP; so does a new one
+bandkeep 0
+track 2
+tap SEL
+row KEEP
+turn ALGO 1
+tap HOME
+expect rowval KEEP on
+tap SAVE
+wait 200
+tap SEL
+row PROJ 1 (OPEN)
+tap SEL
+wait 100
+expect ask 0
+expect listopen 0
+expect page Band
+expect rowval KEEP off
+rowval RANDOMIZE T2 TO T8 = 
+rowval RANDOMIZE T2 TO T8 = 
+tap SEL
+row KEEP
+turn ALGO 1
+expect rowval KEEP on
+row NEW PROJECT
+tap SEL
+expect ask 1
+expect rowval KEEP on
+tap SEL
+wait 100
+expect listopen 0
+expect page Band
+expect rowval KEEP off
+rowval RANDOMIZE T2 TO T8 = 
+
+# ---- in a take: each RANDOMIZE PRESET its own step too, twice within a second and just after a turn of PRESETS; the take
+# stays whole, one undo of its own
+bandkeep 0
+param 3 hpf 20
+preset 3 rubber
+track 3
+wait 1300
+snap 20
+expect undos 1
+press REC
+tap PLAY
+release REC
+wait 200
+expect rec 1
+key w3 down
+wait 150
+key w3 up
+wait 100
+expect undos 2
+tap SEL
+row RANDOMIZE PRESET
+tap SEL
+expect undos 3
+tap SEL
+tap SEL
+expect undos 4
+turn PRESET 1
+expect undos 5
+tap SEL
+tap SEL
+expect undos 6
+expect rec 1
+key w5 down
+wait 150
+key w5 up
+tap PLAY
+wait 300
+expect nsteps 3 2
+press GLO
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+release GLO
+expect par3.engine 4
+expect bandat 4
+expect nsteps 3 2
+press GLO
+tap OCT-
+release GLO
+expect snap 20

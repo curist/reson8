@@ -1,0 +1,259 @@
+# (local fork, rated-320: RATED-320.md "Undo as a patch history"; from the 2026-10-24 work) undo levels: GLO + OCT-
+# steps back through the stages the history holds, GLO + OCT+ forward again; a new edit drops what was undone; knob
+# turns within a second are one stage; a pattern, a sound and the master undone in turn; a song edit (a stage like the
+# others now: the history holds three of the largest); a lock undone with its step; a sound changed during REC has its
+# own level
+wait 300
+turn ALGO 1
+expect trk 2
+tap EDIT
+# levels: three knob stages, back to the start one at a time, then forward again
+param 2 e2 40
+turn K2 5
+expect par2.e2 45
+wait 1200
+turn K2 5
+expect par2.e2 50
+wait 1200
+turn K2 5
+expect par2.e2 55
+expect undos 3
+expect redos 0
+press GLO
+tap OCT-
+release GLO
+expect par2.e2 50
+press GLO
+tap OCT-
+release GLO
+expect par2.e2 45
+press GLO
+tap OCT-
+release GLO
+expect par2.e2 40
+expect undos 0
+expect redos 3
+press GLO
+tap OCT-
+release GLO
+expect par2.e2 40
+press GLO
+tap OCT+
+release GLO
+expect par2.e2 45
+press GLO
+tap OCT+
+release GLO
+expect par2.e2 50
+press GLO
+tap OCT+
+release GLO
+expect par2.e2 55
+expect redos 0
+press GLO
+tap OCT+
+release GLO
+expect par2.e2 55
+# redo dropped: two undone, then a new turn: nothing to redo
+press GLO
+tap OCT-
+release GLO
+press GLO
+tap OCT-
+release GLO
+expect par2.e2 45
+expect redos 2
+turn K2 5
+expect par2.e2 50
+expect redos 0
+expect undos 2
+press GLO
+tap OCT+
+release GLO
+expect par2.e2 50
+# coalesce: two turns within 300 ms are one stage
+wait 1200
+turn K2 1
+wait 300
+turn K2 1
+expect par2.e2 52
+expect undos 3
+press GLO
+tap OCT-
+release GLO
+expect par2.e2 50
+press GLO
+tap OCT+
+release GLO
+expect par2.e2 52
+# mixed: a step on track 1, track 2's sound, the master; undone in reverse order
+wait 1200
+turn ALGO -1
+expect trk 1
+tap SEQ
+tapkey w0
+expect note 1 1 1 1
+turn ALGO 1
+expect trk 2
+tap EDIT
+turn K2 5
+expect par2.e2 57
+tap GLO
+tap GLO                   # (GLO again on a GLO page: Mix, whatever it remembered)
+expect page Mix
+turn SELECT 4
+expect page Master_FX
+turn PRESET 1
+expect mst.color 1
+press GLO
+tap OCT-
+release GLO
+expect mst.color 0
+expect par2.e2 57
+press GLO
+tap OCT-
+release GLO
+expect par2.e2 52
+expect note 1 1 1 1
+press GLO
+tap OCT-
+release GLO
+expect note 1 1 1 0
+press GLO
+tap OCT+
+release GLO
+press GLO
+tap OCT+
+release GLO
+press GLO
+tap OCT+
+release GLO
+expect note 1 1 1 1
+expect par2.e2 57
+expect mst.color 1
+# arrangement: a stage, then a slot added to the song (a stage like the others); undone and redone as ever
+tap EDIT
+turn K2 5
+expect par2.e2 62
+song 1:2 2:2
+expect songlen 2
+tap HOME
+expect page Arrange
+turn SELECT 1
+expect page Song
+tapkey w0
+expect songlen 3
+expect undos 8
+press GLO
+tap OCT-
+release GLO
+expect songlen 2
+expect undos 7
+expect par2.e2 62
+press GLO
+tap OCT-
+release GLO
+expect songlen 2
+expect par2.e2 57
+press GLO
+tap OCT+
+release GLO
+expect par2.e2 62
+press GLO
+tap OCT+
+release GLO
+expect songlen 3
+# lanes: a step with a lock on track 2's pattern; undone: neither; redone: both
+wait 1200
+expect trk 2
+tap SEQ
+tapkey w0
+lock 2 1 1 e1 30
+expect note 2 1 1 60
+expect lane 2 1 e1 1
+press GLO
+tap OCT-
+release GLO
+expect lane 2 1 e1 0
+expect note 2 1 1 0
+press GLO
+tap OCT+
+release GLO
+expect lane 2 1 e1 1
+expect note 2 1 1 60
+undostats
+# a knob stage on track 2, then a REC take with a second knob turned during it (its own level since 2026-11-12):
+# undone newest first — the second knob, the take, the first knob
+wait 1200
+tap EDIT
+param 2 e2 40
+param 2 e2 40
+turn K2 5
+expect par2.e2 45
+tap PLAY
+press REC
+turn K2 5
+expect par2.e2 50
+wait 300
+release REC
+tap PLAY
+expect lane 2 1 e2 1
+expect undos 12
+press GLO
+tap OCT-
+release GLO
+expect lane 2 1 e2 1
+expect par2.e2 45
+expect par2.e2 45
+press GLO
+tap OCT-
+release GLO
+expect lane 2 1 e2 0
+expect par2.e2 45
+expect par2.e2 45
+press GLO
+tap OCT-
+release GLO
+expect par2.e2 40
+expect par2.e2 40
+# lanes replaced, never mixed: a stage adds a step with a lock (e2); a lock added later outside any stage (e3);
+# undone back past the stage: the pattern's lanes are the stage's before set (e1 only); redone: its after set
+wait 1200
+tap SEQ
+tapkey w2
+lock 2 1 3 e2 30
+wait 1200
+tap EDIT
+turn K2 5
+expect par2.e2 45
+lock 2 1 5 e3 20
+expect lane 2 1 e3 1
+press GLO
+tap OCT-
+release GLO
+expect par2.e2 40
+press GLO
+tap OCT-
+release GLO
+expect note 2 1 3 0
+expect lane 2 1 e1 1
+expect lane 2 1 e2 0
+expect lane 2 1 e3 0
+press GLO
+tap OCT+
+release GLO
+expect note 2 1 3 60
+expect lane 2 1 e1 1
+expect lane 2 1 e2 1
+expect lane 2 1 e3 0
+undostats
+# the Debug page: its undo / redo row, the stages held and undone, of 16 (undo_debug.png)
+expect undos 10
+expect redos 1
+tap GLO
+tap GLO                   # (GLO again on a GLO page: Mix, whatever it remembered)
+expect page Mix
+turn SELECT 8
+expect page Debug
+wait 40
+shot undo_debug.png

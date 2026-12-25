@@ -1,0 +1,401 @@
+# (landing 5a, A6) Master FX, GLO's fifth page: the slot page for a place that offers the whole catalog (as a kit's
+# Insert 2 does), turned by the page's own knobs. PRESETS steps the catalog in EF_ORDER (a row the pool would refuse
+# said NO MEMORY), SEL lists the catalog then the effect's extras, a delay's knobs read as the delay's, mix 0 gives the
+# slot's memory back and turning it up claims again, HOME + a knob the effect's default, CCs 20 / 21 / 22 / 23 / 29 in
+# and out on the master's channel (11), saved and loaded. Every value is turned on the page, not set by `mst`.
+wait 300
+listen                    # (a screen reader on: what is said is kept for `said`)
+projnew
+wait 300
+knob 12 engine lush               # (FX II on lush, 33 blocks: the pool's pressure these counts were written at -- a
+wait 200                          # new project's FX II is lush S, 17, since LOOM e1bbf4ea, 2026-12-18)
+tap GLO
+tap GLO                   # (GLO again on a GLO page: Mix, whatever it remembered)
+expect page Mix
+turn SELECT 4
+expect page Master_FX
+expect mst.color 0
+expect mst.camount 40
+expect mst.cmix 127
+expect slot mstr 1 1              # (off asks none: held)
+# PRESETS: EF_ORDER from off: drive (its defaults 64, 64; the third knob it has not), rat, fold
+turn PRESET 1
+wait 40
+expect mst.color 1
+expect mst.camount 64
+expect mst.ctone 64
+expect mst.ck3 0
+expect knobtext 1 50%
+expect knobtext 4 100%
+turn PRESET 1
+wait 40
+expect mst.color 17               # (rat: distort, filter, level, its defaults 70, 50, 80)
+expect mst.camount 70
+expect mst.ctone 50
+expect mst.ck3 80
+expect knobtext 3 63
+turn PRESET 1
+wait 40
+expect mst.color 2                # (fold)
+turn PRESET -3
+wait 40
+expect mst.color 0
+# the knobs turn their values: KNOB 1 the first, 2 the second, 3 the third, 4 the mix
+turn PRESET 2
+wait 40
+expect mst.color 17
+spin K1 5
+spin K2 -4
+spin K3 7
+spin K4 -27
+expect mst.camount 75
+expect mst.ctone 46
+expect mst.ck3 87
+expect mst.cmix 100
+expect knobtext 4 79%
+expect knobtext 1 59
+expect knobtext 2 36
+expect knobtext 3 68
+# HOME + KNOB 1: the effect's default (rat's 70), said
+wait 1100
+press HOME
+spin K1 3
+release HOME
+expect mst.camount 70
+said distort 55
+press HOME
+spin K3 -2
+release HOME
+expect mst.ck3 80
+said level 63
+# the mix back to 127 by HOME + KNOB 4 (the master's own default)
+press HOME
+spin K4 3
+release HOME
+expect mst.cmix 127
+# the catalog in EF_ORDER from off: each step the next row that the pool serves, at its own defaults
+turn PRESET -2
+wait 40
+expect mst.color 0
+turn PRESET 1
+wait 40
+expect mst.color 1                # (drive)
+turn PRESET 1
+wait 40
+expect mst.color 17                # (rat)
+turn PRESET 1
+wait 40
+expect mst.color 2                # (fold)
+turn PRESET 1
+wait 40
+expect mst.color 3                # (crush)
+turn PRESET 1
+wait 40
+expect mst.color 4                # (ring)
+turn PRESET 1
+wait 40
+expect mst.color 5                # (tilt)
+turn PRESET 1
+wait 40
+expect mst.color 6                # (tape)
+turn PRESET 1
+wait 40
+expect mst.color 7                # (sampler)
+turn PRESET 1
+wait 40
+expect mst.color 8                # (lofi)
+turn PRESET 1
+wait 40
+expect mst.color 13                # (tremolo)
+turn PRESET 1
+wait 40
+expect mst.color 19                # (the gate: after the tremolo, LOOM 7c312d88's order)
+turn PRESET 1
+wait 40
+expect mst.color 9                # (phaser)
+turn PRESET 1
+wait 40
+expect mst.color 15                # (univibe)
+turn PRESET 1
+wait 40
+expect mst.color 10                # (chorus)
+turn PRESET 1
+wait 40
+expect mst.color 16                # (juno)
+turn PRESET 1
+wait 40
+expect mst.color 14                # (autowah)
+turn PRESET 1
+wait 40
+expect mst.color 11                # (delay)
+expect mst.camount 83
+expect mst.ctone 56
+expect mst.ck3 64
+expect mst.cx1 64                 # (the fine's centre)
+expect mst.cx2 127                # (the width)
+expect knobtext 1 1/8
+expect knobtext 2 44
+expect knobtext 3 50
+expect poolfree 9                 # (66 blocks: the sends' 45 and the delay's 12)
+wait 40
+shot master_fx_delay.png
+# the delay's knobs: the time a note value a click (1/8, then 1/4T), the repeats and the tone their numbers
+spin K1 1
+wait 40
+expect mst.camount 97
+expect knobtext 1 1/4T
+spin K1 -1
+wait 40
+expect mst.camount 84             # (the middle of 1/8's division)
+expect knobtext 1 1/8
+spin K2 6
+spin K3 -4
+expect mst.ctone 62
+expect mst.ck3 60
+expect knobtext 2 48
+expect knobtext 3 47
+# SEL: the catalog in its groups, then the effect's extras (the delay's fine and width); another effect's are not there
+tap SEL
+wait 40
+expect listopen 1
+expect listrow.off 1
+expect listrow.drive 1
+expect listrow.rat 1
+expect listrow.delay 1
+expect listrow.reverb 1
+expect listrow.rumble 1
+expect listrow.more_knobs 1
+expect listrow.FINE 1
+expect listrow.WIDTH 1
+expect listrow.TYPE 0
+expect listrow.DAMP 0
+expect listrow.Mix 0              # (not the GLO group's other pages)
+row FINE
+turn ALGO 1
+wait 40
+expect mst.cx1 65
+row WIDTH
+turn ALGO -1
+wait 40
+expect mst.cx2 126
+tap SEL
+wait 40
+expect listopen 0
+# mix 0: the stage is skipped and the delay's blocks come back once it has faded; turned up, it claims them again
+spin K4 -200
+wait 400
+expect mst.cmix 0
+expect knobtext 4 0%
+expect poolfree 21
+spin K4 200
+wait 400
+expect mst.cmix 127
+expect poolfree 9
+turn PRESET 1
+wait 40
+expect mst.color 18                # (rumble)
+turn PRESET 1
+wait 40
+expect mst.color 12                # (reverb)
+expect mst.camount 64             # (reverb: size, decay, tone; its extras the type, lush S, and the damp: the
+expect mst.ctone 64               # catalog's since LOOM e1bbf4ea)
+expect mst.ck3 56
+expect mst.cx1 12
+expect mst.cx2 48
+expect knobtext 4 100%
+# the reverb's type is the first extra (SEL's TYPE row), in the row's order (lush S first, the plate last): a mode the pool
+# would refuse is stepped past, said -- the console's, lush and shimmer (33 each) -- and the turn lands on the plate
+tap SEL
+wait 40
+expect listrow.TYPE 1
+expect listrow.DAMP 1
+expect listrow.FINE 0             # (the delay's extras are gone with it)
+row TYPE
+turn ALGO 10
+wait 60
+said NO MEMORY PSX room
+expect mst.cx1 0
+tap SEL
+wait 40
+# HOME + KNOB 1 / 2 / 3: the reverb's own defaults, not the master's
+spin K1 -9
+spin K2 8
+spin K3 -6
+expect mst.camount 91             # (from the plate's own 100 40 44: the type turned set them, upstream's
+expect mst.ctone 48               # rv_defaults)
+expect mst.ck3 38
+expect knobtext 1 71
+expect knobtext 2 38
+expect knobtext 3 -26
+wait 1100
+press HOME
+spin K1 1
+release HOME
+expect mst.camount 64             # (the catalog's reverb defaults: lush S's 64 64 56)
+said size
+press HOME
+spin K2 1
+release HOME
+expect mst.ctone 64
+press HOME
+spin K3 1
+release HOME
+expect mst.ck3 56
+# the CCs on the master's channel (11) in: 20 scaled over the catalog's ids 0..19, 21 / 22 knob 1 / 2, 23 the mix, 29
+# knob 3; the page follows
+midi BA 14 4A
+midi BA 15 5A
+midi BA 16 1E
+midi BA 1D 64
+midi BA 17 50
+wait 60
+expect mst.color 11               # (0x4A = 74: 11 of 0..19, (74 * 19 + 63) / 127 = 11.6; LOOM 1158c677 alike)
+expect mst.camount 90
+expect mst.ctone 30
+expect mst.ck3 100
+expect mst.cmix 80
+expect knobtext 4 63%
+expect knobtext 1 1/4T
+expect knobtext 2 23
+expect knobtext 3 78              # (CC 29's 100 and CC 22's 30: the tone's 23 of 99)
+# and out: a knob's turn is its CC, scaled as it is (the effect's too, over 0..19)
+ccreset
+out
+spin K1 1
+wait 20
+expect mst.camount 110            # (the delay's time a division a click)
+expect_out USB BA 15 6E
+spin K2 1
+wait 20
+expect_out USB BA 16 1F
+spin K3 1
+wait 20
+expect_out USB BA 1D 65
+spin K4 1
+wait 20
+expect_out USB BA 17 51
+turn PRESET 1
+wait 40
+expect mst.color 18
+expect_out USB BA 14 78           # (rumble 18 of 0..19: (18 * 127 + 9) / 19 = 120)
+# saved and loaded: the effect, its knobs, its mix and its extras
+turn PRESET -1
+wait 40
+expect mst.color 11
+tap SEL
+wait 40
+row FINE
+turn ALGO 7
+wait 40
+expect mst.cx1 71
+tap SEL
+wait 40
+spin K3 5
+expect mst.ck3 69               # (the pick put the delay's own defaults back: 83, 56, 64)
+projsave 3 FX
+projnew
+wait 300
+expect mst.color 0
+expect mst.cx1 0
+projload 3
+wait 300
+expect mst.color 11
+expect mst.cmix 81
+expect mst.ck3 69
+expect mst.camount 83
+expect mst.ctone 56
+expect mst.cx1 71
+expect page Master_FX
+expect poolfree 9
+# undo: the loaded delay (fine 71, width 127, third knob 69) gets its width turned, then rumble is picked, which puts the
+# extras at its own zeros; GLO + OCT- (as masterdrive.xy) brings back the delay with its extras and knobs, and the
+# width's turn is its own stage under it
+wait 1100
+tap SEL
+wait 40
+row WIDTH
+turn ALGO -4
+wait 40
+expect mst.cx2 123
+tap SEL
+wait 40
+wait 1100
+turn PRESET 1
+wait 40
+expect mst.color 18
+expect mst.cx1 0
+expect mst.cx2 0
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect mst.color 11
+expect mst.cx1 71
+expect mst.cx2 123
+expect mst.ck3 69
+expect knobtext 3 54
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect mst.color 11
+expect mst.cx2 127
+# the pool nearly full: six choruses on T2..T7 (18 blocks) leave 3 beside the sends; the master's tape takes one, and
+# PRESETS on to autowah; the delay (12) would find no memory and is passed, said; the delay and the reverb are marked
+# in the list and refused from it
+projnew
+wait 300
+knob 12 engine lush               # (FX II on lush, 33 blocks: the pool's pressure these counts were written at -- a
+wait 200                          # new project's FX II is lush S, 17, since LOOM e1bbf4ea, 2026-12-18)
+knob 2 i2ef chorus
+knob 3 i2ef chorus
+wait 200
+knob 4 i2ef chorus
+knob 5 i2ef chorus
+knob 6 i2ef chorus
+knob 7 i2ef chorus
+wait 200
+expect poolfree 3
+tap GLO
+tap GLO
+turn SELECT 4
+expect page Master_FX
+turn PRESET 7
+wait 40
+expect mst.color 6                # (tape: drive, rat, fold, crush, ring, tilt before it)
+expect poolfree 2
+turn PRESET 1
+wait 40
+expect mst.color 7                # (sampler)
+turn PRESET 8
+wait 40
+expect mst.color 14               # (autowah, past lofi .. juno, the gate among them: 7c312d88's order)
+expect poolfree 3
+turn PRESET 1
+wait 40
+expect mst.color 18               # (rumble: the delay (12) would find no memory, passed, said)
+said NO MEMORY delay
+expect msg NO_MEMORY_DELAY
+turn PRESET -1
+wait 40
+expect mst.color 14
+# the list marks what it would refuse and SEL says so on such a row, leaving the effect as it was
+tap SEL
+wait 40
+expect listrow.delay 1
+expect listrow.reverb 1
+row delay
+tap SEL
+wait 40
+said NO MEMORY delay
+expect mst.color 14               # (a refusal leaves the list up and the effect as it was)
+expect poolfree 3
+expect listopen 1
+row reverb
+tap SEL
+wait 40
+said NO MEMORY reverb
+expect mst.color 14
+tap HOME
+wait 40
+expect listopen 0

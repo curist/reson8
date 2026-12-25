@@ -1,0 +1,48 @@
+# Every assigned pattern gets a full-width line; occupied ones carry the track colour.
+# In 7/8 T1, T2 and T3 last a bar, T4 is muted, T5 has no pattern, T6 and T7 are the extremes of PAT LEN and SCALE.
+wait 300
+projnew
+bpm 120
+meter 7/8
+pat 1 1 14 1
+pat 2 1 7 2
+pat 3 1 28 h
+pat 4 1 14 2
+pat 5 1 256 16
+pat 6 1 256 16
+pat 7 1 1 h
+pat 8 1 7 1
+scenedef 2 1 1 1 1 - 1 1 1 1 1
+scenemute 2 ...x.....x.
+scene 2
+wait 2400
+expect page Arrange
+expect spat2.5 256
+fbdump empty.fb
+step 1 1 1 1
+step 2 1 1 62
+step 3 1 1 64
+step 4 1 1 65
+step 5 1 1 67
+step 6 1 256 72
+step 7 1 1 69
+step 8 1 1 71
+step 9 1 1 1
+step 10 1 1 1
+wait 200
+fbdump mixed.fb
+
+# A long populated MOD pattern must leave all ten lines alone.
+scenemod 2 1
+modpat 1 32 4
+modlane 1 mst pump step
+modval 1 mst pump 1 40
+wait 200
+fbdump mod.fb
+shot mixed.png
+tap PLAY
+wait 760
+expect step 1 6
+expect step 8 6
+fbdump playing.fb
+shot playing.png

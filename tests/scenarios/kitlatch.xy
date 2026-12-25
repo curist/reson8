@@ -1,0 +1,160 @@
+# A kit page's own button latches the steps. Releasing either key first keeps the editor.
+wait 300
+expect trk 1
+tap ENV
+tapkey b1
+listen
+key w5 down
+tap ENV
+expect hint KNOBS_lock|SELECT_page|HOME_done
+key w5 up
+wait 350
+expect editor 1
+expect held 0
+expect sel 32
+expect page Amp_env
+expect hint KNOBS_lock|SELECT_page|SEL+KNOB_clear|HOME_done
+expect note 1 1 6 0
+expect keys .....#.......... -#---------
+said step 6, snare, Amp env
+tapkey w7
+expect sel 128
+expect note 1 1 8 0
+turn SELECT 1
+expect page Filter
+tap ENV
+expect page Amp_env
+tap LFO
+expect page LFO
+expect sel 128
+press LFO
+tapkey w9
+release LFO
+expect sel 512
+expect drumhits 1
+expect tkmiss 0
+tap HOME
+expect page LFO
+expect sel 0
+press LFO
+tapkey w3
+release LFO
+expect drumhits 2
+expect editor 0
+expect note 1 1 4 0
+# A temporary lock turned to Filter before latching stays on Filter.
+tap ENV
+tapkey b1
+tapkey w4
+key w4 down
+turn SELECT 1
+press ENV
+key w4 up
+release ENV
+expect page Filter
+expect sel 16
+expect held 0
+lock 1 1 5 d2.cut 123
+lock 1 1 6 d2.cut 50
+lock 1 1 5 d2.decay 48
+press SEL
+turn K1 -1
+release SEL
+expect lock 1 1 5 d2.cut 255
+expect lock 1 1 6 d2.cut 50
+expect lock 1 1 5 d2.decay 48
+expect note 1 1 5 2
+expect listopen 0
+expect sel 16
+# A three-way turn cannot clear even a latched lock.
+key w5 down
+press SEL
+turn K1 -1
+release SEL
+key w5 up
+expect lock 1 1 6 d2.cut 50
+expect note 1 1 6 0
+expect listopen 0
+tapkey w4
+tap ARP
+expect editor 2
+expect page Filter
+expect sel 16
+expect knobname 1 TRICK_1
+expect hint KNOB_1_3_trick|KNOB_2_4_value|SELECT_chance|HOME_done
+press SEL
+turn K1 1
+release SEL
+expect lock 1 1 6 d2.cut 50
+turn K1 3
+turn K2 1
+expect ktrick1.1.5.2 3
+tap FX
+expect page Insert_1
+expect editor 1
+expect sel 16
+tap SEL
+expect listrow.REMOVE_snare 1
+tap FX
+expect listopen 0
+expect sel 16
+tap EDIT
+expect page Engine
+tapkey b2
+expect dsound 3
+turn PRESET 1
+expect dsound 2
+tap SEL
+tapkey w7
+tap HOME
+expect listopen 0
+expect editor 1
+expect sel 128
+tap SEQ
+expect page Steps
+expect editor 0
+expect sel 0
+# In the other order the button keeps the keys playing. Every group latches on its own button.
+tap EDIT
+key w1 down
+tap EDIT
+key w1 up
+expect editor 1
+expect sel 2
+tap HOME
+tap FX
+key w2 down
+tap FX
+key w2 up
+expect editor 1
+expect sel 4
+tap HOME
+tap LFO
+key w3 down
+tap LFO
+key w3 up
+expect editor 1
+expect sel 8
+# The SEL press cannot widen to a pattern clear if HOME closes the editor.
+lock 1 1 7 lspeed 90
+press SEL
+tap HOME
+turn K2 1
+release SEL
+expect editor 0
+expect lock 1 1 7 lspeed 90
+expect tkmiss 0
+# Key first, then LFO, then SEL opens the step list. REC dismisses both layers.
+key w5 down
+press LFO
+tap SEL
+expect listrow.CLEAR_STEP 1
+expect editor 1
+tap REC
+expect listopen 0
+expect editor 0
+expect sel 0
+key w5 up
+release LFO
+tap REC
+expect note 1 1 6 0

@@ -1,0 +1,8 @@
+SPDX-License-Identifier: MPL-2.0
+The images in this directory cannot carry a licence line of their own
+
+  screen-*.png, theme-*.png   every one is this tree's own screen output: shot by tools/manual_screens.xy in the host simulator
+                 (its framebuffer) and scaled nearest-neighbour by tools/gen_screens.sh. No third party's image is in
+                 any of them.
+
+The work is the licence of the code that makes them (tools/manual_screens.xy and tools/gen_screens.sh, MPL-2.0).

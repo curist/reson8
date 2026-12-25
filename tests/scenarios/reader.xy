@@ -1,0 +1,137 @@
+# the screen reader: what it hears on the main paths
+wait 200
+tap SEQ
+listen
+where
+said Steps
+tap EDIT
+wait 400
+said Engine
+turn K1 1
+wait 400
+said 
+tap HOME
+wait 400
+said Arrange
+turn K1 1
+wait 400
+said TEMPO
+tapkey w1
+wait 300
+said NEW SCENE S2
+tap SEQ
+wait 400
+tapkey w0
+said step 1 on
+press REC
+wait 1000
+release REC
+wait 400
+said REC button
+tap SEL
+wait 400
+said list
+tap HOME
+tap PLAY
+wait 300
+said Play
+tap PLAY
+wait 300
+said Stop
+# a help card whose first line ends in a comma reads on, not ",." (LOOM 44dbf976): SEQ's from Arrange
+tap HOME
+wait 400
+press SEQ
+wait 1000
+release SEQ
+wait 400
+said Hold SEQ and play notes, then press steps
+speakdump
+
+# ---- Band: the track, its sound, its octave and whether it is kept, then the list's place and what narrows it
+tap HOME
+preset 3 rubber
+preset 4 grand
+track 3
+wait 600
+listen
+turn SELECT -1
+wait 600
+said Band, page 3 of 3. T3 rubber, octave -2. bass 4/22: ROLE bass, ENGINE all.
+# ALGORITHM picks a track: the new one is said, though nothing else on the page may differ
+turn ALGO 1
+wait 600
+said Band, page 3 of 3. T4 grand. keys 1/
+preset 3 grand
+wait 600
+listen
+turn ALGO -1
+wait 600
+said T3 grand. keys 1/
+turn ALGO 1
+wait 600
+said T4 grand. keys 1/
+# a turn of PRESETS, OCT, ROLE and ENGINE: what changed
+turn PRESET 1
+wait 600
+said keys 2/
+tap OCT+
+wait 600
+said OCTAVE +1
+turn K1 1
+wait 600
+said ROLE pluck
+turn K2 1
+wait 600
+said ENGINE
+# KEEP: its row, and on the page after
+tap SEL
+wait 600
+said RANDOMIZE PRESET T4, action, 1 of
+turn SELECT 1
+wait 600
+said KEEP off, 2 of
+turn ALGO 1
+wait 600
+said KEEP on
+tap SEL
+wait 600
+said T4 ep200, octave +1, kept. pluck -/
+# another sound at random: the row is dimmed while the track is kept, and says why
+tap SEL
+wait 600
+turn SELECT -1
+wait 600
+said RANDOMIZE PRESET kept, not available
+tap HOME
+# a kit and a MIDI track have no octave, whatever their parameter holds
+param 1 oct 3
+turn ALGO -3
+wait 600
+said Band, page 3 of 3. T1 kit. kit -/11
+knob 5 engine midi
+param 5 oct 3
+turn ALGO 4
+wait 600
+said Band, page 3 of 3. T5 midi. midi: ROLE none, ENGINE none.
+# the OCT buttons' card there: the track's octave (elsewhere the keys')
+track 3
+wait 600
+listen
+press OCT+
+wait 1000
+release OCT+
+wait 400
+said OCT+ button. Track octave. Press to move a synth track's notes an octave, two at most. Hold SEQ for the keyboard's octave, GLO to undo and redo.
+press OCT-
+wait 1000
+release OCT-
+wait 400
+said OCT- button. Track octave.
+tap EDIT
+wait 400
+press OCT-
+wait 1000
+release OCT-
+wait 400
+said OCT- button. Octave.

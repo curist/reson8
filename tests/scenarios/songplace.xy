@@ -1,0 +1,68 @@
+# The song's place, the gate's and jet's feed (spec 2026-12-16 section 1): efx_song as render_sub publishes it, the last
+# stretch's start in sixteenths ("expect song": to 1e-3). engine.c song_place takes the sequencer's at every stretch
+# (seq_song_six, seq_song_inc) and, where the transport gives none, runs it on at the tempo's increment. The values are
+# the look-ahead's (the default); tests/host/lookahead_test.sh plays this with it off and on (the expects left out) and
+# compares each stretch's place (LOOM_SONG_LOG) up to the tempo change at the end (Task 0's rule: the change lands a
+# block later with the look-ahead). A block is 256 frames: 0.04644 sixteenths at 120 BPM, 0.03483 at 90
+wait 100
+track 2
+tap SEQ
+bpm 120
+# stopped from the boot: the place runs on at the tempo's increment (120 / (15 * 44100) a frame), finite
+expect song 1.43964
+wait 6
+expect song 1.48608
+# a tempo turned while stopped: no step in the place, the new slope from the next stretch on (the block just begun
+# still ran on at 120's)
+bpm 90
+wait 6
+expect song 1.53252
+wait 6
+expect song 1.56735
+bpm 120
+wait 50
+# playing at 120 from frame 11,264: the place is the frames since the PLAY over 5,512.5 (47,104 and 91,392 frames on)
+tap PLAY
+wait 1000
+expect song 8.54494
+wait 1000
+expect song 16.57905
+tap PLAY
+wait 300
+# a count-in of a bar from frame 119,808 (a block's start): its downbeat at 208,008, 136 frames into its block. The
+# stretch starting there gets 0 (the block before it ran on), the next block's first stretch 120 frames on (0.02177)
+countin 1
+press REC
+tap PLAY
+release REC
+wait 1923
+expect song 0
+wait 6
+expect song 0.02177
+wait 500
+tap PLAY
+wait 300
+expect playing 0
+# REC waiting for its first key (no transport clock: the place runs on), then the key: the transport starts at a
+# block's first frame -- live the block that takes the key, with the look-ahead the block its pass begins (spec 1.2;
+# here 259,840) -- and that stretch's place is 0. 4 sixteenths on, a stretch that a sixteenth starts
+countin note
+press REC
+tap PLAY
+release REC
+wait 200
+expect playing 1
+key 0 down
+wait 7
+expect song 0
+key 0 up
+wait 500
+expect song 4
+echo place: the tempo change (the look-ahead's comparison stops here)
+# the tempo change, last: 140 BPM mid-sixteenth. The sixteenth in progress keeps 120's, the next ones 140's
+bpm 140
+wait 300
+expect song 6.64349
+tap PLAY
+wait 100
+expect playing 0

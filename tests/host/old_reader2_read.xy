@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: MPL-2.0
+# what the build before the page pool does with the store old_reader2_make.xy wrote (@STORE@, @AFTER@ are the runner's;
+# @OPEN@ the slot loaded: 1 for the build's own store, 8 (none: NPROJ) for the one it refuses): slot 2 opened by the
+# project list's own call, then an edit and the autosave's wait, and the store as it stands after
+storeload @STORE@
+presetsreload
+listen
+projload 2
+wait 100
+@SAID@
+expect projslot @OPEN@
+bpm 140
+knob 2 cut 20
+wait 4500
+storesave @AFTER@

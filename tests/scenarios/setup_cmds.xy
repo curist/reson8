@@ -1,0 +1,43 @@
+# (S1a) what a project saves in its patterns and its Setup, now with a score command each: a pattern's record
+# quantise, CLICK, the count-in, REC's mode, where a scene's key waits; kept over a save and a load.
+wait 300
+projnew
+wait 100
+pat 2 3 16
+quant 2 3 50
+metronome on
+countin 2
+recmode replace
+sceneat end
+expect metronome 2
+expect countin 2
+expect recmode 2
+expect sceneat 1
+expect patquant 2 3 50
+expect patquant 2 1 100
+projsave 3
+projnew
+wait 100
+expect metronome 1
+expect countin 0
+expect recmode 0
+expect sceneat 0
+projload 3
+wait 100
+expect metronome 2
+expect countin 2
+expect recmode 2
+expect sceneat 1
+expect patquant 2 3 50
+# SWITCH SCENES AT: every 2 or 4 bars, kept with the project beside Bluetooth's own bit, and back
+sceneat 4
+expect sceneat 4
+projsave 3
+sceneat bar
+expect sceneat 0
+projload 3
+expect sceneat 4
+sceneat 2
+expect sceneat 2
+sceneat end
+expect sceneat 1

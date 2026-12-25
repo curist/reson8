@@ -1,0 +1,303 @@
+# SPDX-License-Identifier: MPL-2.0
+# frames (the wavetable engine): EDIT's Sub page is its scan envelope - X1 the depth, X2 the attack, X3 the decay, X4
+# the direction - drawn as the path the scan takes over a note from where the scan knob and the LFO put it. Its E1 is
+# the table, by name. The page walk is engine_pages.xy's; this is the page's own bytes, a lock on the scan, the LFO on
+# it, and the picture (the host's frames_scan_* checks read the same numbers off the voice).
+wait 300
+projnew
+knob 1 engine frames
+expect par1.engine 7
+expect par1.x1 0
+expect par1.x2 0
+expect par1.x3 0
+expect par1.x4 0
+tap EDIT
+turn SELECT 3
+expect page Sub
+wait 400
+shot frames_hold.png
+# the four: a depth, an attack that takes a while, a decay, and up
+turn K1 64
+expect par1.x1 64
+turn K2 60
+expect par1.x2 60
+turn K3 60
+expect par1.x3 60
+wait 200
+shot frames_rise.png
+turn K4 1
+expect par1.x4 1
+wait 200
+shot frames_fall.png
+# E1 is the table, nine by name
+knob 1 e1 nasal
+expect par1.e1 1
+knob 1 e1 shapes
+expect par1.e1 0
+# the LFO on the scan: the synth module's knob 1, named by the engine's own list
+knob 1 ltype wave
+knob 1 lspeed 0
+knob 1 lamt 72
+knob 1 ldest synth
+knob 1 lx scan
+expect par1.lx 1
+knob 1 lx2 square
+expect par1.lx2 0
+# a lock on the scan, on two steps: the byte the sound plays there, the page's own elsewhere
+lock 1 1 1 e2 40
+lock 1 1 2 e2 100
+expect lock 1 1 1 e2 40
+expect lock 1 1 2 e2 100
+expect par1.e2 40
+# ---- the picture (pages.c pic_wave): the table's sixteen frames stacked front (scan 0) to back, faint, and the one
+# the scan reads drawn bright at its place in the stack, bent and rippled. It follows the *voice* while MOD VIEW reads
+# the track (the engine's tuple, synth.h synth_mod fr_*) and the panel's four bytes otherwise, never a mix: the pairs
+# below are what tells those apart, and tests/host/frames_pic_test.py compares them, in the picture's box alone
+# (the engine's name and the track's name are outside it). The numbers behind the pixels are the host's
+# frames_mod_* (the tuple) and frames_value_* (the drawing's read) cases.
+knob 1 ltype off                 # (nothing but what the cases set moves the scan: the LFO above is off again)
+knob 1 x1 0
+knob 1 x2 0
+knob 1 x3 0
+knob 1 x4 0
+knob 1 e1 3                      # the table
+knob 1 e2 40                     # the scan: 4.72 frames of the 15
+knob 1 e3 20                     # the bend
+knob 1 e4 0                      # no ripple
+turn SELECT -3
+expect page Engine
+expect modview 1
+load 0                           # (the overload guard's MOD VIEW never trips on a slow host: the load forced low)
+wait 900                         # (silent, and the picture's clock eased out: a still picture)
+fbdump pic_knob.fb               # the panel's picture, nothing sounding
+# sound it with the panel's numbers alone: the voice's scan is the knob's, and the picture is the same bytes - the
+# tuple's scale is the panel's, checked on the pixels it moves
+play 1 C4 on
+wait 250
+fbdump pic_quiet.fb
+# the scan envelope moves the voice's scan with no knob touched (an attack at once, a 10 s decay: it stays moved for
+# the whole case). The picture must not be the knob's one any more
+knob 1 x1 127
+knob 1 x2 0
+knob 1 x3 127
+play 1 C4 off
+wait 600
+play 1 C4 on
+wait 250
+fbdump pic_live.fb
+# MOD VIEW off, the same note still sounding and the live scan still elsewhere: the panel's picture again
+tap GLO
+tap GLO                   # (GLO again on a GLO page: Mix, whatever it remembered)
+tap SEL
+row SHOW MODULATION
+wait 50
+turn ALGO -1
+wait 100
+expect modview 0
+tap GLO
+tap EDIT
+expect page Engine
+wait 200
+fbdump pic_off.fb
+# and on again, the same held note: the voice's again (the live scan has moved on: the case cannot pass on the
+# MOD VIEW-off dump merely being the same still picture)
+tap GLO
+tap GLO                   # (GLO again on a GLO page: Mix, whatever it remembered)
+tap SEL
+row SHOW MODULATION
+wait 50
+turn ALGO 1
+wait 100
+expect modview 1
+tap GLO
+tap EDIT
+expect page Engine
+wait 250
+fbdump pic_live2.fb
+play 1 C4 off
+wait 900
+# the panel's picture is the panel's: scan 40 against 100, and bend 20 against 0 (MOD VIEW off: the panel's either way)
+tap GLO
+tap GLO                   # (GLO again on a GLO page: Mix, whatever it remembered)
+tap SEL
+row SHOW MODULATION
+wait 50
+turn ALGO -1
+wait 100
+expect modview 0
+tap GLO
+tap EDIT
+expect page Engine
+knob 1 e2 100
+wait 200
+fbdump pic_scan100.fb
+knob 1 e2 40
+knob 1 e3 0
+wait 200
+fbdump pic_bend0.fb
+knob 1 e3 20
+# silent, settled and nothing moved: the same bytes a second apart
+wait 1000
+fbdump pic_still_a.fb
+wait 1000
+fbdump pic_still_b.fb
+# ripple alone: the knob's own values, silent and settled (the clock's phase is the same in both: it has stopped)
+knob 1 e4 60
+wait 200
+fbdump pic_ripple.fb
+# and while the track sounds the ripple's second cycle slides: the same knobs, two dumps, the frame's clock moving
+play 1 C4 on
+wait 300
+fbdump pic_slide_a.fb
+wait 500
+fbdump pic_slide_b.fb
+play 1 C4 off
+wait 400
+# ---- what the picture's hash has to see (pages.c draw_engine) ----
+# The band is drawn again only when its key moves, so the key has to be the value the drawing takes, to the bit: two
+# scans a fraction of a frame apart are two pictures, and a key that rounds them together leaves the second undrawn.
+# And the table is the one wt_table_of names, since two bytes can name one table.
+#
+# (the panel's picture is the one these two cases can hold still: MOD VIEW reads the sounding voice, and the track is
+# silent here)
+tap GLO
+tap GLO                   # (GLO again on a GLO page: Mix, whatever it remembered)
+tap SEL
+row SHOW MODULATION
+wait 50
+turn ALGO 1
+wait 100
+expect modview 1
+tap GLO
+tap EDIT
+expect page Engine
+knob 1 e4 0                    # (no ripple: the picture is still, so a difference is the thing the case changed)
+# the table's byte past the nine it has draws the last one: 8 and 9 are one picture (and one key)
+knob 1 e1 8
+wait 200
+fbdump pic_table8.fb
+knob 1 e1 9
+wait 200
+fbdump pic_table9.fb
+knob 1 e1 3
+# one knob byte of the scan (40 -> 41): two pictures
+knob 1 e2 40
+wait 200
+fbdump pic_step40.fb
+knob 1 e2 41
+wait 200
+fbdump pic_step41.fb
+knob 1 e2 40
+# the live scan creeping: X1 20 of the travel under a 10 s attack, and the dumps a frame or two apart, so the scan
+# moves a fraction of a frame between them — the size of change a rounded key swallows
+knob 1 x1 20
+knob 1 x2 127
+knob 1 x3 0
+play 1 C4 on
+wait 400
+fbdump pic_creep_a.fb
+wait 20
+fbdump pic_creep_b.fb
+play 1 C4 off
+wait 600
+# ---- the band's own "already drawn": the values compared, not hashed ----
+# Two legal silent settings whose 32-bit key came out equal ((4,61,27,0) and (5,73,117,0)): the picture must be drawn
+# again — a hash cannot be made collision-free over four floats, so this engine compares the values it draws from.
+knob 1 e1 4
+knob 1 e2 61
+knob 1 e3 27
+knob 1 e4 0
+knob 1 x1 0
+wait 200
+fbdump pic_collide_a.fb
+knob 1 e1 5
+knob 1 e2 73
+knob 1 e3 117
+wait 200
+fbdump pic_collide_b.fb
+# the table's byte past the nine it has, stored raw (`param` writes the byte; the knob's command clamps it to 8): the
+# clamp is the picture's own, where the key and the drawing meet — so a byte 9 is table 8's picture, keyed as 8, and the
+# band is not drawn again for it; a draw made while the raw byte stands still keys table 8
+param 1 e1 8
+wait 200
+expect pictable 8
+picreset
+param 1 e1 9
+expect par1.e1 9           # (the byte is stored raw: 9, past the nine tables)
+wait 200
+expect pictable 8
+expect picdraws 0
+knob 1 e2 41
+wait 200
+expect picdraws >0
+expect pictable 8
+knob 1 e2 40
+param 1 e1 3
+wait 200
+# ---- a lock landing between two slices of one banded draw ----
+# The band is drawn in several slices and par_now() rereads the interrupt's locks on every one: a lock that lands inside
+# one draw would give the later slices another moment, and the next frame — whose first slice already reads the new
+# value, as the record does — would skip the mixed band and leave it on the screen. The picture resolves its values once
+# a frame, so every slice draws one moment's.
+# picbetween PARAM VALUE arms the lock's landing: par_now's second read of the frame the change draws in, and then it
+# stays (none: off).
+knob 1 e1 3
+knob 1 e3 20
+knob 1 e4 0
+knob 1 e2 46
+wait 300
+fbdump pic_lock_46.fb          # (46's own picture: the control)
+knob 1 e2 100
+wait 300
+fbdump pic_lock_100.fb         # (100's: what a stale first slice would show, a long way from 46)
+knob 1 e2 40
+wait 300
+picbetween e2 46               # (the lock lands inside the next draw)
+knob 1 e2 100                  # (a change that draws it: the band's slices straddle the lock)
+wait 1000
+fbdump pic_lock_now.fb         # (46's picture whole, not 100's first slice over 46's rest)
+picbetween none
+knob 1 e2 40
+wait 300
+# the same landing on the table (E1) rather than the scan: the whole stack moves, so a first slice from before the lock
+# is plain to see (picbetween e1 3: the lock's table is 3, the drawing frame's first slice reads the knob's 8)
+knob 1 e2 40
+knob 1 e1 3
+wait 300
+fbdump pic_tlock_3.fb          # (3's picture: the control)
+knob 1 e1 8
+wait 300
+fbdump pic_tlock_8.fb          # (8's: what a stale first slice would show)
+knob 1 e1 3
+wait 300
+picbetween e1 3
+knob 1 e1 8
+wait 1000
+fbdump pic_tlock_now.fb        # (3's picture whole, not 8's first slice over 3's rest)
+picbetween none
+knob 1 e1 3
+wait 300
+# ---- under the load guard the picture stops moving, as every MOD VIEW value does ----
+# A held note with its ripple on: the picture slides while it sounds (pic_clock advances pic_f, and the clock is part of
+# what the picture compares). Under the guard MOD VIEW stops reading the voice (mod_take, pages.c), and the picture's
+# own phase must stop with it — one still moment for the comparison and the drawing — while an explicit knob edit still
+# draws it. The load is forced through the guard's own input ("load N", host.c), as guard.xy's cases are.
+knob 1 e4 60
+play 1 C4 on
+wait 400
+fbdump pic_guard_slide_a.fb       # (the control: sounding, unguarded, the ripple slides)
+wait 500
+fbdump pic_guard_slide_b.fb
+load 85                           # (over 80 %: MOD VIEW's guard, under the voice guard's 85)
+wait 900                          # (the guard's averaged load settles)
+expect modview 0
+fbdump pic_guard_still_a.fb
+wait 500
+fbdump pic_guard_still_b.fb       # (still: the same bytes as pic_guard_still_a.fb)
+knob 1 e2 100                     # (an explicit edit still draws: the knob path is not suppressed)
+wait 200
+fbdump pic_guard_edit.fb
+knob 1 e2 40
+load 0
+wait 900
+play 1 C4 off

@@ -1,0 +1,12 @@
+The hybrid engine's builtin piano (tools/hybrid_cal.py): VCSL (Versilian Community Sample Library, https://github.com/sgossner/VCSL), CC0 1.0, commit c1ea7bc,
+Kawai grand, sustain, velocity layer 3, round robin 1 (VCSL's names run an octave low: A#-1 sounds A0).
+piano.rec and piano.atk are derived from these eight recordings (MIDI root, file, SHA-256):
+
+  27  GPiano_sus_D#0_v3_rr1_Player.wav  cc9735da03fe7b1ad735cf7e716c157251df00e983d9aafa3fc62f172074484e
+  36  GPiano_sus_C1_v3_rr1_Player.wav  1b9d363216bf0aec37aae00a4ad1cf69297d0f341eca397db4df83f6e58f15db
+  48  GPiano_sus_C2_v3_rr1_Player.wav  5d22de6d71e3accb05e2dea5c5208856ac2361c45e26079bffac7b1a98e9360d
+  60  GPiano_sus_C3_v3_rr1_Player.wav  98496ea0d77ba1a753bc390b499267e9dc0b9015f9f928ab6f26bff39daef9a4
+  70  GPiano_sus_A#3_v3_rr1_Player.wav  2148d254dc414ff1ca7f31519aa1caf9205c8fcdf32e962953ac8bd99f89c6ab
+  80  GPiano_sus_G#4_v3_rr1_Player.wav  438eda14b4d10be6f46ef38dcd0080d10e5979b065e5bee0d2bb9b98d7817d8a
+  90  GPiano_sus_F#5_v3_rr1_Player.wav  75f2e9411888439c13d111c0965481da96099a385578f903161d6de79afb5ddb
+ 102  GPiano_sus_F#6_v3_rr1_Player.wav  fcd33d459fcb9417aa92eb231b9a82d7c84db1a7a0876753ef7fb16518a1d14b

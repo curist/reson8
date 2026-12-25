@@ -1,0 +1,103 @@
+# a new project's bands (tools/bands.py; docs/superpowers/specs/2026-11-18-new-project-bands-design.md): each set by
+# name (bandnew NAME), T1 its factory kit, T2 a hybrid (and parlour's T5 and dusty's T6, the hybrid's flute), T2..T8
+# its presets with their own voice modes; the pick never
+# repeats the last set (bandpick: every last, 10,000 seeds)
+wait 300
+expect bandpick 1
+# parlour
+bandnew parlour
+wait 40
+expect par1.engine 1
+expect name1 76
+expect par1.d1.model 11
+expect par1.d1.k1 38
+expect par2.engine 2
+expect par3.engine 2
+expect par4.engine 2
+expect par5.engine 2
+expect par6.engine 3
+expect par7.engine 3
+expect par8.engine 3
+expect par2.e1 0
+expect par3.e1 2
+expect par4.e1 1
+# flute: the hybrid's held set since PM's flute was dropped
+expect par5.e1 3
+# keys
+bandnew keys
+wait 40
+expect par1.engine 1
+expect name1 76
+expect par1.d1.model 0
+expect par1.d1.k1 82
+expect par2.engine 2
+expect par3.engine 3
+expect par4.engine 3
+expect par5.engine 3
+expect par6.engine 3
+expect par7.engine 3
+expect par8.engine 3
+expect par2.e1 0
+# pm lead: mono, its own (the role draw forced T6 poly)
+expect par6.vmode 1
+# strings
+bandnew strings
+wait 40
+expect par1.engine 1
+expect name1 66
+expect par1.d1.model 11
+expect par1.d1.k1 36
+expect par2.engine 2
+expect par3.engine 2
+expect par4.engine 2
+expect par5.engine 4
+expect par6.engine 3
+expect par7.engine 3
+expect par8.engine 3
+expect par2.e1 1
+expect par3.e1 2
+expect par4.e1 0
+# chip
+bandnew chip
+wait 40
+expect par1.engine 1
+expect name1 87
+expect par1.d1.model 19
+expect par1.d1.k1 33
+expect par2.engine 2
+expect par3.engine 4
+# pulse ld: lofi's, since the pulse's chip retired (2026-11-21) and the band keeps the sound
+expect par4.engine 5
+expect par5.engine 4
+expect par6.engine 4
+expect par7.engine 4
+expect par8.engine 3
+expect par2.e1 0
+# pulse lead: poly, its own (the role draw forced T5 mono)
+expect par5.vmode 0
+# dusty
+bandnew dusty
+wait 40
+expect par1.engine 1
+expect name1 86
+expect par1.d1.model 11
+expect par1.d1.k1 34
+expect par2.engine 2
+expect par3.engine 3
+expect par4.engine 3
+expect par5.engine 3
+expect par6.engine 2
+expect par7.engine 3
+expect par8.engine 3
+expect par2.e1 1
+expect par6.e1 3
+shot new_band.png
+# NEW PROJECT draws one
+projnew
+wait 40
+expect band <5
+expect band >-1
+expect par2.engine 2
+projnew
+wait 40
+expect band <5

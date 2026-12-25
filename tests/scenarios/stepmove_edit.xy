@@ -1,0 +1,344 @@
+# Move and the latched step editors: OCT moves physically held steps in the lock and trick editors too. A latched
+# selection alone never moves notes; only keys still down start a move, the selection follows the moved steps so later
+# edits target them, and a released key never toggles a note. With all keys released OCT is bar navigation: a clamped
+# turn keeps the latch, an actual bar change closes it, and the notes and timing stay.
+wait 300
+# ---- lock editor, one key ----
+projnew
+wait 100
+turn ALGO 1
+expect trk 2
+tap SEQ
+step 2 1 1 60 90
+step 2 1 4 64 80
+step 2 1 7 67 70
+key w0 down
+wait 30
+tap LFO
+wait 30
+key w0 up
+wait 30
+expect editor 1
+expect sel 1
+key w0 down
+wait 30
+expect sel 1
+tap OCT+
+expect editor 1
+expect sel 2
+expect held 1
+expect note 2 1 1 0
+expect note 2 1 2 60
+# the lock edit reaches the moved step
+spin K2 1
+wait 40
+expect editor 1
+expect sel 2
+expect lane 2 1 lspeed 1
+expect lock 2 1 1 lspeed 255
+key w0 up
+wait 40
+expect held 0
+expect editor 1
+expect sel 2
+expect note 2 1 1 0
+expect note 2 1 2 60
+tap HOME
+wait 40
+expect editor 0
+expect sel 0
+
+# ---- lock editor, two keys, and a partial release before the first OCT ----
+projnew
+wait 100
+turn ALGO 1
+expect trk 2
+tap EDIT
+tap SEQ
+step 2 1 4 68 80
+step 2 1 7 67 70
+key w3 down
+wait 30
+tap LFO
+wait 30
+key w3 up
+wait 30
+key w3 down
+wait 20
+key w6 down
+wait 20
+tap OCT+
+expect editor 1
+expect sel 144
+expect note 2 1 4 0
+expect note 2 1 5 68
+expect note 2 1 7 0
+expect note 2 1 8 67
+key w6 up
+wait 20
+key w3 up
+wait 40
+expect held 0
+expect sel 144
+expect editor 1
+expect note 2 1 4 0
+expect note 2 1 5 68
+expect note 2 1 7 0
+expect note 2 1 8 67
+tap HOME
+wait 40
+# partial release before any OCT: only the key still down starts the move
+projnew
+wait 100
+turn ALGO 1
+expect trk 2
+tap EDIT
+tap SEQ
+step 2 1 4 68 80
+step 2 1 7 67 70
+key w3 down
+wait 30
+tap LFO
+wait 30
+key w3 up
+wait 30
+key w3 down
+wait 20
+key w6 down
+wait 20
+key w6 up
+wait 20
+expect sel 72
+expect held 8
+tap OCT+
+expect editor 1
+expect sel 16
+expect note 2 1 4 0
+expect note 2 1 5 68
+expect note 2 1 7 67
+expect note 2 1 8 0
+spin K2 1
+wait 40
+expect lane 2 1 lspeed 1
+expect lock 2 1 4 lspeed 255
+expect lock 2 1 7 lspeed 255
+key w3 up
+wait 40
+expect held 0
+expect editor 1
+expect sel 16
+expect note 2 1 4 0
+expect note 2 1 5 68
+expect note 2 1 7 67
+
+# ---- trick editor, one key, two keys, partial release ----
+projnew
+wait 100
+turn ALGO 1
+expect trk 2
+tap EDIT
+tap SEQ
+step 2 1 1 60 90
+key w0 down
+wait 30
+tap ARP
+wait 30
+key w0 up
+wait 30
+expect editor 2
+expect sel 1
+key w0 down
+wait 20
+tap OCT+
+expect editor 2
+expect sel 2
+expect note 2 1 1 0
+expect note 2 1 2 60
+spin K1 1
+wait 40
+expect comp 2 2 1
+expect comp 2 1 0
+key w0 up
+wait 40
+expect held 0
+expect editor 2
+expect sel 2
+expect note 2 1 1 0
+expect note 2 1 2 60
+tap HOME
+wait 40
+expect editor 0
+projnew
+wait 100
+turn ALGO 1
+expect trk 2
+tap EDIT
+tap SEQ
+step 2 1 4 68 80
+step 2 1 7 67 70
+key w3 down
+wait 30
+tap ARP
+wait 30
+key w3 up
+wait 30
+key w3 down
+wait 20
+key w6 down
+wait 20
+tap OCT+
+expect editor 2
+expect sel 144
+expect note 2 1 4 0
+expect note 2 1 5 68
+expect note 2 1 7 0
+expect note 2 1 8 67
+spin K1 1
+expect comp 2 5 1
+expect comp 2 8 1
+expect comp 2 4 0
+key w6 up
+key w3 up
+wait 40
+expect held 0
+expect editor 2
+expect sel 144
+tap HOME
+wait 40
+projnew
+wait 100
+turn ALGO 1
+expect trk 2
+tap EDIT
+tap SEQ
+step 2 1 4 68 80
+step 2 1 7 67 70
+key w3 down
+wait 30
+tap ARP
+wait 30
+key w3 up
+wait 30
+key w3 down
+wait 20
+key w6 down
+wait 20
+key w6 up
+wait 20
+tap OCT+
+expect editor 2
+expect sel 16
+expect note 2 1 4 0
+expect note 2 1 5 68
+expect note 2 1 7 67
+expect note 2 1 8 0
+key w3 up
+wait 40
+expect held 0
+expect editor 2
+expect sel 16
+expect note 2 1 4 0
+expect note 2 1 5 68
+expect note 2 1 7 67
+
+# ---- all keys released: OCT bar navigation; a clamp keeps the latch, a bar change closes it ----
+projnew
+wait 100
+turn ALGO 1
+expect trk 2
+tap EDIT
+tap SEQ
+step 2 1 1 60 90
+nudge 2 1 1 -3
+step 2 1 49 64 80
+nudge 2 1 49 2
+key w0 down
+wait 30
+tap LFO
+wait 30
+key w0 up
+wait 30
+expect editor 1
+expect sel 1
+expect bar 1
+tap OCT+
+wait 40
+expect bar 2
+expect editor 0
+expect sel 0
+expect note 2 1 1 60
+expect note 2 1 49 64
+expect snudge 2 1 -3
+expect snudge 2 49 2
+# go on to bar 4 (the last bar): a clamped turn keeps the latch and the notes and timing
+tap OCT+
+tap OCT+
+wait 40
+expect bar 4
+key w0 down
+wait 30
+tap LFO
+wait 30
+key w0 up
+wait 30
+expect editor 1
+expect sel 1
+tap OCT+
+wait 40
+expect bar 4
+expect editor 1
+expect sel 1
+expect note 2 1 49 64
+expect note 2 1 1 60
+expect snudge 2 1 -3
+expect snudge 2 49 2
+tap HOME
+wait 40
+expect editor 0
+expect sel 0
+# the same in the trick editor: clamp keeps it, a bar change closes it
+key w0 down
+wait 30
+tap ARP
+wait 30
+key w0 up
+wait 30
+expect editor 2
+expect sel 1
+tap OCT+
+wait 40
+expect bar 4
+expect editor 2
+expect sel 1
+expect note 2 1 49 64
+expect snudge 2 49 2
+tap OCT-
+wait 40
+expect bar 3
+expect editor 0
+expect sel 0
+expect note 2 1 1 60
+expect note 2 1 49 64
+expect snudge 2 1 -3
+expect snudge 2 49 2
+# a latched selection alone never moves notes: bar navigation changes the bar and closes the latch
+tap OCT+
+wait 40
+expect bar 4
+key w0 down
+wait 30
+tap LFO
+wait 30
+key w0 up
+wait 30
+expect editor 1
+expect sel 1
+tap OCT-
+wait 40
+expect bar 3
+expect editor 0
+expect sel 0
+expect note 2 1 1 60
+expect note 2 1 49 64
+expect snudge 2 1 -3
+expect snudge 2 49 2

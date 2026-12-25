@@ -1,0 +1,52 @@
+# Setup's SYNC (SETTINGS > MIDI; LOOM 624c6806): auto to start with, ALGORITHM turns it through -20 .. +150 ms and
+# stops at each end; a setting (ALGORITHM changes it, SEL goes back) and the FM-1's, not the project's: a new project
+# keeps it. Auto is 75 ms before a clock that comes over Bluetooth and 0 before USB's (engine.c eng_sync_q8, what the
+# sequencer's loop aims at: seq_test's ext-sync has the steps)
+wait 300
+tap GLO
+tap SEL
+row MIDI
+tap SEL
+row SYNC
+expect rowval SYNC auto
+expect hint ALGO_change|SEL_back
+expect sync 0
+turn ALGO -1
+expect rowval SYNC auto
+turn ALGO 1
+expect rowval SYNC -20_ms
+expect sync -20
+turn ALGO 5
+expect rowval SYNC +10_ms
+expect sync 10
+turn ALGO 20
+expect rowval SYNC +150_ms
+expect sync 150
+expect dirty 1
+tap SEL
+projnew
+wait 100
+tap GLO
+tap SEL
+row MIDI
+tap SEL
+row SYNC
+expect rowval SYNC +150_ms
+turn ALGO -15
+expect rowval SYNC auto
+tap SEL
+# auto: a Bluetooth clock's 75 ms, then (that clock gone half a second) USB's 0
+midi BLE F8
+wait 20
+midi BLE F8
+wait 20
+expect ext 1
+expect sync 75
+wait 700
+expect ext 0
+midi USB F8
+wait 20
+midi USB F8
+wait 20
+expect ext 1
+expect sync 0

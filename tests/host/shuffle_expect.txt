@@ -1,0 +1,15 @@
+# The shuffle test's differences of today (tests/host/shuffle_test.sh): `fixture mode host task`, one line a
+# combination where some seed's mix dump differs from its reference (REFUSE: the default run; SEED: one core), tagged
+# with the plan's task (docs/superpowers/plans/2026-12-10-data-centric-render.md) that clears it -- the last, where
+# several causes meet. Each task removes its lines; a difference not listed fails the test, and so does a listed one
+# no seed shows. Causes diagnosed 2026-12-10 by re-running with one placement dimension held at a time (a throwaway
+# host: the master's, the effects' job kept off the second core, no synth voice or no kit voice on it, share held 1,
+# the queue's turn off), never committed. None is listed now.
+# Cleared at Task 17 (share from the stretch's frames alone, the shared kit's leftovers into d2_* in voice order):
+# kit_split's tl + d2 (the string, DM_RESO, unshareable, in the first core's tl beside the shared keys' d2, which the
+# leftovers joined in tl, after the string, on one core and d2 on two).
+# Cleared at Task 16 (the melodic group and its sends integer, dsn* unaliased): the groups' order (mel + c2 and the
+# queue's turn: shuffle_voices, and with SHUFFLE_FULL=1 dusk_dub and arcade), and short_stretch's share going 0, whose
+# only effect was the kit's sends meeting the voices' in s1 (dsn1 was s1 with both group filters off: the unshared kit
+# posted before the voices, the shared one after them); a kit's post now goes into the drums' own float sinks, where
+# short_stretch's one kit (no click, no drums-group track) is the only contribution, so share's order moves no bit

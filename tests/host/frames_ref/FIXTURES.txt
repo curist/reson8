@@ -1,0 +1,16 @@
+SPDX-License-Identifier: MPL-2.0
+The fixtures in this directory that cannot carry a licence line of their own
+
+  tables.sha256    the digest of the 36,864 decoded int8 table samples (SOURCES.txt, section 1). It is one line of
+                   hex so that a comparison can be a comparison, and a comment line in it would be one more thing a
+                   reader of the digest has to know about.
+  golden/*.f32     29 raw float32 files: the reference's own output (run.c --emit) for the rows of cases.txt and
+                   life.txt, in the host's byte order, the row's n samples each. They are generated data, never
+                   edited by hand: `sh tests/host/frames_ref.sh --emit` writes them and the plain run compares them
+                   byte for byte. A new golden is covered by this line without a file of its own.
+
+The work is the licence of the code that makes it: these fixtures are the output of frames_ref.c (MPL-2.0) reading
+tables that the fork's own generator makes (gen_wavetables_ref.py, MPL-2.0), and no third party's data is in them.
+
+Every other file here carries its own SPDX line (gen_wavetables_ref.py, frames_ref.c, frames_ref.h, run.c,
+SOURCES.txt, cases.txt, life.txt, FIXTURES.txt) or is generated from one that does (wavetables_ref.h).

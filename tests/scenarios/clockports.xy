@@ -1,0 +1,25 @@
+# The first tick owns transport until the clock times out, including ticks queued together.
+wait 300
+midi USB FA
+midi USB F8
+midi TRS F8
+wait 30
+expect playing 1
+midi TRS FC
+midi BLE FC
+wait 30
+expect playing 1
+midi USB FC
+wait 30
+expect playing 0
+wait 550
+midi TRS FA
+midi TRS F8
+wait 30
+expect playing 1
+midi USB FC
+wait 30
+expect playing 1
+midi TRS FC
+wait 30
+expect playing 0

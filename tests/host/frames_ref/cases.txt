@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: MPL-2.0
+# The frozen kernel's 24 cases (frames_ref.c, our LOOM fork at 83f206e), one row each:
+#   name E1 E2 E3 E4 X1 X2 X3 X4 hz note chunk calls n
+# The eight bytes are the engine's own parameters as the fork reads them (TP_E1..TP_E4, TP_X1..TP_X4): the knobs
+# 0..127, and the Sub page's scan envelope. hz is the note's frequency (note 60's, 440 x 2^(-9/12), the value the
+# fork's voice_pitch makes); note is the row's note byte; chunk is the fork's SY_CHUNK; calls is the outer call sizes
+# (each clipped to the remaining chunk as the fork's own test does) and n the samples rendered, from a fresh voice.
+# frames_ref.sh writes golden/<name>.f32 from these rows and compares them byte for byte against it.
+#
+# Every row is the same voice, note and 4096 samples; the rows differ only where they say. The isolates:
+#   base       table 0 (shapes), scan 40 (the engine's own default), bend 0, ripple 0, the scan envelope off
+#   t1..t8     E1 1..8: the other eight tables, the rest as base (there are nine: base is table 0)
+#   scan0/64/127   E2 at the table's ends and its middle: 0, 7.56 and 15 frames
+#   scan_f8/f12    E2 8 and 12: 0.94 and 1.42 frames, each blending two (the read's fraction, crossfaded at wt_run)
+#   bend32/bend63  E3: the warp point at 0.5 + 0.45 x E3/127 (0.61, 0.72)
+#   ripple40/111/127  E4: the ripple's rate, 2^(-7 + 8 x E4/127) of the note -- 40 is 0.045x, 111 is 0.9946x (the
+#                 note's own rate, since the exponent passes 0 at E4 = 7/8 x 127), 127 is 2x
+#   env_up     X1 127, X4 0: the full depth up at once (attack 0), the scan at the table's top, then at rest
+#   env_down   X1 127, X4 1: the full depth down at once, the scan at the table's bottom, then at rest
+#   env_slow   X1 64, X2 40, X3 90: half depth, a 18 ms attack, a slow decay away -- the ramp, slowly
+#   env_half   X1 64, X2 0, X3 40, X4 1: half depth down at once, then the decay brings the scan home
+#   env_add    E2 40, X1 64, X2 0, X4 0: the knob and the envelope together, 0.32 + 0.50 of the table, inside the
+#                 fifteen frames (12.3) so neither contribution is clipped -- a row that starts clipped renders the
+#                 same bytes as env_up and would prove nothing
+# No row varies a pitch level: WT_NLEVEL is 1 at the pin (the fork's LEVELS is [(40, 256)]), so no note is high
+# enough for a second level to exist and a level row would vary nothing.
+base 0 40 0 0 0 0 0 0 261.62558 60 64 64 4096
+t1 1 40 0 0 0 0 0 0 261.62558 60 64 64 4096
+t2 2 40 0 0 0 0 0 0 261.62558 60 64 64 4096
+t3 3 40 0 0 0 0 0 0 261.62558 60 64 64 4096
+t4 4 40 0 0 0 0 0 0 261.62558 60 64 64 4096
+t5 5 40 0 0 0 0 0 0 261.62558 60 64 64 4096
+t6 6 40 0 0 0 0 0 0 261.62558 60 64 64 4096
+t7 7 40 0 0 0 0 0 0 261.62558 60 64 64 4096
+t8 8 40 0 0 0 0 0 0 261.62558 60 64 64 4096
+scan0 0 0 0 0 0 0 0 0 261.62558 60 64 64 4096
+scan64 0 64 0 0 0 0 0 0 261.62558 60 64 64 4096
+scan127 0 127 0 0 0 0 0 0 261.62558 60 64 64 4096
+scan_f8 0 8 0 0 0 0 0 0 261.62558 60 64 64 4096
+scan_f12 0 12 0 0 0 0 0 0 261.62558 60 64 7,37,64 4096
+bend32 0 40 32 0 0 0 0 0 261.62558 60 64 64 4096
+bend63 0 40 63 0 0 0 0 0 261.62558 60 64 64 4096
+ripple40 0 40 0 40 0 0 0 0 261.62558 60 64 64 4096
+ripple111 0 40 0 111 0 0 0 0 261.62558 60 64 64 4096
+ripple127 0 40 0 127 0 0 0 0 261.62558 60 64 64 4096
+env_up 0 40 0 0 127 0 0 0 261.62558 60 64 7,37,64 4096
+env_down 0 40 0 0 127 0 0 1 261.62558 60 64 7,37,64 4096
+env_slow 0 40 0 0 64 40 90 0 261.62558 60 64 64 4096
+env_half 0 40 0 0 64 0 40 1 261.62558 60 64 64 4096
+env_add 0 40 0 0 64 0 0 0 261.62558 60 64 64 4096

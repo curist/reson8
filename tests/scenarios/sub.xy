@@ -1,0 +1,96 @@
+# the Sub page: EDIT's fourth page (after Play 2), only where the engine has a second page of knobs (the hybrid,
+# MIDI); the hybrid's: stretch (a held set's vibrato rate), motion, width and hammer, and the screen reader says them;
+# another engine (a kit's four-knob key), or another track, takes the page away
+wait 300
+spin ALGO 2
+expect trk 3
+# another engine's second page, second in EDIT's chain: a MIDI track (Engine, Engine 2, Play, Play 2)
+knob 3 engine midi
+tap EDIT
+expect page Engine
+turn SELECT 1
+expect page Engine_2
+turn SELECT 1
+expect page Notes
+turn SELECT 1
+expect page Output
+expect par3.oct 2
+turn SELECT 1
+expect page Engine
+# the hybrid: its second page at its defaults
+knob 3 engine hybrid
+expect par3.engine 2
+expect par3.x1 64
+expect par3.x2 64
+expect par3.x3 0
+expect par3.x4 64
+listen
+turn SELECT 3
+expect page Sub
+wait 400
+said Sub
+shot sub_off.png
+spin K1 7
+expect par3.x1 71
+wait 400
+said stretch 55
+spin K2 50
+expect par3.x2 114
+spin K3 40
+expect par3.x3 40
+spin K4 20
+expect par3.x4 84
+wait 40
+shot sub_layers.png
+spin K1 -40
+expect par3.x1 31
+spin K1 60
+expect par3.x1 91
+spin K1 -17
+expect par3.x1 74
+# X1 is a held set's vibrato rate, and the page names the byte from E1's family: the violin (E1 5) reads "rate", the
+# piano (E1 0) "stretch". (The value is PK_NN's 0..99: 64 is 50, 69 is 54.)
+knob 3 e1 violin
+spin K1 -10
+expect par3.x1 64
+wait 400
+said rate 50
+knob 3 e1 piano
+spin K1 5
+expect par3.x1 69
+wait 400
+said stretch 54
+# the list: the Sub page's knobs among EDIT's
+tap SEL
+wait 40
+shot sub_list.png
+tap HOME
+# a note with the layers on
+key 7 down
+wait 200
+expect voices 1
+key 7 up
+wait 300
+turn SELECT 1
+expect page Engine
+turn SELECT -1
+expect page Sub
+# another track (T4 made a kit whose key has four knobs: no Sub page): back to the button's first page
+knob 4 engine kit
+spin ALGO 1
+expect trk 4
+expect page Engine
+spin ALGO -1
+expect trk 3
+turn SELECT -1
+expect page Sub
+# another engine on the Sub page (a kit's four-knob key: none; the hybrid has one): back to Engine, then the kit's own
+# chain, Engine, Key, Sends, and round
+knob 3 engine kit
+expect page Engine
+turn SELECT 1
+expect page Sound
+turn SELECT 1
+expect page Sends
+turn SELECT 1
+expect page Engine

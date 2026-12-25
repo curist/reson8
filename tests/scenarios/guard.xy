@@ -1,0 +1,110 @@
+# the overload guard (engine.c engine_load), on synthetic loads ("load N": every block costs N % as the guard sees
+# it): the voice guard takes the pool to eight voices on sustained load and gives them back two a second
+wait 300
+load 0                                   # (the guard's input is this script's: a slow host must not trip it first)
+# the voice guard: one block over 92 % does not trip it (a spike: capping afterwards would not save it)
+load 60
+wait 2000
+expect guard 16
+load 98
+wait 6
+load 60
+wait 500
+expect guard 16
+# three in a row do: the tracks' inserts shed (the ladder's level 2, every voice still there -- shed.xy pins the
+# levels), and a load that stays over it caps the voices, which is what this guard has always done
+load 98
+wait 50
+load 60
+wait 200
+expect guard 8
+# the release waits for the calm counter: half a second in, a lone block over 92 % (not a run: one block) pauses it,
+# so the second that follows the spike is a second, not two -- and then the ladder comes back, 3 -> 2 handing every
+# voice back at once
+load 60
+wait 500
+load 95
+wait 6
+load 60
+wait 800
+expect guard 8                          # (1300 ms of calm all told, but the spike zeroed the counter)
+wait 700
+expect guard 16
+# a sustained 86 % trips it (the average) and holds it while it lasts
+load 86
+wait 1500
+expect guard 8
+wait 1500
+expect guard 8
+load 60
+wait 4500
+expect guard 16
+load 0
+wait 500
+# (local fork) with fm1-base's output ring (audio_ring: "ring N", the spare blocks it kept at the takes) a block over
+# 92 % is no dropout while the ring keeps a spare: three in a row do not trip the guard;
+# over-budget renders with the ring dry do, and sustained demand above capacity still does
+ring 1
+load 60
+wait 2000
+expect guard 16
+load 98
+wait 25
+load 60
+wait 200
+expect guard 16
+ring 0
+load 110
+wait 25
+ring 1
+load 60
+wait 200
+expect guard 8
+wait 4500
+expect guard 16
+load 110
+wait 1500
+expect guard 8
+load 60
+wait 4500
+expect guard 16
+# the note-start check (synth.c find_voice) admits a new voice up to its line (synth.h LOAD_ADMIT_RING while the ring
+# keeps a spare, LOAD_ADMIT without: both 80 % since the unit round of 2026-12-17, which found 85 and 90 left
+# rainysunday over budget two blocks running), and past it only the quietest release tail makes room (a held note is
+# never cut for the load): at 82 % a note takes the tail with the ring or without
+load 82
+preset 4 grand
+knob 4 vmode poly
+ring -1
+play 4 C4 on
+wait 100
+play 4 C4 off
+wait 100
+expect loadsteals 0
+play 4 E4 on
+wait 100
+expect loadsteals 1
+play 4 E4 off
+load 0
+wait 3000
+load 82
+ring 1
+play 4 C4 on
+wait 100
+play 4 C4 off
+wait 100
+play 4 E4 on
+wait 100
+expect loadsteals 2
+expect voices 1
+ring 0
+wait 10
+play 4 G4 on                             # (no tail left: E4 is held, so a free voice -- a held note is never cut)
+wait 100
+expect loadsteals 2
+expect voices 2
+play 4 E4 off
+play 4 G4 off
+ring -1
+load 0
+wait 500

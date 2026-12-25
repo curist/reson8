@@ -1,0 +1,121 @@
+# (ours, S22: landing 6, Task 7's review) a REC take on the MOD track's Lanes page and its undo, as a pattern take's:
+# the take's stage holds every value it writes on its MOD pattern; a scene change mid-take to another MOD pattern
+# opens that pattern's own stage, so undoing back to the start restores both; an undo mid-take leaves the take's
+# later writes a stage of their own (undo takes them, redo brings them back); the knob's own moves joined to the take's
+# stage, so one undo takes both (Task 8); never a mark without a stage
+wait 300
+preset 2 bass
+knob 2 cut 40
+modlane 1 2 cut smooth
+modval 1 2 cut 1 40 5 60 9 100
+modlane 2 2 cut smooth
+modval 2 2 cut 1 40 5 60 9 100
+scenemod 1 1
+tapkey w1
+wait 50
+tapkey w0
+wait 50
+scenemod 2 2
+track 14
+tap SEQ
+expect page Lanes
+expect smod1 1
+expect smod2 2
+expect modvals 1 2 cut 3
+expect modvals 2 2 cut 3
+# (1) REC latched (REC + PLAY): KNOB 4 writes on P1, then scene 2 (P2) and it writes there
+press REC
+tap PLAY
+release REC
+wait 200
+turn K4 -10 100
+expect modvals 1 2 cut >3
+scene 2
+bars 1
+expect modpat 2
+turn K4 10 100
+expect modvals 2 2 cut >3
+tap PLAY
+wait 100
+expect dirtywarn 0
+# undone back to the start: both patterns as they were
+press GLO
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+release GLO
+wait 50
+expect modvals 1 2 cut 3
+expect modvals 2 2 cut 3
+expect modval 1 2 cut 9 100
+expect modval 2 2 cut 9 100
+expect dirtywarn 0
+# (2) an undo mid-take: the take's first writes undone while it records (one undo: the lane's values and the cutoff's
+# own moves), its later writes a stage of their own
+scene 2
+wait 50
+press REC
+tap PLAY
+release REC
+wait 200
+turn K4 -10 100
+expect modvals 2 2 cut >3
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect modvals 2 2 cut 3
+turn K4 10 100
+expect modvals 2 2 cut >3
+tap PLAY
+wait 100
+expect dirtywarn 0
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect modvals 2 2 cut 3
+expect modval 2 2 cut 9 100
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect modvals 2 2 cut >3
+expect dirtywarn 0
+# (3) another edit mid-take (a stage of its own: T3's cutoff): the take's later writes on the same MOD pattern open a
+# stage of their own above it, so one undo takes the later moves and their lane values, T3's change still there
+scene 1
+wait 50
+expect modvals 1 2 cut 3
+press REC
+tap PLAY
+release REC
+wait 200
+turn K4 -10 100
+expect modvals 1 2 cut 9
+knob 3 cut 50
+wait 1100
+turn K4 10 100
+expect modvals 1 2 cut >9
+tap PLAY
+wait 100
+expect dirtywarn 0
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect modvals 1 2 cut 9
+expect par3.cut 50
+press GLO
+tap OCT-
+tap OCT-
+release GLO
+wait 50
+expect modvals 1 2 cut 3
+expect modval 1 2 cut 9 100
+expect dirtywarn 0

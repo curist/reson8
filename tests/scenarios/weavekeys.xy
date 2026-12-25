@@ -1,0 +1,40 @@
+# Weave is ARP's second page on every track (a kit's only one), its keys glow and the ones chosen are lit; the LFO's
+# second page is not there while the LFO is off; the shared LFO's page lights the tracks it moves and glows the rest
+# (LOOM ae4cd58f, 0933152b)
+wait 300
+projnew
+wait 100
+expect trk 1
+tap ARP
+wait 100
+expect page Weave
+turn ALGO 1
+wait 100
+expect trk 2
+tap ARP
+wait 100
+expect page Players
+turn SELECT 1
+wait 100
+expect page Weave
+expect keys --------........ ----------.
+tapkey b0
+wait 100
+expect keys #-------........ #---------.
+tap LFO
+wait 100
+expect page LFO
+turn SELECT 1
+wait 100
+expect page LFO
+turn K1 1
+wait 100
+turn SELECT 1
+wait 100
+expect page LFO_2
+tap GLO
+wait 100
+turn SELECT 7
+wait 100
+expect page LFO
+expect keys ................ --------...

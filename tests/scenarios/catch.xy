@@ -1,0 +1,52 @@
+# (landing 1b, upstream 3574aca + 541aca7) the centre catch: a centred knob (a pan, a pitch about its middle) turned
+# through or onto its centre stops there and holds for two detents within 400 ms of each other; a pause lets go; a
+# turn landing more than 16 past goes there; one starting at the centre is never held; MIDI lands as sent; a knob
+# that is not centred is untouched
+wait 300
+spin ALGO 1
+expect trk 2
+tap FX
+turn SELECT 2
+expect page Sends
+# a detent at a time from 60: the centre, two more held, the third goes on
+knob 2 pan 60
+wait 500
+turn K3 4
+expect par2.pan 64
+turn K3 2
+expect par2.pan 64
+turn K3 1
+expect par2.pan 65
+# a pause lets go
+knob 2 pan 63
+wait 500
+turn K3 1
+expect par2.pan 64
+wait 500
+turn K3 1
+expect par2.pan 65
+# one turn through the middle: caught when it lands near, through when it lands more than 16 past
+knob 2 pan 60
+wait 500
+spin K3 8
+expect par2.pan 64
+knob 2 pan 60
+wait 500
+spin K3 30
+expect par2.pan 90
+# from the centre: never held
+knob 2 pan 64
+wait 500
+spin K3 3
+expect par2.pan 67
+# MIDI: CC 10 (pan) on T2's channel lands as sent, through the middle
+knob 2 pan 60
+wait 500
+midi B1 0A 41
+wait 20
+expect par2.pan 65
+# not centred: the level goes straight through 64
+knob 2 level 60
+wait 500
+turn K4 6
+expect par2.level 66

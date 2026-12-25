@@ -1,0 +1,132 @@
+# (local fork, rated-320: RATED-320.md "Undo as a patch history") the history's edges: the newest three of the largest
+# always kept; a take going on past another stage (a master knob mid-take) undone whole; a new project clears it
+wait 300
+# floor: ten knob stages on T2, then three RANDOMIZE T2 TO T8 (T2-T8 at once, a stage of the largest kind): at least
+# three to undo, and the first undo brings T2's sound back from before them
+turn ALGO 1
+expect trk 2
+tap EDIT
+param 2 e2 40
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+expect par2.e2 50
+wait 1200
+tap HOME
+wait 100
+tap SEL
+row RANDOMIZE T2 TO T8
+tap SEL
+wait 100
+tap SEL
+wait 1200
+tap SEL
+row RANDOMIZE T2 TO T8
+tap SEL
+wait 100
+tap SEL
+wait 1200
+tap SEL
+row RANDOMIZE T2 TO T8
+tap SEL
+wait 100
+tap SEL
+wait 1200
+undostats
+expect undos >2
+# each track draws from the presets of its sound's role (T2 the bass's): each of the three presses changes the band, so
+# each is a stage of its own (13 stages; with the hybrid's three presets alone the second and third changed nothing and folded away). Three
+# undos -- the first also closes the stage the presses left open (app/undo.c:212-215) -- take T2's sound back from
+# before them.
+press GLO
+tap OCT-
+tap OCT-
+tap OCT-
+release GLO
+expect par2.e1 0
+expect par2.e2 50
+# a tap is one stage now that the presses' is spent, so the rest is exact: two taps take two of the ten notch turns
+# back (10 -> 8, tone 50 -> 48), and one more takes a third (8 -> 7, 48 -> 47)
+press GLO
+tap OCT-
+tap OCT-
+release GLO
+expect par2.e2 48
+press GLO
+tap OCT-
+release GLO
+expect par2.e2 47
+# a take past another stage: REC latched on T1, a note, the master's color mid-take (a stage of its own), another
+# note, stopped: one undo the master, the next the whole take (both notes)
+projnew
+wait 300
+expect undos 0
+expect trk 1
+tap SEQ
+press REC
+tap PLAY
+release REC
+wait 100
+key 0 down
+wait 200
+key 0 up
+wait 200
+tap GLO
+turn SELECT 4
+expect page Master_FX
+turn PRESET 1
+expect mst.color 1
+tap SEQ
+key 4 down
+wait 200
+key 4 up
+wait 400
+tap PLAY
+wait 1200
+expect filled1 2
+expect undos 2
+press GLO
+tap OCT-
+release GLO
+expect mst.color 0
+expect filled1 2
+press GLO
+tap OCT-
+release GLO
+expect filled1 0
+press GLO
+tap OCT+
+tap OCT+
+release GLO
+expect filled1 2
+expect mst.color 1
+# a new project: nothing to undo or redo
+press GLO
+tap OCT-
+release GLO
+expect redos 1
+projnew
+wait 300
+expect undos 0
+expect redos 0
+press GLO
+tap OCT-
+release GLO
+expect undos 0

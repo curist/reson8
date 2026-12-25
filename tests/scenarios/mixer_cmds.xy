@@ -1,0 +1,51 @@
+# (S1a) the score language sets the mixer (MIXR, landing 7b): a track's mute and wet only, a kit's keys, a solo; the
+# same words `expect` reads. They are the mixer's and the project's (kept over a save and a load), not a scene's:
+# the scene's own note mutes stay as they were.
+wait 300
+projnew
+wait 100
+expect mix3 0
+mix 3 mute
+mix 5 wet
+mix 6 2
+mixk 1 2 4
+solo 2
+wait 100
+expect mix3 1
+expect mix5 2
+expect mix6 2
+expect mixk1 10
+expect solo 2
+expect mute 0
+# a solo mutes the others at the engine (T2 stays; T5's wet only is kept for one soloed alone: not soloed here, muted)
+expect amute 253
+solo none
+wait 100
+expect solo 0
+expect amute 4
+expect awet 48
+# on again, a keys list of none
+mix 3 on
+mixk 1 none
+wait 100
+expect mix3 0
+expect mixk1 0
+expect amute 0
+# saved, a new project, loaded: the mixer comes back
+mix 3 mute
+mix 4 wet
+mixk 1 1 11
+projsave 1
+projnew
+wait 100
+expect mix3 0
+expect mix4 0
+expect mixk1 0
+projload 1
+wait 100
+expect mix3 1
+expect mix4 2
+expect mixk1 1025
+expect amute 4
+expect awet 56
+expect solo 0

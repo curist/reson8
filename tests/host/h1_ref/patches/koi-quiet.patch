@@ -1,0 +1,10 @@
+--- a/h1/inst_koi.c
++++ b/h1/inst_koi.c
+@@ -118,6 +118,7 @@
+         d[k] = d0 * a->r[k];
+         if (d[k] > 0.42f) { d[k] = 0.0f; g[k] = 0.0f; }                          /* too high to be a pitch any more */
+         g[k] *= v->s[k];
++        if (g[k] < 1e-5f) g[k] = 0.0f;           /* RESON-8: -100 dB, taken as silent (koi.c KOI_QUIET) */
+     }
+     /* RIPPLE: a second bar a few cycles a second away from the first */
+     d4 = d0 + (a->beat + K.ripple * (0.5f + 6.0f * K.ripple)) * b->isr;

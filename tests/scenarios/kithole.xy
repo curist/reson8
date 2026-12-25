@@ -1,0 +1,40 @@
+# a kit's key saved on a model this build does not play: 10, the sample model the sampler's removal left as a hole.
+# SAVE KIT keeps what par[] holds, and loading the kit fixes it (app/ui.c kit_apply -> project.c kit_models_fix): the
+# key becomes the kick at the kick's own defaults, not at the values it was saved with, and the kit sounds again
+wait 300
+listen
+expect trk 1
+tap EDIT
+expect page Engine
+param 1 d1.model 10
+param 1 d1.k1 5
+param 1 d1.k2 0
+tap SEL
+row SAVE KIT
+tap SEL
+wait 40
+said KIT SAVED
+expect ask 0
+# off it, then the kit back: model 0, and the kick's four knobs (82 / 42 / 64 / 64)
+param 1 d1.model 0
+tap SEL
+row KIT
+turn ALGO -8
+tap SEL
+wait 40
+said K1
+expect par1.d1.model 0
+expect par1.d1.k1 82
+expect par1.d1.k2 42
+expect par1.d1.k3 64
+expect par1.d1.k4 64
+# the picker: the MODEL knob steps over the hole, as the engine picker steps over a retired engine's number (the
+# knob is a plain parameter on the Key page, so the step is the only place the roster can be kept)
+tap EDIT
+turn SELECT 1
+expect page Sound
+param 1 d1.model 9
+spin K1 1
+expect par1.d1.model 11
+spin K1 -1
+expect par1.d1.model 9

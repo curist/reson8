@@ -1,0 +1,35 @@
+# df257fe's conductor lighting: on COND's pages (not Steps, whose keys are the steps) the key the degree stands for is
+# lit bright and the same note in other octaves at the mid level, so a player sees where a progression is; a held
+# chord's root is its lowest note, as it sets the degree. The keys' 27 are F3..G5 at octave 0 (key 0 = 53): C4 is key
+# 7 (white 5th), C5 key 19 (white 12th), A4 key 16 (white 9th), A3 key 4 (white 3rd). expect keys: 16 white then 11
+# black, '#' lit, '+' mid, '-' dim, '.' off (`leds` prints mid and dim alike; expect keys does not)
+wait 300
+projnew
+spin ALGO 8
+expect trk 9
+tap EDIT
+expect page Engine
+wait 40
+# degree 1 in C major: C4 bright, C5 (the same note an octave up) mid
+expect keys ....#......+.... ...........
+# a key played sets the degree: A4 is the 6th, so A4 bright and A3 mid (A5 is past the keys' top)
+key 16 down
+wait 20
+expect keys ..+......#...... ...........
+key 16 up
+wait 40
+expect keys ..+......#...... ...........
+# a held chord's root is its lowest note: C4 and E4 held make C the root, and A's keys go dark
+key 7 down
+key 11 down
+wait 40
+expect keys ....#.#....+.... ...........
+key 7 up
+key 11 up
+wait 40
+expect keys ....#......+.... ...........
+# Steps' white keys are the steps: no conductor lighting there
+tap SEQ
+expect page Steps
+wait 40
+expect keys ................ ...........

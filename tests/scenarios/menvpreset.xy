@@ -1,0 +1,59 @@
+# landing 6b, task 8 (S14, S16; spec 4.2): the mod envelopes travel with a sound. A user preset keeps them (user_preset_t
+# me, in its OBJ_UP object), a factory preset sets them off, PASTE SOUND carries them, and a sound taking a track drops a
+# lock on them when the track becomes a kit (undo brings it back)
+wait 300
+projnew
+wait 100
+knob 2 engine hybrid
+knob 3 engine hybrid
+knob 4 engine hybrid
+param 2 m1tgt 10
+param 2 m1amt 100
+param 2 m2loop 1
+# SAVE PRESET to U1, then T3 loads it: its envelopes are T2's
+usersave 2 1
+preset 3 U1
+expect par3.m1tgt 10
+expect par3.m1amt 100
+expect par3.m2loop 1
+# the store holds them: the presets object read again (as a boot does) gives them back
+param 3 m1tgt 0
+param 3 m1amt 64
+presetsreload
+preset 3 U1
+expect par3.m1tgt 10
+expect par3.m1amt 100
+# a factory preset: the envelopes off, at their defaults
+preset 3 bass
+expect par3.m1tgt 0
+expect par3.m1amt 64
+expect par3.m2loop 0
+# PASTE SOUND from T2 to T4
+tap EDIT
+expect trk 2
+tap SEL
+row COPY SOUND
+tap SEL
+turn ALGO 2
+expect trk 4
+tap SEL
+row PASTE SOUND
+wait 200
+tap SEL
+wait 50
+expect par4.m1tgt 10
+expect par4.m1amt 100
+expect par4.m2loop 1
+# T2 to a kit: a lock on its envelope is dropped (a kit has none), and undo brings it back (S14); between synth
+# engines (T4 hybrid to pulse) it stays
+lock 4 1 1 m1tgt 5
+expect lock 4 1 1 m1tgt 5
+knob 4 engine pulse
+expect lock 4 1 1 m1tgt 5
+knob 4 engine kit
+expect lock 4 1 1 m1tgt -1
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect lock 4 1 1 m1tgt 5

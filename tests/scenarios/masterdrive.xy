@@ -1,0 +1,57 @@
+# (landing 5a, A4) CLIP's drive on Master EQ's KNOB 4: the page's own knob (not the mst command), its words ("drive",
+# "off" at 0), the value following the turn, HOME + KNOB 4 back to 0 (said, undoable), CC 19 on the master's channel
+# in and a turn out, saved and loaded; a new project's drive is 0.
+wait 300
+listen                    # (a screen reader on: what is said is kept for `said`)
+projnew
+tap GLO
+tap GLO                   # (GLO again on a GLO page: Mix, whatever it remembered)
+expect page Mix
+turn SELECT 3
+expect page Master_EQ
+expect mst.clip 0
+expect knobtext 4 off
+spin K4 40
+expect mst.clip 40
+expect knobtext 4 40
+wait 40
+shot master_eq_drive.png
+# HOME + KNOB 4: back to 0, said, undone with GLO + OCT-
+wait 1100                 # (a second apart: its own undo stage, UNDO_RUN_MS)
+press HOME
+spin K4 5
+release HOME
+expect mst.clip 0
+said drive off
+expect knobtext 4 off
+press GLO
+tap OCT-
+release GLO
+expect mst.clip 40
+# the knob stops at its ends
+spin K4 200
+expect mst.clip 127
+spin K4 -200
+expect mst.clip 0
+# a turn goes out as CC 19 on the master's channel (11), scaled 0..127 as it is
+spin K4 30
+expect mst.clip 30
+ccreset
+out
+spin K4 1
+wait 20
+expect_out USB BA 13 1F
+# CC 19 in sets it
+midi BA 13 55
+wait 40
+expect mst.clip 85
+expect knobtext 4 85
+# saved and loaded
+projsave 3 DRIVE
+projnew
+wait 200
+expect mst.clip 0
+projload 3
+wait 300
+expect mst.clip 85
+expect page Master_EQ

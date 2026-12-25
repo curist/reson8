@@ -1,0 +1,32 @@
+# (format v1) a save cut off between the arena and object 0 keeps the previous project whole: object 0 is the commit
+# point, and the arena's copy before the cut still holds the save before, which its CRC identifies. The project that
+# survives is A's (90 BPM, note 60), not B's settings or C's patterns: A's settings are in the old object 0, A's
+# patterns in the arena's previous copy.
+wait 300
+listen
+tap SEQ
+bpm 90
+wait 50
+step 2 1 1 60 100
+wait 50
+projsave 1
+wait 100
+storesave build/gen/torn_a.bin
+bpm 140
+step 2 1 1 64 100
+wait 50
+projsave 1
+wait 100
+storeload build/gen/torn_a.bin
+bpm 160
+step 2 1 1 67 100
+wait 50
+storefail 2
+tap SAVE
+wait 100
+said NOT SAVED
+reboot
+wait 400
+tap SEQ
+expect tempo 90
+expect note 2 1 1 60

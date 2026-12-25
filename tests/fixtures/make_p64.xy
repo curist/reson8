@@ -1,0 +1,289 @@
+# SPDX-License-Identifier: MPL-2.0
+# tests/fixtures/store_p64.bin's project (make_p64.sh runs this on the build before the page pool, d6d69775, and writes the
+# store: its dump is store_p64_dump.txt): every kind of step data and lane a 64-step project holds, so the pool's migration
+# (patterns_clamp, pages_from_old) has to carry each. T1 is the kit; T2 and T3 melodic; slot 2.
+wait 300
+projnew
+bpm 101
+groove lilt
+preset 2 grand
+preset 3 grand
+knob 1 engine kit
+# notes on all 64 steps of three patterns (T2 P1, T2 P2, T3 P1), a note a step, velocity and nudge varying
+pat 2 1 64
+notes 2 1 1 1 47 62
+notes 2 1 2 1 54 64
+notes 2 1 3 1 61 65
+notes 2 1 4 1 68 67
+notes 2 1 5 1 75 69
+notes 2 1 6 1 82 71
+notes 2 1 7 1 89 72
+notes 2 1 8 1 96 60
+notes 2 1 9 1 103 62
+notes 2 1 10 1 110 64
+notes 2 1 11 1 117 65
+notes 2 1 12 1 44 67
+notes 2 1 13 1 51 69
+notes 2 1 14 1 58 71
+notes 2 1 15 1 65 72
+notes 2 1 16 1 72 72
+notes 2 1 17 1 79 62
+notes 2 1 18 1 86 64
+notes 2 1 19 1 93 65
+notes 2 1 20 1 100 67
+notes 2 1 21 1 107 69
+notes 2 1 22 1 114 71
+notes 2 1 23 1 41 72
+notes 2 1 24 1 48 60
+notes 2 1 25 1 55 62
+notes 2 1 26 1 62 64
+notes 2 1 27 1 69 65
+notes 2 1 28 1 76 67
+notes 2 1 29 1 83 69
+notes 2 1 30 1 90 71
+notes 2 1 31 1 97 72
+notes 2 1 32 1 104 72
+notes 2 1 33 1 111 62
+notes 2 1 34 1 118 64
+notes 2 1 35 1 45 65
+notes 2 1 36 1 52 67
+notes 2 1 37 1 59 69
+notes 2 1 38 1 66 71
+notes 2 1 39 1 73 72
+notes 2 1 40 1 80 60
+notes 2 1 41 1 87 62
+notes 2 1 42 1 94 64
+notes 2 1 43 1 101 65
+notes 2 1 44 1 108 67
+notes 2 1 45 1 115 69
+notes 2 1 46 1 42 71
+notes 2 1 47 1 49 72
+notes 2 1 48 1 56 72
+notes 2 1 49 1 63 62
+notes 2 1 50 1 70 64
+notes 2 1 51 1 77 65
+notes 2 1 52 1 84 67
+notes 2 1 53 1 91 69
+notes 2 1 54 1 98 71
+notes 2 1 55 1 105 72
+notes 2 1 56 1 112 60
+notes 2 1 57 1 119 62
+notes 2 1 58 1 46 64
+notes 2 1 59 1 53 65
+notes 2 1 60 1 60 67
+notes 2 1 61 1 67 69
+notes 2 1 62 1 74 71
+notes 2 1 63 1 81 72
+notes 2 1 64 1 88 72
+pat 2 2 64
+notes 2 2 1 1 50 67
+notes 2 2 2 1 57 69
+notes 2 2 3 1 64 71
+notes 2 2 4 1 71 72
+notes 2 2 5 1 78 60
+notes 2 2 6 1 85 62
+notes 2 2 7 1 92 64
+notes 2 2 8 1 99 65
+notes 2 2 9 1 106 67
+notes 2 2 10 1 113 69
+notes 2 2 11 1 40 71
+notes 2 2 12 1 47 72
+notes 2 2 13 1 54 60
+notes 2 2 14 1 61 62
+notes 2 2 15 1 68 64
+notes 2 2 16 1 75 77
+notes 2 2 17 1 82 67
+notes 2 2 18 1 89 69
+notes 2 2 19 1 96 71
+notes 2 2 20 1 103 72
+notes 2 2 21 1 110 60
+notes 2 2 22 1 117 62
+notes 2 2 23 1 44 64
+notes 2 2 24 1 51 65
+notes 2 2 25 1 58 67
+notes 2 2 26 1 65 69
+notes 2 2 27 1 72 71
+notes 2 2 28 1 79 72
+notes 2 2 29 1 86 60
+notes 2 2 30 1 93 62
+notes 2 2 31 1 100 64
+notes 2 2 32 1 107 77
+notes 2 2 33 1 114 67
+notes 2 2 34 1 41 69
+notes 2 2 35 1 48 71
+notes 2 2 36 1 55 72
+notes 2 2 37 1 62 60
+notes 2 2 38 1 69 62
+notes 2 2 39 1 76 64
+notes 2 2 40 1 83 65
+notes 2 2 41 1 90 67
+notes 2 2 42 1 97 69
+notes 2 2 43 1 104 71
+notes 2 2 44 1 111 72
+notes 2 2 45 1 118 60
+notes 2 2 46 1 45 62
+notes 2 2 47 1 52 64
+notes 2 2 48 1 59 77
+notes 2 2 49 1 66 67
+notes 2 2 50 1 73 69
+notes 2 2 51 1 80 71
+notes 2 2 52 1 87 72
+notes 2 2 53 1 94 60
+notes 2 2 54 1 101 62
+notes 2 2 55 1 108 64
+notes 2 2 56 1 115 65
+notes 2 2 57 1 42 67
+notes 2 2 58 1 49 69
+notes 2 2 59 1 56 71
+notes 2 2 60 1 63 72
+notes 2 2 61 1 70 60
+notes 2 2 62 1 77 62
+notes 2 2 63 1 84 64
+notes 2 2 64 1 91 77
+pat 3 1 64
+notes 3 1 1 1 52 71
+notes 3 1 2 1 59 72
+notes 3 1 3 1 66 60
+notes 3 1 4 1 73 62
+notes 3 1 5 1 80 64
+notes 3 1 6 1 87 65
+notes 3 1 7 1 94 67
+notes 3 1 8 1 101 69
+notes 3 1 9 1 108 71
+notes 3 1 10 1 115 72
+notes 3 1 11 1 42 60
+notes 3 1 12 1 49 62
+notes 3 1 13 1 56 64
+notes 3 1 14 1 63 65
+notes 3 1 15 1 70 67
+notes 3 1 16 1 77 81
+notes 3 1 17 1 84 71
+notes 3 1 18 1 91 72
+notes 3 1 19 1 98 60
+notes 3 1 20 1 105 62
+notes 3 1 21 1 112 64
+notes 3 1 22 1 119 65
+notes 3 1 23 1 46 67
+notes 3 1 24 1 53 69
+notes 3 1 25 1 60 71
+notes 3 1 26 1 67 72
+notes 3 1 27 1 74 60
+notes 3 1 28 1 81 62
+notes 3 1 29 1 88 64
+notes 3 1 30 1 95 65
+notes 3 1 31 1 102 67
+notes 3 1 32 1 109 81
+notes 3 1 33 1 116 71
+notes 3 1 34 1 43 72
+notes 3 1 35 1 50 60
+notes 3 1 36 1 57 62
+notes 3 1 37 1 64 64
+notes 3 1 38 1 71 65
+notes 3 1 39 1 78 67
+notes 3 1 40 1 85 69
+notes 3 1 41 1 92 71
+notes 3 1 42 1 99 72
+notes 3 1 43 1 106 60
+notes 3 1 44 1 113 62
+notes 3 1 45 1 40 64
+notes 3 1 46 1 47 65
+notes 3 1 47 1 54 67
+notes 3 1 48 1 61 81
+notes 3 1 49 1 68 71
+notes 3 1 50 1 75 72
+notes 3 1 51 1 82 60
+notes 3 1 52 1 89 62
+notes 3 1 53 1 96 64
+notes 3 1 54 1 103 65
+notes 3 1 55 1 110 67
+notes 3 1 56 1 117 69
+notes 3 1 57 1 44 71
+notes 3 1 58 1 51 72
+notes 3 1 59 1 58 60
+notes 3 1 60 1 65 62
+notes 3 1 61 1 72 64
+notes 3 1 62 1 79 65
+notes 3 1 63 1 86 67
+notes 3 1 64 1 93 81
+nudge 2 1 2 5
+nudge 2 1 3 -7
+# step lengths 1, 64, 65 and 112 (quarter steps; a note as long as the pattern)
+notes 2 2 1 0.25 100 C3
+notes 2 2 17 16 100 E3
+notes 2 2 33 17 100 G3
+notes 2 2 49 64 100 B3
+# a second note on a step, a condition, tricks, a jump of value 21
+notes 3 1 1 1 100 C3 E3 G3 B3
+chance 2 1 5 1:2
+chance 2 1 9 40
+trick 2 1 1 pulse 2
+trick 2 1 6 multiply 3
+trick 2 1 12 skip 2:1
+trick 2 1 20 jump 22
+trick 2 1 24 flam 4
+# a kit: hits with a sound of its own velocity (a velocity lane), own chance (a hit lane), a tune lane
+pat 1 1 64
+hits 1 1 1 x...x...x...x...x...x...x...x...x...x...x...x...x...x...x...x...
+hits 1 1 2 ..o...o...o...o...o...o...o...o...o...o...o...o...o...o...o...o.
+hits 1 1 3 X.......X.......X.......X.......X.......X.......X.......X.......
+chance 1 1 5 50 1
+chance 1 1 11 25 2
+trick 1 1 9 pulse 3 3
+rawlane 0 0 0xFFFE 64 66 64 62 64 70 64 58 64 64 64 64 64 64 64 64 64 64 64 64 70
+# a kit's second pattern, short
+pat 1 2 16
+hits 1 2 1 x...x...x...x...
+# locks with SHAPE on two parameters: T2 P1 (shape 40) cutoff, resonance, T3 P1 (shape 75) cutoff
+pat 2 1 64 1 50 0 40
+pat 3 1 64 1 50 0 75
+lock 2 1 1 cut 20
+lock 2 1 17 cut 90
+lock 2 1 33 cut 40
+lock 2 1 49 cut 100
+lock 2 1 5 res 30
+lock 2 1 41 res 80
+lock 3 1 2 cut 10
+lock 3 1 60 cut 120
+lock 3 1 64 res 50
+# a random track's pool lane (T4 P1 on the pitch classes C and E) and a note on it
+knob 4 player random
+rawlane 3 0 0xFFFD 0x11 0x00
+notes 4 1 1 1 100 C3
+notes 4 1 33 2 90 E3
+# MOD lanes of every shape on MOD patterns 1 and 2 at 64 steps
+mst color chorus
+modpat 1 64 1
+modpat 2 64 2
+modlane 1 2 cut step
+modval 1 2 cut 1 10 17 100 33 20 49 127 64 5
+modlane 1 3 res linear
+modval 1 3 res 1 0 16 90 32 20 64 100
+modlane 1 mst lo ease_in
+modval 1 mst lo 1 20 20 120 40 30
+modlane 2 2 cut ease_out
+modval 2 2 cut 1 120 30 10 60 90
+modlane 2 mst camount smooth
+modval 2 mst camount 1 0 10 64 50 127
+# a weave pattern (T2 P5 = P1 woven with P2), the WEAVE track's own pattern
+weave 2 5 1 2 bars
+wvpat 1 32
+wvstep 1 1 2,3 4
+wvstep 1 9 2 8
+wvstep 1 17 3,c 4
+# three scenes, a song, a scene picking a MOD pattern
+scenedef 2 2 2 1 1 1 1 1 1 1 1
+scenedef 3 1 1 1 1 1 1 1 1 1 1
+scenemute 2 x.........
+scenemod 1 1
+scenemod 2 2
+song 1:2 2:4 3:2
+songloop 1
+# 6b's envelopes on one track, a loop saved on one pattern (the page pool's landing clears it at load)
+param 2 m1tgt 10
+param 2 m1amt 100
+param 2 m1a 33
+param 2 m2tgt 1
+param 2 m2loop 1
+loop 2 1 5 12
+projsave 2
+storesave @STORE@

@@ -1,0 +1,15 @@
+pool four voices                   0d42a53d50f38063      37.59
+five felt notes, five voices       5 voices
+five felt notes                    43a8b51e795855de      57.75
+seventeenth note steals            16 voices after the steal
+seventeenth note, after the fade   4d32f1be21cd781e        267
+retrigger same key                 834104a70d683975      14.93
+attack caches four voices          b5e39da939cd3cfe      16.25
+core ranges add up                 the same either way round
+sends and width                    b8f63742a4219d1b      18.39
+partition 1 (the reference)        7d23e3ce130d667f
+                                   7d23e3ce130d667f
+                                   7d23e3ce130d667f
+                                   7d23e3ce130d667f
+                                   7d23e3ce130d667f
+partition independence             1/7/64/127/256 agree

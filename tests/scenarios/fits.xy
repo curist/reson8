@@ -1,0 +1,11 @@
+# words that were cut to fit (the layout audit fails on a cut): the shared LFO's pump source "cond" (it was "conductor",
+# cut to "conducto"). LOOM f0d4e8d's fits.xy, its pump part: tartan, acid, knit and THREE PROJECTS are not here
+wait 300
+param 9 ltype 7
+param 9 lspeed 8
+tap GLO
+turn SELECT 7
+wait 100
+expect page LFO
+expect rowval source cond
+tap HOME

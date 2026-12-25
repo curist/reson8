@@ -1,0 +1,101 @@
+# paste a copied step (2026-11-17): a tap on an empty step pastes it whole - notes, velocity, length, tricks and the
+# locks, its own stale locks cleared first - and grows the pattern to reach it; each paste opens an undo stage; a kit
+# track ends the copy (2026-11-20: its Steps writes a sound, as it ends chord mode), so the tap there is the kit's own;
+# the source is read when you paste, so an edit to it is what pastes
+wait 300
+tap SEQ
+turn ALGO 1
+expect trk 2
+notes 2 1 1 4 100 60 64 67 71
+trick 2 1 1 multiply 3
+lock 2 1 1 cut 40
+notes 2 1 13 4 80 62
+lock 2 1 13 pan 20
+listen
+# a kit's step, filled, for the refusal to leave its sound alone
+turn ALGO -1
+expect trk 1
+tapkey w8
+wait 30
+expect note 1 1 9 1
+turn ALGO 1
+expect trk 2
+key w0 down
+wait 800
+expect head *|S1:_C4_E4_G4_B4
+key w0 up
+wait 30
+# onto an empty step: everything comes with it (silently: the cell shows it, as a written step does)
+tapkey w8
+wait 30
+unsaid PASTED
+expect noteat 2 1 9 1 60
+expect noteat 2 1 9 2 64
+expect noteat 2 1 9 3 67
+expect noteat 2 1 9 4 71
+expect stepvel 2 1 9 100
+expect slen 2 9 16
+expect comp 2 9 3
+expect cval 2 9 2
+expect lock 2 1 9 cut 40
+# an occupied step still clears on the first tap (today's tap), so twice: clear, then paste
+wait 1100
+tapkey w12
+wait 30
+said step 13 off
+expect noteat 2 1 13 1 0
+wait 1100
+tapkey w12
+wait 30
+expect noteat 2 1 13 1 60
+expect noteat 2 1 13 2 64
+expect lock 2 1 13 pan 255
+expect lock 2 1 13 cut 40
+# it is a clipboard across tracks: T2's copy onto T3
+turn ALGO 1
+expect trk 3
+tapkey w6
+wait 30
+expect noteat 3 1 7 1 60
+expect noteat 3 1 7 2 64
+turn ALGO -1
+expect trk 2
+# one undo takes the T3 paste off, and the T2 paste stays
+press GLO
+tap OCT-
+release GLO
+wait 60
+expect noteat 3 1 7 1 0
+expect noteat 2 1 13 1 60
+# past the pattern's end the pattern grows, as a step written there would: bar 2's first step (17) takes it
+tap OCT+
+wait 30
+tapkey w0
+wait 30
+expect noteat 2 1 17 1 60
+tap OCT-
+wait 30
+# the copy is read live: the source edited, that is what pastes
+notes 2 1 1 4 100 72
+tapkey w10
+wait 30
+expect noteat 2 1 11 1 72
+expect noteat 2 1 11 2 0
+# onto the source step itself: the first tap clears it, so what is left to copy is empty
+tapkey w0
+wait 30
+expect noteat 2 1 1 1 0
+tapkey w0
+wait 30
+expect noteat 2 1 1 1 0
+# choosing a kit track ends the copy, as it ends chord mode: the kit's Steps writes a sound, so the tap is its own
+turn ALGO -1
+expect trk 1
+tapkey w8
+wait 30
+said step 9 off
+unsaid CAN'T PASTE
+unsaid PASTED
+expect note 1 1 9 0
+turn ALGO 1
+expect trk 2

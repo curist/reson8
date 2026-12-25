@@ -1,0 +1,18 @@
+# (format v1) a backup taken before the container (an R8BK whose version is 1) is refused at its head: nothing is
+# erased, and the project the unit holds stays exactly as it was (fm1-base device/backup.c restore_rx checks the
+# version before rs_begin). The image: tools/loom_empty_backup.py OUT 1, tests/run_tests.sh.
+wait 300
+listen
+tap SEQ
+bpm 90
+wait 50
+tap SAVE
+wait 100
+expect dirty 0
+restore build/gen/backup_v1.bkp
+expect restore_rc 3
+expect tempo 90
+reboot
+wait 300
+tap SEQ
+expect tempo 90

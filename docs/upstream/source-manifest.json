@@ -1,0 +1,33 @@
+{
+  "import_date": "2026-11-15",
+  "sync_confirmed_by_owner": true,
+  "components": {
+    "loom": {
+      "commit": "83f206ed639e766ffad0ae62adde73b7f90f5017",
+      "path": ".",
+      "source_repository": "https://github.com/charlesvestal/fm1-loom",
+      "tree": "0b3a6d6ed772f4ddef0121e4c6a52aec1a56ede6",
+      "working_tree_clean": true
+    },
+    "base": {
+      "commit": "eae87b344126f0f22594fd937e2e524834f4470f",
+      "path": "base",
+      "source_repository": "https://github.com/charlesvestal/fm1-base",
+      "tree": "aa7b8e49d5f4a573b5d859f85f4e9988e7a47b96",
+      "working_tree_clean": true
+    },
+    "bsp": {
+      "commit": "801b9c5d32038d8e74a9b69e20c2ca50a4d669ca",
+      "path": "base/bsp",
+      "source_repository": "https://github.com/hugelton/felucca-bsp",
+      "tree": "5dbe23c56a74df0eba9361a36435e84b2cf1f7a1",
+      "working_tree_clean": true
+    }
+  },
+  "verified_source_blobs": {
+    "loom": 502,
+    "base": 488,
+    "bsp": 126
+  },
+  "note": "source_repository is each component's upstream; the commits are of the local rated-320 forks of them, and are not all in the upstream repositories"
+}

@@ -1,0 +1,197 @@
+# REC while playing (upstream LOOM 7f53fee3, #56): a tap latches recording (it stays on after the release) until REC
+# again; held longer, it records only while held. A held step's SEL list (#60): CLEAR STEP clears the held steps'
+# notes and locks, and the list opens on it the next time (hold, SEL, SEL)
+wait 300
+turn ALGO 1
+expect trk 2
+tap EDIT
+tap SEQ
+tap PLAY
+wait 300
+expect rec 0
+press REC
+wait 100
+release REC
+wait 300
+expect rec 1
+press REC
+wait 100
+release REC
+wait 100
+expect rec 0
+# held past the tap's 400 ms: recording ends with the release
+press REC
+wait 600
+expect rec 1
+release REC
+wait 100
+expect rec 0
+tap PLAY
+expect playing 0
+# CLEAR STEP: steps 1 and 2 held, both cleared (their notes and step 1's lock); steps 3 and 4 kept
+step 2 1 1 60 100
+step 2 1 2 64 100
+step 2 1 3 67 100
+step 2 1 4 69 100
+lock 2 1 1 e1 30
+lock 2 1 3 e2 40
+expect lane 2 1 e2 1
+key w0 down
+wait 60
+press EDIT
+turn K1 5
+release EDIT
+key w1 down
+wait 60
+tap SEL
+wait 60
+row CLEAR STEP
+wait 60
+tap SEL
+wait 60
+key w1 up
+key w0 up
+wait 60
+expect note 2 1 1 0
+expect note 2 1 2 0
+expect note 2 1 3 67
+expect lane 2 1 e1 0
+# the next time the list opens on CLEAR STEP: hold, SEL, SEL
+key w2 down
+wait 60
+tap SEL
+wait 60
+tap SEL
+wait 60
+key w2 up
+wait 60
+expect note 2 1 3 0
+expect lane 2 1 e2 0               # (CLEAR STEP, not the REMOVE row the list would open on otherwise)
+expect note 2 1 4 69
+# a press that did something else is a held take, not a tap: REC down with its click knob turned and released ends the
+# take, so REPLACE erases nothing it was not asked to (upstream latches any release under 400 ms: the take ran on)
+recmode replace
+step 2 1 12 60 100
+step 2 1 13 64 100
+tap PLAY
+wait 200
+press REC
+wait 60
+turn K1 1
+release REC
+wait 100
+expect rec 0
+wait 1800
+tap PLAY
+expect playing 0
+expect note 2 1 12 60
+expect note 2 1 13 64
+recmode auto
+# a note played under the press from MIDI is the take doing something too: REC ends at the release, not a latch, and
+# REPLACE leaves the steps it did not touch (the panel's keys are the same via rec_use; a MIDI note records inside the
+# sequencer, where the UI cannot see the gesture)
+recmode replace
+step 2 1 12 60 100
+step 2 1 13 64 100
+tap PLAY
+wait 200
+press REC
+wait 40
+midi 91 3C 64
+wait 40
+midi 81 3C 00
+wait 40
+release REC
+wait 100
+expect rec 0
+wait 1800
+tap PLAY
+expect playing 0
+expect note 2 1 12 60
+expect note 2 1 13 64
+recmode auto
+# a CC recorded under the press is the take doing something too (midicc.c writes the lock through seq_rec_knob):
+# REC ends at the release, not a latch, and REPLACE leaves the steps it did not touch
+recmode replace
+step 2 1 12 60 100
+step 2 1 13 64 100
+tap PLAY
+wait 200
+press REC
+wait 40
+midi B1 4A 40                      # CC74: T2's cutoff, written as a lane while REC is held
+wait 40
+release REC
+wait 100
+expect rec 0
+wait 1800
+tap PLAY
+expect playing 0
+expect note 2 1 12 60
+expect note 2 1 13 64
+recmode auto
+# CLEAR STEP clears a step's own note lanes too, not only its locks: a kit step's tune and a sound's own velocity go
+# with it (rawlane writes the note lanes no knob reaches, raw: track 1 is T2 and pattern 0 is P1; 0xFFFE the step's
+# tune, 0xFF00 sound 1's own velocity; 255 is none, and step 5 is the fifth value)
+knob 2 engine kit
+wait 40
+step 2 1 5 1 100
+rawlane 1 0 0xFFFE 255 255 255 255 67
+rawlane 1 0 0xFF00 255 255 255 255 90
+expect lane 2 1 65534 1
+expect lane 2 1 65280 1
+key w4 down
+wait 60
+tap SEL
+wait 60
+row CLEAR STEP
+wait 60
+tap SEL
+wait 60
+key w4 up
+wait 60
+expect note 2 1 5 0
+expect lane 2 1 65534 0
+expect lane 2 1 65280 0
+# CLEAR STEP on a step with nothing on it takes no page for nothing (a write would)
+bandnew keys
+turn ALGO 1
+expect trk 2
+tap EDIT
+tap SEQ
+pat 2 1 256
+expect pagesfree 80
+key w0 down
+wait 60
+tap SEL
+wait 60
+row CLEAR STEP
+wait 60
+tap SEL
+wait 60
+key w0 up
+wait 60
+expect pagesfree 80
+
+# a held step arms the tap's copy (hold it a moment and it is what a tap writes); CLEAR STEP empties the step it copies,
+# so the copy goes with it and a tap writes notes again (it did not: taps wrote nothing until a note was played)
+bandnew keys
+turn ALGO 1
+expect trk 2
+tap EDIT
+tap SEQ
+step 2 1 5 60 100
+key w4 down
+wait 800
+tap SEL
+wait 60
+row CLEAR STEP
+wait 60
+tap SEL
+wait 60
+key w4 up
+wait 60
+expect note 2 1 5 0
+tapkey w6
+wait 60
+expect note 2 1 7 60

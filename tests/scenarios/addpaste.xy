@@ -1,0 +1,233 @@
+# additive PASTE STEP (LOOM v0.35's 3aacb093): the copied step is added to each held one - its notes where they are
+# not there, its locks where the target has none. The destination keeps its own velocity, length, tricks, locks and
+# shared step settings; an empty step inherits the source's. A full step keeps its four notes and says so.
+wait 300
+tap SEQ
+turn ALGO 1
+expect trk 2
+# the copy: step 1, C4 E4 at velocity 90, a length, a trick and the cutoff
+notes 2 1 1 4 90 60 64
+trick 2 1 1 multiply 3
+lock 2 1 1 cut 40
+listen
+key w0 down
+wait 800
+key w0 up
+wait 30
+# an empty step 9: all of it comes
+key w8 down
+tap SEL
+row PASTE STEP
+tap SEL
+key w8 up
+wait 40
+said PASTED
+expect noteat 2 1 9 1 60
+expect noteat 2 1 9 2 64
+expect stepvel 2 1 9 90
+expect slen 2 9 16
+expect comp 2 9 3
+expect cval 2 9 2
+expect lane 2 1 cut 1
+# a step of its own: E is not added twice, G stays, its velocity and cutoff stay, the source's cutoff does not land
+notes 2 1 5 4 70 60 67
+lock 2 1 5 cut 60
+key w4 down
+tap SEL
+row PASTE STEP
+tap SEL
+key w4 up
+wait 40
+expect noteat 2 1 5 1 60
+expect noteat 2 1 5 2 67
+expect noteat 2 1 5 3 64
+expect stepvel 2 1 5 70
+expect lock 2 1 5 cut 60
+# one undo takes the whole paste off, the copy stays
+press GLO
+tap OCT-
+release GLO
+wait 40
+expect noteat 2 1 5 3 0
+expect noteat 2 1 5 1 60
+press GLO
+tap OCT+
+release GLO
+wait 40
+expect noteat 2 1 5 1 60
+expect noteat 2 1 5 2 67
+expect noteat 2 1 5 3 64
+# a four-note chord onto a step with a note: three fit, the fourth is left out and said
+notes 2 1 1 4 100 60 64 67 71
+key w0 down
+wait 800
+key w0 up
+wait 30
+notes 2 1 13 4 80 72
+key w12 down
+tap SEL
+row PASTE STEP
+tap SEL
+key w12 up
+wait 40
+said STEP FULL
+expect listopen 0                    # (a full chord applied: the row completed and the list went up)
+expect noteat 2 1 13 1 72
+expect noteat 2 1 13 2 60
+expect noteat 2 1 13 3 64
+expect noteat 2 1 13 4 67
+expect stepvel 2 1 13 80
+# a random player's steps only set its register: the notes stay as they are, the locks still come
+knob 2 player random
+notes 2 1 1 4 100 60 64
+key w0 down
+wait 800
+key w0 up
+wait 30
+notes 2 1 14 4 77 72
+lock 2 1 14 pan 21
+key w13 down
+tap SEL
+row PASTE STEP
+tap SEL
+key w13 up
+wait 40
+expect noteat 2 1 14 1 72
+expect noteat 2 1 14 2 0
+expect lock 2 1 14 cut 40
+expect lock 2 1 14 pan 21
+# the source itself a target: nothing doubles, nothing goes
+key w0 down
+wait 800
+key w0 up
+wait 30
+key w0 down
+tap SEL
+row PASTE STEP
+tap SEL
+key w0 up
+wait 40
+expect noteat 2 1 1 1 60
+expect noteat 2 1 1 2 64
+expect stepvel 2 1 1 100
+# two held, the source among them: the source reads the same for both (it is pasted last)
+projnew
+wait 100
+tap EDIT
+tap SEQ
+turn ALGO 1
+expect trk 2
+notes 2 1 1 4 100 60 64
+lock 2 1 1 cut 40
+notes 2 1 6 4 80 67
+key w0 down
+wait 800
+key w0 up
+wait 30
+key w0 down
+wait 20
+tap EDIT
+wait 60
+key w5 down
+wait 20
+key w0 up
+key w5 up
+wait 60
+tap SEL
+wait 60
+row PASTE STEP
+tap SEL
+wait 60
+tap HOME
+wait 60
+expect noteat 2 1 1 1 60
+expect noteat 2 1 1 2 64
+expect noteat 2 1 6 1 67
+expect noteat 2 1 6 2 60
+expect noteat 2 1 6 3 64
+expect lane 2 1 cut 2
+# cross-track locks: a lock comes only where its knob means the same; the destination's own locks stay
+projnew
+wait 100
+knob 2 engine hybrid
+knob 2 player arp
+turn ALGO 1
+expect trk 2
+tap EDIT
+tap SEQ
+notes 2 1 1 2 100 60 64
+lock 2 1 1 cut 40
+lock 2 1 1 a 20
+lock 2 1 1 e1 30
+lock 2 1 1 p1 3
+lock 2 1 1 level 45
+key w0 down
+wait 800
+key w0 up
+wait 30
+knob 3 engine pulse
+knob 3 player strum
+notes 3 1 8 2 80 67
+lock 3 1 8 cut 55
+lock 3 1 8 level 50
+turn ALGO 1
+expect trk 3
+key w7 down
+tap SEL
+row PASTE STEP
+tap SEL
+key w7 up
+wait 40
+expect noteat 3 1 8 1 67
+expect noteat 3 1 8 2 60
+expect lock 3 1 8 cut 55
+expect lock 3 1 8 level 50
+expect lock 3 1 8 a 20
+expect lock 3 1 8 e1 -1
+expect lock 3 1 8 p1 -1
+# the same with the keys let go in a latched list: the step's list owns the selection after the editor latches
+projnew
+wait 100
+tap EDIT
+tap SEQ
+turn ALGO 1
+expect trk 2
+notes 2 1 1 4 100 60 64
+lock 2 1 1 cut 40
+notes 2 1 5 4 80 60 67
+key w0 down
+wait 800
+key w0 up
+wait 30
+key w4 down
+tap EDIT
+wait 60
+key w4 up
+tap SEL
+wait 60
+row PASTE STEP
+tap SEL
+wait 60
+tap HOME
+wait 60
+expect noteat 2 1 5 1 60
+expect noteat 2 1 5 2 67
+expect noteat 2 1 5 3 64
+expect stepvel 2 1 5 80
+expect lock 2 1 5 cut 40
+# an empty step, latched the same way: the source's settings come
+key w8 down
+tap EDIT
+wait 60
+key w8 up
+tap SEL
+wait 60
+row PASTE STEP
+tap SEL
+wait 60
+tap HOME
+wait 60
+expect noteat 2 1 9 1 60
+expect noteat 2 1 9 2 64
+expect stepvel 2 1 9 100
+expect lock 2 1 9 cut 40

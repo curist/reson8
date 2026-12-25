@@ -1,0 +1,107 @@
+# Shedding under load (the guard's ladder, engine.c): the overload's first trip sheds the tracks' inserts -- both, in
+# one block -- and only a further trip while that has not relieved it caps the voices, as the guard always did. A shed
+# slot keeps its run (nothing is cleared on its way back), and the ladder comes down one level per GUARD_STEP_FRAMES
+# (44,100 frames, about a second), 3 -> 2 giving every voice back. `expect shed LEVEL MASK [TRIPS]` is the host's view
+# of that state: the level, the tracks whose inserts are held dry (bit t is track t + 1) and the trips since boot. The
+# sends are never shed. Nothing is played here: Insert 1's slot is told its effect every block (synth.c synth_prepare),
+# so a track that has never sounded is still a stage the ladder holds -- and a kit's slots are shed like any track's,
+# which a bit says too.
+#   tests/host/efx_test.c (the slot's ramp, its memory and the clear it does not run), tests/host/engine_slot_test.c
+#   (the ladder block by block, and a driven kit's stage)  docs/superpowers/specs/2026-11-29-one-effects-list-design.md
+#   ("Shedding, like voices")
+wait 300
+projnew
+wait 100
+load 0                                   # (the guard's input is this script's: a slow host must not trip it first)
+param 3 ctype 1                          # (track 3's Insert 1: drive, a character -- a stage with no run of its own)
+param 3 cmix 100
+param 2 i2ef 11                          # (track 2's Insert 2: the delay, a run of the pool)
+param 2 i2k1 83                          # (1/8)
+param 2 i2mix 100
+param 1 ctype 1                          # (track 1 is a kit: its Insert 1 too, on the drumline's own stage)
+param 1 cmix 100
+param 4 ctype 1                          # (tracks 4..8's Insert 1: the page names every one of them, not five)
+param 4 cmix 100
+param 5 ctype 1
+param 5 cmix 100
+param 6 ctype 1
+param 6 cmix 100
+param 7 ctype 1
+param 7 cmix 100
+param 8 ctype 1
+param 8 cmix 100
+wait 200
+expect slot 3 1 1                        # (Insert 1: an effect that asks no run, so it holds)
+expect slot 2 2 1                        # (Insert 2's delay: its run)
+expect shed 0 0 0
+# a sustained 88 % (under the 92 % three-block run, over the average's 85 %) trips the guard: the inserts shed in one
+# block, the block after it caps the voices (the inserts have had their chance), and each crossing is counted
+load 88
+wait 1500
+expect shed 3 255 2
+expect guard 8
+expect slot 2 2 1                        # (the run is kept: memory is not given back)
+# the Debug page's own reading of the same state: the level's word and every track whose insert is held dry
+tap GLO
+turn SELECT 8
+expect page Debug
+wait 100
+expect knobtext 2 VOX_12345678           # (level 3: the voices capped, and every track named by its own character)
+expect knobtext 3 2                      # (TRIPS: the two crossings)
+shot shed_debug.png
+# the release: one level a second, 3 -> 2 -> 1 -> 0 (2 is where only Insert 2 is still shed)
+load 60
+wait 1150
+expect shed 2 255 2
+expect knobtext 2 I1+2_12345678          # (the ladder's own level, as the page says it: Insert 1 is shed too)
+expect guard 16
+wait 1150
+expect shed 1 2 2
+expect knobtext 2 I2_.2......            # (only Insert 2 is shed now, and the page says WHICH track, not how many)
+wait 1150
+expect shed 0 0 2
+expect guard 16
+# a run of three blocks over 92 % is a trip too, and it lands at the ladder's second level in one block -- both inserts
+# shed, the voices not capped -- because the block after it is the one that asks whether shedding relieved anything
+efxclearsreset                           # (from here, any clear the pool runs is the shed cycle's)
+load 95
+wait 18
+load 60
+wait 20
+expect shed 2 255 3
+expect guard 16
+expect slot 2 2 1
+# a load that goes on caps the voices, as the guard always did
+load 95
+wait 25
+load 60
+wait 20
+expect shed 3 255 4
+expect guard 8
+load 60
+wait 3500
+expect shed 0 0 4
+# a shed slot keeps its memory and its states: no clear step ran on the ladder's way down, and only the first shed said
+# a line -- its own numbers, taken at the trip, not the state a frame later
+expect efxclears 0
+expect shedline shed_2_m_255_l_88_a_85_r_0
+expect shedlines 1
+# the page names every position even where the ladder holds only a few: tracks 4..8's Insert 1 turned off, and the next
+# trip's text is the three of them -- a count would read the same for a mask whose last five positions differed
+param 4 ctype 0
+param 5 ctype 0
+param 6 ctype 0
+param 7 ctype 0
+param 8 ctype 0
+wait 50
+load 95
+wait 25
+load 60
+wait 20
+expect shed >1 7 >0                      # (>1 and >0 are expect_val's own forms, not a comment)
+expect knobtext 2 VOX_123.....           # (the same three, and the five that are not shed said so)
+load 60
+wait 3500
+expect shed 0 0
+load 0
+wait 100

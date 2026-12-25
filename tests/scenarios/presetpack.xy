@@ -1,0 +1,20 @@
+# a preset pack (tools/loom_presets.py: USER_PUT messages, app/samples.c; LOOM 3257221) sent in: each preset into its
+# slot, saved at once and said. tests/fixtures/presetpack.syx (made by loom_presets.py make --slot 3, then two frames
+# added): U3 "soft pad" (cutoff 40), U4 "bright" (cutoff 90, low cut 30), U40 "bright" again, and U5 in format 99,
+# newer than this build's: refused (rc 9), U5 stays empty. Kept through a restart (in the flash)
+wait 300
+listen
+sysexfile tests/fixtures/presetpack.syx
+said U40 SAVED
+expect ucount 3
+preset 4 U3
+expect par4.cut 40
+preset 5 U4
+expect par5.cut 90
+expect par5.lowcut 30
+reboot
+wait 400
+expect ucount 3
+preset 6 U40
+expect par6.cut 90
+expect par6.lowcut 30

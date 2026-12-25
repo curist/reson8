@@ -1,0 +1,74 @@
+# a track's group on the audio path (spec 5; upstream LOOM 33901c5, our shape): a synth track in the drums group renders on
+# the first core into the drums' sum, so the drums' master filter takes it and the melodic one leaves it; set to melodic
+# (the default), the other way round. T2 a PM track on a straight pattern of eighths, each filter closed (0: a low-pass
+# at 60 Hz) in turn. The pump reads these same sums through MST_RUN (what perc and mel hold), so these cases prove its
+# input; it is not scripted apart. Review focus 3: a held note keeps its voice across a group change; focus 4: a kit
+# and a drums-group track sounding together never trip the guard.
+wait 300
+load 0                                   # (the guard's input is this script's: a slow host must not trip it first)
+projnew
+wait 100
+knob 2 engine pm
+turn ALGO 1
+expect trk 2
+tap EDIT
+step 2 1 1 84
+step 2 1 3 86
+step 2 1 5 88
+step 2 1 7 89
+step 2 1 9 91
+step 2 1 11 93
+step 2 1 13 95
+step 2 1 15 96
+tap PLAY
+wait 500
+peakreset
+wait 1500
+expect peak_db_min -66
+# melodic (the engine's default): the melodic filter takes it, the drums' leaves it
+mst melf 0
+wait 300
+peakreset
+wait 1500
+expect peak_db_max -66
+mst melf 64
+mst dfilt 0
+wait 300
+peakreset
+wait 1500
+expect peak_db_min -66
+# the drums group: the drums' filter takes it, the melodic one leaves it
+group 2 drums
+wait 300
+peakreset
+wait 1500
+expect peak_db_max -66
+mst dfilt 64
+mst melf 0
+wait 300
+peakreset
+wait 1500
+expect peak_db_min -66
+# the kit on T1 playing beside it: no overload (the guard's cap stays at all sixteen voices, no insert shed)
+mst melf 64
+group 2 drums
+step 1 1 1 36
+step 1 1 5 38
+step 1 1 9 36
+step 1 1 13 38
+wait 1000
+expect guard 16
+expect shed 0 0 0
+# a held note keeps its voice across a group change (the bus stays whole on a core)
+tap PLAY
+wait 500
+play 2 60 on
+wait 100
+expect voices 1
+group 2 melodic
+wait 100
+expect voices 1
+group 2 drums
+wait 100
+expect voices 1
+play 2 60 off

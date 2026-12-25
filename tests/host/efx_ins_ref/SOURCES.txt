@@ -1,0 +1,79 @@
+The six residual rows' reference: upstream LOOM's kernels, frozen for tests/host/efx_ins_match.c.
+
+Source: fm1-loom 6bcf91c2d6410a1c004ca68de306c6f5c99c4e95 (6bcf91c), app/dsp/efx.c and app/dsp/efx.h.
+Copied, not edited, but for the prefix and the cases removed: ref_ on the functions (sat_c, in_exp2, efx_sin, in_tan,
+ap_k, mix_up, efx_op_coef, efx_rumble_secs, rb_gate, ramp_to, glide_to, efx_lfo_hz, ins_one, efx_insert), REF_ on the
+catalog's ids (EF_* and NEF), ref_ins_t for efx_ins_t, and ins_one's other cases (phaser, chorus and lofi, delay and
+reverb) left out.
+
+efx_ins_ref.c
+  app/dsp/efx.c:85-91        efx_lfo_hz (the LFO's rate: tremolo's and univibe's, from the first knob)
+  app/dsp/efx.c:101-105      sat_c (rumble's saturation)
+  app/dsp/efx.c:711-715      ramp_to (juno's mode glide)
+  app/dsp/efx.c:1707-1750    in_exp2, efx_sin, in_tan, ap_k, mix_up, efx_op_coef, RB_DRIVE, RAT_LV0, RAT_SMOOTH,
+                             RAT_MAX, RB_WET, RB_GAIN, RB_P, RB_AA, RB_AL, RB_LEN, RB_L, UV_R, efx_rumble_secs,
+                             RB_GATE_K, rb_gate, RB_BACK
+  app/dsp/efx.c:1853-1861    ins_one's head
+  app/dsp/efx.c:1862-1883    ins_one: tremolo
+  app/dsp/efx.c:1898-1995    ins_one: univibe, rat, autowah
+  app/dsp/efx.c:2021-2178    ins_one: juno, rumble
+  app/dsp/efx.c:2183-2187    ins_one's tail (default, the phase back)
+  app/dsp/efx.c:2188-2210    efx_insert (the call rule: the wet-only rows mixed with the dry 32 frames at a time)
+  beside them, the constants the copied code reads: app/dsp/efx.c:8-9 (EFX_SR, INV_SR), app/dsp/efx.h:53 (EFX_INS_N)
+  and app/dsp/efx.h:305-306 (EFX_GLIDE_N)
+
+efx_ins_ref.h
+  app/dsp/efx.h:14-15        the catalog's ids, as REF_* (upstream's numbering: not ours)
+  app/dsp/efx.h:264-269      efx_insert's state, as ref_ins_t: its float z[16] alone (the send kernels' members are
+                             the removed cases')
+  app/dsp/efx.c:2285-2289    glide_to (the harness's moving cases glide the reference's knobs with it; in the header
+                             because the harness calls it)
+
+The maths is this tree's base/include/fastmath.h. Upstream's (fm1-base 0a31f39f, 6bcf91c's base) differs from it in one
+line, fm_exp2f's exponent add (b.i += n << 23 there, b.u += (uint32_t)n << 23 here): the same bits.
+Built -ffp-contract=off (tests/host/efx_ins_match.sh) with -Wno-unused-parameter (ins_one's nb and xt are the removed
+cases').
+
+The cheap-maths patches (patches/*.patch, applied to a scratch copy by tests/host/efx_ins_match.sh, never to the frozen
+file; the cheap-maths spec's 8.3, route a: the byte gate against the patched reference):
+  qmath.patch   the sweep's cheap maths (app/dsp/qmath.h, the spec's 7.3), as app/dsp/efx_ins.c: in_exp2, efx_sin,
+                the LFO's rate, the rumble's time and gate by qm_exp2 and qm_sin_turns; in_tan by qm_tan_pi (in_tan_pi
+                of pi r); efx_op_coef by qm_coef; mix_up, tremolo's make-up and RAT's curve by qm_rsqrt (the curve
+                within 0.1 %, -60.3 dB); RAT's make-up by qm_sqrt. Its drift against the frozen file:
+                tests/host/efx_ins_drift.sh.
+
+800b5ee7 (the gate, and the phaser's jet and deep)
+
+Source: fm1-loom 800b5ee7, app/dsp/efx.c and app/dsp/efx.h, appended to efx_ins_ref.c and .h beside the six rows' 6bcf91c
+kernels (which stay as they are, with their REF_ ids: 800b5ee7's own are REF8_*, never mixed). Copied, not edited, but
+for the prefix (ref_ on the functions and types; ref_ins_one_800b5ee7 and ref_efx_insert_800b5ee7 for upstream's
+ins_one and efx_insert, since the six rows' bodies keep ref_ins_one and ref_efx_insert), `SR` as EFX_SR (the constant
+the file already has, 44100.0f), `efx_song` as ref_efx_song, and ins_one's other cases removed (the phaser's allpass
+rest too: only its jet and deep branch stays).
+
+efx_ins_ref.c
+  app/dsp/efx.c:585          DL_DIV
+  app/dsp/efx.c:729-734      f16, s16f (as ref_f16, ref_s16f)
+  app/dsp/efx.c:1296-1395    jet_type_t (ref_jet_type_t), JET_TYPE, JET_IN, jet_tap, efx_jet (ref_efx_jet, noinline)
+  app/dsp/efx.c:2017-2030    GT_LV, GT_PAT (EFX_NGATE 24: app/dsp/efx.h:283)
+  app/dsp/efx.c:2032         efx_song (ref_efx_song, volatile float: the harness sets it before every call)
+  app/dsp/efx.c:2034-2053    efx_gate_levels (ref_efx_gate_levels)
+  app/dsp/efx.c:2180-2188    ins_one's head (z, k0..k2, mx, ph; k0, k1 and mx are the removed cases' and voided)
+  app/dsp/efx.c:2211-2219    ins_one: the phaser's jet and deep branch (its allpass rest left out)
+  app/dsp/efx.c:2527-2564    ins_one: the gate
+  app/dsp/efx.c:2569-2573    ins_one's tail (default, the phase back)
+  app/dsp/efx.c:2576-2596    efx_insert (the call rule; its chorus, juno, lofi, rumble, delay and reverb ids, whose rows
+                             mix in their own loops, are the removed cases')
+  beside them, from 6bcf91c's copy above: ref_efx_op_coef, which 800b5ee7's efx_op_coef (app/dsp/efx.c:1999) is the same
+  as: both are 1 - exp(-2 pi hz / sr) through fm_expf, 6bcf91c's by a direct call and 800b5ee7's through ch_exp, a
+  noinline wrapper of fm_expf (efx.c:123), the same bits. Not copied again.
+
+efx_ins_ref.h
+  app/dsp/efx.h:14-15        REF8_PHASER 11, REF8_GATE 19 (800b5ee7's ids)
+  app/dsp/efx.h:156-162      fx_delay_div, the same body as ours (app/dsp/fx.h:82-86): FX_DL_N 11, FX_DL_14D 122, as
+                             ref_fx_delay_div in efx_ins_ref.c beside DL_DIV
+
+Not ported: the allpass phaser, efx_list_name's gate names (EFX_GATE_N), the rows' knob tables. qmath.patch is
+written against the 6bcf91c lines only: it touches nothing of 800b5ee7's, so the gate's ref_efx_op_coef follows it
+(qm_coef) as the six rows' do. The jet's two exp2s stay precise in app/dsp/efx_ins.c (lint_qm waivers: degree 3
+moved its comb past the drift's budgets away from freq 50, 2026-12-18), so ref_efx_jet is unpatched.

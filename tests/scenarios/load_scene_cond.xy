@@ -1,0 +1,53 @@
+# (F1) a loaded project keeps every scene's conductor key and scale: the load's apply_brain wrote the BRAIN knob's
+# into the scene the unit was on before the load, not the loaded project's own.
+wait 300
+projnew
+wait 100
+condscale minor
+conddeg 2
+wait 20
+scenedef 1 1 1 1 1 1 1 1 1 1 1
+condscale dorian
+conddeg -1
+wait 20
+scenedef 2 1 1 1 1 1 1 1 1 1 1
+song 1:1 2:1
+wait 20
+expect scenecond 1 1 2
+expect scenecond 2 2 -1
+# saved on scene 2 (the knob holds scene 2's scale)
+scene 2
+wait 100
+expect condscale 2
+projsave 2
+# another project, on scene 1 with its own scale
+projnew
+wait 100
+condscale lydian
+scenedef 1 1 1 1 1 1 1 1 1 1 1
+scene 1
+wait 100
+projsave 3
+# the first back: both scenes keep theirs
+projload 2
+wait 100
+expect scenecond 1 1 2
+expect scenecond 2 2 -1
+scene 1
+wait 100
+expect condscale 1
+expect conddeg 2
+scene 2
+wait 100
+expect condscale 2
+expect conddeg -1
+# the plain case: saved on scene 1, loaded over the other project, unchanged
+scene 1
+wait 100
+projsave 2
+projload 3
+wait 100
+projload 2
+wait 100
+expect scenecond 1 1 2
+expect scenecond 2 2 -1

@@ -1,0 +1,18 @@
+# `param T NAME WORD`: a word the parameter's own list names is resolved as `knob` resolves it (2026-12-04: `param 1 d3.ftype lp`
+# stored 0, the kit key's filter off, with no word said). lp is the list's first filtering word; the number is what it stands for.
+wait 300
+projnew
+wait 100
+param 1 d3.ftype lp
+expect par1.d3.ftype 1
+param 1 d3.ftype 0
+expect par1.d3.ftype 0
+knob 1 d3.ftype lp
+expect par1.d3.ftype 1
+# an FX track's effect by name through param: the two bytes knob stores (engine 12, fxmode 10 for lush), not the pick's index
+param 11 engine lush
+expect par11.engine 12
+expect par11.fxmode 10
+knob 12 engine lush
+expect par12.engine 12
+expect par12.fxmode 10

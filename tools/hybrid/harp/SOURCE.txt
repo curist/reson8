@@ -1,0 +1,11 @@
+The hybrid's harp (tools/hybrid_cal.py --set harp): VSCO 2 CE (VS Chamber Orchestra: Community Edition), harp, mf;
+the repository's LICENSE is CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/), and its Readme.txt asks for credit to Versilian Studios/Sam Gossner and Ivy Audio/Simon Dalzell, and a link to the VSCO: CE homepage (https://vis.versilstudios.com/vsco-community.html);
+repo sgossner/VSCO-2-CE, commit 440300901dfe9275fd84e0b7763af1f8443ae62e. VSCO 2's harp names sound as written, measured: its A4 is 437.8 Hz.
+harp.rec and harp.atk are derived from these recordings (MIDI root, file, SHA-256):
+
+  41  KSHarp_F2_mf.wav  d5c0fb42c176af334fd6f6d1b97858556619c51e177efb5b0c6c23bc19ce6dad
+  52  KSHarp_E3_mf.wav  aafa9d41ec0f77da8f2891055af8b3f9557e0ba1f1df93d53ae6e1fda07afae5
+  62  KSHarp_D4_mf.wav  ebfde8aab4411019e37e3426f4dd88d6a52a38c2d0261d7f10ec63d8ff584dc7
+  72  KSHarp_C5_mf.wav  7c8b862f6fd3f1442ed87537af976d84bda8c05a5b4900e8907d570b5202a517
+  83  KSHarp_B5_mf.wav  f2757b674c6b7301bed52e17a1ae3e3d34d628b3f7edc5773ebb25798d2541f7
+  93  KSHarp_A6_mf.wav  4605355d22fae6f58190bf0d033d2ebdd745d63e2e43204d6f41ad27e4f09af0

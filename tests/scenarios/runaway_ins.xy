@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: MPL-2.0
+# A runaway voice on a track whose Insert 2 is a reverb (data-centric render, Review Focus 1): its dry gains x 2^20
+# (blow: finite, past the track bus's contribution limit, app/dsp/fixq.h) while a note is still held on it. The block
+# it reaches is silenced and healed, and the heal clears the reverb, which took the wrapped block, rather than letting it
+# ring that block out: from the second block after the heal's on, the output is under -90 dBFS. One note on the reverb
+# track, held through the blow with no note after it; the other tracks silent (the sequencer stopped).
+wait 300
+projnew
+wait 100
+param 2 i2ef 12
+param 2 i2mode 0
+param 2 i2k1 90
+param 2 i2k2 64
+param 2 i2k3 64
+param 2 i2mix 100
+wait 100
+expect slot 2 2 1                 # (the track's Insert 2 holds its reverb's run)
+play 2 C4 on
+wait 400
+expect heals 0
+expect fqtrips 0
+blow 2
+wait 300
+expect heals 1
+expect fqtrips 1
+expect postheal <-90
+play 2 C4 off

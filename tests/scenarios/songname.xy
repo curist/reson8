@@ -1,0 +1,51 @@
+# The Song page tag row shows the stored project name when it is set, hidden for NEW.
+wait 300
+turn SELECT 1
+expect page Song
+expect title Song_1
+expect tag song>slots_0
+projsave 1 sunferry
+wait 50
+expect title Song_1
+expect tag sunferry>slots_0
+# the screen reader says the name when the Song page is shown, and on returning to it
+listen
+wait 300
+said sunferry
+tap HOME
+expect page Arrange
+wait 50
+turn SELECT 1
+wait 400
+said sunferry
+# a new project's default name is hidden
+projnew
+wait 50
+expect title Song_2
+expect tag song>slots_0
+# a stored name with a space (underscore in the host's projsave) shows as stored
+projsave 2 lexp_dx
+wait 50
+expect tag lexp_dx>slots_0
+# loading named slots switches the tag, the title's slot, and the reader's page announcement
+projload 1
+wait 400
+expect title Song_1
+expect tag sunferry>slots_0
+said sunferry
+projload 2
+wait 400
+expect title Song_2
+expect tag lexp_dx>slots_0
+said lexp dx
+# 17 song slots: the longer right tag plus the name still draws (layout audit runs on the shot)
+song 1:1 1:1 1:1 1:1 1:1 1:1 1:1 1:1 1:1 1:1 1:1 1:1 1:1 1:1 1:1 1:1 1:1
+wait 50
+expect songlen 17
+expect tag lexp_dx>slots_1-16_of_17
+shot songname_long.png
+# a parenthesized name keeps its glyphs inside the tag band (layout audit on the shot)
+projsave 3 take(2)
+wait 200
+expect tag take(2)>slots_1-16_of_17
+shot songname_paren.png

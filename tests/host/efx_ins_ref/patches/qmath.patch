@@ -1,0 +1,104 @@
+--- a/efx_ins_ref.c	2026-12-17 14:55:44
++++ b/efx_ins_ref.c	2026-12-17 14:55:44
+@@ -8,6 +8,7 @@
+  * the same bits). */
+ #include <stdint.h>
+ #include "fastmath.h"
++#include "qmath.h"                               /* (the cheap maths, as app/dsp/efx_ins.c) */
+ #include "efx_ins_ref.h"
+ 
+ /* (6bcf91c app/dsp/efx.c:8-9, efx.h:53 and efx.h:305: the constants the copied code reads) */
+@@ -23,7 +24,7 @@
+     static const float SB[8] = {8.0f, 4.0f, 2.0f, 1.0f, 0.5f, 0.25f, 0.125f, 0.0625f};
+     if (v < 8)
+         return bpm * (1.0f / 60.0f) / SB[v < 0 ? 0 : v];
+-    return 0.1f * fm_exp2f((float)(v - 8) * (8.22881869f / 119.0f));   /* 0.1 .. 30 Hz */
++    return 0.1f * qm_exp2((float)(v - 8) * (8.22881869f / 119.0f));   /* 0.1 .. 30 Hz */
+ }
+ 
+ /* ---- 6bcf91c app/dsp/efx.c:101-105 ---- */
+@@ -41,22 +42,22 @@
+ }
+ 
+ /* ---- 6bcf91c app/dsp/efx.c:1707-1750 ---- */
+-static __attribute__((noinline)) float ref_in_exp2(float x) { return fm_exp2f(x); }
+-__attribute__((noinline)) float ref_efx_sin(float ph) { return fm_sin_turns(ph); }
+-static __attribute__((noinline)) float ref_in_tan(float x) { return fm_tanf(x); }
++static __attribute__((noinline)) float ref_in_exp2(float x) { return qm_exp2(x); }
++__attribute__((noinline)) float ref_efx_sin(float ph) { return qm_sin_turns(ph); }
++static __attribute__((noinline)) float ref_in_tan_pi(float r) { return qm_tan_pi(r); }
+ static __attribute__((noinline)) float ref_ap_k(float hz)   /* a first-order allpass's coefficient at hz: (tan - 1) / (tan + 1) */
+ {
+-    float w = ref_in_tan(FM_PI * fm_minf(hz, 0.45f * EFX_SR) * INV_SR);
++    float w = ref_in_tan_pi(fm_minf(hz, 0.45f * EFX_SR) * INV_SR);
+     return (w - 1.0f) / (w + 1.0f);
+ }
+ /* a mix of the dry and the wet, mx 0..1: their gains (1 - mx, mx) made up by the mean of the two ways they add (in
+  * phase: 1; apart: rsqrt((1 - mx)^2 + mx^2)): a chorus, a delay or a reverb half mixed as loud as dry or wet alone */
+ static __attribute__((noinline)) float ref_mix_up(float mx)
+ {
+-    return 0.5f + 0.5f * fm_rsqrtf((1.0f - mx) * (1.0f - mx) + mx * mx);
++    return 0.5f + 0.5f * qm_rsqrt((1.0f - mx) * (1.0f - mx) + mx * mx);
+ }
+ /* a one-pole's coefficient at hz */
+-__attribute__((noinline)) float ref_efx_op_coef(float hz) { return 1.0f - fm_expf(-FM_TWO_PI * hz * INV_SR); }
++__attribute__((noinline)) float ref_efx_op_coef(float hz) { return qm_coef(FM_TWO_PI * hz * INV_SR); }
+ #ifndef RB_DRIVE
+ #define RB_DRIVE 1.5f                            /* rumble's saturation: ref_sat_c's gain on the low-passed reverb over the
+                                                   * track's peak (light: its 2nd and 3rd harmonics) */
+@@ -74,7 +75,7 @@
+ static const int16_t RB_LEN[4] = {293, 359, 431, 503}, RB_L[4] = {234, 234 + 293, 234 + 652, 234 + 1083};
+ static const float UV_R[4] = {1.0f, 0.068f, 0.032f, 3.19f};   /* the univibe's stages: its four caps' ratios */
+ /* rumble's RT60: 0.6 .. 8 s */
+-__attribute__((noinline)) float ref_efx_rumble_secs(float k) { return 0.6f * fm_exp2f(k * (3.7f / 127.0f)); }
++__attribute__((noinline)) float ref_efx_rumble_secs(float k) { return 0.6f * qm_exp2(k * (3.7f / 127.0f)); }
+ /* below its default (55) the decay also gates rumble's output once the duck has let it back (the producers' volume
+  * shaping after the reverb: the lines alone, 213 ms and more, rang on ~0.6 s past the kick at any decay): to -60 dB in
+  * 0.15 s at 0 .. 6 s at 54 (long: on top of the network's own fall, 54 and 55 sound alike); 0 from 55 up (no
+@@ -82,7 +83,7 @@
+ #define RB_GATE_K 55
+ static __attribute__((noinline)) float ref_rb_gate(float k)
+ {
+-    return k < (float)RB_GATE_K ? 0.15f * fm_exp2f(k * (5.32f / (float)RB_GATE_K)) : 0.0f;
++    return k < (float)RB_GATE_K ? 0.15f * qm_exp2(k * (5.32f / (float)RB_GATE_K)) : 0.0f;
+ }
+ #define RB_BACK (0.03f + 1.0f / 2.4f)            /* the duck's end, beats after the hit (ref_efx_insert's du) */
+ 
+@@ -99,7 +100,7 @@
+     switch (ef) {
+     case REF_TREMOLO: {
+         const float d = k1 * 0.5f, pn = k2 * 0.5f, dph = rate * INV_SR;
+-        const float mu = fm_rsqrtf((1.0f - d) * (1.0f - d) + 0.5f * d * d), e0 = (1.0f - d) * mu, e1 = d * mu;   /* (its
++        const float mu = qm_rsqrt((1.0f - d) * (1.0f - d) + 0.5f * d * d), e0 = (1.0f - d) * mu, e1 = d * mu;   /* (its
+                                                   * make-up: the swing as loud as the dry on average, its power) */
+         float gl = e0 - e1 * ref_efx_sin(ph), gr = e0 - e1 * ref_efx_sin(ph + pn);
+         if (z[2] != 0.0f && (fm_fabsf(gl - z[0]) > 1e-4f || fm_fabsf(gr - z[1]) > 1e-4f))
+@@ -164,8 +165,8 @@
+                 u1 = op;
+                 pv = op;
+                 {
+-                    float a2 = u0 * u0, s0 = fm_rsqrtf(1.0f + a2 * a2), b2 = u1 * u1, s1 = fm_rsqrtf(1.0f + b2 * b2);
+-                    y = 0.5f * (u0 * s0 * fm_rsqrtf(s0) + u1 * s1 * fm_rsqrtf(s1));
++                    float a2 = u0 * u0, s0 = qm_rsqrt(1.0f + a2 * a2), b2 = u1 * u1, s1 = qm_rsqrt(1.0f + b2 * b2);
++                    y = 0.5f * (u0 * s0 * qm_rsqrt(s0) + u1 * s1 * qm_rsqrt(s1));
+                 }
+                 tn += ct * (y - tn);
+                 eo += tn * tn;
+@@ -179,7 +180,7 @@
+             const float a = (float)n / ((float)n + RAT_SMOOTH);
+             z[8] = fm_flush(z[8] + (ei - z[8]) * a);
+             z[9] = fm_flush(z[9] + (eo - z[9]) * a);
+-            g1 = lv * fm_minf(fm_sqrtf((z[8] + 1e-12f) / (z[9] + 1e-12f)), RAT_MAX);
++            g1 = lv * fm_minf(qm_sqrt((z[8] + 1e-12f) / (z[9] + 1e-12f)), RAT_MAX);
+             g0 = z[10] > 0.0f ? z[10] : g1;
+             gs = (g1 - g0) / (float)n;
+             for (uint32_t i = 0; i < n; i++) {
+@@ -197,7 +198,7 @@
+         float e = z[4];
+         for (uint32_t j = 0; j < n; j += 16) {
+             uint32_t m = n - j < 16u ? n - j : 16u;
+-            float fc = 180.0f * ref_in_exp2(fm_minf(e * sens, 1.0f) * 4.3f), g = ref_in_tan(FM_PI * fm_minf(fc, 0.45f * EFX_SR) * INV_SR);
++            float fc = 180.0f * ref_in_exp2(fm_minf(e * sens, 1.0f) * 4.3f), g = ref_in_tan_pi(fm_minf(fc, 0.45f * EFX_SR) * INV_SR);
+             float a1 = 1.0f / (1.0f + g * (g + kq)), a2 = g * a1, a3 = g * a2;
+             for (uint32_t i = j; i < j + m; i++) {
+                 float lvl = fm_fabsf(0.5f * (bl[i] + br[i]));

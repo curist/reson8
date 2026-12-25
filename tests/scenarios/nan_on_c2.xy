@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: MPL-2.0
+# A voice gone non-finite on the second core inside a shared track (the data-centric render's shuffle test,
+# tests/host/shuffle_test.sh; the plan's Review Focus 2). T1's kit, every key shareable (split_drums.xy's analytic and x
+# models) and hitting every step, is shared in every long stretch, its voices at the queue's bottom; the synth items
+# above them come out of the order turned (synth_order: the dearest at the first core's end, a track's voices
+# descending by index from the second core's end), so T2's highest-index voice, the one `poison 2` makes non-finite
+# (its filter state NaN, synth_host_poison), is the second core's first item of T2. T2 holds eight notes, T3 two, so
+# the cores meet inside T2 at some seeds. The block the poisoned voice reaches is zeroed and healed (its sink's
+# contribution converts to the int32 range's end: the flag, fixq.h), and the heal leaves a state no placement decided
+# (engine.c heal): the mix dump is the one core's, byte for byte, at every seed; LOOM_C2_DIMS' poison_core says which
+# core rendered the voice.
+wait 300
+projnew
+wait 100
+bpm 120
+master 4096
+knob 1 d1.model 0
+knob 1 d2.model 1
+knob 1 d3.model 2
+knob 1 d4.model 2
+knob 1 d5.model 3
+knob 1 d6.model 8
+knob 1 d7.model 8
+knob 1 d8.model 7
+pat 1 1 16
+hits 1 1 1 x.x.x.x.x.x.x.x.
+hits 1 1 2 .x.x.x.x.x.x.x.x
+hits 1 1 3 xxxxxxxxxxxxxxxx
+hits 1 1 4 x...x...x...x...
+hits 1 1 5 ..x...x...x...x.
+hits 1 1 6 .x..x..x..x..x..
+hits 1 1 7 x..x..x..x..x..x
+hits 1 1 8 ...x...x...x...x
+preset 2 pm_pad
+preset 3 e-piano
+pat 3 1 16
+notes 3 1 1 16 100 C5 G5
+tap PLAY
+wait 100
+play 2 C3 on 100
+play 2 E3 on 100
+play 2 G3 on 100
+play 2 B3 on 100
+play 2 D4 on 100
+play 2 F4 on 100
+play 2 A4 on 100
+play 2 C5 on 100
+wait 300
+expect heals 0
+poison 2
+wait 200
+expect heals 1
+play 2 C3 off
+play 2 E3 off
+play 2 G3 off
+play 2 B3 off
+play 2 D4 off
+play 2 F4 off
+play 2 A4 off
+play 2 C5 off
+wait 100

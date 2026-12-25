@@ -1,0 +1,20 @@
+# EDIT held: ALGORITHM changes the engine (not the track); undo brings back the engine the last turn replaced
+wait 300
+turn ALGO 1
+expect trk 2
+param 2 engine 2
+tap EDIT
+expect page Engine
+press EDIT
+turn ALGO -1
+expect trk 2
+expect par2.engine 1
+wait 1200
+turn ALGO -1
+expect par2.engine 0
+release EDIT
+expect page Engine
+press GLO
+tap OCT-
+release GLO
+expect par2.engine 1

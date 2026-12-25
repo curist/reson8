@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: MPL-2.0
+# The host audit's mix fixture (tests/host/audit_test.sh, app/dsp/audit.h): a track with both inserts and both sends,
+# its wet-only mute toggled with the score's `mix T wet` / `mix T on` (as mixer_cmds.xy sets it), so the sink's wet
+# branch (synth.c bus_out_any) runs inside the audit's post brackets, fading in and out, and the plain loop around it.
+wait 300
+projnew
+wait 100
+param 11 engine chorus
+param 2 send1 100
+param 2 send2 100
+knob 2 ctype 1
+knob 2 camt 80
+knob 2 cmix 100
+knob 2 i2ef phaser
+knob 2 i2mix 90
+wait 100
+play 2 C3 on
+play 2 G3 on
+wait 300
+mix 2 wet
+wait 300
+expect mix2 2
+mix 2 on
+wait 300
+expect mix2 0
+play 2 C3 off
+play 2 G3 off
+wait 300
+expect heals 0
+expect fqtrips 0

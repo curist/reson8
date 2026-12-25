@@ -1,0 +1,20 @@
+build/
+# the editor's compile database (tools/gen_compdb.py, written by every build)
+compile_commands.json
+# clangd's index of that database
+.cache/
+.DS_Store
+__pycache__/
+*.o
+
+.ruff_cache/
+*.pyc
+
+# the FM-1 data backups (device state, never committed)
+backups/
+
+# superpowers plan workspaces (ledgers, briefs: local scratch)
+.superpowers/
+
+# artifact previews (tools/preview.sh; regenerated locally)
+artifacts/*/shots/

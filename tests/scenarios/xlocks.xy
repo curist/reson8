@@ -1,0 +1,119 @@
+# (local fork, rated-320: the Jacquard plan of 2026-10-28) a lock belongs to the sound it was made under: a sound
+# taking a track (the engine knob, a preset, PASTE SOUND from a track of another engine, RANDOMIZE PRESETS) drops every
+# lock of it that the new sound does not read the same way - the engine's own knobs, a MIDI track's CC knobs, a
+# player's knobs - and keeps the ones it does (a cutoff, a level); a pattern pasted from a track of another engine comes
+# with those and without the others (the copy's own guard, copylocks.xy)
+wait 300
+projnew
+knob 2 engine hybrid
+expect par2.x1 64
+knob 3 engine hybrid
+knob 5 engine hybrid
+step 2 1 1 60 100
+lock 2 1 1 x2 64
+lock 2 1 1 e1 30
+lock 2 1 1 cut 40
+expect lane 2 1 x2 1
+# the engine knob: T2 hybrid -> MIDI, its second page's lock gone, its e1 lock too (a hybrid "tone" there is a CC
+# knob), the cutoff kept (every melodic engine names it the same)
+knob 2 engine midi
+expect lock 2 1 1 x2 -1
+expect lock 2 1 1 e1 -1
+expect lock 2 1 1 cut 40
+# and the switch's sound: MIDI's second page at its defaults (the CC values its four knobs send), not the hybrid's
+# (stretch 64, motion 64, width 0, hammer 64)
+expect par2.x1 0
+expect par2.x2 64
+expect par2.x3 0
+expect par2.x4 0
+# a preset of another engine (T2's MIDI sound, saved as user preset 1): T5 hybrid -> MIDI
+# (the save selects T2, so the turn back keeps the track the ALGO turns below count from)
+step 5 1 1 60 100
+lock 5 1 1 x2 50
+lock 5 1 1 cut 40
+usersave 2 1
+turn ALGO -1
+preset 5 U1
+expect par5.engine 0
+expect lock 5 1 1 x2 -1
+expect lane 5 1 cut 1
+# a preset of the same engine keeps them: T3 hybrid -> hybrid
+step 3 1 1 60 100
+lock 3 1 1 x2 64
+lock 3 1 1 e1 30
+preset 3 grand
+expect lane 3 1 x2 1
+# a pattern pasted from another engine's track: T3 (hybrid) onto T2 (MIDI). The engine's own knob and the second
+# page leave no lane at all there (MIDI names e1 as a CC knob); the cutoff means cutoff on both, so its lane comes
+# (the p-lock guard, 2026-11-20: a param travels only where the destination reads it the same. The MIDI engine does
+# not read a cutoff - the lane is what this pins, not a sound)
+lock 3 1 1 cut 40
+turn ALGO 2
+expect trk 3
+tap SEQ
+tap SEL
+row COPY PATTERN
+tap SEL
+turn ALGO -1
+expect trk 2
+tap SEL
+row PASTE
+turn ALGO -1
+tap SEL
+expect lock 2 1 1 e1 -1
+expect lane 2 1 cut 1
+expect lock 2 1 1 x2 -1
+# from the same engine's: T3 (hybrid) onto T5 (now MIDI, back to hybrid first)
+knob 5 engine hybrid
+turn ALGO 3
+expect trk 5
+tap SEL
+row PASTE
+turn ALGO -1
+tap SEL
+expect lane 5 1 x2 1
+expect lane 5 1 e1 1
+# PASTE SOUND from another engine's track: T2's MIDI sound onto T5 (hybrid, its second page's lock): the lock gone,
+# and the e1 lock with it (a CC knob there, a tone here)
+turn ALGO -3
+expect trk 2
+tap EDIT
+tap SEL
+row COPY SOUND
+tap SEL
+turn ALGO 3
+expect trk 5
+tap SEL
+row PASTE SOUND
+wait 200
+tap SEL
+wait 50
+expect par5.engine 0
+expect lock 5 1 1 x2 -1
+expect lock 5 1 1 e1 -1
+# RANDOMIZE T2 TO T8 (HOME's list): a track whose sound it changes loses the locks that sound does not read the same
+# way, the cutoff kept; a MIDI track keeps its sound and its locks. T3 and T4 on lofi and T6 on pulse, their sounds no
+# preset's, so each takes a sound of its part in a new band, and no such sound is on the engine it leaves
+knob 2 engine midi
+knob 3 engine lofi
+knob 4 engine lofi
+knob 6 engine pulse
+lock 2 1 1 x1 50
+lock 3 1 1 e1 50
+lock 4 1 1 e2 50
+lock 6 1 1 e1 50
+lock 6 1 1 cut 40
+tap HOME
+wait 100
+tap SEL
+row RANDOMIZE T2 TO T8
+tap SEL
+wait 100
+tap SEL
+wait 200
+expect lock 6 1 1 e1 -1
+expect lane 6 1 cut 1
+expect lock 3 1 1 e1 -1
+expect lock 4 1 1 e2 -1
+expect par2.engine 0
+expect lock 2 1 1 x1 50

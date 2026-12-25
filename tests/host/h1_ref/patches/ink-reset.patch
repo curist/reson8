@@ -1,0 +1,10 @@
+--- a/h1/inst_ink.c
++++ b/h1/inst_ink.c
+@@ -345,3 +345,7 @@
+     0.28f,
+     ink_block, ink_note, ink_render, 0, ink_draw,
+ };
++
++/* (the gate's reference only, tests/host/h1_ref/patches/ink-reset.patch: INK's stroke start back at h1's 60 before a
++ * case, as a fresh h1 has it; one process plays every case) */
++void ink_reset(void) { ink_last = 60.0f; }

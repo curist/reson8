@@ -1,0 +1,405 @@
+# Band, HOME's third page: SELECT turns Arrange, Song, Band and round; the picked track is always one of T1-T8; the
+# keys play it (a kit's black keys only); OCT- and OCT+ move the track's own octave, not the keyboard's
+wait 300
+expect page Arrange
+turn SELECT 1
+expect page Song
+turn SELECT 1
+expect page Band
+wait 40
+shot band.png
+turn SELECT 1
+expect page Arrange
+turn SELECT -1
+expect page Band
+turn SELECT -1
+expect page Song
+turn SELECT 1
+expect page Band
+# HOME on one of its pages opens Arrange, and stays there; from another button's page, the one of its pages used last
+tap HOME
+expect page Arrange
+turn SELECT -1
+expect page Band
+tap EDIT
+expect page Engine
+tap HOME
+expect page Band
+tap HOME
+expect page Arrange
+tap HOME
+expect page Arrange
+tap EDIT
+tap HOME
+expect page Arrange
+
+# ---- arriving with a track that is not one of T1-T8: the instrument played last
+track 3
+track 9
+turn SELECT -1
+expect page Band
+expect trk 3
+tap HOME
+track 10
+turn SELECT -1
+expect page Band
+expect trk 3
+tap HOME
+track 14
+expect trk 14
+turn SELECT 2
+expect page Band
+expect trk 3
+expect knobname 1 ROLE
+expect knobname 2 ENGINE
+tap HOME
+track 11
+turn SELECT 2
+expect page Band
+expect trk 3
+# Band's knobs opened from Arrange's list
+tap HOME
+track 9
+tap SEL
+row Band
+expect trk 9
+tap SEL
+expect trk 3
+tap HOME
+tap HOME
+expect page Arrange
+expect trk 3
+# a project saved with COND picked, loaded on Band
+track 9
+projsave 1 BAND
+track 3
+turn SELECT -1
+expect page Band
+projload 1
+wait 50
+expect page Band
+expect trk 3
+# the same with the MOD track picked
+tap HOME
+track 14
+projsave 1 BAND
+track 4
+turn SELECT -1
+projload 1
+wait 50
+expect page Band
+expect trk 4
+
+# ---- ALGORITHM: T1-T8 and round, never COND, THROW, WEAVE or MOD
+track 7
+turn ALGO 1
+expect trk 8
+turn ALGO 1
+expect trk 1
+turn ALGO -1
+expect trk 8
+turn ALGO -1
+expect trk 7
+expect page Band
+
+# ---- the hints
+track 3
+expect hint OCT_track_octave|KEYS_play
+expect foot KEYS_play
+track 1
+expect hint BLACK_choose_sound
+
+# ---- OCT on a synth: the track's octave, the keyboard's as it was
+track 3
+knob 3 oct 2
+expect par3.oct 2
+expect oct 0
+tap OCT+
+expect msg OCTAVE_+1
+expect par3.oct 3
+expect oct 0
+tap OCT+
+expect par3.oct 4
+tap OCT+
+expect msg OCTAVE_+2
+expect par3.oct 4
+expect oct 0
+wait 1600
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+expect msg OCTAVE_-2
+expect par3.oct 0
+tap OCT-
+expect par3.oct 0
+expect oct 0
+# SEQ + OCT: the keyboard's; SEQ's release then stays on Band
+press SEQ
+tap OCT+
+release SEQ
+expect page Band
+expect par3.oct 0
+expect oct 1
+press SEQ
+tap OCT-
+release SEQ
+expect oct 0
+# GLO + OCT: undo and redo
+wait 1600
+tap OCT+
+expect par3.oct 1
+press GLO
+tap OCT-
+release GLO
+expect par3.oct 0
+press GLO
+tap OCT+
+release GLO
+expect par3.oct 1
+expect page Band
+expect oct 0
+# elsewhere OCT is the keyboard's as before
+tap EDIT
+tap OCT+
+expect oct 1
+expect par3.oct 1
+tap OCT-
+expect oct 0
+tap HOME
+expect page Band
+# a kit has none
+track 1
+knob 1 oct 2
+tap OCT+
+expect msg NO_OCTAVES_ON_A_KIT
+expect par1.oct 2
+expect oct 0
+# nor has a MIDI track: its notes go out as played
+knob 5 engine midi
+track 5
+expect hint KEYS_play
+tap OCT-
+expect msg NO_OCTAVES_ON_A_MIDI_TRACK
+expect par5.oct 2
+tap OCT+
+expect par5.oct 2
+expect oct 0
+# SEQ + OCT: the keyboard's there too
+press SEQ
+tap OCT+
+release SEQ
+expect par5.oct 2
+expect oct 1
+press SEQ
+tap OCT-
+release SEQ
+expect oct 0
+# and its keys send its notes, on both rows
+expect wireons 0
+key w0 down
+wait 30
+key w0 up
+wait 30
+key b0 down
+wait 30
+key b0 up
+wait 30
+expect wireons 2
+
+# ---- a synth's keys play on both rows
+track 3
+expect noteons 2
+key w2 down
+wait 40
+key w2 up
+wait 40
+expect noteons 3
+key b1 down
+wait 40
+key b1 up
+wait 40
+expect noteons 4
+expect tkmiss 0
+
+# ---- a kit: the black keys pick and play, the white keys do nothing
+track 1
+bandnew 0
+knob 1 engine kit
+wait 100
+tap HOME
+turn SELECT -1
+expect page Band
+track 1
+snap 1
+key b2 down
+wait 40
+expect dsound 3
+key b2 up
+expect drumhits 1
+key w0 down
+wait 40
+expect held 0
+expect drumhits 1
+key w0 up
+wait 40
+expect drumhits 1
+expect held 0
+expect snap 1
+expect tkmiss 0
+# held while a knob is turned: no lock
+key w3 down
+turn K1 2
+key w3 up
+expect snap 1
+# nor with a SEL list open (a black key still plays)
+tap SEL
+expect listopen 1
+key w0 down
+wait 40
+key w0 up
+wait 40
+expect drumhits 1
+key b2 down
+wait 40
+key b2 up
+wait 40
+expect drumhits 2
+tap HOME
+expect listopen 0
+expect snap 1
+expect tkmiss 0
+# step record: a black key writes, a white key writes nothing, with a list open too; the cursor's cells are shown
+expect recstrip 0
+tap REC
+expect recarmed 1
+wait 40
+expect recstrip 1
+tap SEL
+expect listopen 1
+key w0 down
+wait 30
+key w0 up
+tap HOME
+expect listopen 0
+key w0 down
+wait 30
+key w0 up
+expect snap 1
+key b2 down
+wait 30
+key b2 up
+expect smask 1 1 4
+wait 2500
+shot band_steprec_kit.png
+tap REC
+expect recarmed 0
+wait 40
+expect recstrip 0
+
+# live recording: a black key's hit is written, a white key's press is not
+expect filled1 1
+snap 2
+press REC
+tap PLAY
+release REC
+expect rec 1
+key w5 down
+wait 60
+key w5 up
+wait 200
+expect snap 2
+key b4 down
+wait 60
+key b4 up
+wait 200
+tap PLAY
+wait 100
+expect rec 0
+expect filled1 2
+
+# ---- step record: OCT moves the cursor, the track's octave stays
+track 3
+knob 3 oct 2
+tap REC
+expect recarmed 1
+expect hint KEYS_write|OCT_move|REC+OCT_clear|REC_done
+tapkey w0
+tap OCT+
+tapkey w1
+expect note 3 1 1 53
+expect note 3 1 2 0
+expect note 3 1 3 55
+expect par3.oct 2
+expect oct 0
+wait 2500
+expect recstrip 1
+shot band_steprec.png
+tap REC
+expect recarmed 0
+wait 40
+expect recstrip 0
+
+# ---- a key held while the track changes, and while the page is left: let go, nothing stays on
+key w2 down
+wait 40
+turn ALGO 1
+expect trk 4
+wait 40
+key w2 up
+wait 100
+expect keysheld 0
+track 3
+key b1 down
+wait 40
+tap HOME
+expect page Arrange
+key b1 up
+wait 100
+expect keysheld 0
+turn SELECT -1
+expect page Band
+track 1
+key b2 down
+wait 40
+turn ALGO 1
+expect trk 2
+wait 40
+key b2 up
+wait 100
+expect keysheld 0
+track 1
+key b2 down
+wait 40
+tap EDIT
+expect page Engine
+key b2 up
+wait 100
+expect keysheld 0
+expect tkmiss 0
+tap HOME
+expect page Band
+track 3
+
+# ---- GLO held: Mix's mutes on the black keys, HOME with it a solo
+expect amute 0
+press GLO
+tapkey b1
+release GLO
+wait 40
+expect page Band
+expect amute 2
+press GLO
+tapkey b1
+release GLO
+wait 40
+expect amute 0
+press GLO
+press HOME
+tapkey b2
+release HOME
+release GLO
+wait 40
+expect page Band
+expect solo 4
+expect trk 3

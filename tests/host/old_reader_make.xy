@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MPL-2.0
+# the store tests/host/old_reader_test.sh hands a build older than the frames engine (temporary file: @STORE@ is the
+# path its runner writes it to). A frames project on track 2 and a hybrid one, each with a user preset of its sound:
+# the older build's two refusals and its two positive controls are then in one store.
+wait 100
+projnew
+preset 2 frames
+usersave 2 1
+projsave 1 frames_proj
+projnew
+preset 2 grand
+usersave 2 2
+projsave 2 hybrid_proj
+expect uset 3
+# a user kit too, so the presets object (the kits alone since the user presets' own objects) is in the store: the
+# older build's refusal at its head is that object's version (T1's kit into K1)
+track 1
+tap EDIT
+tap SEL
+row SAVE KIT
+tap SEL
+wait 40
+storesave @STORE@

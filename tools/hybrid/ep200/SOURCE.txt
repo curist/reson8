@@ -1,0 +1,11 @@
+The hybrid's EP200 (tools/hybrid_cal.py --set ep200): Wurlitzer EP200 samples by Greg Sullivan (sullivang.net), CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/),
+the forte layer, from repo sfzinstruments/GregSullivan.E-Pianos, commit 8c3e581acda3594b553948ff0222d4f84a698376, "Wurlitzer EP200/Samples/<name>.flac", decoded to WAV with `flac -d`.
+Its names sound as written (measured: c2f is 65.7 Hz, C2).
+ep200.rec and ep200.atk are derived from these recordings (MIDI root, the decoded file, SHA-256):
+
+  36  c2f.wav  948f1fb93ea11fc8b46b39f2623e0bac69527d71eab9640958bdf48cbdcc67a7
+  47  b2f.wav  1b6d078941e16e7814aee65ff5f5f0dee1f0d9437ae32a7a1f675e7fe3b635e9
+  56  ab3f.wav  07a3b2e33abf4481750943b9d8a4a40944ed5767a4eaf66d60a8cf5d76e21aa6
+  68  ab4f.wav  7881c4fc6160b1ce76a0624595cb662c876210528195b3ef7b4cc154f90a244b
+  79  g5f.wav  bac9c98f48cdb0993021528aa85a4d4b8d9e26e993b54e98ae43ae905785ac26
+  92  ab6f.wav  082715144e2cc96c298ecb8da21bad0faeb2464b4b18d6a78a775c649b0be458

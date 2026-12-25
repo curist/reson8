@@ -1,0 +1,84 @@
+# autowah on a synth track's Insert 2 (landing 4, Task 5): PRESETS walks the list in upstream's order (drive, rat, fold,
+# crush, tilt, sampler, lofi, tremolo, gate, phaser, univibe, chorus, juno, then autowah: ring and tape run on the
+# voices and a synth track's Insert 2 passes them), the row's defaults and words (sense, reso, decay: plain numbers), no
+# memory asked and the place held, the knobs turned and read back, the project saved and loaded with the same values.
+# The slot page's picture is dumped at the row's defaults, with its second knob (the reso, which the picture reads)
+# turned, and with its first (the sense, which it does not) turned after: tests/host/slot_pic_test.py compares them in
+# the picture's box
+wait 300
+listen
+projnew
+wait 100
+spin ALGO 1
+expect trk 2
+tap FX
+turn SELECT 1
+expect page Insert_2
+expect par2.i2ef 0
+wait 60
+# PRESETS from off: drive, rat, fold, crush, tilt, sampler, lofi, tremolo, the gate, phaser, univibe, chorus, juno,
+# autowah
+turn PRESET 8
+wait 40
+expect par2.i2ef 13               # (tremolo)
+turn PRESET 1
+wait 40
+expect par2.i2ef 19               # (the gate: beside the tremolo, LOOM 7c312d88's order)
+turn PRESET 1
+wait 40
+expect par2.i2ef 9                # (phaser)
+turn PRESET 1
+wait 40
+expect par2.i2ef 15               # (univibe)
+turn PRESET 1
+wait 40
+expect par2.i2ef 10               # (chorus)
+turn PRESET 1
+wait 40
+expect par2.i2ef 16               # (juno)
+turn PRESET 1
+wait 60
+expect par2.i2ef 14               # (autowah: after the chorus, before the delay)
+said EFFECT 16/19 autowah
+expect par2.i2k1 80               # (its defaults: upstream's row)
+expect par2.i2k2 70
+expect par2.i2k3 50
+expect par2.i2mix 127
+expect knobtext 1 63              # (plain numbers, 00..99)
+expect knobtext 2 55
+expect knobtext 3 39
+expect knobtext 4 100%
+wait 200
+expect slot 2 2 1                 # (it asks no memory: the place holds)
+fbdump slot_autowah.fb
+# its knobs: the reso, the sense, the decay, the mix
+spin K2 40
+wait 60
+expect par2.i2k2 110
+fbdump slot_autowah_k2.fb
+spin K1 -40
+expect par2.i2k1 40
+wait 60
+fbdump slot_autowah_k1.fb         # (the sense, which the picture does not read: the box's control)
+spin K3 30
+expect par2.i2k3 80
+expect knobtext 3 63
+spin K4 -10
+expect par2.i2mix 117
+wait 200
+# (the page's words, as the reader hears them)
+said decay 63, mix 92%
+expect slot 2 2 1
+# saved and loaded: the same row and knobs, the place held again
+projsave 2 AUTOWAH
+projnew
+wait 200
+expect par2.i2ef 0
+projload 2
+wait 300
+expect par2.i2ef 14
+expect par2.i2k1 40
+expect par2.i2k2 110
+expect par2.i2k3 80
+expect par2.i2mix 117
+expect slot 2 2 1

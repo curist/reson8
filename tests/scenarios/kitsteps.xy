@@ -1,0 +1,72 @@
+# a kit's ENV, FX and LFO pages work as its EDIT pages (kitedit.xy; one model on all four): a
+# black key picks the key shown, the white keys put it on the bar's steps, again take it off; held, the knobs lock the
+# page's knobs on the step. A lock of the key's own knob puts the key on the step; one of the whole kit's (LFO, the
+# inserts) only on a step with no sound, the step's sounds otherwise left as they are. With the page's
+# button held the keys play
+wait 300
+listen
+expect trk 1
+tap ENV
+expect page Amp_env
+tapkey b1
+expect hint PRESET_next_kit|BLACK_choose_sound|WHITE_set_its_steps
+tapkey w5
+expect note 1 1 6 2
+tapkey w5
+expect note 1 1 6 0
+# the key's envelope locked on an empty step: the key put on it
+key w11 down
+wait 100
+expect hint KNOBS_set_locks|page_button_to_latch
+turn K3 5
+wait 800
+key w11 up
+expect note 1 1 12 2
+expect lane 1 1 d2.decay 1
+# Kit filter's hint
+turn SELECT 3
+expect hint PRESET_on/off|BLACK_choose_sound|WHITE_set_its_steps
+# LFO: another key's step, then the whole kit's lock there leaves its sounds; on an empty step the key goes on it
+tap LFO
+expect page LFO
+tapkey b2
+tapkey w7
+expect note 1 1 8 3
+tapkey b1
+key w7 down
+wait 100
+turn K2 5
+wait 800
+key w7 up
+expect note 1 1 8 3
+key w9 down
+wait 100
+turn K2 5
+wait 800
+key w9 up
+expect note 1 1 10 2
+expect lane 1 1 lspeed 2
+# a step held: PRESETS its sounds, as on Steps
+key w7 down
+wait 100
+turn PRESET 1
+wait 40
+said SOUND
+key w7 up
+# LFO held: the keys play
+press LFO
+expect hint KEYS_play
+tapkey w13
+release LFO
+expect note 1 1 14 0
+# FX: Sends and Insert 1 too
+tap FX
+expect page Insert_1
+tapkey b1
+expect hint PRESET_effect|BLACK_choose_sound|WHITE_set_its_steps
+tapkey w3
+expect note 1 1 4 2
+turn SELECT 2
+expect page Sends
+tapkey w3
+expect note 1 1 4 0

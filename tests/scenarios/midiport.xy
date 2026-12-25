@@ -1,0 +1,29 @@
+# a MIDI track's port light: the engine lights the DIN-5 when a note goes out and the page eases it out over 213 ms by
+# the clock, once a frame. The decay was per draw, and a banded page runs the draw three times in a frame, so the light
+# lasted a third as long as written and its three slices could disagree about it. midi_lit is the level the page draws
+# (app/pages.c, 0..255), 1.2 a millisecond from lit to dark
+wait 300
+knob 1 engine midi
+tap EDIT
+expect page Engine
+play 1 60 on
+wait 20
+expect midi_lit >200
+wait 130
+expect midi_lit >40
+expect midi_lit <200
+wait 250
+expect midi_lit 0
+play 1 60 off
+# the light ages from the hit's own moment, not from when the page last drew: a note out while another page is up
+# (the page closed for a second, then a note, then this page opened 15 ms later -- the light is 237, not 0)
+play 1 60 off
+wait 100
+tap HOME
+wait 1000
+play 1 60 on
+wait 15
+tap EDIT
+expect page Engine
+expect midi_lit >100
+play 1 60 off

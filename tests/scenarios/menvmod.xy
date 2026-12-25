@@ -1,0 +1,73 @@
+# the mod envelopes' knobs under MOD and step locks (landing 6b, task 10; spec 7 last paragraph, 12; S10), and Review
+# Focus 5: a project whose T2 holds a target its engine lacks loads as stored, shows "-", moves nothing, and TARGET steps off
+wait 300
+expect tempo 120
+load 0
+spin ALGO 2
+expect trk 3
+track 2
+expect trk 2
+knob 2 engine hybrid
+knob 2 ftype lp24
+knob 2 cut 40
+knob 2 fenv 64
+knob 2 ltype wave
+knob 2 lamt 0
+# T2's mod envelope 1 on the cutoff, held at its sustain, and a note of a bar and more
+knob 2 m1tgt 10
+knob 2 m1a 0
+knob 2 m1d 0
+knob 2 m1s 127
+knob 2 m1amt 64
+pat 2 1 16 1 60 0
+notes 2 1 1 16 100 C3
+# (1) a MOD lane on T2's m1amt, 64 then 127: the held note's cutoff rises with it (a lane on a mod envelope's knob)
+modpat 1 16 1
+modlane 1 2 m1amt step
+modval 1 2 m1amt 1 64 9 127
+scenemod 1 1
+tap ENV
+turn SELECT 1
+expect page Filter
+expect modview 1
+wait 100
+tap PLAY
+bars 0.1
+expect live2.m1amt 64
+expect modcut <60
+bars 0.8
+expect live2.m1amt 127
+expect modcut >100
+tap PLAY
+wait 300
+# (2) a step lock on m1d lands in the track's locks, and the playing step reads it (the voice reading it is synth_test's case)
+lock 2 1 1 m1d 90
+expect lock 2 1 1 m1d 90
+tap PLAY
+bars 0.1
+expect live2.m1d 90
+tap PLAY
+wait 300
+# (3) Review Focus 5: T2 lofi, holding m1tgt 2 (TP_E1: hybrid's, not lofi's): saved, then loaded, as stored; the target
+# reads "-" and the envelope moves nothing (synth_test's menv_lofi_e1 case: the voice as with the envelope off)
+knob 2 engine lofi
+knob 2 m1tgt 2
+knob 2 m1amt 127
+projsave 2 menvmod
+projnew
+projload 2
+wait 300
+expect par2.m1tgt 2
+expect par2.engine 5
+tap ENV
+turn SELECT 3
+expect page Mod_env_1
+wait 100
+expect envcap to_-,_+63
+# TARGET's ALGORITHM steps off it to the next target lofi has
+tap SEL
+row TARGET
+wait 50
+turn ALGO 1
+expect par2.m1tgt >2
+tap SEL

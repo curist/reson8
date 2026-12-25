@@ -1,0 +1,15 @@
+--- a/h1/inst_pip.c
++++ b/h1/inst_pip.c
+@@ -459,3 +459,12 @@
+     0.2f,
+     pip_block, pip_note, pip_render, pip_post, pip_draw,
+ };
++
++/* (the gate's reference only, tests/host/h1_ref/patches/pip-reset.patch: h1's instrument-wide state from zero before
++ * a case, as a fresh h1 has it; one process plays every case) */
++void pip_reset(void);
++void pip_reset(void)
++{
++    pwm_ph = 0.0f;
++    cr_acc = cr_l = cr_r = 0.0f;
++}

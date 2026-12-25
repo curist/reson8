@@ -1,0 +1,126 @@
+# the engines' order to pick (EDIT held, ALGO; SEL's ENGINE row the same): the engine NUMBERS, not a display order —
+# MIDI 0, kit 1, hybrid 2, PM 3, pulse 4, lofi 5, vox 6, frames 7, h1 8. A hole a subtraction leaves is stepped over, never
+# offered;
+# a turn past either end does nothing at all (the byte and the page stay as they were)
+wait 300
+projnew
+turn ALGO 2
+wait 40
+expect trk 3
+knob 3 engine hybrid
+expect par3.0 2
+tap EDIT
+press EDIT
+turn ALGO -1
+release EDIT
+wait 40
+expect par3.0 1
+press EDIT
+turn ALGO -1
+release EDIT
+wait 40
+expect par3.0 0
+wait 1200
+expect undos 1
+press EDIT
+turn ALGO -1
+release EDIT
+wait 40
+expect par3.0 0
+expect undos 1
+expect page Engine
+press EDIT
+turn ALGO 1
+release EDIT
+wait 40
+expect par3.0 1
+press EDIT
+turn ALGO 1
+release EDIT
+wait 40
+expect par3.0 2
+press EDIT
+turn ALGO 1
+release EDIT
+wait 40
+expect par3.0 3
+press EDIT
+turn ALGO 1
+release EDIT
+wait 40
+expect par3.0 4
+press EDIT
+turn ALGO 1
+release EDIT
+wait 40
+expect par3.0 5
+wait 1200
+expect undos 2
+press EDIT
+turn ALGO 1
+release EDIT
+wait 40
+expect par3.0 6
+expect undos 3
+wait 1200
+press EDIT
+turn ALGO 1
+release EDIT
+wait 40
+expect par3.0 7
+expect undos 4
+wait 1200
+press EDIT
+turn ALGO 1
+release EDIT
+wait 40
+expect par3.0 8
+expect undos 5
+wait 1200
+press EDIT
+turn ALGO 1
+release EDIT
+wait 40
+expect par3.0 8
+expect undos 5
+expect page Engine
+
+# SEL's ENGINE row is the other picker: the open list's turn goes through list_change_do (the same engine_next),
+# and SEL closes it applying the pick. Down the numbers from the hybrid (2) to the kit (1) and MIDI (0), a turn at
+# MIDI stays, then back up to the hybrid
+listen
+knob 3 engine hybrid
+wait 1200
+expect par3.0 2
+tap SEL
+row ENGINE
+turn ALGO -1
+tap SEL
+wait 40
+expect par3.0 1
+said ENGINE kit
+tap SEL
+row ENGINE
+turn ALGO -1
+tap SEL
+wait 40
+expect par3.0 0
+said ENGINE midi
+tap SEL
+row ENGINE
+turn ALGO -1
+tap SEL
+wait 40
+expect par3.0 0
+tap SEL
+row ENGINE
+turn ALGO 1
+tap SEL
+wait 40
+expect par3.0 1
+tap SEL
+row ENGINE
+turn ALGO 1
+tap SEL
+wait 40
+expect par3.0 2

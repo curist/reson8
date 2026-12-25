@@ -1,0 +1,133 @@
+# the gate on a synth track's Insert 2 (landing 6, Task 4; LOOM 7c312d88's gate.xy with our ids and words): its place
+# in the list (after the tremolo: dsp/efx.c EF_ORDER), its defaults (trance, 1/16, 90 % open; 1 ms), the pattern a
+# detent at a time stopping at the last, the rate a division a click, the list's neighbours; then FX I and Master FX
+# pick it too, at the same defaults (a send's SMOOTH and SWING in its X2 and X3, Task 6).
+wait 300
+listen
+projnew
+wait 100
+spin ALGO 1
+expect trk 2
+tap FX
+turn SELECT 1
+expect page Insert_2
+expect par2.i2ef 0
+wait 60
+# PRESETS from off: drive, rat, fold, crush, tilt, sampler, lofi, tremolo, then the gate
+turn PRESET 8
+wait 40
+expect par2.i2ef 13               # (tremolo)
+turn PRESET 1
+wait 60
+expect par2.i2ef 19               # (the gate: after the tremolo, before the phaser)
+said EFFECT 11/19 gate
+expect par2.i2k1 1                # (its defaults: upstream's row)
+expect par2.i2k2 45
+expect par2.i2k3 114
+expect par2.i2x1 0
+expect par2.i2x2 19
+expect par2.i2x3 0
+expect knobtext 1 trance          # (the pattern's name)
+expect knobtext 2 1/16            # (the rate: the delay's note names)
+expect knobtext 3 90%
+wait 200
+expect slot 2 2 1                 # (it asks no memory: the place holds)
+# the pattern a detent at a time, stopping at the last (fall, 23)
+turn K1 1
+expect par2.i2k1 2
+expect knobtext 1 chord
+turn K1 60
+expect par2.i2k1 23
+expect knobtext 1 fall
+# the rate a division at a time: 1/16 to 1/8T
+turn K2 1
+expect par2.i2k2 58
+expect knobtext 2 1/8T
+# on from it the phaser, and back; the list's last is the reverb (12)
+turn PRESET 1
+wait 60
+expect par2.i2ef 9
+turn PRESET -1
+wait 60
+expect par2.i2ef 19
+turn PRESET 30
+wait 60
+expect par2.i2ef 12
+# FX I (its delay): back six to the gate, past autowah, juno, chorus, univibe and the phaser
+tap GLO
+turn SELECT 1
+wait 80
+expect page FX_I
+expect par11.engine 11
+turn PRESET -6
+wait 60
+expect par11.engine 19
+expect par11.e1 1
+expect par11.e2 45
+expect par11.e3 114
+expect knobtext 1 trance
+expect knobtext 2 1/16
+expect par11.e4 0                 # (a send's VARY is its E4; its SMOOTH and SWING the X2 and X3 of the Insert 2 bytes an FX
+expect par11.i2x2 19              # track leaves free, spec Options (c); the defaults, as Insert 2 has them)
+expect par11.i2x3 0
+# the next effect, the phaser: its STYLE and SYNC its own defaults, never the gate's SMOOTH 19 read as a style (slot_pick
+# writes every extra the row has, as Insert 2's pick does); and back
+turn PRESET 1
+wait 60
+expect par11.engine 9
+expect par11.i2x2 0
+expect par11.i2x3 0
+turn PRESET -1
+wait 60
+expect par11.engine 19
+expect par11.i2x2 19
+# Master FX: from off, the eleventh in the list
+tap GLO
+tap GLO
+expect page Mix
+turn SELECT 4
+expect page Master_FX
+expect mst.color 0
+turn PRESET 11
+wait 60
+expect mst.color 19
+expect mst.camount 1
+expect mst.ctone 45
+expect mst.ck3 114
+expect mst.cx1 0
+expect mst.cx2 19
+expect mst.cx3 0
+expect knobtext 1 trance
+expect knobtext 2 1/16
+expect knobtext 3 90%
+turn PRESET 1                     # (the phaser, as FX I's)
+wait 60
+expect mst.color 9
+expect mst.cx2 0
+expect mst.cx3 0
+turn PRESET -1
+wait 60
+expect mst.color 19
+expect mst.cx2 19
+# a lock on T2's pattern and rate: a step held + FX opens the lock editor, SELECT walks to Insert 2; a turn is held to
+# the list's 24 (efx_knob_top), and the locks read as the page names them (the rate's byte a click here, as every lock's:
+# its note the division the byte plays)
+knob 2 i2ef gate
+knob 2 i2k1 20
+knob 2 i2k2 51                    # (1/16's last byte: fx_delay_div(51) = 510 >> 7 = 3)
+track 2
+expect trk 2
+tap SEQ
+key w0 down
+wait 100
+tap FX
+wait 40
+turn SELECT 1
+spin K1 9
+expect knobtext 1 fall            # (held at 23)
+turn K2 1
+expect knobtext 2 1/8T            # (52: the next division)
+key w0 up
+wait 60
+expect lock 2 1 1 i2k1 23
+expect lock 2 1 1 i2k2 52

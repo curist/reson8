@@ -1,0 +1,103 @@
+# A held step's SEL list, opened over the lock editor (step held + EDIT): SELECT moves its rows (not the lock
+# editor's pages), and SEL runs the row picked. With CLEAR LOCKS picked, the step's note stays.
+wait 300
+turn ALGO 1
+expect trk 2
+tap EDIT
+tap SEQ
+step 2 1 1 60 100
+key w0 down
+wait 60
+press EDIT
+wait 60
+tap SEL
+wait 60
+row CLEAR LOCKS
+wait 60
+tap SEL
+wait 60
+expect note 2 1 1 60
+release EDIT
+key w0 up
+# the editor latched by the first EDIT is still open: a white key now moves the selection, and the list opened over it
+# keeps it. HOME goes one layer: the list, then the editor; then SELECT turns the page group again (not its rows, not
+# the lock editor's pages)
+wait 60
+key w1 down
+wait 60
+tap SEL
+wait 60
+key w1 up
+wait 60
+expect listopen 1
+expect held 0
+expect sel 2
+expect editor 1
+tap HOME
+wait 60
+expect listopen 0
+expect held 0
+expect sel 2
+expect editor 1
+tap HOME
+wait 60
+expect editor 0
+expect sel 0
+spin SELECT 1
+wait 60
+expect page Feel
+# HOME closes the list before the last key: the editor under it latches and its selection is the new steps, so a
+# second HOME ends it - not the next SELECT (its pages) or the next SEL (the old steps)
+spin SELECT -1
+wait 60
+expect page Steps
+step 2 1 5 62 100
+step 2 1 8 69 100
+key w5 down
+wait 60
+tap EDIT
+wait 60
+tap SEL
+wait 60
+key w5 up
+wait 60
+expect listopen 1
+expect held 0
+expect sel 32
+key w7 down
+wait 60
+expect sel 128
+tap HOME
+wait 60
+expect listopen 0
+expect editor 1
+expect sel 128
+key w7 up
+wait 60
+expect held 0
+expect sel 128
+expect editor 1
+tap HOME
+wait 60
+expect editor 0
+expect sel 0
+spin SELECT 1
+wait 60
+expect page Feel
+spin SELECT -1
+wait 60
+expect page Steps
+# the list opens from the key held now: CLEAR STEP erases step 5, and step 8 keeps its note
+key w4 down
+wait 60
+tap SEL
+wait 60
+key w4 up
+wait 60
+expect sel 16
+row CLEAR STEP
+tap SEL
+wait 60
+expect note 2 1 5 0
+expect note 2 1 8 69
+expect sel 0

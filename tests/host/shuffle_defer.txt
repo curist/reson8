@@ -1,0 +1,14 @@
+# The shuffle test's fault path (tests/host/shuffle_test.sh, LOOM_C2_DEFER=2): `fixture host` lines (host plain or bt)
+# where a second-core job must fail (LOOM_C2_DIMS' c2_failed > 0) -- the fixtures where it was observed (2026-12-10).
+# app/host.c fails only a voices' job that posted a shared kit, so a fixture with no shareable kit has none
+# (shuffle_voices, send_moves; dusk_dub's kits gave none either). Permanent assertions, not expected differences.
+short_stretch plain
+short_stretch bt
+mst_events plain
+mst_events bt
+kit_split plain
+kit_split bt
+arcade plain
+arcade bt
+nan_on_c2 plain
+nan_on_c2 bt

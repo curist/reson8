@@ -1,0 +1,26 @@
+# A project row picked on HOME's Song list and loaded: SEL opens the list on that row again, now naming it "(OPEN)".
+# The row is found again by kind and id, not its label (app/ui.c list_open): loading the slot changes the row from
+# the compressed "PROJ 1" to PROJ_OPEN's "PROJ 1 (OPEN)".
+wait 300
+projsave 1
+wait 50
+projsave 2
+expect projslot 1
+tap HOME
+turn SELECT 1
+expect page Song
+tap SEL
+wait 200
+expect listopen 1
+row PROJ 1
+expect listsel PROJ_1
+tap SEL
+wait 200
+expect listopen 0
+expect projslot 0
+expect page Song
+# the picked slot is now the open one: its row says "(OPEN)", and the list opens on it while the reader alone names it
+tap SEL
+wait 200
+expect listopen 1
+expect listsel PROJ_1_(OPEN)

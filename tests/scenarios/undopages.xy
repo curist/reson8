@@ -1,0 +1,604 @@
+# the undo of a pattern images its steps (the steps live on pages of a pool no stage can name): CLEAR NOTES undone brings the
+# notes back on a page again, a redo takes it off, and an undo that would need a page the pool has not is refused whole --
+# NO ROOM, the pattern as it was, the history's cursor where it was; free a page and the same undo applies. (ours, S1:
+# docs/superpowers/specs/2026-12-06-variable-patterns-design.md 5; the second half: patterns of 256 steps)
+wait 300
+# 16 steps on T1's pattern 1, CLEAR NOTES (SEL's CLEAR), a step on another track; undo twice, redo twice
+hits 1 1 1 xxxxxxxxxxxxxxxx
+expect pagesfree 79
+expect note 1 1 1 1
+tap SEQ
+expect trk 1
+tap SEL
+row CLEAR
+tap SEL
+wait 100
+expect note 1 1 1 0
+expect note 1 1 16 0
+expect pagesfree 80
+turn ALGO 1
+expect trk 2
+tapkey w0
+wait 100
+expect pagesfree 79
+press GLO
+tap OCT-
+release GLO
+expect pagesfree 80
+press GLO
+tap OCT-
+release GLO
+expect note 1 1 1 1
+expect note 1 1 16 1
+expect pagesfree 79
+press GLO
+tap OCT+
+release GLO
+expect note 1 1 1 0
+expect pagesfree 80
+press GLO
+tap OCT+
+release GLO
+expect pagesfree 79
+# the pool, all but one pattern: a step on every pattern of T1..T8, COND and THROW but T8's pattern 8
+step 1 1 1 1
+step 1 2 1 1
+step 1 3 1 1
+step 1 4 1 1
+step 1 5 1 1
+step 1 6 1 1
+step 1 7 1 1
+step 1 8 1 1
+step 2 1 1 60
+step 2 2 1 60
+step 2 3 1 60
+step 2 4 1 60
+step 2 5 1 60
+step 2 6 1 60
+step 2 7 1 60
+step 2 8 1 60
+step 3 1 1 60
+step 3 2 1 60
+step 3 3 1 60
+step 3 4 1 60
+step 3 5 1 60
+step 3 6 1 60
+step 3 7 1 60
+step 3 8 1 60
+step 4 1 1 60
+step 4 2 1 60
+step 4 3 1 60
+step 4 4 1 60
+step 4 5 1 60
+step 4 6 1 60
+step 4 7 1 60
+step 4 8 1 60
+step 5 1 1 60
+step 5 2 1 60
+step 5 3 1 60
+step 5 4 1 60
+step 5 5 1 60
+step 5 6 1 60
+step 5 7 1 60
+step 5 8 1 60
+step 6 1 1 60
+step 6 2 1 60
+step 6 3 1 60
+step 6 4 1 60
+step 6 5 1 60
+step 6 6 1 60
+step 6 7 1 60
+step 6 8 1 60
+step 7 1 1 60
+step 7 2 1 60
+step 7 3 1 60
+step 7 4 1 60
+step 7 5 1 60
+step 7 6 1 60
+step 7 7 1 60
+step 7 8 1 60
+step 8 1 1 60
+step 8 2 1 60
+step 8 3 1 60
+step 8 4 1 60
+step 8 5 1 60
+step 8 6 1 60
+step 8 7 1 60
+step 9 1 1 60
+step 9 2 1 60
+step 9 3 1 60
+step 9 4 1 60
+step 9 5 1 60
+step 9 6 1 60
+step 9 7 1 60
+step 9 8 1 60
+step 10 1 1 60
+step 10 2 1 60
+step 10 3 1 60
+step 10 4 1 60
+step 10 5 1 60
+step 10 6 1 60
+step 10 7 1 60
+step 10 8 1 60
+expect pagesfree 1
+# T2's pattern 1 CLEARed (its page free), then both pages taken by T8's pattern 7 (its second and third quarters, as a
+# longer pattern's writes would; the pattern 256 steps long, so neither is a page past its length that the pool could
+# take back): the undo of the CLEAR needs a page that is not there
+expect trk 2
+wait 4000
+tap SEL
+row CLEAR
+tap SEL
+wait 100
+expect note 2 1 1 0
+expect pagesfree 2
+pat 8 7 256
+pagetake 8 7 2
+pagetake 8 7 3
+expect pagesfree 0
+listen
+press GLO
+tap OCT-
+release GLO
+said NO ROOM
+expect note 2 1 1 0
+expect pagesfree 0
+# the cursor did not move: a redo has nothing to redo, and the same undo is refused again
+listen
+press GLO
+tap OCT+
+release GLO
+said NOTHING TO REDO
+listen
+press GLO
+tap OCT-
+release GLO
+said NO ROOM
+# a page freed (T8 P7's third quarter let go): the undo applies, and a redo after it restores the CLEAR
+rawpg 8 7 3 0
+expect pagesfree 1
+press GLO
+tap OCT-
+release GLO
+expect note 2 1 1 60
+expect pagesfree 0
+press GLO
+tap OCT+
+release GLO
+expect note 2 1 1 0
+expect pagesfree 1
+# ---- the second half: a pattern of 256 steps (four pages), undone and redone
+projnew
+wait 100
+expect pagesfree 80
+tap EDIT
+tap SEQ
+turn ALGO 1
+expect trk 2
+pat 2 1 256
+step 2 1 1 60 100
+step 2 1 250 62 100
+expect pagesfree 78
+# a step written in quarter 4 (bar 16), then its undo and redo
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+expect bar 16
+tapkey w4
+wait 100
+expect note 2 1 245 60
+press GLO
+tap OCT-
+release GLO
+expect note 2 1 245 0
+expect note 2 1 250 62
+expect note 2 1 1 60
+press GLO
+tap OCT+
+release GLO
+expect note 2 1 245 60
+expect pagesfree 78
+# CLEAR of it, a step on another track, then undo twice: all 256 steps (its three notes, on two pages) are back
+tap SEL
+row CLEAR
+tap SEL
+wait 100
+expect note 2 1 1 0
+expect note 2 1 245 0
+expect note 2 1 250 0
+expect pagesfree 80
+turn ALGO 1
+expect trk 3
+tapkey w0
+wait 100
+expect pagesfree 79
+press GLO
+tap OCT-
+release GLO
+expect pagesfree 80
+press GLO
+tap OCT-
+release GLO
+expect note 2 1 1 60
+expect note 2 1 245 60
+expect note 2 1 250 62
+expect pagesfree 78
+expect plen2 256
+press GLO
+tap OCT+
+release GLO
+expect note 2 1 250 0
+expect pagesfree 80
+press GLO
+tap OCT-
+release GLO
+expect note 2 1 250 62
+expect pagesfree 78
+# a joined pair (COPY TO EMPTY: the copy and the pick, one undo): undone, then the pool filled but for one page, its redo
+# needs two: refused whole -- the pattern unpicked, the copy not made, the cursor where it was -- and applies when a page
+# is let go
+turn ALGO -1
+expect trk 2
+tap SEL
+row COPY TO EMPTY
+tap SEL
+wait 100
+expect pat2 2
+expect note 2 2 250 62
+expect note 2 2 245 60
+expect pagesfree 76
+press GLO
+tap OCT-
+release GLO
+expect pat2 1
+expect note 2 2 250 0
+expect pagesfree 78
+step 1 1 1 60 100
+step 1 2 1 60 100
+step 1 3 1 60 100
+step 1 4 1 60 100
+step 1 5 1 60 100
+step 1 6 1 60 100
+step 1 7 1 60 100
+step 1 8 1 60 100
+step 2 3 1 60 100
+step 2 4 1 60 100
+step 2 5 1 60 100
+step 2 6 1 60 100
+step 2 7 1 60 100
+step 2 8 1 60 100
+step 3 1 1 60 100
+step 3 2 1 60 100
+step 3 3 1 60 100
+step 3 4 1 60 100
+step 3 5 1 60 100
+step 3 6 1 60 100
+step 3 7 1 60 100
+step 3 8 1 60 100
+step 4 1 1 60 100
+step 4 2 1 60 100
+step 4 3 1 60 100
+step 4 4 1 60 100
+step 4 5 1 60 100
+step 4 6 1 60 100
+step 4 7 1 60 100
+step 4 8 1 60 100
+step 5 1 1 60 100
+step 5 2 1 60 100
+step 5 3 1 60 100
+step 5 4 1 60 100
+step 5 5 1 60 100
+step 5 6 1 60 100
+step 5 7 1 60 100
+step 5 8 1 60 100
+step 6 1 1 60 100
+step 6 2 1 60 100
+step 6 3 1 60 100
+step 6 4 1 60 100
+step 6 5 1 60 100
+step 6 6 1 60 100
+step 6 7 1 60 100
+step 6 8 1 60 100
+step 7 1 1 60 100
+step 7 2 1 60 100
+step 7 3 1 60 100
+step 7 4 1 60 100
+step 7 5 1 60 100
+step 7 6 1 60 100
+step 7 7 1 60 100
+step 7 8 1 60 100
+step 8 1 1 60 100
+step 8 2 1 60 100
+step 8 3 1 60 100
+step 8 4 1 60 100
+step 8 5 1 60 100
+step 8 6 1 60 100
+step 8 7 1 60 100
+step 8 8 1 60 100
+step 9 1 1 60 100
+step 9 2 1 60 100
+step 9 3 1 60 100
+step 9 4 1 60 100
+step 9 5 1 60 100
+step 9 6 1 60 100
+step 9 7 1 60 100
+step 9 8 1 60 100
+step 10 1 1 60 100
+step 10 2 1 60 100
+step 10 3 1 60 100
+step 10 4 1 60 100
+step 10 5 1 60 100
+step 10 6 1 60 100
+step 10 7 1 60 100
+expect pagesfree 1
+listen
+press GLO
+tap OCT+
+release GLO
+said NO ROOM
+expect pat2 1
+expect note 2 2 250 0
+expect pagesfree 1
+rawpg 10 7 1 0
+expect pagesfree 2
+press GLO
+tap OCT+
+release GLO
+expect pat2 2
+expect note 2 2 250 62
+expect note 2 2 245 60
+expect pagesfree 0
+# ---- additive PASTE STEP's pages (LOOM v0.35 plan 1): a target in a quarter with no page, the pool full, refuses the
+# whole paste before a stage opens, the redo still there; a page freed and the same paste applies, undo frees it again
+projnew
+wait 300
+tap EDIT
+tap SEQ
+turn ALGO 1
+expect trk 2
+notes 2 1 1 4 100 60 64
+key w0 down
+wait 800
+key w0 up
+wait 30
+# a redo pending: a turn on T3's engine, undone
+turn ALGO 1
+tap EDIT
+turn K1 1
+wait 40
+press GLO
+tap OCT-
+release GLO
+wait 60
+expect redos 1
+turn ALGO -1
+tap SEQ
+expect trk 2
+pagefill 80
+expect pagesfree 0
+rawpg 2 1 2 0
+expect pagesfree 1
+pat 7 8 256
+pagetake 7 8 4
+expect pagesfree 0
+listen
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+expect bar 5
+key w0 down
+tap SEL
+row PASTE STEP
+tap SEL
+key w0 up
+wait 60
+said NO ROOM
+expect listopen 1                    # (the refusal stays on its row: the list and the row survive it)
+expect listsel PASTE_STEP
+expect note 2 1 65 0
+expect pagesfree 0
+expect redos 1
+# the redo was not dropped
+press GLO
+tap OCT+
+release GLO
+wait 60
+expect redos 0
+# a page let go: the same paste applies; undo frees it and a redo takes it back
+rawpg 7 8 4 0
+expect pagesfree 1
+key w0 down
+tap SEL
+row PASTE STEP
+tap SEL
+key w0 up
+wait 60
+expect noteat 2 1 65 1 60
+expect noteat 2 1 65 2 64
+expect pagesfree 0
+press GLO
+tap OCT-
+release GLO
+wait 60
+expect note 2 1 65 0
+expect pagesfree 3
+press GLO
+tap OCT+
+release GLO
+wait 60
+expect noteat 2 1 65 1 60
+expect pagesfree 2
+# ---- additive PASTE STEP's lanes (plan 1): a full lane pool refuses the whole paste; a target pattern of 26 lanes
+# (the undo's image holds no more) refuses the paste that would make 27, before a stage opens, and the redo stays
+projnew
+wait 300
+tap SEQ
+turn ALGO 1
+expect trk 2
+lock 2 1 1 cut 40
+key w0 down
+wait 800
+key w0 up
+wait 30
+# a redo pending: a turn on T3's engine, undone
+turn ALGO 1
+tap EDIT
+turn K1 1
+wait 40
+press GLO
+tap OCT-
+release GLO
+wait 60
+expect redos 1
+turn ALGO -1
+tap SEQ
+pat 2 1 128
+lanefill 96
+expect lanes 96
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+expect bar 5
+listen
+key w0 down
+tap SEL
+row PASTE STEP
+tap SEL
+key w0 up
+wait 60
+said NO ROOM
+expect listopen 1                    # (the refusal stays on its row: the list and the row survive it)
+expect listsel PASTE_STEP
+expect note 2 1 65 0
+expect lock 2 1 1 cut 40
+expect lock 2 1 65 cut -1
+expect lanes 96
+expect redos 1
+# the redo was not dropped: it replays the prior edit, the undo puts it back, and source and target stay
+press GLO
+tap OCT+
+release GLO
+wait 60
+expect redos 0
+expect note 2 1 65 0
+expect lock 2 1 1 cut 40
+expect lock 2 1 65 cut -1
+press GLO
+tap OCT-
+release GLO
+wait 60
+expect redos 1
+expect note 2 1 65 0
+expect lock 2 1 1 cut 40
+expect lock 2 1 65 cut -1
+# 26 lanes on the target pattern: the paste that needs a 27th is refused, the source and target as they were
+projnew
+wait 300
+tap EDIT
+tap SEQ
+turn ALGO 2
+expect trk 3
+notes 3 1 1 2 100 60 64
+lock 3 1 1 pan 20
+key w0 down
+wait 800
+key w0 up
+wait 30
+turn ALGO -1
+expect trk 2
+lock 2 1 1 1 40
+lock 2 1 1 2 40
+lock 2 1 1 3 40
+lock 2 1 1 4 40
+lock 2 1 1 5 40
+lock 2 1 1 6 40
+lock 2 1 1 7 40
+lock 2 1 1 8 40
+lock 2 1 1 9 40
+lock 2 1 1 10 40
+lock 2 1 1 11 40
+lock 2 1 1 12 40
+lock 2 1 1 13 40
+lock 2 1 1 14 40
+lock 2 1 1 15 40
+lock 2 1 1 16 40
+lock 2 1 1 17 40
+lock 2 1 1 18 40
+lock 2 1 1 19 40
+lock 2 1 1 20 40
+lock 2 1 1 21 40
+lock 2 1 1 22 40
+lock 2 1 1 23 40
+lock 2 1 1 24 40
+lock 2 1 1 25 40
+lock 2 1 1 26 40
+expect lanes 27
+# a prior undoable edit on T4, undone: its redo is pending
+turn ALGO 2
+tap EDIT
+turn K1 1
+wait 40
+press GLO
+tap OCT-
+release GLO
+wait 60
+expect redos 1
+turn ALGO -2
+expect trk 2
+tap SEQ
+wait 40
+listen
+key w2 down
+tap SEL
+row PASTE STEP
+tap SEL
+key w2 up
+wait 60
+said clear locks first
+expect listopen 1                    # (the refusal stays on its row: the list and the row survive it)
+expect listsel PASTE_STEP
+expect note 2 1 3 0
+expect lock 2 1 1 1 40
+expect lock 2 1 1 25 40
+expect lock 2 1 1 26 40
+expect noteat 3 1 1 1 60
+expect lock 3 1 1 pan 20
+expect lanes 27
+expect redos 1
+# the redo replays the prior edit, the undo puts it back: the source and target stay as they were
+press GLO
+tap OCT+
+release GLO
+wait 60
+expect redos 0
+expect note 2 1 3 0
+expect lock 2 1 1 1 40
+expect lock 2 1 1 25 40
+expect lock 2 1 1 26 40
+expect noteat 3 1 1 1 60
+expect lock 3 1 1 pan 20
+press GLO
+tap OCT-
+release GLO
+wait 60
+expect redos 1
+expect note 2 1 3 0
+expect lock 2 1 1 1 40
+expect lock 2 1 1 25 40
+expect lock 2 1 1 26 40
+expect noteat 3 1 1 1 60
+expect lock 3 1 1 pan 20

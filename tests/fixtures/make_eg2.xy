@@ -1,0 +1,23 @@
+# tests/fixtures/store_eg2.bin's making (make_eg2.sh): slot 2 holds one track of each engine, T2..T8 hybrid, pm, pulse, lofi,
+# frames, h1, vox; U1..U3 are the frames, h1 and vox sounds, U4 the pm one (an engine whose number did not move)
+wait 300
+knob 2 engine hybrid
+knob 3 engine pm
+knob 4 engine pulse
+knob 5 engine lofi
+knob 6 engine frames
+knob 7 engine h1
+knob 8 engine vox
+wait 100
+trkname 6 fr_one
+trkname 7 h1_one
+trkname 8 vox_one
+trkname 3 pm_one
+usersave 6 1
+usersave 7 2
+usersave 8 3
+usersave 3 4
+wait 300
+projsave 2
+wait 300
+storesave @STORE@

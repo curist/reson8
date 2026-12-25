@@ -1,0 +1,72 @@
+# rumble on a synth track's Insert 2 (landing 4, Task 9): PRESETS walks the list in upstream's order (drive, rat, fold,
+# crush, tilt, sampler, lofi, tremolo, gate, phaser, univibe, chorus, juno, autowah, delay, then rumble, before the
+# reverb: ring and tape run on the voices and a synth track's Insert 2 passes them), the row's defaults and words (decay
+# and tone plain numbers, no third knob), two pool blocks asked (its places, diffusers and lines) and the place held,
+# the knobs turned and read back, the project saved and loaded with the same values and the blocks asked again. The slot
+# page's picture is dumped at the row's defaults and with its first knob (the decay) turned: tests/host/slot_pic_test.py
+# compares them in the picture's box (it reads every knob it has -- the decay, the tone, the mix -- so it has no unread
+# knob for the box's control)
+wait 300
+listen
+projnew
+wait 100
+expect poolfree 37                # (a new project: the sends' 29 of the 66: FX II's lush S 17)
+spin ALGO 1
+expect trk 2
+tap FX
+turn SELECT 1
+expect page Insert_2
+expect par2.i2ef 0
+wait 60
+# PRESETS from off: drive, rat, fold, crush, tilt, sampler, lofi, tremolo, the gate, phaser, univibe, chorus, juno,
+# autowah, delay, rumble (the gate beside the tremolo: LOOM 7c312d88's order)
+turn PRESET 15
+wait 40
+expect par2.i2ef 11               # (the delay)
+turn PRESET 1
+wait 60
+expect par2.i2ef 18               # (rumble: after the delay, before the reverb)
+said EFFECT 18/19 rumble
+expect par2.i2k1 55               # (its defaults: upstream's row)
+expect par2.i2k2 80
+expect par2.i2k3 0
+expect par2.i2mix 127
+expect knobtext 1 43              # (plain numbers, 00..99)
+expect knobtext 2 63
+expect knobtext 4 100%
+wait 200
+expect poolfree 35                # (its places, diffusers and lines: two blocks)
+expect slot 2 2 1                 # (the place holds its blocks)
+fbdump slot_rumble.fb
+# its knobs: the decay, the tone, the mix (no third: nothing turns)
+spin K1 -40
+wait 60
+expect par2.i2k1 15
+fbdump slot_rumble_k1.fb
+spin K2 -30
+expect par2.i2k2 50
+spin K3 5
+expect par2.i2k3 0
+spin K4 -30
+expect par2.i2mix 97
+expect knobtext 2 39
+wait 200
+# (the page's words, as the reader hears them)
+said mix 76%
+expect slot 2 2 1
+expect poolfree 35
+# saved and loaded: the same row and knobs, the blocks asked again
+projsave 2 RUMBLE
+projnew
+wait 200
+expect par2.i2ef 0
+expect poolfree 37
+projload 2
+wait 300
+expect par2.i2ef 18
+expect par2.i2k1 15
+expect par2.i2k2 50
+expect par2.i2k3 0
+expect par2.i2mix 97
+expect slot 2 2 1
+expect poolfree 35

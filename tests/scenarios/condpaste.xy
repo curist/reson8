@@ -1,0 +1,101 @@
+# the conductor's steps are notes (2026-11-20, plan step 2's content kind): a chord step copied from COND pastes onto a
+# note track through the SEL list, a kit's step does not, and a kit's steps cannot come back. The hold-to-copy gesture
+# on COND is still refused (plan step 5: the arm and tap_copy_at's aux guard)
+wait 300
+tap SEQ
+turn ALGO 8
+expect trk 9
+press SEQ
+key w0 down
+key w2 down
+wait 60
+key w2 up
+key w0 up
+release SEQ
+wait 30
+tapkey w0
+wait 30
+expect noteat 9 1 1 1 53
+expect noteat 9 1 1 2 57
+listen
+key w0 down
+tap SEL
+row COPY STEP
+tap SEL
+wait 30
+key w0 up
+wait 30
+turn ALGO -6
+expect trk 3
+key w8 down
+tap SEL
+row PASTE STEP
+tap SEL
+wait 30
+key w8 up
+wait 30
+expect noteat 3 1 9 1 53
+expect noteat 3 1 9 2 57
+# a kit's step is not notes: refused both ways
+turn ALGO -2
+expect trk 1
+tapkey w0
+wait 30
+key w0 down
+tap SEL
+row COPY STEP
+tap SEL
+wait 30
+key w0 up
+wait 30
+turn ALGO 8
+expect trk 9
+key w4 down
+tap SEL
+row PASTE STEP
+tap SEL
+wait 30
+key w4 up
+wait 30
+said CAN'T PASTE
+expect listopen 1                    # (the refusal stays on its row)
+expect listsel PASTE_STEP
+expect noteat 9 1 5 1 0
+tap HOME
+wait 30
+expect listopen 0
+# the gesture too (plan step 5): a conductor step held past a tap arms a copy as a note track's does - the line names
+# the chord it came from - and taps paste it onto the conductor's own steps. A chord played replaces the copy, as a
+# note does on a note track (chord_remember is COND's too)
+turn ALGO -1
+expect trk 8
+turn ALGO 1
+expect trk 9
+key w0 down
+wait 800
+unsaid COPY
+expect head *|S1:_F3_A3
+key w0 up
+wait 30
+expect head *|S1:_F3_A3
+tapkey w4
+wait 30
+expect noteat 9 1 5 1 53
+expect noteat 9 1 5 2 57
+tapkey w6
+wait 30
+expect noteat 9 1 7 1 53
+expect noteat 9 1 7 2 57
+# a chord played replaces the copy, so the next tap writes that chord instead
+press SEQ
+key w1 down
+key w3 down
+wait 60
+key w3 up
+key w1 up
+release SEQ
+wait 30
+tapkey w8
+wait 30
+expect noteat 9 1 9 1 55
+expect noteat 9 1 9 2 59

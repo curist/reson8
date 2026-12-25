@@ -1,0 +1,53 @@
+# the host's load model (host.c load_model) prices a synth track's Insert 2 and the master's effect, from the unit's
+# figures (docs/reson8/68 §6; host.c's LOAD_INS_*): T2's grand chord of four, the same four notes held through each
+# change, the model's mean over 1.5 s. Nothing set: 27.5 (loadmodel.xy's x4 range). Rat on Insert 2 reads the stereo
+# figure at the centre too (+4.3: the model cannot tell a mono pair, and errs safe; the cost lands on the core that
+# rendered the track and part of it hides behind the other's), the same off the centre, rumble has one path (+3.5),
+# and the master's chorus and reverb are the serial part's (+3.7, +12.8: the send's figures times the chorus's pair
+# against its send). The guard sees no load (load 0)
+wait 300
+load 0
+preset 2 grand
+knob 2 send2 15
+wait 50
+play 2 48 on 100
+play 2 55 on 100
+play 2 60 on 100
+play 2 64 on 100
+wait 300
+meter 1500
+expect voices 4
+expect model_avg >26
+expect model_avg <29
+knob 2 i2ef rat
+wait 300
+meter 1500
+expect model_avg >31
+expect model_avg <33
+knob 2 pan 52
+wait 300
+meter 1500
+expect model_avg >31
+expect model_avg <33
+knob 2 i2ef rumble
+wait 300
+meter 1500
+expect model_avg >30
+expect model_avg <32
+knob 2 i2ef off
+mst color chorus
+mst cmix 80
+wait 300
+meter 1500
+expect model_avg >30
+expect model_avg <32
+mst color reverb
+wait 300
+meter 1500
+expect model_avg >39
+expect model_avg <41
+play 2 48 off
+play 2 55 off
+play 2 60 off
+play 2 64 off
+wait 2500

@@ -1,0 +1,1520 @@
+slot 1: empty
+
+slot 2 (open)
+format 1
+name NEW
+tempo 97.5
+groove lilt
+count-in off
+metronome while recording
+lights keys and glow
+setting rec auto
+setting scene change next bar
+setting autosave on
+setting loop throws held
+setting cc out on
+setting scenes out off
+setting audio to usb
+setting bt midi on
+setting cc in endless off
+setting clock receive
+setting send notes on
+setting usb full off
+scene start 1
+master lo 64
+master mid 64
+master hi 64
+master clip 0
+master color 0
+master camount 40
+master ctone 64
+master cmix 127
+master perc 100
+master mel 100
+master comp 30
+master pump 0
+master pumpby 0
+master release 60
+master accent 1
+master level 100
+master ck3 0
+master cx1 0
+master cx2 0
+master cx3 0
+master cx4 0
+master dfilt 64
+master melf 64
+master mfilt 64
+master fres 0
+T1 engine kit
+T1 kit "Linen"
+T1 e1 (-) 00
+T1 e2 (-) 00
+T1 e3 (-) 00
+T1 e4 (-) 00
+T1 vmode (mode) poly
+T1 porta (porta) off
+T1 bend (bend) 2
+T1 volume (volume) 79 %
+T1 a (delay) 0 %
+T1 d (attack) 0 %
+T1 s (random) 0 %
+T1 r (length) 50 %
+T1 fa (attack) 1 ms
+T1 fd (decay) 78 ms
+T1 fs (sustain) 0 %
+T1 fr (release) 18 ms
+T1 cut (low cut) 50 Hz
+T1 res (comp) 0 %
+T1 fenv (drive) 0 %
+T1 ktrk (high cut) 20.0 kHz
+T1 ftype (type) off
+T1 send1 (fx I) 0 %
+T1 send2 (fx II) 0 %
+T1 ltype (type) off
+T1 lspeed (-) 0
+T1 lamt (-) 0
+T1 ldest (-) 0
+T1 lx (-) 0
+T1 lx2 (-) 0
+T1 ctype (effect) off
+T1 camt (amount) 50 %
+T1 ctone (tone) 0
+T1 cmix (mix) 100 %
+T1 x1 (-) 0
+T1 x2 (-) 0
+T1 x3 (-) 0
+T1 x4 (first note) 0
+T1 oct (octave) 0
+T1 player (player) off
+T1 p1 (-) 0
+T1 p2 (-) 0
+T1 p3 (-) 0
+T1 p4 (-) 0
+T1 ap1 (-) 0
+T1 ap2 (-) 0
+T1 ap3 (-) 0
+T1 ap4 (-) 0
+T1 level (level) 0 dB
+T1 pan (pan) 0
+T1 brain (follow) no
+T1 chan (midi out) 1
+T1 d1.model (model) x kick
+T1 d1.k1 (pitch) 30
+T1 d1.k2 (length) 22
+T1 d1.k3 (tone) 40
+T1 d1.k4 (sweep) 59
+T1 d1.random (random) 0 %
+T1 d1.pan (pan) 0
+T1 d1.volume (volume) +4 dB
+T1 d1.mode (mode) one-shot
+T1 d1.attack (attack) 0 ms
+T1 d1.hold (hold) 0 ms
+T1 d1.decay (decay) off
+T1 d1.lag (delay) 0 ms
+T1 d1.cut (cutoff) 20.0 kHz
+T1 d1.res (reso) 0 %
+T1 d1.fenv (env) 0
+T1 d1.drive (drive) 0 %
+T1 d1.ftype (type) off
+T1 d1.send1 (fx I) 0 %
+T1 d1.send2 (fx II) 0 %
+T1 d2.model (model) x snare
+T1 d2.k1 (pitch) 45
+T1 d2.k2 (length) 14
+T1 d2.k3 (tone) 89
+T1 d2.k4 (snap) 59
+T1 d2.random (random) 0 %
+T1 d2.pan (pan) 0
+T1 d2.volume (volume) +10 dB
+T1 d2.mode (mode) one-shot
+T1 d2.attack (attack) 0 ms
+T1 d2.hold (hold) 0 ms
+T1 d2.decay (decay) off
+T1 d2.lag (delay) 0 ms
+T1 d2.cut (cutoff) 20.0 kHz
+T1 d2.res (reso) 0 %
+T1 d2.fenv (env) 0
+T1 d2.drive (drive) 0 %
+T1 d2.ftype (type) off
+T1 d2.send1 (fx I) 0 %
+T1 d2.send2 (fx II) 0 %
+T1 d3.model (model) clang
+T1 d3.k1 (pitch) 36
+T1 d3.k2 (length) 00
+T1 d3.k3 (color) 94
+T1 d3.k4 (metal) 97
+T1 d3.random (random) 0 %
+T1 d3.pan (pan) -8
+T1 d3.volume (volume) +7 dB
+T1 d3.mode (mode) choke 1
+T1 d3.attack (attack) 0 ms
+T1 d3.hold (hold) 0 ms
+T1 d3.decay (decay) off
+T1 d3.lag (delay) 0 ms
+T1 d3.cut (cutoff) 20.0 kHz
+T1 d3.res (reso) 0 %
+T1 d3.fenv (env) 0
+T1 d3.drive (drive) 0 %
+T1 d3.ftype (type) off
+T1 d3.send1 (fx I) 0 %
+T1 d3.send2 (fx II) 0 %
+T1 d4.model (model) clang
+T1 d4.k1 (pitch) 36
+T1 d4.k2 (length) 33
+T1 d4.k3 (color) 92
+T1 d4.k4 (metal) 95
+T1 d4.random (random) 0 %
+T1 d4.pan (pan) +8
+T1 d4.volume (volume) 0 dB
+T1 d4.mode (mode) choke 1
+T1 d4.attack (attack) 0 ms
+T1 d4.hold (hold) 0 ms
+T1 d4.decay (decay) off
+T1 d4.lag (delay) 0 ms
+T1 d4.cut (cutoff) 20.0 kHz
+T1 d4.res (reso) 0 %
+T1 d4.fenv (env) 0
+T1 d4.drive (drive) 0 %
+T1 d4.ftype (type) off
+T1 d4.send1 (fx I) 0 %
+T1 d4.send2 (fx II) 0 %
+T1 d5.model (model) x clap
+T1 d5.k1 (tone) 95
+T1 d5.k2 (length) 10
+T1 d5.k3 (drive) 18
+T1 d5.k4 (-) 0
+T1 d5.random (random) 0 %
+T1 d5.pan (pan) 0
+T1 d5.volume (volume) +13 dB
+T1 d5.mode (mode) one-shot
+T1 d5.attack (attack) 0 ms
+T1 d5.hold (hold) 0 ms
+T1 d5.decay (decay) off
+T1 d5.lag (delay) 0 ms
+T1 d5.cut (cutoff) 20.0 kHz
+T1 d5.res (reso) 0 %
+T1 d5.fenv (env) 0
+T1 d5.drive (drive) 0 %
+T1 d5.ftype (type) off
+T1 d5.send1 (fx I) 0 %
+T1 d5.send2 (fx II) 19 %
+T1 d6.model (model) clang
+T1 d6.k1 (pitch) 35
+T1 d6.k2 (length) 33
+T1 d6.k3 (color) 23
+T1 d6.k4 (metal) 39
+T1 d6.random (random) 0 %
+T1 d6.pan (pan) -16
+T1 d6.volume (volume) +6 dB
+T1 d6.mode (mode) one-shot
+T1 d6.attack (attack) 0 ms
+T1 d6.hold (hold) 0 ms
+T1 d6.decay (decay) off
+T1 d6.lag (delay) 0 ms
+T1 d6.cut (cutoff) 20.0 kHz
+T1 d6.res (reso) 0 %
+T1 d6.fenv (env) 0
+T1 d6.drive (drive) 0 %
+T1 d6.ftype (type) off
+T1 d6.send1 (fx I) 0 %
+T1 d6.send2 (fx II) 0 %
+T1 d7.model (model) clang
+T1 d7.k1 (pitch) 41
+T1 d7.k2 (length) 28
+T1 d7.k3 (color) 23
+T1 d7.k4 (metal) 39
+T1 d7.random (random) 0 %
+T1 d7.pan (pan) +16
+T1 d7.volume (volume) +7 dB
+T1 d7.mode (mode) one-shot
+T1 d7.attack (attack) 0 ms
+T1 d7.hold (hold) 0 ms
+T1 d7.decay (decay) off
+T1 d7.lag (delay) 0 ms
+T1 d7.cut (cutoff) 20.0 kHz
+T1 d7.res (reso) 0 %
+T1 d7.fenv (env) 0
+T1 d7.drive (drive) 0 %
+T1 d7.ftype (type) off
+T1 d7.send1 (fx I) 0 %
+T1 d7.send2 (fx II) 0 %
+T1 d8.model (model) x rim
+T1 d8.k1 (pitch) 50
+T1 d8.k2 (length) 10
+T1 d8.k3 (tone) 59
+T1 d8.k4 (sweep) 30
+T1 d8.random (random) 0 %
+T1 d8.pan (pan) 0
+T1 d8.volume (volume) +7 dB
+T1 d8.mode (mode) one-shot
+T1 d8.attack (attack) 0 ms
+T1 d8.hold (hold) 0 ms
+T1 d8.decay (decay) off
+T1 d8.lag (delay) 0 ms
+T1 d8.cut (cutoff) 20.0 kHz
+T1 d8.res (reso) 0 %
+T1 d8.fenv (env) 0
+T1 d8.drive (drive) 0 %
+T1 d8.ftype (type) off
+T1 d8.send1 (fx I) 0 %
+T1 d8.send2 (fx II) 0 %
+T1 d9.model (model) x noise
+T1 d9.k1 (tone) 99
+T1 d9.k2 (length) 03
+T1 d9.k3 (drive) 18
+T1 d9.k4 (-) 0
+T1 d9.random (random) 0 %
+T1 d9.pan (pan) 0
+T1 d9.volume (volume) +4 dB
+T1 d9.mode (mode) one-shot
+T1 d9.attack (attack) 0 ms
+T1 d9.hold (hold) 0 ms
+T1 d9.decay (decay) off
+T1 d9.lag (delay) 0 ms
+T1 d9.cut (cutoff) 20.0 kHz
+T1 d9.res (reso) 0 %
+T1 d9.fenv (env) 0
+T1 d9.drive (drive) 0 %
+T1 d9.ftype (type) off
+T1 d9.send1 (fx I) 0 %
+T1 d9.send2 (fx II) 0 %
+T1 d10.model (model) clang
+T1 d10.k1 (pitch) 43
+T1 d10.k2 (length) 38
+T1 d10.k3 (color) 39
+T1 d10.k4 (metal) 47
+T1 d10.random (random) 0 %
+T1 d10.pan (pan) 0
+T1 d10.volume (volume) +1 dB
+T1 d10.mode (mode) one-shot
+T1 d10.attack (attack) 0 ms
+T1 d10.hold (hold) 0 ms
+T1 d10.decay (decay) off
+T1 d10.lag (delay) 0 ms
+T1 d10.cut (cutoff) 20.0 kHz
+T1 d10.res (reso) 0 %
+T1 d10.fenv (env) 0
+T1 d10.drive (drive) 0 %
+T1 d10.ftype (type) off
+T1 d10.send1 (fx I) 0 %
+T1 d10.send2 (fx II) 0 %
+T1 d11.model (model) clang
+T1 d11.k1 (pitch) 39
+T1 d11.k2 (length) 20
+T1 d11.k3 (color) 35
+T1 d11.k4 (metal) 35
+T1 d11.random (random) 0 %
+T1 d11.pan (pan) 0
+T1 d11.volume (volume) +3 dB
+T1 d11.mode (mode) one-shot
+T1 d11.attack (attack) 0 ms
+T1 d11.hold (hold) 0 ms
+T1 d11.decay (decay) off
+T1 d11.lag (delay) 0 ms
+T1 d11.cut (cutoff) 20.0 kHz
+T1 d11.res (reso) 0 %
+T1 d11.fenv (env) 0
+T1 d11.drive (drive) 0 %
+T1 d11.ftype (type) off
+T1 d11.send1 (fx I) 0 %
+T1 d11.send2 (fx II) 9 %
+T1 d1.k5 (click) 10
+T1 d1.k6 (harm) 00
+T1 d1.k7 (drive) 20
+T1 d1.k8 (-) 0
+T1 d2.k5 (wire) 59
+T1 d2.k6 (body) 00
+T1 d2.k7 (drive) 18
+T1 d2.k8 (-) 0
+T1 d3.k5 (model) shard
+T1 d3.k6 (sweep) 0
+T1 d3.k7 (feedback) 55
+T1 d3.k8 (fold) 00
+T1 d4.k5 (model) shard
+T1 d4.k6 (sweep) 0
+T1 d4.k7 (feedback) 59
+T1 d4.k8 (fold) 00
+T1 d5.k5 (-) 0
+T1 d5.k6 (-) 0
+T1 d5.k7 (-) 0
+T1 d5.k8 (-) 0
+T1 d6.k5 (model) boom
+T1 d6.k6 (sweep) +30
+T1 d6.k7 (feedback) 08
+T1 d6.k8 (fold) 00
+T1 d7.k5 (model) boom
+T1 d7.k6 (sweep) +30
+T1 d7.k7 (feedback) 08
+T1 d7.k8 (fold) 00
+T1 d8.k5 (noise) 00
+T1 d8.k6 (drive) 18
+T1 d8.k7 (-) 0
+T1 d8.k8 (-) 0
+T1 d9.k5 (-) 0
+T1 d9.k6 (-) 0
+T1 d9.k7 (-) 0
+T1 d9.k8 (-) 0
+T1 d10.k5 (model) pipe
+T1 d10.k6 (sweep) 0
+T1 d10.k7 (feedback) 08
+T1 d10.k8 (fold) 00
+T1 d11.k5 (model) boom
+T1 d11.k6 (sweep) +20
+T1 d11.k7 (feedback) 04
+T1 d11.k8 (fold) 00
+T1 fine (osc 2 fine) 0 ct
+T1 rup (-) 0
+T1 i2ef (effect) off
+T1 i2mode (mode) plate
+T1 i2k1 (knob 1) 00
+T1 i2k2 (knob 2) 00
+T1 i2k3 (knob 3) 00
+T1 i2mix (mix) 0 %
+T1 i2x1 (x1) 00
+T1 i2x2 (x2) 00
+T1 i2x3 (x3) 00
+T1 i2x4 (x4) 00
+T1 lowcut (low cut) off
+T1 m1tgt (target) off
+T1 m1a (attack) 1 ms
+T1 m1d (decay) 104 ms
+T1 m1s (sustain) 0 %
+T1 m1r (release) 104 ms
+T1 m1amt (amount) 0
+T1 m1loop (loop) off
+T1 m2tgt (target) off
+T1 m2a (attack) 1 ms
+T1 m2d (decay) 104 ms
+T1 m2s (sustain) 0 %
+T1 m2r (release) 104 ms
+T1 m2amt (amount) 0
+T1 m2loop (loop) off
+T1 d1.fattack (attack) 0 ms
+T1 d1.fdecay (decay) as amp
+T1 d2.fattack (attack) 0 ms
+T1 d2.fdecay (decay) as amp
+T1 d3.fattack (attack) 0 ms
+T1 d3.fdecay (decay) as amp
+T1 d4.fattack (attack) 0 ms
+T1 d4.fdecay (decay) as amp
+T1 d5.fattack (attack) 0 ms
+T1 d5.fdecay (decay) as amp
+T1 d6.fattack (attack) 0 ms
+T1 d6.fdecay (decay) as amp
+T1 d7.fattack (attack) 0 ms
+T1 d7.fdecay (decay) as amp
+T1 d8.fattack (attack) 0 ms
+T1 d8.fdecay (decay) as amp
+T1 d9.fattack (attack) 0 ms
+T1 d9.fdecay (decay) as amp
+T1 d10.fattack (attack) 0 ms
+T1 d10.fdecay (decay) as amp
+T1 d11.fattack (attack) 0 ms
+T1 d11.fdecay (decay) as amp
+T1 s1mode (mode) plate
+T1 s1k3 (knob 3) 00
+T1 s1x1 (x1) 00
+T1 s1x2 (x2) 00
+T1 s1x3 (x3) 00
+T1 s1x4 (x4) 00
+T1 weave off
+T2 engine hybrid
+T2 preset factory #1 "grand" edited
+T2 edited cut (cutoff) 20.0 kHz -> 3.5 kHz
+T2 role keys
+T2 e1 (set) piano
+T2 e2 (tone) 50
+T2 e3 (decay) 50
+T2 e4 (damper) 50
+T2 vmode (mode) poly
+T2 porta (porta) off
+T2 bend (bend) 2
+T2 volume (volume) 79 %
+T2 a (attack) 1 ms
+T2 d (decay) 104 ms
+T2 s (sustain) 100 %
+T2 r (release) 10.0 s
+T2 fa (attack) 1 ms
+T2 fd (decay) 104 ms
+T2 fs (sustain) 0 %
+T2 fr (release) 18 ms
+T2 cut (cutoff) 3.5 kHz
+T2 res (reso) 0 %
+T2 fenv (env) 0
+T2 ktrk (keytrack) 50 %
+T2 ftype (type) off
+T2 send1 (fx I) 0 %
+T2 send2 (fx II) 0 %
+T2 ltype (type) off
+T2 lspeed (-) 0
+T2 lamt (-) 0
+T2 ldest (-) 0
+T2 lx (-) 0
+T2 lx2 (-) 0
+T2 ctype (effect) off
+T2 camt (amount) 50 %
+T2 ctone (tone) 0
+T2 cmix (mix) 100 %
+T2 x1 (stretch) 50
+T2 x2 (motion) 50
+T2 x3 (width) 31
+T2 x4 (hammer) 50
+T2 oct (octave) 0
+T2 player (player) off
+T2 p1 (-) 0
+T2 p2 (-) 0
+T2 p3 (-) 0
+T2 p4 (-) 0
+T2 ap1 (-) 0
+T2 ap2 (-) 0
+T2 ap3 (-) 0
+T2 ap4 (-) 0
+T2 level (level) 0 dB
+T2 pan (pan) 0
+T2 brain (follow) diatonic
+T2 chan (midi out) 1
+T2 fine (osc 2 fine) 0 ct
+T2 rup (-) 0
+T2 i2ef (effect) off
+T2 i2mode (mode) plate
+T2 i2k1 (knob 1) 00
+T2 i2k2 (knob 2) 00
+T2 i2k3 (knob 3) 00
+T2 i2mix (mix) 0 %
+T2 i2x1 (x1) 00
+T2 i2x2 (x2) 00
+T2 i2x3 (x3) 00
+T2 i2x4 (x4) 00
+T2 lowcut (low cut) off
+T2 m1tgt (target) off
+T2 m1a (attack) 1 ms
+T2 m1d (decay) 104 ms
+T2 m1s (sustain) 0 %
+T2 m1r (release) 104 ms
+T2 m1amt (amount) 0
+T2 m1loop (loop) off
+T2 m2tgt (target) off
+T2 m2a (attack) 1 ms
+T2 m2d (decay) 104 ms
+T2 m2s (sustain) 0 %
+T2 m2r (release) 104 ms
+T2 m2amt (amount) 0
+T2 m2loop (loop) off
+T2 s1mode (mode) plate
+T2 s1k3 (knob 3) 00
+T2 s1x1 (x1) 00
+T2 s1x2 (x2) 00
+T2 s1x3 (x3) 00
+T2 s1x4 (x4) 00
+T2 weave off
+T3 engine midi
+T3 preset none
+T3 e1 (cc 74) 50
+T3 e2 (cc 71) 50
+T3 e3 (cc 73) 50
+T3 e4 (cc 72) 50
+T3 vmode (mode) poly
+T3 porta (porta) off
+T3 bend (bend) 2
+T3 volume (volume) 79 %
+T3 a (knob 1) 74
+T3 d (knob 2) 71
+T3 s (knob 3) 73
+T3 r (knob 4) 72
+T3 fa (knob 5) 1
+T3 fd (knob 6) 75
+T3 fs (knob 7) 91
+T3 fr (knob 8) 93
+T3 cut (cutoff) 9.0 kHz
+T3 res (reso) 16 %
+T3 fenv (env) 0
+T3 ktrk (keytrack) 50 %
+T3 ftype (type) lp24
+T3 send1 (fx I) 0 %
+T3 send2 (fx II) 0 %
+T3 ltype (type) off
+T3 lspeed (-) 0
+T3 lamt (-) 0
+T3 ldest (-) 0
+T3 lx (-) 0
+T3 lx2 (-) 0
+T3 ctype (effect) off
+T3 camt (amount) 50 %
+T3 ctone (tone) 0
+T3 cmix (mix) 100 %
+T3 x1 (cc 1) 00
+T3 x2 (cc 75) 50
+T3 x3 (cc 91) 00
+T3 x4 (cc 93) 00
+T3 oct (octave) 0
+T3 player (player) off
+T3 p1 (-) 0
+T3 p2 (-) 0
+T3 p3 (-) 0
+T3 p4 (-) 0
+T3 ap1 (-) 0
+T3 ap2 (-) 0
+T3 ap3 (-) 0
+T3 ap4 (-) 0
+T3 level (level) 0 dB
+T3 pan (pan) 0
+T3 brain (follow) diatonic
+T3 chan (midi out) 1
+T3 fine (osc 2 fine) 0 ct
+T3 rup (-) 0
+T3 i2ef (effect) off
+T3 i2mode (mode) plate
+T3 i2k1 (knob 1) 00
+T3 i2k2 (knob 2) 00
+T3 i2k3 (knob 3) 00
+T3 i2mix (mix) 0 %
+T3 i2x1 (x1) 00
+T3 i2x2 (x2) 00
+T3 i2x3 (x3) 00
+T3 i2x4 (x4) 00
+T3 lowcut (low cut) off
+T3 m1tgt (target) off
+T3 m1a (attack) 1 ms
+T3 m1d (decay) 104 ms
+T3 m1s (sustain) 0 %
+T3 m1r (release) 104 ms
+T3 m1amt (amount) 0
+T3 m1loop (loop) off
+T3 m2tgt (target) off
+T3 m2a (attack) 1 ms
+T3 m2d (decay) 104 ms
+T3 m2s (sustain) 0 %
+T3 m2r (release) 104 ms
+T3 m2amt (amount) 0
+T3 m2loop (loop) off
+T3 s1mode (mode) plate
+T3 s1k3 (knob 3) 00
+T3 s1x1 (x1) 00
+T3 s1x2 (x2) 00
+T3 s1x3 (x3) 00
+T3 s1x4 (x4) 00
+T3 weave off
+T4 engine hybrid
+T4 preset factory #1 "grand" edited
+T4 edited res (reso) 0 % -> 71 %
+T4 role keys
+T4 e1 (set) piano
+T4 e2 (tone) 50
+T4 e3 (decay) 50
+T4 e4 (damper) 50
+T4 vmode (mode) poly
+T4 porta (porta) off
+T4 bend (bend) 2
+T4 volume (volume) 79 %
+T4 a (attack) 1 ms
+T4 d (decay) 104 ms
+T4 s (sustain) 100 %
+T4 r (release) 10.0 s
+T4 fa (attack) 1 ms
+T4 fd (decay) 104 ms
+T4 fs (sustain) 0 %
+T4 fr (release) 18 ms
+T4 cut (cutoff) 20.0 kHz
+T4 res (reso) 71 %
+T4 fenv (env) 0
+T4 ktrk (keytrack) 50 %
+T4 ftype (type) off
+T4 send1 (fx I) 0 %
+T4 send2 (fx II) 0 %
+T4 ltype (type) off
+T4 lspeed (-) 0
+T4 lamt (-) 0
+T4 ldest (-) 0
+T4 lx (-) 0
+T4 lx2 (-) 0
+T4 ctype (effect) off
+T4 camt (amount) 50 %
+T4 ctone (tone) 0
+T4 cmix (mix) 100 %
+T4 x1 (stretch) 50
+T4 x2 (motion) 50
+T4 x3 (width) 31
+T4 x4 (hammer) 50
+T4 oct (octave) 0
+T4 player (player) off
+T4 p1 (-) 0
+T4 p2 (-) 0
+T4 p3 (-) 0
+T4 p4 (-) 0
+T4 ap1 (-) 0
+T4 ap2 (-) 0
+T4 ap3 (-) 0
+T4 ap4 (-) 0
+T4 level (level) 0 dB
+T4 pan (pan) 0
+T4 brain (follow) diatonic
+T4 chan (midi out) 1
+T4 fine (osc 2 fine) 0 ct
+T4 rup (-) 0
+T4 i2ef (effect) off
+T4 i2mode (mode) plate
+T4 i2k1 (knob 1) 00
+T4 i2k2 (knob 2) 00
+T4 i2k3 (knob 3) 00
+T4 i2mix (mix) 0 %
+T4 i2x1 (x1) 00
+T4 i2x2 (x2) 00
+T4 i2x3 (x3) 00
+T4 i2x4 (x4) 00
+T4 lowcut (low cut) off
+T4 m1tgt (target) off
+T4 m1a (attack) 1 ms
+T4 m1d (decay) 104 ms
+T4 m1s (sustain) 0 %
+T4 m1r (release) 104 ms
+T4 m1amt (amount) 0
+T4 m1loop (loop) off
+T4 m2tgt (target) off
+T4 m2a (attack) 1 ms
+T4 m2d (decay) 104 ms
+T4 m2s (sustain) 0 %
+T4 m2r (release) 104 ms
+T4 m2amt (amount) 0
+T4 m2loop (loop) off
+T4 s1mode (mode) plate
+T4 s1k3 (knob 3) 00
+T4 s1x1 (x1) 00
+T4 s1x2 (x2) 00
+T4 s1x3 (x3) 00
+T4 s1x4 (x4) 00
+T4 weave off
+T5 engine hybrid
+T5 preset factory #9 "flute" as loaded
+T5 role lead
+T5 e1 (set) flute
+T5 e2 (tone) 50
+T5 e3 (decay) 50
+T5 e4 (damper) 50
+T5 vmode (mode) poly
+T5 porta (porta) off
+T5 bend (bend) 2
+T5 volume (volume) 79 %
+T5 a (attack) 1 ms
+T5 d (decay) 104 ms
+T5 s (sustain) 100 %
+T5 r (release) 356 ms
+T5 fa (attack) 1 ms
+T5 fd (decay) 104 ms
+T5 fs (sustain) 0 %
+T5 fr (release) 18 ms
+T5 cut (cutoff) 20.0 kHz
+T5 res (reso) 0 %
+T5 fenv (env) 0
+T5 ktrk (keytrack) 50 %
+T5 ftype (type) off
+T5 send1 (fx I) 0 %
+T5 send2 (fx II) 0 %
+T5 ltype (type) off
+T5 lspeed (-) 0
+T5 lamt (-) 0
+T5 ldest (-) 0
+T5 lx (-) 0
+T5 lx2 (-) 0
+T5 ctype (effect) off
+T5 camt (amount) 50 %
+T5 ctone (tone) 0
+T5 cmix (mix) 100 %
+T5 x1 (rate) 50
+T5 x2 (motion) 50
+T5 x3 (width) 00
+T5 x4 (hammer) 50
+T5 oct (octave) 0
+T5 player (player) off
+T5 p1 (-) 0
+T5 p2 (-) 0
+T5 p3 (-) 0
+T5 p4 (-) 0
+T5 ap1 (-) 0
+T5 ap2 (-) 0
+T5 ap3 (-) 0
+T5 ap4 (-) 0
+T5 level (level) 0 dB
+T5 pan (pan) 0
+T5 brain (follow) diatonic
+T5 chan (midi out) 1
+T5 fine (osc 2 fine) 0 ct
+T5 rup (-) 0
+T5 i2ef (effect) off
+T5 i2mode (mode) plate
+T5 i2k1 (knob 1) 00
+T5 i2k2 (knob 2) 00
+T5 i2k3 (knob 3) 00
+T5 i2mix (mix) 0 %
+T5 i2x1 (x1) 00
+T5 i2x2 (x2) 00
+T5 i2x3 (x3) 00
+T5 i2x4 (x4) 00
+T5 lowcut (low cut) off
+T5 m1tgt (target) off
+T5 m1a (attack) 1 ms
+T5 m1d (decay) 104 ms
+T5 m1s (sustain) 0 %
+T5 m1r (release) 104 ms
+T5 m1amt (amount) 0
+T5 m1loop (loop) off
+T5 m2tgt (target) off
+T5 m2a (attack) 1 ms
+T5 m2d (decay) 104 ms
+T5 m2s (sustain) 0 %
+T5 m2r (release) 104 ms
+T5 m2amt (amount) 0
+T5 m2loop (loop) off
+T5 s1mode (mode) plate
+T5 s1k3 (knob 3) 00
+T5 s1x1 (x1) 00
+T5 s1x2 (x2) 00
+T5 s1x3 (x3) 00
+T5 s1x4 (x4) 00
+T5 weave off
+T6 engine pm
+T6 preset factory #19 "pm pad" as loaded
+T6 role pad
+T6 e1 (bright) 30
+T6 e2 (ratio) 2
+T6 e3 (edge) 50
+T6 e4 (fm decay) 00
+T6 vmode (mode) poly
+T6 porta (porta) off
+T6 bend (bend) 2
+T6 volume (volume) 79 %
+T6 a (attack) 331 ms
+T6 d (decay) 331 ms
+T6 s (sustain) 100 %
+T6 r (release) 683 ms
+T6 fa (attack) 1 ms
+T6 fd (decay) 78 ms
+T6 fs (sustain) 0 %
+T6 fr (release) 18 ms
+T6 cut (cutoff) 3.5 kHz
+T6 res (reso) 16 %
+T6 fenv (env) 0
+T6 ktrk (keytrack) 50 %
+T6 ftype (type) lp24
+T6 send1 (fx I) 0 %
+T6 send2 (fx II) 0 %
+T6 ltype (type) off
+T6 lspeed (-) 0
+T6 lamt (-) 0
+T6 ldest (-) 0
+T6 lx (-) 0
+T6 lx2 (-) 0
+T6 ctype (effect) off
+T6 camt (amount) 50 %
+T6 ctone (tone) 0
+T6 cmix (mix) 100 %
+T6 x1 (fm hold) 99
+T6 x2 (keyscale) 50
+T6 x3 (-) 0
+T6 x4 (-) 0
+T6 oct (octave) 0
+T6 player (player) off
+T6 p1 (-) 0
+T6 p2 (-) 0
+T6 p3 (-) 0
+T6 p4 (-) 0
+T6 ap1 (-) 0
+T6 ap2 (-) 0
+T6 ap3 (-) 0
+T6 ap4 (-) 0
+T6 level (level) 0 dB
+T6 pan (pan) 0
+T6 brain (follow) diatonic
+T6 chan (midi out) 1
+T6 fine (osc 2 fine) 0 ct
+T6 rup (-) 0
+T6 i2ef (effect) off
+T6 i2mode (mode) plate
+T6 i2k1 (knob 1) 00
+T6 i2k2 (knob 2) 00
+T6 i2k3 (knob 3) 00
+T6 i2mix (mix) 0 %
+T6 i2x1 (x1) 00
+T6 i2x2 (x2) 00
+T6 i2x3 (x3) 00
+T6 i2x4 (x4) 00
+T6 lowcut (low cut) off
+T6 m1tgt (target) off
+T6 m1a (attack) 1 ms
+T6 m1d (decay) 104 ms
+T6 m1s (sustain) 0 %
+T6 m1r (release) 104 ms
+T6 m1amt (amount) 0
+T6 m1loop (loop) off
+T6 m2tgt (target) off
+T6 m2a (attack) 1 ms
+T6 m2d (decay) 104 ms
+T6 m2s (sustain) 0 %
+T6 m2r (release) 104 ms
+T6 m2amt (amount) 0
+T6 m2loop (loop) off
+T6 s1mode (mode) plate
+T6 s1k3 (knob 3) 00
+T6 s1x1 (x1) 00
+T6 s1x2 (x2) 00
+T6 s1x3 (x3) 00
+T6 s1x4 (x4) 00
+T6 weave off
+T7 engine hybrid
+T7 preset none
+T7 role none
+T7 e1 (set) piano
+T7 e2 (tone) 50
+T7 e3 (decay) 50
+T7 e4 (damper) 50
+T7 vmode (mode) poly
+T7 porta (porta) off
+T7 bend (bend) 2
+T7 volume (volume) 79 %
+T7 a (attack) 1 ms
+T7 d (decay) 78 ms
+T7 s (sustain) 79 %
+T7 r (release) 18 ms
+T7 fa (attack) 1 ms
+T7 fd (decay) 78 ms
+T7 fs (sustain) 0 %
+T7 fr (release) 18 ms
+T7 cut (cutoff) 9.0 kHz
+T7 res (reso) 16 %
+T7 fenv (env) 0
+T7 ktrk (keytrack) 50 %
+T7 ftype (type) lp24
+T7 send1 (fx I) 0 %
+T7 send2 (fx II) 0 %
+T7 ltype (type) off
+T7 lspeed (-) 0
+T7 lamt (-) 0
+T7 ldest (-) 0
+T7 lx (-) 0
+T7 lx2 (-) 0
+T7 ctype (effect) off
+T7 camt (amount) 50 %
+T7 ctone (tone) 0
+T7 cmix (mix) 100 %
+T7 x1 (stretch) 50
+T7 x2 (motion) 50
+T7 x3 (width) 00
+T7 x4 (hammer) 50
+T7 oct (octave) 0
+T7 player (player) off
+T7 p1 (-) 0
+T7 p2 (-) 0
+T7 p3 (-) 0
+T7 p4 (-) 0
+T7 ap1 (-) 0
+T7 ap2 (-) 0
+T7 ap3 (-) 0
+T7 ap4 (-) 0
+T7 level (level) 0 dB
+T7 pan (pan) 0
+T7 brain (follow) diatonic
+T7 chan (midi out) 1
+T7 fine (osc 2 fine) 0 ct
+T7 rup (-) 0
+T7 i2ef (effect) off
+T7 i2mode (mode) plate
+T7 i2k1 (knob 1) 00
+T7 i2k2 (knob 2) 00
+T7 i2k3 (knob 3) 00
+T7 i2mix (mix) 0 %
+T7 i2x1 (x1) 00
+T7 i2x2 (x2) 00
+T7 i2x3 (x3) 00
+T7 i2x4 (x4) 00
+T7 lowcut (low cut) off
+T7 m1tgt (target) off
+T7 m1a (attack) 1 ms
+T7 m1d (decay) 104 ms
+T7 m1s (sustain) 0 %
+T7 m1r (release) 104 ms
+T7 m1amt (amount) 0
+T7 m1loop (loop) off
+T7 m2tgt (target) off
+T7 m2a (attack) 1 ms
+T7 m2d (decay) 104 ms
+T7 m2s (sustain) 0 %
+T7 m2r (release) 104 ms
+T7 m2amt (amount) 0
+T7 m2loop (loop) off
+T7 s1mode (mode) plate
+T7 s1k3 (knob 3) 00
+T7 s1x1 (x1) 00
+T7 s1x2 (x2) 00
+T7 s1x3 (x3) 00
+T7 s1x4 (x4) 00
+T7 weave off
+T8 engine pm
+T8 preset factory #13 "organ" edited
+T8 edited lx (envelope) off -> in 100 %
+T8 edited lx2 (shape) sine -> saw
+T8 role keys
+T8 e1 (bright) 31
+T8 e2 (ratio) 3
+T8 e3 (edge) 16
+T8 e4 (fm decay) 00
+T8 vmode (mode) poly
+T8 porta (porta) off
+T8 bend (bend) 2
+T8 volume (volume) 79 %
+T8 a (attack) 1 ms
+T8 d (decay) 104 ms
+T8 s (sustain) 100 %
+T8 r (release) 9 ms
+T8 fa (attack) 1 ms
+T8 fd (decay) 78 ms
+T8 fs (sustain) 0 %
+T8 fr (release) 18 ms
+T8 cut (cutoff) 9.0 kHz
+T8 res (reso) 16 %
+T8 fenv (env) 0
+T8 ktrk (keytrack) 50 %
+T8 ftype (type) lp24
+T8 send1 (fx I) 0 %
+T8 send2 (fx II) 0 %
+T8 ltype (type) wobble
+T8 lspeed (rate) 5.1 Hz
+T8 lamt (vibrato) +6
+T8 ldest (volume) 0
+T8 lx (envelope) in 100 %
+T8 lx2 (shape) saw
+T8 ctype (effect) off
+T8 camt (amount) 50 %
+T8 ctone (tone) 0
+T8 cmix (mix) 100 %
+T8 x1 (fm hold) 99
+T8 x2 (keyscale) 50
+T8 x3 (-) 0
+T8 x4 (-) 0
+T8 oct (octave) 0
+T8 player (player) off
+T8 p1 (-) 0
+T8 p2 (-) 0
+T8 p3 (-) 0
+T8 p4 (-) 0
+T8 ap1 (-) 0
+T8 ap2 (-) 0
+T8 ap3 (-) 0
+T8 ap4 (-) 0
+T8 level (level) 0 dB
+T8 pan (pan) 0
+T8 brain (follow) diatonic
+T8 chan (midi out) 1
+T8 fine (osc 2 fine) 0 ct
+T8 rup (-) 0
+T8 i2ef (effect) off
+T8 i2mode (mode) plate
+T8 i2k1 (knob 1) 00
+T8 i2k2 (knob 2) 00
+T8 i2k3 (knob 3) 00
+T8 i2mix (mix) 0 %
+T8 i2x1 (x1) 00
+T8 i2x2 (x2) 00
+T8 i2x3 (x3) 00
+T8 i2x4 (x4) 00
+T8 lowcut (low cut) off
+T8 m1tgt (target) off
+T8 m1a (attack) 1 ms
+T8 m1d (decay) 104 ms
+T8 m1s (sustain) 0 %
+T8 m1r (release) 104 ms
+T8 m1amt (amount) 0
+T8 m1loop (loop) off
+T8 m2tgt (target) off
+T8 m2a (attack) 1 ms
+T8 m2d (decay) 104 ms
+T8 m2s (sustain) 0 %
+T8 m2r (release) 104 ms
+T8 m2amt (amount) 0
+T8 m2loop (loop) off
+T8 s1mode (mode) plate
+T8 s1k3 (knob 3) 00
+T8 s1x1 (x1) 00
+T8 s1x2 (x2) 00
+T8 s1x3 (x3) 00
+T8 s1x4 (x4) 00
+T8 weave off
+conductor name "conductor"
+conductor engine 0
+conductor e1 0
+conductor e2 0
+conductor e3 0
+conductor e4 0
+conductor vmode 0
+conductor porta 0
+conductor bend 2
+conductor volume 100
+conductor a 0
+conductor d 60
+conductor s 100
+conductor r 40
+conductor fa 0
+conductor fd 60
+conductor fs 0
+conductor fr 40
+conductor cut 110
+conductor res 20
+conductor fenv 64
+conductor ktrk 64
+conductor ftype 0
+conductor send1 0
+conductor send2 0
+conductor ltype 0
+conductor lspeed 4
+conductor lamt 64
+conductor ldest 0
+conductor lx 0
+conductor lx2 0
+conductor ctype 0
+conductor camt 64
+conductor ctone 64
+conductor cmix 127
+conductor x1 64
+conductor x2 64
+conductor x3 0
+conductor x4 64
+conductor oct 2
+conductor player 0
+conductor p1 0
+conductor p2 0
+conductor p3 1
+conductor p4 0
+conductor ap1 1
+conductor ap2 0
+conductor ap3 0
+conductor ap4 0
+conductor level 100
+conductor pan 64
+conductor brain 0
+conductor chan 0
+conductor fine 64
+conductor rup 0
+conductor weave off
+throws name "throws"
+throws engine 0
+throws e1 0
+throws e2 0
+throws e3 0
+throws e4 0
+throws vmode 0
+throws porta 0
+throws bend 2
+throws volume 100
+throws a 0
+throws d 60
+throws s 100
+throws r 40
+throws fa 0
+throws fd 60
+throws fs 0
+throws fr 40
+throws cut 110
+throws res 20
+throws fenv 64
+throws ktrk 64
+throws ftype 0
+throws send1 0
+throws send2 0
+throws ltype 0
+throws lspeed 3
+throws lamt 64
+throws ldest 2
+throws lx 0
+throws lx2 1
+throws ctype 0
+throws camt 64
+throws ctone 64
+throws cmix 127
+throws x1 64
+throws x2 64
+throws x3 0
+throws x4 64
+throws oct 2
+throws player 0
+throws p1 6
+throws p2 0
+throws p3 1
+throws p4 0
+throws ap1 1
+throws ap2 0
+throws ap3 0
+throws ap4 0
+throws level 100
+throws pan 64
+throws brain 0
+throws chan 0
+throws fine 64
+throws rup 0
+throws weave off
+fx1 name "delay"
+fx1 engine 11
+fx1 e1 83
+fx1 e2 64
+fx1 e3 56
+fx1 e4 64
+fx1 vmode 0
+fx1 porta 0
+fx1 bend 2
+fx1 volume 100
+fx1 a 0
+fx1 d 60
+fx1 s 100
+fx1 r 40
+fx1 fa 0
+fx1 fd 60
+fx1 fs 0
+fx1 fr 40
+fx1 cut 127
+fx1 res 20
+fx1 fenv 40
+fx1 ktrk 64
+fx1 ftype 0
+fx1 send1 0
+fx1 send2 0
+fx1 ltype 0
+fx1 lspeed 3
+fx1 lamt 64
+fx1 ldest 2
+fx1 lx 0
+fx1 lx2 1
+fx1 ctype 0
+fx1 camt 64
+fx1 ctone 64
+fx1 cmix 127
+fx1 x1 127
+fx1 x2 64
+fx1 x3 0
+fx1 x4 64
+fx1 oct 2
+fx1 player 0
+fx1 p1 6
+fx1 p2 0
+fx1 p3 1
+fx1 p4 0
+fx1 ap1 1
+fx1 ap2 0
+fx1 ap3 0
+fx1 ap4 0
+fx1 level 100
+fx1 pan 64
+fx1 brain 0
+fx1 chan 0
+fx1 fine 64
+fx1 rup 0
+fx1 fxmode 0
+fx1 i2x2 0
+fx1 i2x3 0
+fx1 weave off
+fx2 name "reverb"
+fx2 engine 12
+fx2 e1 64
+fx2 e2 64
+fx2 e3 56
+fx2 e4 48
+fx2 vmode 0
+fx2 porta 0
+fx2 bend 2
+fx2 volume 100
+fx2 a 0
+fx2 d 60
+fx2 s 100
+fx2 r 40
+fx2 fa 0
+fx2 fd 60
+fx2 fs 0
+fx2 fr 40
+fx2 cut 127
+fx2 res 20
+fx2 fenv 52
+fx2 ktrk 64
+fx2 ftype 0
+fx2 send1 0
+fx2 send2 0
+fx2 ltype 0
+fx2 lspeed 3
+fx2 lamt 64
+fx2 ldest 2
+fx2 lx 0
+fx2 lx2 1
+fx2 ctype 0
+fx2 camt 64
+fx2 ctone 64
+fx2 cmix 127
+fx2 x1 127
+fx2 x2 64
+fx2 x3 0
+fx2 x4 64
+fx2 oct 2
+fx2 player 0
+fx2 p1 6
+fx2 p2 0
+fx2 p3 1
+fx2 p4 0
+fx2 ap1 1
+fx2 ap2 0
+fx2 ap3 0
+fx2 ap4 0
+fx2 level 100
+fx2 pan 64
+fx2 brain 0
+fx2 chan 0
+fx2 fine 64
+fx2 rup 0
+fx2 fxmode 10
+fx2 i2x2 0
+fx2 i2x3 0
+fx2 weave off
+weave name ""
+weave engine 0
+weave e1 0
+weave e2 0
+weave e3 0
+weave e4 0
+weave vmode 0
+weave porta 0
+weave bend 2
+weave volume 100
+weave a 0
+weave d 60
+weave s 100
+weave r 40
+weave fa 0
+weave fd 60
+weave fs 0
+weave fr 40
+weave cut 110
+weave res 20
+weave fenv 64
+weave ktrk 64
+weave ftype 0
+weave send1 0
+weave send2 0
+weave ltype 0
+weave lspeed 3
+weave lamt 64
+weave ldest 2
+weave lx 0
+weave lx2 1
+weave ctype 0
+weave camt 64
+weave ctone 64
+weave cmix 127
+weave x1 64
+weave x2 64
+weave x3 0
+weave x4 64
+weave oct 2
+weave player 0
+weave p1 6
+weave p2 0
+weave p3 1
+weave p4 0
+weave ap1 1
+weave ap2 0
+weave ap3 0
+weave ap4 0
+weave level 100
+weave pan 64
+weave brain 0
+weave chan 0
+weave fine 64
+weave rup 0
+weave weave off
+T1 P1 len 16 scale 1 nlen 50 groove 0 quant 100 shape 0 loop 1-16
+T1 P1 S1 hits d1 x kick len pattern vel 100 cond always
+T1 P1 S5 hits d1 x kick len pattern vel 100 cond always
+T1 P1 S9 hits d1 x kick len pattern vel 100 cond always
+T1 P1 S13 hits d1 x kick len pattern vel 100 cond always
+T1 P2 empty
+T1 P3 empty
+T1 P4 empty
+T1 P5 empty
+T1 P6 empty
+T1 P7 empty
+T1 P8 empty
+T2 P1 len 16 scale 1 nlen 50 groove 0 quant 100 shape 0 loop 1-16
+T2 P1 S1 notes C3 E3 len 1 vel 100 cond always
+T2 P1 S1 trick pulse 2
+T2 P1 S5 notes G3 len 2 vel 80 cond 1:2
+T2 P1 S5 lock cut (cutoff) 330 Hz
+T2 P2 len 16 scale 1 nlen 50 groove 0 quant 100 shape 0 loop 1-16
+T2 P2 S3 lock cut (cutoff) 330 Hz
+T2 P3 len 16 scale 1 nlen 50 groove 0 quant 100 shape 0 loop 1-16
+T2 P3 S1 lock cut (cutoff) 529 Hz
+T2 P3 S1 lock res (reso) 24 %
+T2 P4 empty
+T2 P5 empty
+T2 P6 empty
+T2 P7 empty
+T2 P8 empty
+T3 P1 empty
+T3 P2 empty
+T3 P3 empty
+T3 P4 empty
+T3 P5 empty
+T3 P6 empty
+T3 P7 empty
+T3 P8 empty
+T4 P1 empty
+T4 P2 empty
+T4 P3 empty
+T4 P4 empty
+T4 P5 empty
+T4 P6 empty
+T4 P7 empty
+T4 P8 empty
+T5 P1 empty
+T5 P2 empty
+T5 P3 empty
+T5 P4 empty
+T5 P5 empty
+T5 P6 empty
+T5 P7 empty
+T5 P8 empty
+T6 P1 empty
+T6 P2 empty
+T6 P3 empty
+T6 P4 empty
+T6 P5 empty
+T6 P6 empty
+T6 P7 empty
+T6 P8 empty
+T7 P1 empty
+T7 P2 empty
+T7 P3 empty
+T7 P4 empty
+T7 P5 empty
+T7 P6 empty
+T7 P7 empty
+T7 P8 empty
+T8 P1 empty
+T8 P2 empty
+T8 P3 empty
+T8 P4 empty
+T8 P5 empty
+T8 P6 empty
+T8 P7 empty
+T8 P8 empty
+conductor P1 empty
+conductor P2 empty
+conductor P3 empty
+conductor P4 empty
+conductor P5 empty
+conductor P6 empty
+conductor P7 empty
+conductor P8 empty
+throws P1 len 16 scale 1 nlen 50 groove 0 quant 100 shape 0 loop 1-16
+throws P1 S1 fx stutter/drums stutter/melodic len 1 vel 100 cond always
+throws P2 empty
+throws P3 empty
+throws P4 empty
+throws P5 empty
+throws P6 empty
+throws P7 empty
+throws P8 empty
+weave P1 empty
+weave P2 empty
+weave P3 empty
+weave P4 empty
+weave P5 empty
+weave P6 empty
+weave P7 empty
+weave P8 empty
+scene 1 patterns T1 1 T2 1 T3 1 T4 1 T5 1 T6 1 T7 1 T8 1 conductor 1 throws 1 weave 1
+scene 1 mute none
+scene 1 conductor key C scale 0 degree 0
+scene 2 patterns T1 2 T2 1 T3 1 T4 1 T5 1 T6 1 T7 1 T8 1 conductor 1 throws 1 weave 1
+scene 2 mute T1
+scene 2 conductor key C scale 0 degree 0
+song 1 scene 1 bars 2
+song 2 scene 2 bars 4
+song loop on
+
+slot 3: empty
+
+slot 4: empty
+
+slot 5: empty
+
+slot 6: empty
+
+slot 7: empty
+
+slot 8: empty
+
+user U1 empty
+user U2 empty
+user U3 empty
+user U4 empty
+user U5 empty
+user U6 empty
+user U7 empty
+user U8 empty
+user U9 empty
+user U10 empty
+user U11 empty
+user U12 empty
+user U13 empty
+user U14 empty
+user U15 empty
+user U16 empty
+user U17 empty
+user U18 empty
+user U19 empty
+user U20 empty
+user U21 empty
+user U22 empty
+user U23 empty
+user U24 empty
+user U25 empty
+user U26 empty
+user U27 empty
+user U28 empty
+user U29 empty
+user U30 empty
+user U31 empty
+user U32 empty
+user U33 empty
+user U34 empty
+user U35 empty
+user U36 empty
+user U37 empty
+user U38 empty
+user U39 empty
+user U40 empty
+user U41 empty
+user U42 empty
+user U43 empty
+user U44 empty
+user U45 empty
+user U46 empty
+user U47 empty
+user U48 empty
+user U49 empty
+user U50 empty
+user U51 empty
+user U52 empty
+user U53 empty
+user U54 empty
+user U55 empty
+user U56 empty
+user U57 empty
+user U58 empty
+user U59 empty
+user U60 empty
+user U61 empty
+user U62 empty
+user U63 empty
+user U64 empty
+kit K1 empty
+kit K2 empty
+kit K3 empty
+kit K4 empty
+kit K5 empty
+kit K6 empty
+kit K7 empty
+kit K8 empty

@@ -1,0 +1,257 @@
+# Euclid's page (landing 5 of 81): SEQ's third page, its knobs, the 256-step loop's byte ceiling, PRESET, the synth's
+# note, REC armed, the conductor's hint, SEL, COPY/PASTE and a scene playing the copy, "-" (seam 20), the full lane pool
+wait 300
+projnew
+wait 100
+expect undos 0
+# SEQ's pages: Steps, Feel, Euclid; a third turn wraps to Steps
+tap SEQ
+wait 200
+expect page Steps
+turn SELECT 1
+wait 200
+expect page Feel
+turn SELECT 1
+wait 200
+expect page Euclid
+turn SELECT 1
+wait 200
+expect page Steps
+turn SELECT -1
+wait 200
+expect page Euclid
+# T1 (a kit): the sound shown is the hat; the four knobs and their texts
+tapkey b2
+wait 100
+expect dsound 3
+expect drumhits 1
+expect knobname 1 PULSES
+expect knobname 2 LENGTH
+expect knobname 3 OFFSET
+expect knobname 4 VELOCITY
+expect knobtext 2 pattern
+spin K1 4
+wait 40
+expect euc 1 1 3 0 4
+spin K2 7
+wait 40
+expect euc 1 1 3 1 7
+spin K3 2
+wait 40
+expect euc 1 1 3 2 2
+expect hint BLACK_choose_sound|KEYS_play
+expect undos 1
+# a separate run: K4 alone, undone to none (the 100 shown is none)
+wait 1050
+spin K4 -30
+wait 40
+expect euc 1 1 3 3 70
+expect undos 2
+press GLO
+tap OCT-
+release GLO
+wait 100
+expect euc 1 1 3 3 0
+expect undos 1
+# SEL on the page: the SEQ pages' knobs, PULSES' value read
+tap SEL
+wait 200
+expect listopen 1
+expect rowval PULSES 4
+expect rowval LENGTH 7
+expect rowval OFFSET 2
+expect rowval VELOCITY 100
+tap SEQ
+wait 100
+expect listopen 0
+# a 256-step loop: PULSES' top is 254 (255 is a lane byte's none); OFFSET steps over 255 (seam 14)
+pat 1 3 256
+tap SEQ
+wait 100
+expect page Steps
+turn K1 2
+wait 100
+turn SELECT 1
+wait 100
+turn SELECT 1
+wait 100
+expect page Euclid
+spin K1 300
+wait 40
+expect euc 1 3 3 0 254
+expect knobtext 1 254
+euc 1 3 3 254 0 253 100
+wait 40
+expect euc 1 3 3 2 253
+spin K3 1
+wait 40
+expect euc 1 3 3 2 254
+spin K3 1
+wait 40
+expect euc 1 3 3 2 0
+spin K3 -1
+wait 40
+expect euc 1 3 3 2 254
+# the same at PAT LEN 255
+pat 1 3 255
+euc 1 3 3 254 0 253 100
+wait 40
+spin K3 1
+wait 40
+expect euc 1 3 3 2 254
+spin K3 1
+wait 40
+expect euc 1 3 3 2 0
+spin K3 -1
+wait 40
+expect euc 1 3 3 2 254
+# back to P1: PRESET picks the pattern and the knobs read the new (empty) one; PRESET back reads P1 again
+tap SEQ
+wait 100
+turn K1 -2
+wait 100
+turn SELECT 1
+wait 100
+turn SELECT 1
+wait 100
+expect page Euclid
+turn PRESET 1
+wait 100
+expect knobtext 1 0
+expect knobtext 2 pattern
+expect knobtext 3 0
+expect knobtext 4 100
+turn PRESET -1
+wait 100
+expect euc 1 1 3 0 4
+expect euc 1 1 3 2 2
+# T2 (a synth): PULSES on; a white key sets EU_NOTE with a stage (dirtywarn 0)
+track 2
+wait 100
+expect page Euclid
+spin K1 3
+wait 40
+expect euc 2 1 1 0 3
+tapkey w5
+wait 100
+expect euc 2 1 1 4 62
+expect dirtywarn 0
+# REC armed on the page: the key writes the step and EU_NOTE in one undo stage
+tap REC
+wait 100
+expect recarmed 1
+tapkey w3
+wait 100
+expect note 2 1 1 59
+expect euc 2 1 1 4 59
+expect dirtywarn 0
+press GLO
+tap OCT-
+release GLO
+wait 100
+expect note 2 1 1 0
+expect euc 2 1 1 4 0
+tap REC
+wait 100
+expect recarmed 0
+# T9 (the conductor): no knob writes; the footer says where to go, the reader says where Euclid works
+track 9
+wait 100
+expect page Euclid
+listen
+where
+said Euclid works on T1 to T8.
+spin K1 3
+wait 40
+expect euc 9 1 1 0 0
+expect hint ALGO_choose_another_track
+# COPY PATTERN on T1's P1, PASTE on P2: the Euclid lane comes along; a scene playing T1 P2 plays it
+track 1
+wait 100
+expect page Euclid
+euc 1 1 3 4 0 0 100
+wait 40
+tap SEQ
+wait 100
+expect page Steps
+tap SEL
+wait 200
+row COPY PATTERN
+tap SEL
+wait 100
+turn K1 1
+wait 100
+tap SEL
+wait 200
+row PASTE
+tap SEL
+wait 100
+expect euc 1 2 3 0 4
+tap PLAY
+bars 1.9
+expect drumhits 9
+tap PLAY
+wait 200
+# "-" on T1 and T2 (seam 20): K1..K4 each refused with the page's hint, nothing written; a white key on T2 plays and
+# writes no EU_NOTE; SEL says NO PATTERN and opens nothing; PRESET leaves "-" as on Steps
+euc 2 1 1 3 8 0 90 62
+wait 40
+scenedef 1 - - 1 1 1 1 1 1 1 1
+wait 100
+tap SEQ
+wait 100
+turn SELECT 1
+wait 100
+turn SELECT 1
+wait 100
+expect page Euclid
+spin K1 5
+wait 40
+expect msg NO_PATTERN_SEQ,_THEN_KNOB_1
+expect euc 1 2 3 0 4
+spin K2 3
+wait 40
+expect msg NO_PATTERN_SEQ,_THEN_KNOB_1
+expect euc 1 2 3 1 0
+spin K3 2
+wait 40
+expect msg NO_PATTERN_SEQ,_THEN_KNOB_1
+expect euc 1 2 3 2 0
+spin K4 20
+wait 40
+expect msg NO_PATTERN_SEQ,_THEN_KNOB_1
+expect euc 1 2 3 3 100
+track 2
+wait 100
+expect page Euclid
+tapkey w5
+wait 100
+expect euc 2 1 1 4 62
+expect dirtywarn 0
+tap SEL
+wait 100
+expect msg NO_PATTERN_SEQ,_THEN_KNOB_1
+expect listopen 0
+track 1
+wait 100
+turn PRESET 1
+wait 100
+expect spat1.1 1
+expect page Euclid
+# a full lane pool on a fresh pattern: K1 says NO LANE LEFT and writes nothing
+turn PRESET 1
+wait 40
+turn PRESET 1
+wait 40
+turn PRESET 1
+wait 60
+expect spat1.1 4
+tapkey b2
+wait 100
+expect dsound 3
+lanefill 96
+wait 40
+spin K1 1
+wait 40
+expect msg NO_LANE_LEFT_CLEAR_LOCKS_FIRST
+expect euc 1 4 3 0 0

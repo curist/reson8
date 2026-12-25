@@ -1,0 +1,119 @@
+# Short stretches with a lagging send (the data-centric render's shuffle test, tests/host/shuffle_test.sh; the plan's
+# Review Focus 4): eight tracks a 32nd apart nudged a tick from each other (24 a step: ~69 frames at 180 BPM, scale h),
+# so a block's stretches fall under KIT_SHARE_N (engine.c, 128 frames) -- T1's kit shareable (split_drums.xy's analytic
+# and x models, every key a voice the second core may take) with its hits on every step, T2..T8 a note each step with
+# both sends up into FX I's delay and FX II's plate, which lag (the effects' job a block behind, fx_c2 on the second
+# core). Before Task 17 render_sub shared no kit in a short stretch only while the second core was still at that job,
+# so the kit's order read the schedule; since, a short stretch shares none, the second core free or not (share from
+# the frames alone). Two bars; the scenario itself only checks it played.
+wait 300
+bpm 180
+master 4096
+knob 11 engine delay
+knob 12 engine plate
+knob 1 d1.model 0
+knob 1 d3.model 2
+knob 1 d4.model 2
+knob 1 d5.model 3
+knob 1 d6.model 8
+knob 1 d7.model 8
+knob 1 d8.model 7
+knob 1 d9.model 4
+knob 1 d10.model 13
+knob 1 d11.model 17
+knob 1 d1.send1 60
+knob 1 d3.send2 60
+pat 1 1 4 h
+hits 1 1 1 xxxx
+hits 1 1 3 x.x.
+hits 1 1 5 .x.x
+hits 1 1 8 xx.x
+hits 1 1 9 .xx.
+preset 2 e-piano
+preset 3 grand
+preset 4 bass
+preset 5 e-piano
+preset 6 grand
+preset 7 bass
+preset 8 e-piano
+pat 2 1 4 h
+notes 2 1 1 0.5 100 C4
+nudge 2 1 1 -3
+notes 2 1 2 0.5 100 C4
+nudge 2 1 2 -3
+notes 2 1 3 0.5 100 C4
+nudge 2 1 3 -3
+notes 2 1 4 0.5 100 C4
+nudge 2 1 4 -3
+knob 2 send1 70
+knob 2 send2 70
+pat 3 1 4 h
+notes 3 1 1 0.5 100 E4
+nudge 3 1 1 -2
+notes 3 1 2 0.5 100 E4
+nudge 3 1 2 -2
+notes 3 1 3 0.5 100 E4
+nudge 3 1 3 -2
+notes 3 1 4 0.5 100 E4
+nudge 3 1 4 -2
+knob 3 send1 70
+knob 3 send2 70
+pat 4 1 4 h
+notes 4 1 1 0.5 100 G4
+nudge 4 1 1 -1
+notes 4 1 2 0.5 100 G4
+nudge 4 1 2 -1
+notes 4 1 3 0.5 100 G4
+nudge 4 1 3 -1
+notes 4 1 4 0.5 100 G4
+nudge 4 1 4 -1
+knob 4 send1 70
+knob 4 send2 70
+pat 5 1 4 h
+notes 5 1 1 0.5 100 B4
+nudge 5 1 1 0
+notes 5 1 2 0.5 100 B4
+nudge 5 1 2 0
+notes 5 1 3 0.5 100 B4
+nudge 5 1 3 0
+notes 5 1 4 0.5 100 B4
+nudge 5 1 4 0
+knob 5 send1 70
+knob 5 send2 70
+pat 6 1 4 h
+notes 6 1 1 0.5 100 D4
+nudge 6 1 1 1
+notes 6 1 2 0.5 100 D4
+nudge 6 1 2 1
+notes 6 1 3 0.5 100 D4
+nudge 6 1 3 1
+notes 6 1 4 0.5 100 D4
+nudge 6 1 4 1
+knob 6 send1 70
+knob 6 send2 70
+pat 7 1 4 h
+notes 7 1 1 0.5 100 F4
+nudge 7 1 1 2
+notes 7 1 2 0.5 100 F4
+nudge 7 1 2 2
+notes 7 1 3 0.5 100 F4
+nudge 7 1 3 2
+notes 7 1 4 0.5 100 F4
+nudge 7 1 4 2
+knob 7 send1 70
+knob 7 send2 70
+pat 8 1 4 h
+notes 8 1 1 0.5 100 A4
+nudge 8 1 1 3
+notes 8 1 2 0.5 100 A4
+nudge 8 1 2 3
+notes 8 1 3 0.5 100 A4
+nudge 8 1 3 3
+notes 8 1 4 0.5 100 A4
+nudge 8 1 4 3
+knob 8 send1 70
+knob 8 send2 70
+tap PLAY
+bars 2
+expect playing 1
+tap PLAY

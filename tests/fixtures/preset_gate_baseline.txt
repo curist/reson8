@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: MPL-2.0
+# the factory presets' sound gate's baseline (tools/preset_gate.py: the failing (preset, rule) set and
+# the dry-peak overs the render pipeline already had), recorded on the presets that existed before the
+# frames recipes landed: 37, 2026-11-23, Task 6 of the frames engine's landing. A (preset, rule) this
+# run has and the baseline does not is new (the gate fails); one the baseline has and the run does not
+# is printed and is not a failure. Re-record a deliberate change with --record.
+dry 24-pulse-pulse_lead
+dry 27-pulse-metal_ring
+dry 36-pulse-pulse_stab
+dry 40-lofi-pulse_ld
+dry 42-lofi-step_lead
+fail 01-hybrid-grand level
+fail 13-pm-organ level
+fail 17-pm-bell rasp
+fail 19-pm-pm_pad level
+fail 23-pulse-reed level
+fail 24-pulse-pulse_lead twin
+fail 35-pulse-pulse_brass level
+fail 35-pulse-pulse_brass twin
+fail 40-lofi-pulse_ld twin
+fail 43-lofi-saw_lead twin
+fail 46-lofi-sq_50 level
+fail 46-lofi-sq_50 twin
+fail 48-lofi-arp_8bit level
+fail 48-lofi-arp_8bit twin
+fail 49-lofi-noise_perc boom
+fail 49-lofi-noise_perc level

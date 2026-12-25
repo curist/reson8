@@ -1,0 +1,289 @@
+SPDX-License-Identifier: MPL-2.0
+frames_ref: what this frozen reference is, and where every line of it comes from
+
+It is the wavetable kernel of OUR LOOM FORK, frozen as the oracle the RESON-8 frames engine (engine 6) is judged
+against: wt_prep, wt_chunk, wt_run, the Sub page's coefficient branch, and the note rules the oscillator's own state
+depends on. Nothing here is built into the firmware. frames_ref.c holds the code, run.c renders and compares it,
+cases.txt and life.txt are the manifests, golden/ the pinned output.
+
+The pin is our fork, never upstream
+  fm1-loom, branch rated-320, commit 83f206e ("docs: RATED-320.md's pin to fm1-base eae87b3"), whose working tree was
+  clean and whose HEAD was that commit when this was made. 83f206e's base submodule is eae87b3.
+  b164205 in that repository is upstream LOOM and is NOT the source of anything here.
+  Its own tests were run at the pin (see "The second opinion" below), so the fork's code and its own gates agree
+  before anything was copied.
+
+
+1. The tables (the generator, not a build output)
+
+  gen_wavetables_ref.py   = 83f206e:tools/gen_wavetables.py, byte for byte
+                            sha256 0c7e50a55f74505a6368345b9d4f863ff2aa10a6e63e0bb76c7ad9e0ee7285ba
+  wavetables_ref.h        = that script's output for this tree
+                            as generated:     73b24580b2704969e23139237d1cadfa2fd6c5a65709de1f0128f860a61d4022
+                            as committed:     9d8a3a4ebff8a750832d5a9c0abf080de18454f91ee2819186535c8b06fd2db2
+
+  How it was made:  uv run --no-project python tests/host/frames_ref/gen_wavetables_ref.py \
+                        tests/host/frames_ref/wavetables_ref.h        (0.3 s)
+  The generator's header comment carries no output path, so the file does not depend on where it is written.
+
+  ONE DECLARED EDIT, and no other: the generated `const int8_t WT[9][16][256] = {` became
+  `static const int8_t WT[9][16][256] = {`. Reason: a test that holds the build's table and this one in one program —
+  frames_match.c includes the build's wavetables_data.h (a static WT of its own, the region's bytes' source) and
+  links frames_ref.c — must not link two external definitions of WT. `static` gives the reference its own copy in
+  frames_ref.c's translation unit alone. For the same reason frames_ref.h does NOT include wavetables_ref.h: a header
+  that did would put a second WT in every includer.
+  The table's bytes are untouched by that edit.
+
+  The peak of the corpus: min -125, max 125 over the 36,864 samples (the generator's own SCALE, 125/128).
+
+  tables.sha256 = 8695e877aa17a14aadf2ba2d06f7733de5a11415c6ef9eb5f0b45795f2f80603, the SHA256 of the 36,864
+  DECODED int8 samples of the initializer above, big-endian-free: each sample is one byte, (v & 0xFF), in the order
+  the initializer writes them (table, frame, level, sample). It was decoded from the initializer, not hashed from the
+  file, because a file-wide hash would move with the generator's comment while the samples stayed the same. This is
+  what Task 2's build must reproduce from this tree's own tools/gen_wavetables.py.
+
+  Corroboration, on this Mac 2026-11-23: ../fm1-loom/build/gen/wavetables.h (the fork's own build output, untracked
+  — .gitignore:1 is build/) hashes to 73b24580b2704969e23139237d1cadfa2fd6c5a65709de1f0128f860a61d4022, and
+  `diff` against the freshly generated file is empty; against the committed one it is the single `static` line.
+
+2. The second opinion: the fork's own test, run at the pin
+
+  83f206e:tests/host/wt_test.c (617 lines) #includes the fork's whole app/dsp/synth.c and checks these three
+  functions sample by sample against a DOUBLE-PRECISION MODEL OF THE READ (the stored levels read linearly, at the
+  level weights the crossover asks for). It needs no mirror, so it is independent of this reference's cut of the
+  voice path: a transposition made identically in frames_ref.c and in the port still shows up there.
+
+  Run (the fork's own script, at 83f206e; it writes only into that repository's gitignored build/):
+    cd ../fm1-loom && sh tests/host/wt_test.sh
+  Result line:  all wavetable level checks passed
+  The model agreements it printed: steady notes worst sample 6.9e-08; sweeps and vibratos 5e-07 with no jump at a
+  level change and a lag of 0.000 of a weight; the scan moving a sample at a time 1e-07. (Its instruction-count
+  lines are informational and not quoted here.)
+
+3. The kernel (frames_ref.c, copied)
+
+  wt_prep      synth.c:453-477   verbatim, `static` dropped
+  wt_chunk     synth.c:478-523   verbatim, `static` dropped
+  wt_run       synth.c:524-629   verbatim, `static` dropped (its `(void)xr` stands: this engine is mono)
+  Sub branch   synth.c:2956-2966 lifted whole into ref_wt_sub(); its reads of the track's four X bytes
+                                 (P(s, trk, TP_X1..X4)) are the function's x[0..3] argument
+  helpers      wrap1 :307, step1 :308, env_seconds :318, glide_to :52
+  constants    SY_SR and SY_CHUNK (synth.h:16, :18), SUB :37, STEAL_RATE :39, INV_SR :40, CHUNK_S :41,
+               BRIGHT_SLEW :42, SLEW_SNAP :43, E_GLIDE's jacquard entry 0xE (:48)
+  NOTHING ELSE about the three kernel functions changed: not a name, not a constant, not an operand's order. The
+  build is the house's (-O2 -ffp-contract=off -std=c99 -Wall -Wextra -Wdouble-promotion -Werror -DPLAT_HOST), so
+  both sides round the same way; a different -ffp-contract is a different result.
+  The fm_* arithmetic is this tree's base/include/fastmath.h, byte-identical to the fork's (base eae87b3),
+  sha256 1f2644d3e6b78b9d2b3d7f794246689e8622a585fc04229df265bfb79800cacf — the same code, so the same samples.
+
+  The mirror types (frames_ref.h) are the fork's voice_t / cfg_t cut to what the kernel reads and writes: o[16],
+  ex[0..14] (the fork's cfg_t.ex is 23; the kernel uses 0..14 and nothing here reads past it), e[4], ek[4], freq,
+  stereo. Inside frames_ref.c `voice_t` and `cfg_t` are local typedefs of those two, so the copied bodies read
+  exactly as they do in the fork.
+
+4. The voice path (frames_ref.c, cut), function by function
+
+  eng_init (synth.c:391-417)
+    taken  the loop that zeroes all sixteen o[] (:393-395), and the EG_JACQUARD arm (:409-412): o[6] = o[11] = -1
+           and c.ex[13] = c.ex[14] = -1, so wt_chunk snaps the level pair and the scan position on the first chunk
+           and the Sub branch builds its times there.
+    cut    smp_cache_reset and the smp_xo loop (:396-399): the sample engine's cache, another engine's.
+           The five other engines' inits (:400-408 and :413-416: bellows' phasors, knit_init, rayon's two,
+           bellows' rotor, cane's and voile's): each writes another engine's o[] entries, and eng_init only runs
+           when the engine changes, so the frames arm (:409-412, taken) is the only one that can matter here.
+    reason no line this engine reads is among the cuts.
+
+  voice_start (synth.c:1557-1602)
+    taken  the predicate and the init behind it, `if (eng != v->engine || !v_sounding(v)) { v->engine = eng;
+           eng_init(v); }` (:1567-1570); the note, the velocity (vel x 1/127), held, the pitch and pitch_cur
+           (:1571-1576, with GLIDE_K 1 = no glide); the amp stage (:1580); the EG_JACQUARD restart o[7] = 0,
+           o[8] = 1 (:1585-1586); fresh (:1601).
+    cut    v->cq_ok (the quick path's, :1559), v->tws and cost_m (:1565-1566, cane's slot and the core split),
+           v->tag (:1572), v->age (:1578-1579), v->flt.stage and v->tsec (:1581-1582), the sample and slice restarts
+           (:1587-1592), cane's and voile's strikes and meng_note (:1593-1598), and t->last_pitch (:1599-1600) —
+           the mono stack's and the envelopes' bookkeeping, none of which moves the oscillator's own state.
+    The envelopes' stages are represented by one field: FREF_ENV_OFF or not, since v_sounding (synth.c:1553) is the
+    only place this path reads them.
+
+  voice_take (synth.c:1858-1886)
+    taken  both arms: a free voice (steal_gain 1, steal_phase 0, then voice_start) and a sounding one (the pending
+           note and steal_phase 1: the old note fades for 15 ms first).
+    cut    cn_reserve (:1861, the cane slot), amp/flt levels, the filter and character states, the pan smoothing
+           (:1863-1871) and the `fresh |= 2` bit the render sets (:1876) — all another stage's.
+    The 15 ms fade is KEPT in full, because when the new note starts is what the `steal` golden's offset is.
+
+  synth_note_on's mono branch (synth.c:1939-1969)
+    taken  the guard (v->trk == trk && v_sounding(v) && v->steal_phase == 0), the note, the velocity, held, the
+           pitch (:1941-1946), and the EG_JACQUARD retrigger o[8] = 1 with the level kept (:1955-1956).
+    cut    the note stack (:1927-1938, :2015-2022: one note is held in these sequences), the glide, t->last_pitch,
+           the envelopes' stages and tsec, the sample and slice retriggers and the strikes (:1957-1966).
+    reason a VM_MONO retrigger runs no voice_start, so the block is KEPT: that is the case.
+
+  voice_steal (synth.c:3027-3039)
+    taken  the amp stage cleared to ENV_OFF so voice_start's sounding test holds through steal_phase (:3030),
+           steal_phase 2 (:3032), the pending note and the pitch without a glide (:3034-3035), and
+           voice_config_now (:3038) — the new note's chunk, mid-chunk.
+    cut    the levels (:3031, :3033), voice_release (:3036-3037: the amp envelope's, which moves no oscillator
+           state), and everything voice_config_now's voice_chunk does past the oscillator (see below).
+    The point of the case: v_sounding is true (steal_phase is 2 by then), so eng_init is SKIPPED and only
+    o[7] / o[8] move. Nothing writes o[11] back to -1: the sentinel is the cold case's alone.
+
+  voice_subblock (synth.c:3044-3109)
+    taken  the fade's turn at a sub-block boundary — `if (steal_phase == 1 && steal_gain <= 0) voice_steal(...)`
+           (:3049-3056) — and both directions' per-sample step (:3092-3104).
+    cut    the envelopes' steps (:3053-3060), the cutoff's and coefficients' (:3061-3091), and the three output
+           ramps (:3105-3108).
+    reason the fade's step decides the sample at which the new note starts, and nothing else here reaches the
+    oscillator.
+
+  voice_chunk (synth.c:2790-3024)
+    taken  the knob read (:2832-2840: ek[i] = the byte as a float, e[i] = ek x 1/127, glided by E_GLIDE when the
+           voice is not fresh), the pitch's glide step (:2921), the Sub branch (:2956-2966), the frequency and the
+           engine's prep (:2733-2739 and eng_prep's jacquard arm :1524, called at :2991), and, at the chunk's end,
+           eng_chunk's jacquard arm (:1513), wt_chunk.
+    cut    the LFO's fade envelope and the track's offsets (:2804-2811), the quick path's own bookkeeping
+           (:2812-2831, :2912-2918), the envelopes' coefficients (:2844-2857), the filter's cutoff, resonance and
+           type (:2858-2887), the gains, the pan and the sends (:2888-2911), the performance pitch, the LFO's and the
+           tape's (:2922-2935), the octave (:2927-2930: the sequences have no bend, no performance pitch, no LFO on
+           the pitch, no tape character and the octave at its default 2 — so pitch_off is 0 and the frequency is the
+           note's own), the refresh's "did anything move" test (:2936-2984) and char_prep (:3023).
+    reason none of those writes a value the kernel reads (o[], ex[0..14], e[], ek[], freq); the refresh's test exists
+    only to skip work whose values are identical, so this mirror always takes the long way. `moved` is why the fork
+    calls wt_prep only on some chunks: it is idempotent with the knobs at rest, so calling it every chunk makes the
+    same values.
+
+  voice_samples / synth_render_on (synth.c:3324-3397, :3538-3600)
+    taken  the cadence: a voice's chunk work at its chunk's first sample (:3564-3568), voice_subblock at a
+           sub-block boundary or on a fresh voice (:3330-3333), and eng_run clipped to the chunk — with the
+           whole-call path this engine takes at a call's first sample while it is not fading out (:3338), the
+           sub-blocks still walked so the fade advances at each (:3394-3395).
+    cut    the filter, the character stage, the outputs, the taps and the core split.
+    So a wt_run call is the outer call size, clipped to the chunk (and to the sub-block while a steal fades out),
+    which is exactly what the fork's own test does (:98-113) and what the manifests' `calls` column says.
+
+  eng_prep (synth.c:1517-1533) / eng_chunk (synth.c:1505-1516)
+    Each is a switch over the engines; only their EG_JACQUARD arms are taken (wt_prep, wt_chunk), because these
+    functions are not drop-in copies for a mirror: they take a synth_t and read the track's parameters. The call
+    order inside a chunk is the fork's: the Sub branch, then wt_prep, then wt_chunk.
+
+  Not taken anywhere: meng_was (:1421, :1491-1496). It gates EG_TRIO's and EG_HYBRID's state clear only; the
+  wavetable engine never reads it. A dark corner worth knowing: meng_was is also why this reference seeds the
+  `cross` case's block by hand (below) rather than by rendering the fork's felt.
+
+5. The lifetime adapter (frames_ref_life_begin / _run / _obs)
+
+  The row is the schedule, and the adapter holds no second copy of it. run.c parses life.txt and hands the reference
+  slot, was, transition, offset and n; the row's call sizes stay with run.c, which owns the render's call loop (so a
+  call size reaches the renderer by construction, not by a copy of a list). The reference obeys those cells and
+  reports what it did -- the pre-state it built, the case the note actually took, the sample it was taken at, the
+  sample it began to sound at, and the fade's gain and phase when the render ended -- and run.c refuses (exit 2) a
+  row the render did not honour. What the adapter keeps for itself is only what a row cannot say:
+    - the sequences' two NOTES (LIFE_NOTES, keyed by the row's name; an unknown name is refused): a note is not a
+      schedule, and the row's shape has no note column. The three cold-running sequences take 60, 64 and 67 so
+      their files differ, which is stated as pitch and not case in life.txt;
+    - the one knob set (LIFE_KNOBS), because the row has no knob columns either;
+    - the pre-states themselves, built from `was` alone: `-` a zeroed voice_t (an idle slot), `frames` a note played
+      on this engine and released (note 55 rendered for four chunks, every chunk configured, the first included --
+      the fork configures before it renders a chunk at position 0: :3573-3586), `hybrid` another engine's block
+      seeded by hand, because the fork's felt keeps its own o[] and its code is not part of this reference.
+
+  The replay reports the state it is in, not what the caller meant: the sizes the renderer was actually given are
+  recorded at frames_ref_life_run's entry (the first eight and the count), so a driver that renders in different
+  calls than the row says cannot pass by reporting its intentions -- the cadence control in frames_ref.sh compiles a
+  scratch copy whose every call is one sample and requires the record to say so. The state keeps the ROW BY POINTER
+  (frames_ref.h says so), so the row and its name's string must outlive the replay: run.c builds one
+  frames_ref_life_t inside each life_row_t while it parses life.txt (its `name` pointing at that row's own name
+  array) and hands frames_ref_life_begin `&g_life[k].ref`, which lives as long as the program does -- no local row is
+  passed and none can dangle.
+
+  A row states where the note the transition is about first SOUNDS (its `offset`). For `steal` the take must come
+  earlier: the adapter derives it from the row (offset - FREF_STEAL_FADE, 672 = 42 sub-blocks of 16, the fade's own
+  length at or after 661.5 samples) and reports both, so a row that says 1184 can only pass if a note actually began
+  at 1184. For `mono` the take and the onset are the same sample.
+
+  The mono guard is the fork's (:1939), not the row's: `v->trk == trk && v_sounding(v) && v->steal_phase == 0`. When
+  it holds, the retrigger keeps the block (o[8] = 1, the level kept); when it does not, the note falls through to
+  voice_take exactly as `synth_note_on` does (:1970-1972), and the case that note takes is what gets reported -- so a
+  row asking for `mono` on a slot the fork would not treat that way cannot pass. (In these five rows the guard always
+  holds: the mirror's amp envelope never ends, so the one reachable refusal arm is `steal_phase != 0`, and no row
+  takes a mono note while a steal is in flight. The guard is kept for fidelity with the pin, not because a row
+  exercises it.)
+
+  The whole-call path is the fork's too: the oscillator may be rendered for a whole call at once (:3338) only at the
+  call's FIRST sample and only while the fade is not running out, and the sub-blocks are still walked so the fade's
+  turn and its step happen at every one of them (:3394-3395). Without the `i == 0` half of that condition a fade turn
+  inside a call re-rendered the call from its start -- the samples before the turn came out as the new note's -- which
+  is how this reference first got the steal's final gain wrong (0.95239806 against the pin's 0.9999997).
+
+  The five sequences, as the rows state them (see life.txt for the same in the rows' own words):
+  cold   a fresh slot, note 60. The note takes it: the engine differs, so eng_init runs.
+  reuse  the same engine after silence (the pre-roll above), note 64. !v_sounding: the predicate's second arm.
+  cross  another engine's block, note 67. eng != v->engine: the first arm, and eng_init clears all sixteen.
+         By construction the seeded values cannot reach a golden -- eng_init zeroes the block in all three of these
+         arms -- so what these three goldens prove is against a PORT that keeps a stale block, not against this
+         reference. That is Task 3's control, and it is why the three are given three notes instead of one.
+  steal  a sounding same-engine steal, the scan envelope mid-ramp and unsaturated: note 60 from sample 0, note 67
+         taken at 512 while the first still sounds, and (the fade through zero at 1184) beginning there; eng_init is
+         skipped, so o[0] (the phase) and the whole ramp continue. The fade then ramps back in and settles at
+         0.999999702 with steal_phase 0; run.c requires steal_phase 0 and the gain within 1e-4 of unity, from BOTH
+         sides, so a gain that overshoots (a wrong step) is refused as loudly as one that never gets there. That is
+         a band on the state, not a check of the exact value: the exact value is what this reference computes, and
+         only the pin's own re-run would pin it.
+  mono   two VM_MONO notes on one slot: note 60 from 0, note 67 at 512. No voice_start and no eng_init: the note, the
+         velocity and the pitch change, o[8] = 1 restarts the scan envelope's attack from the level it has, and the
+         block (phase, position, level) is kept.
+
+  What the bytes do and do not prove. The comparison is of samples, so it proves what the oscillator played; it
+  cannot prove the state that produced them. For `steal` the bytes do carry their rule (a port that cleared the
+  block would start the phase at 0). For `mono` they carry that the block was kept, but NOT that o[8] was written:
+  the scan envelope is still rising when the retrigger lands (its attack is 78 ms and the note lands at 11.6 ms), so
+  o[8] was already 1 and writing it again changes nothing. The same holds for the warm steal's "o[11] != -1", and for
+  the fade's own state (its gain is a mix gain: this reference's samples never see it -- the fade's fix moved the
+  state from 0.95239806 to 0.9999997 and not one golden byte). Those are state assertions: they belong to Task 3,
+  which reads them off the voice's own block, and run.c's own checks of what the reference reports.
+
+6. The manifests and the goldens
+
+  cases.txt  24 rows, the kernel alone: name E1 E2 E3 E4 X1 X2 X3 X4 hz note chunk calls n. Every row is 4096
+             samples (64 chunks of 64) at note 60's frequency 261.62558 Hz, one fresh voice, each row differing only
+             where it says. calls is 64, or 7,37,64 for env_up, env_down and scan_f12 (sub-block sizes this voice
+             path really produces; none longer than the chunk). No row varies a pitch level: WT_NLEVEL is 1 at the
+             pin, so there is no second level to reach. The rows and their reasons are in the file's own comment.
+  life.txt   5 rows: name slot was engine transition offset n calls. 2048 samples each, calls 7,37,64. The
+             reference plays a SET of five sequences and run.c requires the manifest to cover exactly it -- a row
+             per sequence, each name once, nothing else -- asking the adapter for the names
+             (frames_ref_life_count/_name) rather than keeping a list of its own: no order and no transition table
+             lives in the runner.
+  golden/    29 files, raw float32 in the host's own byte order, the row's n samples. Written only by run.c --emit.
+             The plain run compares them byte for byte and never writes (a test that re-emits and then compares
+             itself always passes). Every rendered and every compared sample must be finite: a NaN in a golden is
+             a defect in the frozen copy, found here and not in Task 3. A golden must be exactly n x 4 bytes: a
+             file with a byte appended to it fails, it is not rounded away.
+  FIXTURES.txt  the licence of the two kinds of file here that cannot carry an SPDX line of their own (the digest
+             and the raw goldens).
+  The gate's own ability to fail is part of it: tests/host/frames_ref.sh runs, after the comparison, eleven controls
+  on copies in a temporary directory -- a golden byte changed, a golden byte appended; a life.txt `transition` cell
+  changed (the render moves and the golden fails); a `calls` cell (the sizes reach the render loop, which --life
+  prints from the renderer's own record) and a `was` cell (the pre-state the reference builds changes), each against
+  the untouched row beside it; a scratch build whose every call is one sample (the record must follow the renderer,
+  not the caller); a scratch build whose fade overshoots (the gain's band is two-sided); and three manifests that do
+  not cover the five sequences -- a name twice, a row missing, a name the reference does not play -- each refused
+  with the name it is about ("cross: a row twice", "reuse: no row", "bogus: not a sequence the reference plays (it
+  plays: ...)"). None of them touches the tracked goldens or manifests.
+
+
+7. The cheap-maths patches (patches/*.patch, applied to a scratch copy, never to frames_ref.c)
+
+  The frozen file stays as copied; tests/host/frames_ref_src.sh copies it and applies each patch here, and
+  frames_ref.sh, frames_match.sh and frames_drift.sh build that copy (the cheap-maths spec's 8.3, route a: the
+  byte gate against the patched reference, a drift report against the reference without the patches).
+  ripple-phasor.patch  the ripple as a coupled-form phasor (the spec's 5.4): taken at each wt_run call from its
+                       phase -- s = sin(mp + md), c the cosine half a step back, e = 2 sin(md/2), a step past half a
+                       turn taken as md - 1 -- a sample s, then c -= e s; s += e c, and the phase moved on once a
+                       call, mp + m md wrapped -- for fm_sin_turns a sample. The same as app/dsp/frames.h's wt_rot;
+                       the three ripple goldens change with it (ripple40, ripple111, ripple127), no other row does.
+                       Its drift against the reference without it: 3 rows moved, the difference 67 dB under or more.
+  qmath.patch          the sweep's cheap maths (app/dsp/qmath.h, the spec's 7.3): env_seconds by qm_exp2, the
+                       ripple's rate by qm_exp2_fine (a pitch: it runs to twice the note), the decay's chunk
+                       multiplier by qm_decay (its deviation from 1 kept) -- for fm_exp2f and fm_expf. The voice's
+                       pitch (ref_freq) stays: synth.c's voice_pitch keeps the precise form.

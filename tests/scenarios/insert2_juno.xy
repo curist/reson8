@@ -1,0 +1,104 @@
+# juno on a synth track's Insert 2 (landing 4, Task 7): PRESETS walks the list in upstream's order (drive, rat, fold,
+# crush, tilt, sampler, lofi, tremolo, gate, phaser, univibe, chorus, then juno: ring and tape run on the voices and a
+# synth track's Insert 2 passes them), the row's defaults and words (its mode one of I, II, I+II, a turn held to them;
+# its tone a plain number), one pool block asked (its line) and the place held, the knobs turned and read back, the
+# project saved and loaded with the same values and the block asked again. The slot page's picture is dumped at the
+# row's defaults, with its mode turned to I+II (the one mode that changes it), and with its tone (which it does not
+# read) turned after: tests/host/slot_pic_test.py compares them in the picture's box
+wait 300
+listen
+projnew
+wait 100
+expect poolfree 37                # (a new project: the sends' 29 of the 66: FX II's lush S 17)
+spin ALGO 1
+expect trk 2
+tap FX
+turn SELECT 1
+expect page Insert_2
+expect par2.i2ef 0
+wait 60
+# PRESETS from off: drive, rat, fold, crush, tilt, sampler, lofi, tremolo, the gate, phaser, univibe, chorus, juno
+turn PRESET 8
+wait 40
+expect par2.i2ef 13               # (tremolo)
+turn PRESET 1
+wait 40
+expect par2.i2ef 19               # (the gate: beside the tremolo, LOOM 7c312d88's order)
+turn PRESET 1
+wait 40
+expect par2.i2ef 9                # (phaser)
+turn PRESET 1
+wait 40
+expect par2.i2ef 15               # (univibe)
+turn PRESET 1
+wait 40
+expect par2.i2ef 10               # (chorus)
+turn PRESET 1
+wait 60
+expect par2.i2ef 16               # (juno: after the chorus, before the autowah)
+said EFFECT 15/19 juno
+expect par2.i2k1 0                # (its defaults: upstream's row)
+expect par2.i2k2 70
+expect par2.i2k3 0
+expect par2.i2mix 127
+expect knobtext 1 I               # (its mode, by name)
+expect knobtext 2 55              # (a plain number, 00..99)
+expect knobtext 4 100%
+wait 200
+expect poolfree 36                # (its line: one block)
+expect slot 2 2 1                 # (the place holds its block)
+fbdump slot_juno.fb
+# its mode: II, then I+II, and a turn past I+II held there
+spin K1 1
+expect par2.i2k1 1
+expect knobtext 1 II
+spin K1 1
+expect par2.i2k1 2
+expect knobtext 1 I+II
+spin K1 5
+expect par2.i2k1 2                # (held to 0..2: upstream's slot_info)
+wait 60
+fbdump slot_juno_k1.fb
+spin K2 -30
+expect par2.i2k2 40
+wait 60
+fbdump slot_juno_k2.fb            # (the tone, which the picture does not read: the box's control)
+spin K4 -30
+expect par2.i2mix 97
+wait 200
+# (the page's words, as the reader hears them)
+said mix 76%
+expect slot 2 2 1
+expect poolfree 36
+# saved and loaded: the same row and knobs, the block asked again
+projsave 2 JUNO
+projnew
+wait 200
+expect par2.i2ef 0
+expect poolfree 37
+projload 2
+wait 300
+expect par2.i2ef 16
+expect par2.i2k1 2
+expect par2.i2k2 40
+expect par2.i2k3 0
+expect par2.i2mix 97
+expect slot 2 2 1
+expect poolfree 36
+# a turn down past I held at I
+expect page Insert_2
+spin K1 -9
+expect par2.i2k1 0
+expect knobtext 1 I
+# a lock on its mode: a step held + FX opens the lock editor, SELECT walks to Insert 2, and a turn past I+II is held
+# there as the page's own turn is (spec §7: a list's knob 0..2, the lock editor's turn too)
+tap SEQ
+key w0 down
+wait 100
+tap FX
+wait 40
+turn SELECT 1
+spin K1 5
+key w0 up
+wait 60
+expect lock 2 1 1 i2k1 2

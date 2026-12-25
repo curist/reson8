@@ -1,0 +1,70 @@
+# REC > CLICK "count only" (SEQ_METRO_COUNT): clicks during the count-in, silent once recording begins;
+# picking it while COUNT is off raises COUNT to 1 bar, and passing through it to off restores COUNT to off
+wait 300
+bpm 120
+master 4096
+
+# Default is CLICK rec only (1), COUNT off. One click left -> count only (3), auto-raising COUNT to 1 bar
+press REC
+turn K1 -1
+wait 80
+expect metronome 3
+expect countin 1
+expect knobname 1 CLICK
+expect knobtext 1 count_only
+expect knobtext 2 1_bar
+shot clickcount.png
+
+# Turning on past count only to off during the same hold restores COUNT to off
+turn K1 -1
+wait 80
+expect metronome 0
+expect countin 0
+expect knobtext 1 off
+expect knobtext 2 off
+
+# Back onto count only raises COUNT to 1 bar again
+turn K1 1
+wait 80
+expect metronome 3
+expect countin 1
+release REC
+
+# At 120 BPM (1 beat = 500 ms, 40 ms click): count-in beats at 0, 500, 1000, 1500 ms;
+# recording starts at 2000 ms (beats 2000, 2500, 3000, 3500 ms must all be silent)
+peakreset
+press REC
+tap PLAY
+release REC
+expect playing 1
+wait 1700
+expect peak_db_min -30
+peakreset
+wait 2100
+expect peak_db_max -90
+tap PLAY
+expect playing 0
+wait 80
+
+# Explicit COUNT = 2 bars is kept when leaving and returning to count only
+press REC
+turn K2 1
+turn K1 1
+turn K1 -1
+wait 80
+expect metronome 3
+expect countin 2
+expect knobtext 1 count_only
+expect knobtext 2 2_bars
+release REC
+
+# Saved with the project and kept over a restart
+projsave 1 clickcount
+reboot
+wait 400
+press REC
+wait 80
+expect metronome 3
+expect countin 2
+expect knobtext 1 count_only
+release REC

@@ -1,0 +1,847 @@
+# the host's load model prices the master filters (host.c LOAD_MFILT_*): harbor's two choruses twice in a row (scenes 5 and 6, 8 bars,
+# the same music), the model's mean over the first pair with the filters off and over the second with the unit's three on (drums LP 40,
+# melodic HP 90, mix LP 50, res 64): the FM-1's F3c build on harbor measured +7.35 points (PR_MIX 0.96 -> 6.52, PR_MST 5.13 -> 6.92,
+# 2026-12-04), so the second mean is the first plus 7.35, within a point (the model: 41.4 -> 48.6, 41.9 -> 49.2 while a
+# release ran to -80 dB): the rise is asserted itself (model_rise10, tenths), the first mean as harbor's own (model_avg is
+# rounded: 41). The guard sees no load here (load 0).
+# Harbor: a city pop night drive, F major, on h1's TURBO, 104 BPM, 72 bars.
+# TURBO's keys, slap and brass with a Burlap kit; the verse IVmaj7 - III7 - vi7 - v7 I7.
+# intro, verse, pre, chorus, verse, pre, chorus, bridge (the solo), chorus twice, outro.
+#   1 intro    (4) the keys hold the verse's chords, the bell sparkles, the shaker counts in
+#   2 verse    (4) IVmaj7 - III7 - vi7 - v7 I7, the voice's first line
+#   3 verse    (4) its answer, climbing
+#   4 pre      (4) ii - iii - IV - V climbing, the horns swelling, a fill into the chorus
+#   5 chorus   (4) the hook: IV - V - iii - vi, horns on the pushes
+#   6 chorus   (4) ii - V - I, F7 turning back to Bb
+#   7 bridge   (4) bVI - bVII - I: the solo over Dbmaj7 and Ebmaj7
+#   8 bridge   (4) the solo climbing out, the horns back for the chorus
+#   9 outro    (4) IV - V - I and F held: the bell takes the last word
+# T1 kit  T2 turbo slap (the bass)  T3 turbo keys (the electric piano)  T4 wide pad (the string pad)  T5 cruise (the horns: TURBO's BRASS)  T6 pm pluck (the guitar, muted sixteenths)  T7 turbo lead (the voice)  T8 turbo night (the bell)
+# Written by tools/demos/harbor.py (tools/demos/songkit.py); to a unit: tools/song_to_unit.py.
+# songkit project: harbor
+wait 300
+bandnew strings
+bpm 104
+knob 1 level 118
+preset 2 turbo slap
+knob 2 level 120
+knob 2 pan 64
+knob 2 send1 0
+knob 2 send2 8
+param 2 r 40
+param 2 vmode 1
+preset 3 turbo keys
+knob 3 level 100
+knob 3 pan 52
+knob 3 send1 18
+knob 3 send2 40
+param 3 r 50
+preset 4 wide pad
+knob 4 level 80
+knob 4 pan 76
+knob 4 send1 10
+knob 4 send2 60
+param 4 a 80
+param 4 r 58
+preset 5 cruise
+knob 5 level 92
+knob 5 pan 44
+knob 5 send1 12
+knob 5 send2 40
+param 5 x2 3
+param 5 r 50
+preset 6 pm pluck
+knob 6 level 84
+knob 6 pan 90
+knob 6 send1 20
+knob 6 send2 24
+param 6 r 30
+param 6 d 50
+param 6 s 0
+preset 7 turbo lead
+knob 7 level 104
+knob 7 pan 64
+knob 7 send1 40
+knob 7 send2 50
+param 7 r 60
+param 7 vmode 1
+preset 8 turbo night
+knob 8 level 82
+knob 8 pan 34
+knob 8 send1 50
+knob 8 send2 70
+param 8 r 72
+pat 1 1 64
+hits 1 1 2 ............................................................x.x.
+hits 1 1 3 ........................................................x.x.x.x.
+hits 1 1 9 g.o.g.o.g.o.g.o.g.o.g.o.g.o.g.o.g.o.g.o.g.o.g.o.g.o.g.o.g.o.g.o.
+pat 1 2 64
+hits 1 2 1 x.....x...x.....x.....x...x.....x.....x...x.....x.....x...x.....
+hits 1 2 2 ....x.......x.......x.......x.......x.......x.......x.......x...
+hits 1 2 3 xgogxgogxgogxgogxgogxgogxgogxgogxgogxgogxgogxgogxgogxgogxgogxgog
+hits 1 2 5 ......g......g.g......g......g.g......g......g.g......g......g.g
+pat 1 3 64
+hits 1 3 1 x.....x...x.....x.....x...x.....x.....x...x.....x.....x.........
+hits 1 3 2 ....x.......x.......x.......x.......x.......x.......x.......xxxx
+hits 1 3 3 xgogxgogxgogxgogxgogxgogxgogxgogxgogxgogxgogxgogxgogxgog........
+hits 1 3 5 ......g......g.g......g......g.g......g......g.g......g.........
+hits 1 3 6 ........................................................x.x.....
+hits 1 3 7 ....................................................x.x.........
+hits 1 3 9 g.x.g.x.g.x.g.x.g.x.g.x.g.x.g.x.g.x.g.x.g.x.g.x.g.x.g.x.g.x.g.x.
+pat 1 4 64
+hits 1 4 1 x.....x...x.....x.....x...x.....x.....x...x.....x.....x...x.....
+hits 1 4 2 ....x.......x.......x.......x.......x.......x.......x.......x...
+hits 1 4 3 xgogxgogxgogxgogxgogxgogxgogxgogxgogxgogxgogxgogxgogxgogxgogxgog
+hits 1 4 5 ......g......g.g......g......g.g......g......g.g......g......g.g
+hits 1 4 9 g.x.g.x.g.x.g.x.g.x.g.x.g.x.g.x.g.x.g.x.g.x.g.x.g.x.g.x.g.x.g.x.
+pat 1 5 64
+hits 1 5 1 x.........x.....x.........x.....x.........x.....x.........x.....
+hits 1 5 2 ....x.......x.......x.......x.......x.......x.......x.......x...
+hits 1 5 3 x.o.x.o.x.o.x.o.x.o.x.o.x.o.x.o.x.o.x.o.x.o.x.o.x.o.x.o.x.o.x.o.
+hits 1 5 8 ..g.....g..g......g.....g..g......g.....g..g......g.....g..g....
+hits 1 5 9 g.x.g.x.g.x.g.x.g.x.g.x.g.x.g.x.g.x.g.x.g.x.g.x.g.x.g.x.g.x.g.x.
+pat 1 6 64
+hits 1 6 1 x...............x...............x...............x...............
+hits 1 6 3 x.o.x.o.x.o.x.o.x.o.x.o.x.o.x.o.x.o.x.o.x.o.x.o.x.o.x.o.x.o.x.o.
+hits 1 6 5 ......g...............g...............g...............g.........
+hits 1 6 9 g.o.g.o.g.o.g.o.g.o.g.o.g.o.g.o.g.o.g.o.g.o.g.o.g.o.g.o.g.o.g.o.
+pat 2 1 64
+pat 2 2 64
+notes 2 2 1 3 118 A#1
+notes 2 2 4 0.5 100 A#2
+notes 2 2 7 0.5 70 A#1
+notes 2 2 9 1 112 A#1
+notes 2 2 11 0.5 100 A#2
+notes 2 2 12 0.5 84 G#2
+notes 2 2 13 1.5 96 F2
+notes 2 2 15 0.5 98 A#2
+notes 2 2 16 0.5 70 A#1
+notes 2 2 17 3 118 A1
+notes 2 2 20 0.5 100 A2
+notes 2 2 23 0.5 70 A1
+notes 2 2 25 1 112 A1
+notes 2 2 27 0.5 100 A2
+notes 2 2 28 0.5 84 G2
+notes 2 2 29 1.5 96 E2
+notes 2 2 31 0.5 98 A2
+notes 2 2 32 0.5 70 A1
+notes 2 2 33 3 118 D2
+notes 2 2 36 0.5 100 D3
+notes 2 2 39 0.5 70 D2
+notes 2 2 41 1 112 D2
+notes 2 2 43 0.5 100 D3
+notes 2 2 44 0.5 84 C3
+notes 2 2 45 1.5 96 A2
+notes 2 2 47 0.5 98 D3
+notes 2 2 48 0.5 70 D2
+notes 2 2 49 1.5 118 C2
+notes 2 2 52 0.5 100 C3
+notes 2 2 53 0.5 64 C2
+notes 2 2 55 0.5 96 C3
+notes 2 2 56 0.5 80 A#2
+notes 2 2 57 1 116 F1
+notes 2 2 59 0.5 62 F1
+notes 2 2 60 0.5 92 C2
+notes 2 2 61 0.5 104 F2
+notes 2 2 63 1 88 D#2
+pat 2 3 64
+notes 2 3 1 3 118 G1
+notes 2 3 4 0.5 100 G2
+notes 2 3 7 0.5 70 G1
+notes 2 3 9 1 112 G1
+notes 2 3 11 0.5 100 G2
+notes 2 3 12 0.5 84 F2
+notes 2 3 13 1.5 96 D2
+notes 2 3 15 0.5 98 G2
+notes 2 3 16 0.5 70 G1
+notes 2 3 17 3 118 A1
+notes 2 3 20 0.5 100 A2
+notes 2 3 23 0.5 70 A1
+notes 2 3 25 1 112 A1
+notes 2 3 27 0.5 100 A2
+notes 2 3 28 0.5 84 G2
+notes 2 3 29 1.5 96 E2
+notes 2 3 31 0.5 98 A2
+notes 2 3 32 0.5 70 A1
+notes 2 3 33 3 118 A#1
+notes 2 3 36 0.5 100 A#2
+notes 2 3 39 0.5 70 A#1
+notes 2 3 41 1 112 A#1
+notes 2 3 43 0.5 100 A#2
+notes 2 3 44 0.5 84 G#2
+notes 2 3 45 1.5 96 F2
+notes 2 3 47 0.5 98 A#2
+notes 2 3 48 0.5 70 A#1
+notes 2 3 49 1.5 118 C2
+notes 2 3 52 0.5 100 C3
+notes 2 3 53 0.5 64 C2
+notes 2 3 55 0.5 96 C3
+notes 2 3 56 0.5 80 A#2
+notes 2 3 57 1 116 C2
+notes 2 3 59 0.5 62 C2
+notes 2 3 60 0.5 92 G2
+notes 2 3 61 0.5 104 C3
+notes 2 3 63 1 88 A#2
+pat 2 4 64
+notes 2 4 1 3 118 A#1
+notes 2 4 4 0.5 100 A#2
+notes 2 4 7 0.5 70 A#1
+notes 2 4 9 1 112 A#1
+notes 2 4 11 0.5 100 A#2
+notes 2 4 12 0.5 84 G#2
+notes 2 4 13 1.5 96 F2
+notes 2 4 15 0.5 98 A#2
+notes 2 4 16 0.5 70 A#1
+notes 2 4 17 3 118 C2
+notes 2 4 20 0.5 100 C3
+notes 2 4 23 0.5 70 C2
+notes 2 4 25 1 112 C2
+notes 2 4 27 0.5 100 C3
+notes 2 4 28 0.5 84 A#2
+notes 2 4 29 1.5 96 G2
+notes 2 4 31 0.5 98 C3
+notes 2 4 32 0.5 70 C2
+notes 2 4 33 3 118 A1
+notes 2 4 36 0.5 100 A2
+notes 2 4 39 0.5 70 A1
+notes 2 4 41 1 112 A1
+notes 2 4 43 0.5 100 A2
+notes 2 4 44 0.5 84 G2
+notes 2 4 45 1.5 96 E2
+notes 2 4 47 0.5 98 A2
+notes 2 4 48 0.5 70 A1
+notes 2 4 49 3 118 D2
+notes 2 4 52 0.5 100 D3
+notes 2 4 55 0.5 70 D2
+notes 2 4 57 1 112 D2
+notes 2 4 59 0.5 100 D3
+notes 2 4 60 0.5 84 C3
+notes 2 4 61 1.5 96 A2
+notes 2 4 63 0.5 98 D3
+notes 2 4 64 0.5 70 D2
+pat 2 5 64
+notes 2 5 1 3 118 G1
+notes 2 5 4 0.5 100 G2
+notes 2 5 7 0.5 70 G1
+notes 2 5 9 1 112 G1
+notes 2 5 11 0.5 100 G2
+notes 2 5 12 0.5 84 F2
+notes 2 5 13 1.5 96 D2
+notes 2 5 15 0.5 98 G2
+notes 2 5 16 0.5 70 G1
+notes 2 5 17 3 118 C2
+notes 2 5 20 0.5 100 C3
+notes 2 5 23 0.5 70 C2
+notes 2 5 25 1 112 C2
+notes 2 5 27 0.5 100 C3
+notes 2 5 28 0.5 84 A#2
+notes 2 5 29 1.5 96 G2
+notes 2 5 31 0.5 98 C3
+notes 2 5 32 0.5 70 C2
+notes 2 5 33 3 118 F1
+notes 2 5 36 0.5 100 F2
+notes 2 5 39 0.5 70 F1
+notes 2 5 41 1 112 F1
+notes 2 5 43 0.5 100 F2
+notes 2 5 44 0.5 84 D#2
+notes 2 5 45 1.5 96 C2
+notes 2 5 47 0.5 98 F2
+notes 2 5 48 0.5 70 F1
+notes 2 5 49 3 118 F1
+notes 2 5 52 0.5 100 F2
+notes 2 5 55 0.5 70 F1
+notes 2 5 57 1 112 F1
+notes 2 5 59 0.5 100 F2
+notes 2 5 60 0.5 84 D#2
+notes 2 5 61 1.5 96 C2
+notes 2 5 63 0.5 98 F2
+notes 2 5 64 0.5 70 F1
+pat 2 6 64
+notes 2 6 1 3 118 C#2
+notes 2 6 4 0.5 100 C#3
+notes 2 6 7 0.5 70 C#2
+notes 2 6 9 1 112 C#2
+notes 2 6 11 0.5 100 C#3
+notes 2 6 12 0.5 84 B2
+notes 2 6 13 1.5 96 G#2
+notes 2 6 15 0.5 98 C#3
+notes 2 6 16 0.5 70 C#2
+notes 2 6 17 3 118 D#2
+notes 2 6 20 0.5 100 D#3
+notes 2 6 23 0.5 70 D#2
+notes 2 6 25 1 112 D#2
+notes 2 6 27 0.5 100 D#3
+notes 2 6 28 0.5 84 C#3
+notes 2 6 29 1.5 96 A#2
+notes 2 6 31 0.5 98 D#3
+notes 2 6 32 0.5 70 D#2
+notes 2 6 33 3 118 F1
+notes 2 6 36 0.5 100 F2
+notes 2 6 39 0.5 70 F1
+notes 2 6 41 1 112 F1
+notes 2 6 43 0.5 100 F2
+notes 2 6 44 0.5 84 D#2
+notes 2 6 45 1.5 96 C2
+notes 2 6 47 0.5 98 F2
+notes 2 6 48 0.5 70 F1
+notes 2 6 49 3 118 F1
+notes 2 6 52 0.5 100 F2
+notes 2 6 55 0.5 70 F1
+notes 2 6 57 1 112 F1
+notes 2 6 59 0.5 100 F2
+notes 2 6 60 0.5 84 D#2
+notes 2 6 61 1.5 96 C2
+notes 2 6 63 0.5 98 F2
+notes 2 6 64 0.5 70 F1
+pat 2 7 64
+notes 2 7 1 3 118 C#2
+notes 2 7 4 0.5 100 C#3
+notes 2 7 7 0.5 70 C#2
+notes 2 7 9 1 112 C#2
+notes 2 7 11 0.5 100 C#3
+notes 2 7 12 0.5 84 B2
+notes 2 7 13 1.5 96 G#2
+notes 2 7 15 0.5 98 C#3
+notes 2 7 16 0.5 70 C#2
+notes 2 7 17 3 118 D#2
+notes 2 7 20 0.5 100 D#3
+notes 2 7 23 0.5 70 D#2
+notes 2 7 25 1 112 D#2
+notes 2 7 27 0.5 100 D#3
+notes 2 7 28 0.5 84 C#3
+notes 2 7 29 1.5 96 A#2
+notes 2 7 31 0.5 98 D#3
+notes 2 7 32 0.5 70 D#2
+notes 2 7 33 3 118 G1
+notes 2 7 36 0.5 100 G2
+notes 2 7 39 0.5 70 G1
+notes 2 7 41 1 112 G1
+notes 2 7 43 0.5 100 G2
+notes 2 7 44 0.5 84 F2
+notes 2 7 45 1.5 96 D2
+notes 2 7 47 0.5 98 G2
+notes 2 7 48 0.5 70 G1
+notes 2 7 49 1.5 118 C2
+notes 2 7 52 0.5 100 C3
+notes 2 7 53 0.5 64 C2
+notes 2 7 55 0.5 96 C3
+notes 2 7 56 0.5 80 A#2
+notes 2 7 57 1 116 C2
+notes 2 7 59 0.5 62 C2
+notes 2 7 60 0.5 92 G2
+notes 2 7 61 0.5 104 C3
+notes 2 7 63 1 88 A#2
+pat 2 8 64
+notes 2 8 1 15.5 100 A#1
+notes 2 8 17 15.5 100 C2
+notes 2 8 33 15.5 100 F1
+notes 2 8 49 15.5 100 F1
+pat 3 1 64
+notes 3 1 1 15.5 72 F4 A4 C5
+notes 3 1 17 15.5 72 C#4 F4 A4
+notes 3 1 33 15.5 72 A3 C4 E4
+notes 3 1 49 7.5 72 G3 A#3 D4
+notes 3 1 57 7.5 72 G3 A3 D4
+pat 3 2 64
+notes 3 2 1 5.5 84 F4 A4 C5
+notes 3 2 7 1.5 68 F4 A4 C5
+notes 3 2 11 4.5 76 F4 A4 C5
+notes 3 2 17 5.5 84 C#4 F4 A4
+notes 3 2 23 1.5 68 C#4 F4 A4
+notes 3 2 27 4.5 76 C#4 F4 A4
+notes 3 2 33 5.5 84 A3 C4 E4
+notes 3 2 39 1.5 68 A3 C4 E4
+notes 3 2 43 4.5 76 A3 C4 E4
+notes 3 2 49 3.5 84 G3 A#3 D4
+notes 3 2 55 1.5 68 G3 A#3 D4
+notes 3 2 57 3.5 80 G3 A3 D4
+notes 3 2 63 1.5 68 G3 A3 D4
+pat 3 3 64
+notes 3 3 1 5.5 84 A3 A#3 D4
+notes 3 3 7 1.5 68 A3 A#3 D4
+notes 3 3 11 4.5 76 A3 A#3 D4
+notes 3 3 17 5.5 84 C4 E4 G4
+notes 3 3 23 1.5 68 C4 E4 G4
+notes 3 3 27 4.5 76 C4 E4 G4
+notes 3 3 33 5.5 84 F4 A4 C5
+notes 3 3 39 1.5 68 F4 A4 C5
+notes 3 3 43 4.5 76 F4 A4 C5
+notes 3 3 49 3.5 84 D4 F4 G4
+notes 3 3 55 1.5 68 D4 F4 G4
+notes 3 3 57 3.5 80 D4 E4 A4
+notes 3 3 63 1.5 68 D4 E4 A4
+pat 3 4 64
+notes 3 4 1 5.5 84 F4 A4 C5
+notes 3 4 7 1.5 68 F4 A4 C5
+notes 3 4 11 4.5 76 F4 A4 C5
+notes 3 4 17 5.5 84 D4 E4 A4
+notes 3 4 23 1.5 68 D4 E4 A4
+notes 3 4 27 4.5 76 D4 E4 A4
+notes 3 4 33 5.5 84 C4 E4 G4
+notes 3 4 39 1.5 68 C4 E4 G4
+notes 3 4 43 4.5 76 C4 E4 G4
+notes 3 4 49 5.5 84 A3 C4 E4
+notes 3 4 55 1.5 68 A3 C4 E4
+notes 3 4 59 4.5 76 A3 C4 E4
+pat 3 5 64
+notes 3 5 1 5.5 84 A3 A#3 D4
+notes 3 5 7 1.5 68 A3 A#3 D4
+notes 3 5 11 4.5 76 A3 A#3 D4
+notes 3 5 17 5.5 84 D4 E4 A4
+notes 3 5 23 1.5 68 D4 E4 A4
+notes 3 5 27 4.5 76 D4 E4 A4
+notes 3 5 33 5.5 84 C4 E4 G4
+notes 3 5 39 1.5 68 C4 E4 G4
+notes 3 5 43 4.5 76 C4 E4 G4
+notes 3 5 49 5.5 84 G3 A3 D4
+notes 3 5 55 1.5 68 G3 A3 D4
+notes 3 5 59 4.5 76 G3 A3 D4
+pat 3 6 64
+notes 3 6 1 5.5 84 G#3 C4 D#4
+notes 3 6 7 1.5 68 G#3 C4 D#4
+notes 3 6 11 4.5 76 G#3 C4 D#4
+notes 3 6 17 5.5 84 A#3 D4 F4
+notes 3 6 23 1.5 68 A#3 D4 F4
+notes 3 6 27 4.5 76 A#3 D4 F4
+notes 3 6 33 5.5 84 C4 E4 G4
+notes 3 6 39 1.5 68 C4 E4 G4
+notes 3 6 43 4.5 76 C4 E4 G4
+notes 3 6 49 5.5 84 C4 E4 G4
+notes 3 6 55 1.5 68 C4 E4 G4
+notes 3 6 59 4.5 76 C4 E4 G4
+pat 3 7 64
+notes 3 7 1 5.5 84 G#3 C4 D#4
+notes 3 7 7 1.5 68 G#3 C4 D#4
+notes 3 7 11 4.5 76 G#3 C4 D#4
+notes 3 7 17 5.5 84 A#3 D4 F4
+notes 3 7 23 1.5 68 A#3 D4 F4
+notes 3 7 27 4.5 76 A#3 D4 F4
+notes 3 7 33 5.5 84 A3 A#3 D4
+notes 3 7 39 1.5 68 A3 A#3 D4
+notes 3 7 43 4.5 76 A3 A#3 D4
+notes 3 7 49 3.5 84 D4 F4 G4
+notes 3 7 55 1.5 68 D4 F4 G4
+notes 3 7 57 3.5 80 D4 E4 A4
+notes 3 7 63 1.5 68 D4 E4 A4
+pat 3 8 64
+notes 3 8 1 15.5 74 F4 A4 C5
+notes 3 8 17 15.5 74 D4 F4 G4
+notes 3 8 33 15.5 74 C4 E4 G4
+notes 3 8 49 15.5 74 C4 E4 G4
+pat 4 1 64
+pat 4 2 64
+notes 4 2 1 14 64 A#3 D4
+notes 4 2 17 14 64 E4 G4
+notes 4 2 33 14 64 A4 C5
+notes 4 2 49 6 64 F4 G4
+notes 4 2 57 6 64 E4 A4
+pat 4 3 64
+notes 4 3 1 14 70 A4 C5
+notes 4 3 17 14 70 E4 A4
+notes 4 3 33 14 70 E4 G4
+notes 4 3 49 14 70 C4 E4
+pat 4 4 64
+notes 4 4 1 14 70 A#3 D4
+notes 4 4 17 14 70 E4 A4
+notes 4 4 33 14 70 E4 G4
+notes 4 4 49 14 70 A3 D4
+pat 4 5 64
+notes 4 5 1 14 70 C4 D#4
+notes 4 5 17 14 70 D4 F4
+notes 4 5 33 14 70 E4 G4
+notes 4 5 49 14 70 E4 G4
+pat 4 6 64
+notes 4 6 1 14 70 C4 D#4
+notes 4 6 17 14 70 D4 F4
+notes 4 6 33 14 70 A#3 D4
+notes 4 6 49 6 70 F4 G4
+notes 4 6 57 6 70 E4 A4
+pat 4 7 64
+notes 4 7 1 14 60 A4 C5
+notes 4 7 17 14 60 F4 G4
+notes 4 7 33 14 60 E4 G4
+notes 4 7 49 14 60 E4 G4
+pat 5 1 64
+pat 5 2 64
+notes 5 2 1 15 78 A#3 D4
+notes 5 2 17 15 84 E4 G4
+notes 5 2 33 15 90 A4 C5
+notes 5 2 49 7 96 F4 G4
+notes 5 2 57 7 96 E4 A4
+pat 5 3 64
+notes 5 3 1 0.75 100 A4 C5
+notes 5 3 8 0.75 86 A4 C5
+notes 5 3 11 0.75 86 A4 C5
+notes 5 3 17 0.75 100 E4 A4
+notes 5 3 24 0.75 86 E4 A4
+notes 5 3 27 0.75 86 E4 A4
+notes 5 3 33 0.75 100 E4 G4
+notes 5 3 40 0.75 86 E4 G4
+notes 5 3 43 0.75 86 E4 G4
+notes 5 3 49 0.75 100 C4 E4
+notes 5 3 56 0.75 86 C4 E4
+notes 5 3 59 0.75 86 C4 E4
+pat 5 4 64
+notes 5 4 1 0.75 100 A#3 D4
+notes 5 4 8 0.75 86 A#3 D4
+notes 5 4 17 0.75 100 E4 A4
+notes 5 4 24 0.75 86 E4 A4
+notes 5 4 33 0.75 100 E4 G4
+notes 5 4 40 0.75 86 E4 G4
+notes 5 4 49 0.75 100 A3 D4
+notes 5 4 56 0.75 86 A3 D4
+pat 5 5 64
+notes 5 5 1 15 78 C4 D#4
+notes 5 5 17 15 84 D4 F4
+notes 5 5 33 15 90 A#3 D4
+notes 5 5 49 7 96 F4 G4
+notes 5 5 57 7 96 E4 A4
+pat 6 1 64
+pat 6 2 64
+notes 6 2 1 0.4 62 F5
+notes 6 2 3 0.4 80 C6
+notes 6 2 4 0.4 62 C6
+notes 6 2 7 0.4 80 C6
+notes 6 2 9 0.4 62 F5
+notes 6 2 11 0.4 80 C6
+notes 6 2 12 0.4 62 C6
+notes 6 2 15 0.4 80 C6
+notes 6 2 17 0.4 62 C#5
+notes 6 2 19 0.4 80 A5
+notes 6 2 20 0.4 62 A5
+notes 6 2 23 0.4 80 A5
+notes 6 2 25 0.4 62 C#5
+notes 6 2 27 0.4 80 A5
+notes 6 2 28 0.4 62 A5
+notes 6 2 31 0.4 80 A5
+notes 6 2 33 0.4 62 A4
+notes 6 2 35 0.4 80 E5
+notes 6 2 36 0.4 62 E5
+notes 6 2 39 0.4 80 E5
+notes 6 2 41 0.4 62 A4
+notes 6 2 43 0.4 80 E5
+notes 6 2 44 0.4 62 E5
+notes 6 2 47 0.4 80 E5
+notes 6 2 49 0.4 62 G4
+notes 6 2 51 0.4 80 D5
+notes 6 2 52 0.4 62 D5
+notes 6 2 55 0.4 80 D5
+notes 6 2 57 0.4 62 G4
+notes 6 2 59 0.4 80 D5
+notes 6 2 60 0.4 62 D5
+notes 6 2 63 0.4 80 D5
+pat 6 3 64
+notes 6 3 1 0.4 62 F5
+notes 6 3 3 0.4 80 C6
+notes 6 3 4 0.4 62 C6
+notes 6 3 7 0.4 80 C6
+notes 6 3 9 0.4 62 F5
+notes 6 3 11 0.4 80 C6
+notes 6 3 12 0.4 62 C6
+notes 6 3 15 0.4 80 C6
+notes 6 3 17 0.4 62 D5
+notes 6 3 19 0.4 80 A5
+notes 6 3 20 0.4 62 A5
+notes 6 3 23 0.4 80 A5
+notes 6 3 25 0.4 62 D5
+notes 6 3 27 0.4 80 A5
+notes 6 3 28 0.4 62 A5
+notes 6 3 31 0.4 80 A5
+notes 6 3 33 0.4 62 C5
+notes 6 3 35 0.4 80 G5
+notes 6 3 36 0.4 62 G5
+notes 6 3 39 0.4 80 G5
+notes 6 3 41 0.4 62 C5
+notes 6 3 43 0.4 80 G5
+notes 6 3 44 0.4 62 G5
+notes 6 3 47 0.4 80 G5
+notes 6 3 49 0.4 62 A4
+notes 6 3 51 0.4 80 E5
+notes 6 3 52 0.4 62 E5
+notes 6 3 55 0.4 80 E5
+notes 6 3 57 0.4 62 A4
+notes 6 3 59 0.4 80 E5
+notes 6 3 60 0.4 62 E5
+notes 6 3 63 0.4 80 E5
+pat 6 4 64
+notes 6 4 1 0.4 62 A4
+notes 6 4 3 0.4 80 D5
+notes 6 4 4 0.4 62 D5
+notes 6 4 7 0.4 80 D5
+notes 6 4 9 0.4 62 A4
+notes 6 4 11 0.4 80 D5
+notes 6 4 12 0.4 62 D5
+notes 6 4 15 0.4 80 D5
+notes 6 4 17 0.4 62 D5
+notes 6 4 19 0.4 80 A5
+notes 6 4 20 0.4 62 A5
+notes 6 4 23 0.4 80 A5
+notes 6 4 25 0.4 62 D5
+notes 6 4 27 0.4 80 A5
+notes 6 4 28 0.4 62 A5
+notes 6 4 31 0.4 80 A5
+notes 6 4 33 0.4 62 C5
+notes 6 4 35 0.4 80 G5
+notes 6 4 36 0.4 62 G5
+notes 6 4 39 0.4 80 G5
+notes 6 4 41 0.4 62 C5
+notes 6 4 43 0.4 80 G5
+notes 6 4 44 0.4 62 G5
+notes 6 4 47 0.4 80 G5
+notes 6 4 49 0.4 62 G4
+notes 6 4 51 0.4 80 D5
+notes 6 4 52 0.4 62 D5
+notes 6 4 55 0.4 80 D5
+notes 6 4 57 0.4 62 G4
+notes 6 4 59 0.4 80 D5
+notes 6 4 60 0.4 62 D5
+notes 6 4 63 0.4 80 D5
+pat 7 1 64
+pat 7 2 64
+notes 7 2 3 1 92 A4
+notes 7 2 5 1 96 C5
+notes 7 2 7 2 104 D5
+notes 7 2 10 1 90 C5
+notes 7 2 11 4 96 A4
+notes 7 2 17 1 88 G4
+notes 7 2 19 1 92 A4
+notes 7 2 21 2 102 C#5
+notes 7 2 24 1 96 E5
+notes 7 2 25 6 104 F5
+notes 7 2 35 1 96 F5
+notes 7 2 37 1 92 E5
+notes 7 2 39 1 92 D5
+notes 7 2 41 2 98 C5
+notes 7 2 44 1 88 A4
+notes 7 2 45 3 96 C5
+notes 7 2 49 2 94 A#4
+notes 7 2 52 1 90 C5
+notes 7 2 53 2 100 D5
+notes 7 2 57 1 98 D#5
+notes 7 2 59 1 92 D5
+notes 7 2 61 3 96 C5
+pat 7 3 64
+notes 7 3 3 1 92 A4
+notes 7 3 5 1 96 C5
+notes 7 3 7 2 104 D5
+notes 7 3 10 1 98 F5
+notes 7 3 11 4 104 E5
+notes 7 3 17 2 98 E5
+notes 7 3 20 1 94 F5
+notes 7 3 21 2 98 E5
+notes 7 3 24 1 92 C#5
+notes 7 3 25 4 96 A4
+notes 7 3 33 1 92 D5
+notes 7 3 35 1 94 E5
+notes 7 3 37 2 102 F5
+notes 7 3 40 1 104 A5
+notes 7 3 41 4 100 G5
+notes 7 3 46 2 94 F5
+notes 7 3 49 4 100 D#5
+notes 7 3 54 1 92 D5
+notes 7 3 55 2 94 C5
+notes 7 3 59 2 90 A4
+notes 7 3 61 4 96 C5
+pat 7 4 64
+notes 7 4 1 2 92 A#4
+notes 7 4 3 2 96 D5
+notes 7 4 5 4 104 F5
+notes 7 4 11 2 94 E5
+notes 7 4 13 4 98 D5
+notes 7 4 17 2 94 C5
+notes 7 4 19 2 98 E5
+notes 7 4 21 4 106 G5
+notes 7 4 27 2 96 F5
+notes 7 4 29 4 100 E5
+notes 7 4 33 2 96 D5
+notes 7 4 35 2 100 F5
+notes 7 4 37 4 110 A5
+notes 7 4 43 2 98 G5
+notes 7 4 45 4 102 F5
+notes 7 4 49 8 108 G5
+notes 7 4 57 2 98 F5
+notes 7 4 59 2 102 G5
+notes 7 4 61 4 112 A#5
+pat 7 5 64
+notes 7 5 1 3 112 A5
+notes 7 5 4 1 98 G5
+notes 7 5 5 2 100 F5
+notes 7 5 7 2 104 G5
+notes 7 5 9 6 110 A5
+notes 7 5 15 2 108 C6
+notes 7 5 17 4 112 A#5
+notes 7 5 21 2 102 A5
+notes 7 5 23 2 100 G5
+notes 7 5 25 6 104 E5
+notes 7 5 33 2 96 C5
+notes 7 5 35 2 100 E5
+notes 7 5 37 2 104 G5
+notes 7 5 39 4 110 A5
+notes 7 5 44 1 98 G5
+notes 7 5 45 4 100 E5
+notes 7 5 49 6 106 F5
+notes 7 5 55 2 98 E5
+notes 7 5 57 2 98 D5
+notes 7 5 59 5 96 A4
+pat 7 6 64
+notes 7 6 1 3 112 A5
+notes 7 6 4 1 98 G5
+notes 7 6 5 2 100 F5
+notes 7 6 7 2 104 G5
+notes 7 6 9 6 112 A#5
+notes 7 6 17 4 110 A5
+notes 7 6 21 2 100 G5
+notes 7 6 23 2 98 E5
+notes 7 6 25 4 104 G5
+notes 7 6 29 2 102 A5
+notes 7 6 31 2 98 G5
+notes 7 6 33 10 108 F5
+notes 7 6 45 2 96 E5
+notes 7 6 47 2 100 F5
+notes 7 6 49 6 108 A5
+notes 7 6 57 2 98 G5
+notes 7 6 59 2 96 F5
+notes 7 6 61 4 100 D#5
+pat 7 7 64
+notes 7 7 1 1 96 G#4
+notes 7 7 2 1 98 C5
+notes 7 7 3 1 100 D#5
+notes 7 7 4 1 102 F5
+notes 7 7 5 4 112 G#5
+notes 7 7 11 1 98 G5
+notes 7 7 12 1 96 F5
+notes 7 7 13 4 102 D#5
+notes 7 7 17 1 96 A#4
+notes 7 7 18 1 98 D5
+notes 7 7 19 1 100 F5
+notes 7 7 20 1 102 G5
+notes 7 7 21 4 114 A#5
+notes 7 7 27 1 98 A5
+notes 7 7 28 1 96 G5
+notes 7 7 29 4 102 F5
+notes 7 7 33 6 110 A5
+notes 7 7 39 1 96 G5
+notes 7 7 40 1 100 A5
+notes 7 7 41 2 112 C6
+notes 7 7 43 2 102 A5
+notes 7 7 45 2 98 G5
+notes 7 7 47 2 96 E5
+notes 7 7 49 8 104 F5
+notes 7 7 59 1 94 E5
+notes 7 7 60 1 96 F5
+notes 7 7 61 1 100 G5
+notes 7 7 62 1 104 A5
+notes 7 7 63 2 110 C6
+pat 7 8 64
+notes 7 8 1 4 112 C6
+notes 7 8 5 1 100 A#5
+notes 7 8 6 1 98 G#5
+notes 7 8 7 2 100 F5
+notes 7 8 9 2 104 G#5
+notes 7 8 11 2 98 F5
+notes 7 8 13 4 100 D#5
+notes 7 8 17 4 110 A#5
+notes 7 8 21 1 100 A5
+notes 7 8 22 1 98 G5
+notes 7 8 23 2 100 F5
+notes 7 8 25 2 104 G5
+notes 7 8 27 2 106 A#5
+notes 7 8 29 4 98 D5
+notes 7 8 33 2 98 D5
+notes 7 8 35 2 100 F5
+notes 7 8 37 2 106 A5
+notes 7 8 39 2 108 A#5
+notes 7 8 41 4 106 A5
+notes 7 8 45 4 100 F5
+notes 7 8 49 12 108 G5
+notes 7 8 61 1 100 A5
+notes 7 8 62 1 104 A#5
+notes 7 8 63 2 112 C6
+pat 8 1 64
+pat 8 2 64
+notes 8 2 1 2 84 A5
+notes 8 2 4 2 80 C6
+notes 8 2 7 4 78 F5
+notes 8 2 17 2 82 G5
+notes 8 2 20 2 80 A5
+notes 8 2 23 4 78 E5
+notes 8 2 33 2 84 F5
+notes 8 2 36 2 80 A5
+notes 8 2 39 4 82 C6
+notes 8 2 49 2 82 A#5
+notes 8 2 52 2 80 G5
+notes 8 2 57 2 78 A5
+notes 8 2 60 2 76 F5
+pat 8 3 64
+notes 8 3 9 2 76 C6
+notes 8 3 12 2 72 A5
+notes 8 3 25 2 76 A#5
+notes 8 3 28 2 72 G5
+notes 8 3 41 2 74 E5
+notes 8 3 44 2 72 G5
+notes 8 3 57 2 76 A5
+notes 8 3 60 2 72 F5
+pat 8 4 64
+notes 8 4 9 2 74 D5
+notes 8 4 12 2 72 F5
+notes 8 4 25 2 74 E5
+notes 8 4 28 2 72 G5
+notes 8 4 37 2 78 A5
+notes 8 4 41 2 80 C6
+notes 8 4 45 2 74 E5
+notes 8 4 57 4 76 D#5
+pat 8 5 64
+notes 8 5 1 2 80 D5
+notes 8 5 5 2 78 F5
+notes 8 5 9 4 80 A5
+notes 8 5 17 2 78 E5
+notes 8 5 23 4 76 G5
+notes 8 5 33 2 84 A5
+notes 8 5 36 2 80 C6
+notes 8 5 39 2 76 E5
+notes 8 5 43 6 80 F5
+scenedef 1 1 1 1 1 1 1 1 2
+scenemute 1 ........
+scenedef 2 2 2 2 1 1 2 2 1
+scenemute 2 ........
+scenedef 3 2 2 2 1 1 2 3 1
+scenemute 3 ........
+scenedef 4 3 3 3 2 2 1 4 1
+scenemute 4 ........
+scenedef 5 4 4 4 3 3 3 5 3
+scenemute 5 ........
+scenedef 6 3 5 5 4 4 4 6 4
+scenemute 6 ........
+scenedef 7 5 6 6 5 1 1 7 1
+scenemute 7 ........
+scenedef 8 3 7 7 6 5 1 8 1
+scenemute 8 ........
+scenedef 9 6 8 8 7 1 1 1 5
+scenemute 9 ........
+song 5:4 6:4 5:4 6:4
+songloop 0
+load 0
+expect tempo 104
+tap HOME
+turn SELECT 1
+expect page Song
+tap PLAY
+bars 0.5
+
+# the first pair of the two (bar 0.5 to 6.5), the filters off
+meter 13800
+expect model_avg >40
+expect model_avg <43
+# the second pair (bar 8.5 to 14.5), the same music: the unit's three filters on
+bars 2.02
+mst dfilt 40
+mst melf 90
+mst mfilt 50
+mst fres 64
+meter 13800
+expect model_rise10 >63
+expect model_rise10 <84
+mst dfilt 64
+mst melf 64
+mst mfilt 64
+mst fres 0

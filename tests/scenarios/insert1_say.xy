@@ -1,0 +1,16 @@
+# (landing 1b; the one effects list) Insert 1 (the Character stage renamed, upstream's name) is a slot page: PRESETS
+# steps the catalog and says the effect's name
+wait 300
+spin ALGO 1
+expect trk 2
+tap FX
+expect page Insert_1
+listen
+turn PRESET 1
+wait 50
+said EFFECT 1/19 drive
+# FX's help card: the pages' PRESET and SEL (FX I's filter moved to GLO with it)
+press FX
+wait 1000
+said SEL for its extras
+release FX

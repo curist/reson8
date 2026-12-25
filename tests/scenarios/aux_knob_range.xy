@@ -1,0 +1,14 @@
+# set_tp holds an aux track's knob to the knob's own top (project.c aux_top), not to 127: the knob turns, lock_range
+# and MOD's lanes already clamp through that one table, and set_tp was the last writer storing a byte no reader asks
+# for -- a host script's conductor key of 100, which the key's readers wrap % 12 and the knob can never reach.
+wait 300
+projnew
+wait 40
+knob 9 e2 100
+expect par9.e2 11
+knob 9 e3 40
+expect par9.e3 9
+knob 10 e1 9
+expect par10.e1 1
+knob 11 e1 100
+expect par11.e1 100

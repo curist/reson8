@@ -1,0 +1,42 @@
+# Arrange's line follows the first and last occupied step without a key press or a moving playhead.
+wait 300
+projnew
+meter 7/8
+pat 2 1 7 2
+pat 8 1 256 1
+wait 2400
+expect page Arrange
+mainreset
+step 2 1 8 60
+step 2 2 1 62
+wait 200
+expect maindraws 0
+step 2 1 7 64
+wait 200
+expect maindraws >0
+mainreset
+step 2 1 7 0
+wait 200
+expect maindraws >0
+
+# A muted track still shows its steps (its line grey), including the last step of the last page.
+tapkey b7
+wait 2400
+mainreset
+step 8 1 256 60
+wait 200
+expect maindraws >0
+mainreset
+step 8 1 256 0
+wait 200
+expect maindraws >0
+
+# A stopped track retains its previous pattern for display elsewhere, but its line stays empty here.
+track 2
+turn K4 -1
+expect spat1.2 256
+wait 2400
+mainreset
+step 2 1 1 60
+wait 200
+expect maindraws 0

@@ -1,0 +1,21 @@
+# a lone step's pitch back to neutral frees its lane: no empty slot left behind (the review's note on upstream
+# fm1-loom 76eca7c's kit_pitch; the refusal's own case, a full pool, is kitpitch_full.xy)
+wait 300
+projnew
+hits 1 1 1 x...............
+tap SEQ
+expect trk 1
+tapkey b0
+expect lanes 0
+key w0 down
+turn K4 3
+key w0 up
+wait 40
+expect ktune1.1.1.1 3
+expect lanes 1
+key w0 down
+turn K4 -3
+key w0 up
+wait 40
+expect ktune1.1.1.1 0
+expect lanes 0

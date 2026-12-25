@@ -1,0 +1,50 @@
+# BT MIDI off must not block the last paired audio device. Start with USB, restart the UI as a resource write
+# does, then choose BT from SETTINGS. No scan, no MIDI advertising.
+wait 1500
+btknown Headphones Speaker
+tap GLO
+tap SEL
+row BT MIDI
+turn ALGO -1
+wait 200
+expect ble 0
+tap GLO
+res 1
+wait 400
+expect audioblk 2
+tap GLO
+tap SEL
+row AUDIO TO
+turn ALGO -1
+wait 1500
+expect audioto 1
+expect audioblk 1
+expect bta 7
+expect rowval AUDIO_DEVICE Headphones
+expect ble 0
+expect btascans 0
+
+# A full reboot does wait for the radio again. Switch MIDI off during startup, before the simulator's radio
+# is ready, and come back to BT from FM-1.
+row AUDIO TO
+turn ALGO -1
+wait 1200
+expect audioto 0
+row BT MIDI
+turn ALGO 1
+tap SAVE
+wait 200
+reboot
+tap GLO
+tap SEL
+row BT MIDI
+turn ALGO -1
+row AUDIO TO
+turn ALGO 1
+wait 2500
+expect audioto 1
+expect audioblk 1
+expect bta 7
+expect rowval AUDIO_DEVICE Headphones
+expect ble 0
+expect btascans 0

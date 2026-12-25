@@ -1,0 +1,85 @@
+# a kit's MIDI notes keep their identity across a kind: the keys read the committed kind, a lock on ENGINE does not move
+# them, and a kind change ends the take's held notes (engine.c midi_in, midi_kind; seq.c keys_kind)
+wait 300
+projnew
+turn ALGO 1
+expect trk 2
+knob 2 engine kit
+wait 40
+# a lock on ENGINE (a saved project's; the panel takes none) on every step: the sequencer still reads the track as the
+# kit, so note 36 still plays its key 1 (mapped by the lock's synth, 36 was a synth note the kit dropped)
+lock 2 1 1 engine hybrid
+lock 2 1 2 engine hybrid
+lock 2 1 3 engine hybrid
+lock 2 1 4 engine hybrid
+lock 2 1 5 engine hybrid
+lock 2 1 6 engine hybrid
+lock 2 1 7 engine hybrid
+lock 2 1 8 engine hybrid
+lock 2 1 9 engine hybrid
+lock 2 1 10 engine hybrid
+lock 2 1 11 engine hybrid
+lock 2 1 12 engine hybrid
+lock 2 1 13 engine hybrid
+lock 2 1 14 engine hybrid
+lock 2 1 15 engine hybrid
+lock 2 1 16 engine hybrid
+tap PLAY
+wait 300
+expect drumhits 0
+midi 91 24 64
+wait 20
+midi 81 24 00
+wait 60
+expect drumhits 1
+tap PLAY
+expect playing 0
+projnew
+turn ALGO 1
+knob 2 engine kit
+wait 40
+# a note held in a take as the kind changes: its slot ends there (keys_kind), so the synth's note 1 played after it
+# neither finds it nor is lengthened by it
+tap PLAY
+wait 300
+tap REC
+wait 300
+expect rec 1
+midi 91 24 64
+wait 20
+expect recheld 1
+knob 2 engine hybrid
+wait 40
+expect recheld 0
+expect keysheld 0
+midi 81 24 00
+wait 40
+expect keysheld 0
+midi 91 01 64
+wait 20
+expect recheld 1
+midi 81 01 00
+wait 40
+expect recheld 0
+tap REC
+tap PLAY
+wait 100
+expect playing 0
+# a release of a note the kit did not press ends nothing: a synth's note 5 held through the switch to kit is let go
+# there, and its release does not reach the kit's key 5 held meanwhile
+knob 2 engine hybrid
+wait 40
+midi 91 05 64
+wait 20
+knob 2 engine kit
+wait 40
+expect keysheld 0
+midi 91 28 64
+wait 20
+expect keysheld 1
+midi 81 05 00
+wait 40
+expect keysheld 1
+midi 81 28 00
+wait 2500
+expect keysheld 0

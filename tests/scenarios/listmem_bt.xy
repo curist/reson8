@@ -1,0 +1,47 @@
+# A Bluetooth device list opens on the device row it had last (remembered by the device's name: the rows move as
+# scans find devices and bt_nm is rebuilt). The device gone from the list, the first row past the note is picked.
+wait 1500
+btknown Headphones Speaker
+tap GLO
+tap GLO
+expect page Mix
+tap SEL
+wait 200
+row Settings
+tap SEL
+wait 100
+row AUDIO TO
+turn ALGO -1
+wait 1200
+expect audioto 1
+row Bluetooth
+tap SEL
+wait 100
+row AUDIO DEVICE
+tap SEL
+wait 100
+expect listopen 1
+expect listrow.Headphones 1
+expect listrow.Speaker 1
+row Speaker
+expect listsel Speaker
+tap HOME
+wait 100
+expect listopen 1
+expect listsel AUDIO_DEVICE
+# reopened: Speaker picked again
+row AUDIO DEVICE
+tap SEL
+wait 100
+expect listopen 1
+expect listsel Speaker
+# Speaker no longer remembered: no row to find, so the list's first device is picked
+tap HOME
+wait 100
+expect listsel AUDIO_DEVICE
+btknown Headphones
+row AUDIO DEVICE
+tap SEL
+wait 100
+expect listopen 1
+expect listsel Headphones

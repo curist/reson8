@@ -1,0 +1,242 @@
+# the phaser's STYLE and SYNC take no lock (landing 6, spec §3 "Locks and MOD"): synth.h no_lock refuses a named
+# extra on every path that records or pastes one, and the Insert 2 read plays the track's own byte for one. T3's
+# phaser: its STYLE turned in the SEL list while recording sets the byte and records no lane. T2's gate: its SMOOTH and
+# SWING (the same two bytes) take locks as any knob, and its VARY (the phaser's FEEDBACK there, a share); its pattern
+# pasted onto T3 brings the VARY and leaves the two out. T2's effect then turned to the phaser: its own lanes, at 1 and 2,
+# do not play as jet or deep -- the slot stays the allpass phaser across them. A kit's Insert 2 (the engine's copy, where
+# a kit's locks land: engine.c s_lock) the same
+wait 300
+listen
+projnew
+wait 100
+knob 3 i2ef phaser
+knob 3 i2mix 100
+track 3
+expect trk 3
+forget
+tap FX
+turn SELECT 1
+expect page Insert_2
+expect par3.i2ef 9
+press REC                         # (recording, then the list: REC's held hint is the page's, not the list's)
+tap PLAY
+release REC
+expect playing 1
+wait 300
+tap SEL
+row STYLE
+turn ALGO 1
+wait 200
+expect par3.i2x2 1                # (jet: the byte)
+expect lane 3 1 i2x2 0            # (and no lane)
+row SYNC
+turn ALGO 2
+wait 200
+expect par3.i2x3 2
+expect lane 3 1 i2x3 0
+tap SEL
+tap PLAY
+expect playing 0
+wait 100
+# T2's gate: SMOOTH (from its 19 to 2 by hand, then 1 and 2 by turns), SWING (1 and 2) and VARY (1 and 2) recorded
+knob 2 i2ef gate
+knob 2 i2mix 100
+knob 2 i2x2 2
+track 2
+expect trk 2
+forget
+tap FX
+turn SELECT 1
+expect page Insert_2
+expect par2.i2ef 19
+press REC
+tap PLAY
+release REC
+expect playing 1
+wait 300
+tap SEL
+row SMOOTH
+turn ALGO -1
+wait 130
+turn ALGO 1
+wait 130
+turn ALGO -1
+wait 130
+turn ALGO 1
+wait 130
+row SWING
+turn ALGO 1
+wait 130
+turn ALGO 1
+wait 130
+turn ALGO -1
+wait 130
+row VARY
+turn ALGO 1
+wait 130
+turn ALGO 1
+wait 130
+tap SEL
+tap PLAY
+expect playing 0
+expect lane 2 1 i2x2 2
+expect lane 2 1 i2x3 2
+expect lane 2 1 i2x1 2
+# its pattern onto T3's phaser: the VARY (FEEDBACK there) comes, SMOOTH and SWING (STYLE and SYNC there) do not
+forget
+tap SEQ
+tap SEL
+row COPY PATTERN
+tap SEL
+turn ALGO 1
+expect trk 3
+tap SEL
+row PASTE
+wait 30
+tap SEL
+wait 30
+expect listopen 0
+expect lane 3 1 i2x1 2
+expect lane 3 1 i2x2 0
+expect lane 3 1 i2x3 0
+# T2's effect turned to the phaser (its defaults: STYLE 0, SYNC 0): its own lanes on the two bytes, at 1 and 2, play as
+# nothing -- the slot is told the allpass phaser at every step
+knob 2 i2ef phaser
+knob 2 i2x2 0
+knob 2 i2x3 0
+tap PLAY
+expect playing 1
+wait 60
+expect slotmode 2 2 0
+wait 125
+expect slotmode 2 2 0
+wait 125
+expect slotmode 2 2 0
+wait 125
+expect slotmode 2 2 0
+wait 125
+expect slotmode 2 2 0
+wait 125
+expect slotmode 2 2 0
+wait 125
+expect slotmode 2 2 0
+wait 125
+expect slotmode 2 2 0
+wait 125
+expect slotmode 2 2 0
+wait 125
+expect slotmode 2 2 0
+wait 125
+expect slotmode 2 2 0
+wait 125
+expect slotmode 2 2 0
+tap PLAY
+expect playing 0
+wait 100
+# a kit's Insert 2 (T1): the same -- its locks are the engine's copy's (engine.c s_lock), and synth_kit_set takes the
+# project's byte for a named extra. Its gate's SMOOTH recorded at 1 and 2, then the phaser: the allpass phaser throughout
+knob 1 engine kit
+knob 1 i2ef gate
+knob 1 i2mix 100
+knob 1 i2x2 2
+track 1
+expect trk 1
+forget
+tap FX
+turn SELECT 1
+expect page Insert_2
+expect par1.i2ef 19
+press REC
+tap PLAY
+release REC
+expect playing 1
+wait 300
+tap SEL
+row SMOOTH
+turn ALGO -1
+wait 130
+turn ALGO 1
+wait 130
+turn ALGO -1
+wait 130
+turn ALGO 1
+wait 130
+tap SEL
+tap PLAY
+expect playing 0
+expect lane 1 1 i2x2 3
+knob 1 i2ef phaser
+knob 1 i2x2 0
+knob 1 i2x3 0
+tap PLAY
+expect playing 1
+wait 60
+expect slotmode 1 2 0
+wait 125
+expect slotmode 1 2 0
+wait 125
+expect slotmode 1 2 0
+wait 125
+expect slotmode 1 2 0
+wait 125
+expect slotmode 1 2 0
+wait 125
+expect slotmode 1 2 0
+wait 125
+expect slotmode 1 2 0
+wait 125
+expect slotmode 1 2 0
+wait 125
+expect slotmode 1 2 0
+wait 125
+expect slotmode 1 2 0
+tap PLAY
+expect playing 0
+wait 100
+# a send and the master (no REC there: MOD's lanes): FX I's lane on its X2 and Master FX's on its cx2, made while each
+# ran the gate (its SMOOTH, at 1 and 2), then each turned to the phaser: the lanes play as nothing, the slots stay the
+# allpass phaser (engine.c send_setup and mst_slot_set read a named extra from the place's own byte)
+knob 11 engine 19                 # (the gate, by its id: the send picks name fx.h's kernels)
+mst color gate
+mst cmix 100
+wait 100
+modpat 1 16
+modlane 1 11 i2x2 step
+modval 1 11 i2x2 1 1 2 2 3 1 4 2 5 1 6 2 7 1 8 2 9 1 10 2 11 1 12 2 13 1 14 2 15 1 16 2
+modlane 1 mst cx2 step
+modval 1 mst cx2 1 1 2 2 3 1 4 2 5 1 6 2 7 1 8 2 9 1 10 2 11 1 12 2 13 1 14 2 15 1 16 2
+scenemod 1 1
+knob 11 engine phaser
+knob 11 i2x2 0
+knob 11 i2x3 0
+mst color phaser
+mst cx2 0
+mst cx3 0
+tap PLAY
+expect playing 1
+wait 60
+expect slotmode fx1 1 0
+expect slotmode mstr 1 0
+wait 125
+expect slotmode fx1 1 0
+expect slotmode mstr 1 0
+wait 125
+expect slotmode fx1 1 0
+expect slotmode mstr 1 0
+wait 125
+expect slotmode fx1 1 0
+expect slotmode mstr 1 0
+wait 125
+expect slotmode fx1 1 0
+expect slotmode mstr 1 0
+wait 125
+expect slotmode fx1 1 0
+expect slotmode mstr 1 0
+wait 125
+expect slotmode fx1 1 0
+expect slotmode mstr 1 0
+wait 125
+expect slotmode fx1 1 0
+expect slotmode mstr 1 0
+tap PLAY
+expect playing 0

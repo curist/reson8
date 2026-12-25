@@ -1,0 +1,136 @@
+# the throw track's step copy (2026-11-20, plan step 3b): a throw step held past a tap arms a copy as a synth's does -
+# silently, the line above the grid naming the effect the step holds in the THROW page's own words (never the effect id
+# read as a pitch) - and a tap pastes the step whole onto an empty step. Playing a throw is the effect kind's "a key
+# played replaces the copy", as a note played is the notes': the next tap writes the effect just played. The copy is
+# named on the throw track and nowhere else (copy_step_live), and a track of another kind - a note track - puts it
+# aside rather than ending it (step 4). The SEL list's refusals are unchanged (a throw step is not notes and a note
+# step is not an effect). T1 is the project's kit, T2 its first note track
+wait 300
+projnew
+expect trk 1
+# what a tap writes: PAN (drums), played as a throw on the Throws page - a global throw is the effect a step holds
+tap FX
+turn SELECT 3
+wait 160                  # (the three detents Insert 2, Sends and Throws took)
+expect page Throws
+tapkey 3
+tap SEQ
+spin ALGO 9
+expect trk 10
+# a throw step holding it, with a trick of its own (the whole step is what a paste carries)
+tapkey w8
+wait 40
+trick 10 1 9 multiply 3
+expect noteat 10 1 9 1 9
+listen
+# held past a tap, the step is copied (silently), and the line names the effect it holds in the page's words
+key w8 down
+wait 800
+unsaid COPY
+expect head *|S9:_pan_(drums)
+# the held step's fourth knob is its effect, on the strip (and to the screen reader, below) - never the effect id read
+# as a pitch (9: "PITCH A minus 1")
+expect knobname 4 EFFECT
+expect knobtext 4 pan
+key w8 up
+wait 30
+expect head *|S9:_pan_(drums)
+# a tap on an empty step pastes it whole: the effect is there (silently: the cell shows it, as a written step does)
+tapkey w10
+wait 30
+unsaid PASTED
+expect noteat 10 1 11 1 9
+expect cval 10 11 2
+tapkey w11
+wait 30
+expect noteat 10 1 12 1 9
+# playing a throw replaces the copy: a key with SEQ held plays it, as the Throws page's keys do, so the copy goes and
+# the next tap writes the effect just played - warble (drums), the key before mute's - not the copied step
+press SEQ
+tapkey b0
+release SEQ
+wait 30
+tapkey w13
+wait 30
+expect noteat 10 1 14 1 8
+# an empty throw step arms nothing, as an empty step anywhere: held past a tap, the line stays the page's own
+key w12 down
+wait 800
+expect head *|fx:_warble_(drums)
+key w12 up
+wait 30
+expect head *|fx:_warble_(drums)
+# the copy is the effect kind's: a trip to a note track puts it aside, not away, so the line names it again on the
+# throw track and a tap pastes it (the note track's own slot is named on the note track, and there it holds nothing)
+key w8 down
+wait 800
+expect head *|S9:_pan_(drums)
+said CHANCE always, EFFECT pan.
+key w8 up
+wait 30
+turn ALGO -8
+expect trk 2
+turn ALGO 8
+expect trk 10
+expect head *|S9:_pan_(drums)
+tapkey w15
+wait 30
+expect noteat 10 1 16 1 9
+# the SEL list's refusals, unchanged: a throw step copied onto a note track's step is left alone
+key w8 down
+tap SEL
+row COPY STEP
+tap SEL
+wait 30
+key w8 up
+wait 30
+turn ALGO -8
+expect trk 2
+notes 2 1 1 2 100 60 64
+key w8 down
+tap SEL
+row PASTE STEP
+tap SEL
+wait 30
+key w8 up
+wait 30
+said CAN'T PASTE
+expect listopen 1                    # (the refusal stays on its row)
+expect listsel PASTE_STEP
+expect noteat 2 1 9 1 0
+tap HOME
+wait 30
+expect listopen 0
+# and a note step onto the throw track's step
+key w0 down
+tap SEL
+row COPY STEP
+tap SEL
+wait 30
+key w0 up
+wait 30
+turn ALGO 8
+expect trk 10
+key w8 down
+tap SEL
+row PASTE STEP
+tap SEL
+wait 30
+key w8 up
+wait 30
+said CAN'T PASTE
+expect listopen 1
+expect listsel PASTE_STEP
+expect noteat 10 1 9 1 9
+tap HOME
+wait 30
+expect listopen 0
+# a melodic throw on a step: its knob names the effect and its octave (stutter, the melodic octave's: id 17, + 1)
+notes 10 1 2 1 100 18
+key w1 down
+wait 800
+expect knobname 4 EFFECT
+expect knobtext 4 stutter_mel
+said EFFECT stutter mel.
+key w1 up
+wait 30

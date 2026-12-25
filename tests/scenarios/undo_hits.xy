@@ -1,0 +1,519 @@
+# (local fork, rated-320: RATED-320.md "Undo as a patch history") kit hits held by every undo level: a hit setting an
+# older stage brings back is never freed and given to other settings; when the history pins the whole table, the
+# oldest stages beyond the newest three give way to a new setting
+wait 300
+tap SEQ
+expect trk 1
+hits 1 1 1 x...x...x...
+hits 1 1 2 x.......x...
+hits 1 2 1 xxxxxxxxxxxxxxxx
+hits 1 3 1 xxxxxxxxxxxxxxxx
+hits 1 4 1 xxxxxxxxxxxxxxxx
+# stage A: the snare on step 1 at 50 %; stage B: at 70 % (its before: the 50 % entry, which no lane holds now)
+tapkey b1
+wait 40
+key w0 down
+wait 40
+turn K3 50
+wait 20
+key w0 up
+expect kcond1.1.1.2 50
+wait 1200
+key w0 down
+wait 40
+turn K3 20
+wait 20
+key w0 up
+expect kcond1.1.1.2 70
+wait 1200
+# stage C: a knob on T2 (the newest: the next to undo)
+turn ALGO 1
+tap EDIT
+turn K2 1
+wait 1200
+turn ALGO -1
+tap SEQ
+expect trk 1
+# an entry nothing holds (set and replaced outside undo), then the table filled: its gc frees what no lane and no
+# stage holds
+chance 1 4 16 99 1
+chance 1 4 16 98 1
+chance 1 2 1 1 1
+chance 1 2 2 2 1
+chance 1 2 3 3 1
+chance 1 2 4 4 1
+chance 1 2 5 5 1
+chance 1 2 6 6 1
+chance 1 2 7 7 1
+chance 1 2 8 8 1
+chance 1 2 9 9 1
+chance 1 2 10 10 1
+chance 1 2 11 11 1
+chance 1 2 12 12 1
+chance 1 2 13 13 1
+chance 1 2 14 14 1
+chance 1 2 15 15 1
+chance 1 2 16 16 1
+chance 1 3 1 17 1
+chance 1 3 2 18 1
+chance 1 3 3 19 1
+chance 1 3 4 20 1
+chance 1 3 5 21 1
+chance 1 3 6 22 1
+chance 1 3 7 23 1
+chance 1 3 8 24 1
+chance 1 3 9 25 1
+chance 1 3 10 26 1
+chance 1 3 11 27 1
+chance 1 3 12 28 1
+chance 1 3 13 29 1
+chance 1 3 14 30 1
+chance 1 3 15 31 1
+chance 1 3 16 32 1
+chance 1 4 1 33 1
+chance 1 4 2 34 1
+chance 1 4 3 35 1
+chance 1 4 4 36 1
+chance 1 4 5 37 1
+chance 1 4 6 38 1
+chance 1 4 7 39 1
+chance 1 4 8 40 1
+chance 1 4 9 41 1
+chance 1 4 10 42 1
+chance 1 4 11 43 1
+chance 1 4 12 44 1
+chance 1 4 13 45 1
+expect kcond1.2.1.1 1
+expect kcond1.4.13.1 45
+# C, then B undone: the snare's 50 % comes back as it was
+press GLO
+tap OCT-
+tap OCT-
+release GLO
+expect kcond1.1.1.2 50
+press GLO
+tap OCT+
+release GLO
+expect kcond1.1.1.2 70
+# pinned: six stages on the snare (10 % .. 60 %: the stages hold 10 .. 50), the table filled with settings the lanes
+# hold (none a multiple of 10: never one of the stages'); the turns' passing values freed by the gc on the way; when
+# only lanes and stages hold the table, one more setting: the oldest stages give way, the newest three still undo
+projnew
+wait 300
+tap EDIT
+tap SEQ
+expect trk 1
+hits 1 1 1 x...x...x...
+hits 1 1 2 x.......x...
+hits 1 2 1 xxxxxxxxxxxxxxxx
+hits 1 3 1 xxxxxxxxxxxxxxxx
+hits 1 4 1 xxxxxxxxxxxxxxxx
+tapkey b1
+wait 40
+key w0 down
+wait 40
+turn K3 10
+wait 20
+key w0 up
+wait 1200
+key w0 down
+wait 40
+turn K3 10
+wait 20
+key w0 up
+wait 1200
+key w0 down
+wait 40
+turn K3 10
+wait 20
+key w0 up
+wait 1200
+key w0 down
+wait 40
+turn K3 10
+wait 20
+key w0 up
+wait 1200
+key w0 down
+wait 40
+turn K3 10
+wait 20
+key w0 up
+wait 1200
+key w0 down
+wait 40
+turn K3 10
+wait 20
+key w0 up
+wait 1200
+expect kcond1.1.1.2 60
+expect undos 6
+chance 1 2 1 1 1
+chance 1 2 2 2 1
+chance 1 2 3 3 1
+chance 1 2 4 4 1
+chance 1 2 5 5 1
+chance 1 2 6 6 1
+chance 1 2 7 7 1
+chance 1 2 8 8 1
+chance 1 2 9 9 1
+chance 1 2 10 11 1
+chance 1 2 11 12 1
+chance 1 2 12 13 1
+chance 1 2 13 14 1
+chance 1 2 14 15 1
+chance 1 2 15 16 1
+chance 1 2 16 17 1
+chance 1 3 1 18 1
+chance 1 3 2 19 1
+chance 1 3 3 21 1
+chance 1 3 4 22 1
+chance 1 3 5 23 1
+chance 1 3 6 24 1
+chance 1 3 7 25 1
+chance 1 3 8 26 1
+chance 1 3 9 27 1
+chance 1 3 10 28 1
+chance 1 3 11 29 1
+chance 1 3 12 31 1
+chance 1 3 13 32 1
+chance 1 3 14 33 1
+chance 1 3 15 34 1
+chance 1 3 16 35 1
+chance 1 4 1 36 1
+chance 1 4 2 37 1
+chance 1 4 3 38 1
+chance 1 4 4 39 1
+chance 1 4 5 41 1
+chance 1 4 6 42 1
+chance 1 4 7 43 1
+chance 1 4 8 44 1
+chance 1 4 9 45 1
+chance 1 4 10 46 1
+expect hitsfree 0
+expect undos 6
+chance 1 4 11 47 1
+expect kcond1.4.11.1 47
+expect undos >2
+expect undos <6
+press GLO
+tap OCT-
+release GLO
+expect kcond1.1.1.2 50
+press GLO
+tap OCT-
+release GLO
+expect kcond1.1.1.2 40
+
+# ---- additive PASTE STEP (LOOM v0.35 plan 1): its hit records are counted before any stage opens, and a pool with no
+# room refuses the whole paste, leaving the redo where it was; a record the source already points at is reused
+projnew
+wait 300
+tap EDIT
+tap SEQ
+expect trk 1
+hits 1 1 2 x...............
+hits 1 1 1 ....xx..x.......
+# the hat's own chance 40 (an entry), the kick on step 5 with the step's own trick (a second entry at the paste)
+chance 1 1 1 40 2
+trick 1 1 5 skip 2
+key w0 down
+wait 800
+key w0 up
+wait 30
+# a redo pending: a turn on T2's engine, undone
+turn ALGO 1
+tap EDIT
+turn K1 1
+wait 40
+press GLO
+tap OCT-
+release GLO
+wait 60
+expect redos 1
+turn ALGO -1
+tap SEQ
+expect trk 1
+hits 1 2 1 xxxxxxxxxxxxxxxx
+hits 1 3 1 xxxxxxxxxxxxxxxx
+hits 1 4 1 xxxxxxxxxxxxxxx
+chance 1 2 1 50 1
+chance 1 2 2 51 1
+chance 1 2 3 52 1
+chance 1 2 4 53 1
+chance 1 2 5 54 1
+chance 1 2 6 55 1
+chance 1 2 7 56 1
+chance 1 2 8 57 1
+chance 1 2 9 58 1
+chance 1 2 10 59 1
+chance 1 2 11 60 1
+chance 1 2 12 61 1
+chance 1 2 13 62 1
+chance 1 2 14 63 1
+chance 1 2 15 64 1
+chance 1 2 16 65 1
+chance 1 3 1 66 1
+chance 1 3 2 67 1
+chance 1 3 3 68 1
+chance 1 3 4 69 1
+chance 1 3 5 70 1
+chance 1 3 6 71 1
+chance 1 3 7 72 1
+chance 1 3 8 73 1
+chance 1 3 9 74 1
+chance 1 3 10 75 1
+chance 1 3 11 76 1
+chance 1 3 12 77 1
+chance 1 3 13 78 1
+chance 1 3 14 79 1
+chance 1 3 15 80 1
+chance 1 3 16 81 1
+chance 1 4 1 82 1
+chance 1 4 2 83 1
+chance 1 4 3 84 1
+chance 1 4 4 85 1
+chance 1 4 5 86 1
+chance 1 4 6 87 1
+chance 1 4 7 88 1
+chance 1 4 8 89 1
+chance 1 4 9 90 1
+chance 1 4 10 91 1
+chance 1 4 11 92 1
+chance 1 4 12 93 1
+chance 1 4 13 94 1
+chance 1 4 14 95 1
+chance 1 4 15 96 1
+expect hitsfree 0
+# a full pool, the split of step 5's own trick needing an entry: refused whole
+listen
+key w4 down
+tap SEL
+row PASTE STEP
+tap SEL
+key w4 up
+wait 60
+said NO ROOM
+expect listopen 1                    # (the refusal stays on its row: the list and the row survive it)
+expect listsel PASTE_STEP
+expect smask 1 5 1
+expect hitsfree 0
+expect redos 1
+# the redo was not dropped
+press GLO
+tap OCT+
+release GLO
+wait 60
+expect redos 0
+# the hat's entry is there already: a step with no tricks of its own takes it, the pool still full
+key w5 down
+tap SEL
+row PASTE STEP
+tap SEL
+key w5 up
+wait 60
+expect smask 1 6 3
+expect kcond1.1.6.2 40
+expect hitsfree 0
+press GLO
+tap OCT-
+release GLO
+wait 60
+expect smask 1 6 1
+expect kcond1.1.6.2 0
+press GLO
+tap OCT+
+release GLO
+wait 60
+expect smask 1 6 3
+expect kcond1.1.6.2 40
+# two targets, only the last with a trick of its own: one new entry, its split; undo and redo take both
+projnew
+wait 300
+tap EDIT
+tap SEQ
+expect trk 1
+hits 1 1 2 x...............
+hits 1 1 1 ....x...x.......
+chance 1 1 1 20 2
+trick 1 1 9 skip 2
+key w0 down
+wait 800
+key w0 up
+wait 30
+expect hitsfree 47
+key w4 down
+wait 20
+tap EDIT
+wait 60
+key w8 down
+wait 20
+key w4 up
+key w8 up
+wait 60
+tap SEL
+wait 60
+row PASTE STEP
+tap SEL
+wait 60
+tap HOME
+wait 60
+expect smask 1 5 3
+expect smask 1 9 3
+expect kcond1.1.5.2 20
+expect kcond1.1.9.2 20
+expect ktrick1.1.9.1 14
+expect hitsfree 46
+press GLO
+tap OCT-
+release GLO
+wait 60
+expect smask 1 5 1
+expect smask 1 9 1
+expect comp 1 9 14
+press GLO
+tap OCT+
+release GLO
+wait 60
+expect smask 1 5 3
+expect smask 1 9 3
+expect comp 1 9 0
+expect ktrick1.1.9.1 14
+
+
+# ---- failure atomicity (fix round 1): a prior edit's redo is pending; a multi-target paste whose last target needs a
+# record is refused whole. Both targets and the source stay, then redo and undo replay the prior edit.
+projnew
+wait 300
+tap EDIT
+tap SEQ
+expect trk 1
+# the source: step 1, a snare with its own chance (one entry)
+hits 1 1 2 x
+chance 1 1 1 40 2
+# the targets: step 5 a plain kick (the source's entry is reused) and step 9 a kick with its own trick (the split
+# needs a new entry)
+step 1 1 5 1 100
+step 1 1 9 1 100
+trick 1 1 9 skip 2
+# 47 more entries, none the source's: the table at its full
+hits 1 3 1 xxxxxxxxxxxxxxxx
+hits 1 4 1 xxxxxxxxxxxxxxxx
+hits 1 5 1 xxxxxxxxxxxxxxx
+chance 1 3 1 1 1
+chance 1 3 2 2 1
+chance 1 3 3 3 1
+chance 1 3 4 4 1
+chance 1 3 5 5 1
+chance 1 3 6 6 1
+chance 1 3 7 7 1
+chance 1 3 8 8 1
+chance 1 3 9 9 1
+chance 1 3 10 10 1
+chance 1 3 11 11 1
+chance 1 3 12 12 1
+chance 1 3 13 13 1
+chance 1 3 14 14 1
+chance 1 3 15 15 1
+chance 1 3 16 16 1
+chance 1 4 1 17 1
+chance 1 4 2 18 1
+chance 1 4 3 19 1
+chance 1 4 4 20 1
+chance 1 4 5 21 1
+chance 1 4 6 22 1
+chance 1 4 7 23 1
+chance 1 4 8 24 1
+chance 1 4 9 25 1
+chance 1 4 10 26 1
+chance 1 4 11 27 1
+chance 1 4 12 28 1
+chance 1 4 13 29 1
+chance 1 4 14 30 1
+chance 1 4 15 31 1
+chance 1 4 16 32 1
+chance 1 5 1 33 1
+chance 1 5 2 34 1
+chance 1 5 3 35 1
+chance 1 5 4 36 1
+chance 1 5 5 37 1
+chance 1 5 6 38 1
+chance 1 5 7 39 1
+chance 1 5 8 41 1
+chance 1 5 9 42 1
+chance 1 5 10 43 1
+chance 1 5 11 44 1
+chance 1 5 12 45 1
+chance 1 5 13 46 1
+chance 1 5 14 47 1
+chance 1 5 15 48 1
+expect hitsfree 0
+# copy the source, then clear the list's selection (the copy stays)
+key w0 down
+tap SEL
+row COPY STEP
+tap SEL
+key w0 up
+wait 40
+tap HOME
+wait 40
+tap SEQ
+wait 40
+expect trk 1
+# a prior undoable edit on T4, undone: its redo is pending
+turn ALGO 3
+tap EDIT
+turn K1 1
+wait 40
+press GLO
+tap OCT-
+release GLO
+wait 60
+expect redos 1
+turn ALGO -3
+expect trk 1
+tap SEQ
+wait 40
+# both targets held (a latched list): the first needs no entry, the last does
+key w4 down
+wait 20
+tap EDIT
+wait 60
+key w8 down
+wait 20
+key w4 up
+key w8 up
+wait 60
+tap SEL
+wait 60
+row PASTE STEP
+tap SEL
+wait 60
+expect listopen 1                    # (checked before HOME closes the list)
+expect listsel PASTE_STEP
+tap HOME
+wait 60
+said NO ROOM
+expect smask 1 5 1
+expect smask 1 9 1
+expect comp 1 9 14
+expect smask 1 1 2
+expect kcond1.1.1.2 40
+expect redos 1
+# the redo replays the prior edit; the undo puts it back, and the targets stay where they were
+press GLO
+tap OCT+
+release GLO
+wait 60
+expect redos 0
+expect smask 1 5 1
+expect smask 1 9 1
+expect comp 1 9 14
+press GLO
+tap OCT-
+release GLO
+wait 60
+expect redos 1
+expect smask 1 5 1
+expect smask 1 9 1
+expect comp 1 9 14

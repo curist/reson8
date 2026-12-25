@@ -1,0 +1,36 @@
+# A score's play direction and drum lengths (host pdir and dlen, as songkit writes them): what Steps' KNOB 4 (PLAY DIR)
+# and a black key's KNOB 2 (DRM LEN) set, written straight into a pattern, saved and loaded back
+wait 300
+projnew
+pat 1 1 16
+pat 1 2 32
+hits 1 1 1 x...x...x...x...
+hits 1 1 9 x.x.x.x.x.x.x.x.
+dlen 1 1 9 3
+dlen 1 1 3 12
+dlen 1 2 3 5
+pat 2 1 16 1
+pat 2 2 16
+notes 2 1 1 1 100 C3
+pdir 2 1 pingpong
+pdir 2 2 reverse
+pdir 3 1 random
+pdir 2 2 forward
+pdir 2 2 reverse
+# a scale set after the direction keeps it (pat's scale writes the low four bits)
+pat 3 1 16 2
+projsave 2 pdir_dlen
+projnew
+expect pdir 2 1 0
+projload 2
+wait 40
+expect pdir 2 1 2
+expect pdir 2 2 1
+expect pdir 3 1 3
+expect pdir 4 1 0
+expect dlen 1 9 3
+expect dlen 1 3 12
+expect dlen 1 1 0
+# 0 gives the pattern's length back
+dlen 1 1 9 0
+expect dlen 1 9 0

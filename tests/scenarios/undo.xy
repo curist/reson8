@@ -1,0 +1,207 @@
+# undo (GLO + OCT-) and redo (GLO + OCT+) of more than a pattern's notes: a track's sound (a knob, PRESETS), the
+# master, the song; a pattern's step with its locks. (local fork, rated-320: upstream's HOME + REC / HOME + PLAY)
+wait 300
+turn ALGO 1
+expect trk 2
+tap EDIT
+param 2 e2 40
+turn K2 5
+expect par2.e2 45
+press GLO
+tap OCT-
+release GLO
+expect par2.e2 40
+press GLO
+tap OCT+
+release GLO
+expect par2.e2 45
+wait 1200
+param 2 e2 40
+turn PRESET 1
+press GLO
+tap OCT-
+release GLO
+expect par2.e2 40
+# a step on the pattern, undone: gone; redone: back
+turn ALGO -1
+expect trk 1
+tap SEQ
+tapkey w0
+expect note 1 1 1 1
+press GLO
+tap OCT-
+release GLO
+expect note 1 1 1 0
+press GLO
+tap OCT+
+release GLO
+expect note 1 1 1 1
+# (local fork, rated-320: RATED-320.md "Undo as a patch history") sixteen levels: twenty edits, sixteen undone, the
+# first four kept; a seventeenth undo finds nothing; sixteen redone; an edit after undos drops what was to redo
+turn ALGO 1
+expect trk 2
+tap EDIT
+param 2 e2 40
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+wait 1200
+turn K2 1
+expect par2.e2 60
+expect undos 16
+press GLO
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+release GLO
+expect par2.e2 44
+expect undos 0
+expect redos 16
+press GLO
+tap OCT-
+release GLO
+expect par2.e2 44
+press GLO
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+release GLO
+expect par2.e2 60
+expect redos 0
+press GLO
+tap OCT+
+release GLO
+expect par2.e2 60
+press GLO
+tap OCT-
+tap OCT-
+release GLO
+expect par2.e2 58
+wait 1200
+turn K2 -5
+expect par2.e2 53
+expect redos 0
+press GLO
+tap OCT+
+release GLO
+expect par2.e2 53
+press GLO
+tap OCT-
+release GLO
+expect par2.e2 58
+press GLO
+tap OCT-
+release GLO
+expect par2.e2 57
+press GLO
+tap OCT+
+tap OCT+
+release GLO
+expect par2.e2 53
+param 2 e2 42
+# a step, then a knob: two undos bring both back, two redos both again
+turn ALGO -1
+expect trk 1
+tap SEQ
+tapkey w2
+expect note 1 1 3 1
+turn ALGO 1
+expect trk 2
+tap EDIT
+wait 1200
+turn K2 3
+expect par2.e2 45
+press GLO
+tap OCT-
+release GLO
+expect par2.e2 42
+expect note 1 1 3 1
+press GLO
+tap OCT-
+release GLO
+expect note 1 1 3 0
+expect par2.e2 42
+press GLO
+tap OCT+
+tap OCT+
+release GLO
+expect note 1 1 3 1
+expect par2.e2 45
+# (local fork) GLO + PLAY is neither redo nor undo: it plays the song from its start, and this project has no song,
+# so it says NO SONG and starts nothing - the edits stay as they are. A plain PLAY still starts and stops
+listen
+press GLO
+tap PLAY
+release GLO
+wait 100
+said NO SONG
+expect playing 0
+expect note 1 1 3 1
+expect par2.e2 45
+tap PLAY
+wait 100
+expect playing 1
+tap PLAY
+wait 100
+expect playing 0

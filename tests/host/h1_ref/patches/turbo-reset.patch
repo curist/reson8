@@ -1,0 +1,8 @@
+--- a/h1/inst_turbo.c
++++ b/h1/inst_turbo.c
+@@ -544,3 +544,5 @@
+     0.26f,
+     turbo_block, turbo_note, turbo_render, 0, turbo_draw,
+ };
++
++void turbo_reset(void) { wow_ph = flut_ph = step_ph = 0.0f; }
