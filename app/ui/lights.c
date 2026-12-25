@@ -20,7 +20,7 @@ static uint32_t kit_held_keys(uint32_t off)
     return m;
 }
 /* the selected track's buttons whose pages hold something (tracks 1-8: SEQ steps, a player or weave, an LFO,
- * an Insert 1 or Insert 2 effect or sends), shown at the quarter level when CONTENT LED is on */
+ * an Insert 1 or Insert 2 effect; not sends, which most sounds have), shown at the quarter level when CONTENT LED is on */
 static uint32_t trk_btn_content(int t)
 {
     const uint8_t *p = proj.trk[t].par;
@@ -31,19 +31,8 @@ static uint32_t trk_btn_content(int t)
         m |= 1u << B_ARP;
     if (p[TP_LTYPE] % NLT != LT_OFF)
         m |= 1u << B_LFO;
-    if (!is_midi(t)) {
-        int has = (p[TP_CTYPE] > EF_OFF && p[TP_CTYPE] < NEF) || (p[TP_I2EF] > EF_OFF && p[TP_I2EF] < NEF);
-        if (!has && is_drum(t)) {
-            for (int k = 0; k < NDRUM; k++)
-                if (p[TP_DRUM(k, DP_SEND1)] || p[TP_DRUM(k, DP_SEND2)]) {
-                    has = 1;
-                    break;
-                }
-        } else if (!has)
-            has = p[TP_SEND1] || p[TP_SEND2];
-        if (has)
-            m |= 1u << B_FX;
-    }
+    if (!is_midi(t) && ((p[TP_CTYPE] > EF_OFF && p[TP_CTYPE] < NEF) || (p[TP_I2EF] > EF_OFF && p[TP_I2EF] < NEF)))
+        m |= 1u << B_FX;
     return m;
 }
 static void leds(void)

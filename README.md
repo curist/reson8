@@ -11,7 +11,7 @@ doesn't describe any of that. For what it does and how to play it, see [LOOM-8](
 [its manual](https://github.com/charlesvestal/fm1-loom/blob/main/docs/MANUAL.md); some pages and buttons differ here. If you just want a groovebox on
 your FM-1, start with LOOM-8.
 
-<img src="docs/img/screen-beat-playing.png" width="240" alt="A drum pattern playing on the Steps page"> <img src="docs/img/screen-arrange.png" width="240" alt="The Arrange page">
+<img src="docs/img/readme-beat-playing.png" width="240" alt="A drum pattern playing on the Steps page"> <img src="docs/img/readme-arrange.png" width="240" alt="The Arrange page">
 
 *Steps and Arrange, as they look in RESON-8. Both pages are LOOM-8's design and work, with small changes here.*
 
@@ -35,11 +35,19 @@ Compared with LOOM-8 `98ba14c6` (2026-12-24):
 - **Smooth at 320 MHz** is the goal, so a lot of care goes into the audio code. It's ongoing work, and
   [the performance notes](docs/performance.md) say what has helped and what hasn't.
 
-<img src="docs/img/screen-band.png" width="240" alt="The Band page: the eight tracks with their sounds, and the bass sounds before and after T3's"> <img src="docs/img/screen-engine-hybrid.png" width="240" alt="The hybrid engine's page">
+<img src="docs/img/readme-band.png" width="240" alt="The Band page: the eight tracks with their sounds, and the bass sounds before and after T3's"> <img src="docs/img/readme-engine-hybrid.png" width="240" alt="The hybrid engine's page">
 
-The three added themes, paper, phosphor and dusk, on the Band page:
+The nine added themes are based on popular editor palettes, by [the people CREDITS.md thanks](CREDITS.md). On the Band page:
 
-<img src="docs/img/theme-paper.png" width="240" alt="The Band page in the paper theme, dark on cream"> <img src="docs/img/theme-phosphor.png" width="240" alt="The Band page in the phosphor theme, bright on dark green"> <img src="docs/img/theme-dusk.png" width="240" alt="The Band page in the dusk theme, on dark purple">
+<img src="docs/img/theme-monokai.png" width="240" alt="The Band page in the monokai theme, on warm charcoal">
+<img src="docs/img/theme-gruvbox.png" width="240" alt="The Band page in the gruvbox theme, on warm dark grey">
+<img src="docs/img/theme-everforest.png" width="240" alt="The Band page in the everforest theme, on dark green-grey">
+<img src="docs/img/theme-solarized-dark.png" width="240" alt="The Band page in the solarized dark theme, on deep teal">
+<img src="docs/img/theme-one-dark.png" width="240" alt="The Band page in the one dark theme, on slate">
+<img src="docs/img/theme-dracula.png" width="240" alt="The Band page in the dracula theme, on dark slate">
+<img src="docs/img/theme-catppuccin.png" width="240" alt="The Band page in the catppuccin theme, on dark indigo">
+<img src="docs/img/theme-rose-pine.png" width="240" alt="The Band page in the rose pine theme, on near-black purple">
+<img src="docs/img/theme-solarized-light.png" width="240" alt="The Band page in the solarized light theme, on cream, with dark text">
 
 ## Source only
 

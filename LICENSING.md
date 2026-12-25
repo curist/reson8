@@ -68,6 +68,7 @@ of other instruments, are used only descriptively and belong to their owners.
 | sophie in `app/dsp/drumline.c` (`sophie_start`, `sophie_render`) | ported from [Sophie](https://github.com/mestela/schwung-sophie) (`src/dsp/sophie.c`), Copyright (c) 2026 Matt Estela and the digisophie contributors, through SPH-16's port | MIT (below) |
 | `app/dsp/digisophie.c`, `digisophie.h`, `digisophie_sin.inc` (clang) | [digisophie](https://github.com/soejrd/digisophie) (`sophie.c`), Copyright (c) 2026 Matt Estela, unchanged | MIT (below) |
 | `app/dsp/h1/` (the engine h1: TIDE, KNOT, PIP, LAVA, TURBO, KOI, URCHIN, INK, HAUNT and ORBIT) | ported from [h1](https://github.com/jakehandy/h1) `c7734d9` (`core/inst_tide.c`, `inst_knot.c`, `inst_pip.c`, `inst_lava.c`, `inst_turbo.c`, `inst_koi.c`, `inst_urchin.c`, `inst_ink.c`, `inst_haunt.c`, `inst_orbit.c`, `dsp.h`, `mathx.h`, `internal.h`), Copyright (c) 2026 Jake Handy (`app/dsp/h1/LICENSE`) | MIT (below) |
+| Nine themes' colors in `app/pages/state.c` (`THEMES[]`: monokai to solarized light) | after Monokai (Wimer Hazenberg's, in the values of Visual Studio Code's theme), Gruvbox, Everforest, Solarized, One Dark, Dracula, Catppuccin and Rosé Pine (`CREDITS.md` has the links), many of the colors changed or added | MIT (below) |
 
 ## Third-party material
 
@@ -297,6 +298,37 @@ SOFTWARE.
 
 ```
 Copyright (c) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+- Nine of the themes (`app/pages/state.c`) are based on these palettes, each under the MIT License:
+
+```
+Copyright (c) 2015 - present Microsoft Corporation (Visual Studio Code's Monokai theme)
+Copyright (c) Pavel Pertsev (Gruvbox)
+Copyright (c) 2019 sainnhe (Everforest)
+Copyright (c) 2011 Ethan Schoonover (Solarized)
+Copyright (c) 2016 GitHub Inc. (One Dark)
+Copyright (c) 2023 Dracula Theme (Dracula)
+Copyright (c) 2021 Catppuccin (Catppuccin)
+Copyright (c) 2023 Rosé Pine (Rosé Pine)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

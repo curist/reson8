@@ -22,25 +22,26 @@ class Contrast(unittest.TestCase):
     def test_the_ratio(self):
         self.assertAlmostEqual(L.ratio((0, 0, 0), (31, 63, 31)), 21.0)
 
-    def test_six_themes_are_read(self):
-        self.assertEqual(list(L.themes(SRC)), ["tape deck", "blueprint", "b/w", "paper", "phosphor", "dusk"])
+    def test_every_theme_is_read(self):
+        self.assertEqual(list(L.themes(SRC)), ["tape deck", "blueprint", "b/w", "monokai", "gruvbox", "everforest", "solarized dark",
+                                                "one dark", "dracula", "catppuccin", "rose pine", "solarized light"])
 
     def test_blueprint_as_it_was(self):
         bad = self.bad("blueprint", tint=7)
         self.assertEqual(len(bad), 3, bad)
         self.assertTrue(all("step with notes" in b for b in bad), bad)
 
-    def test_a_light_ink_on_paper(self):
-        ink = [L.rgb565(166, 120, 0)] + L.themes(SRC)["paper"]["ink"][1:]
-        self.assertTrue(any("T1's ink and bg" in b for b in self.bad("paper", ink=ink)))
+    def test_a_light_ink_on_a_light_ground(self):
+        ink = [L.rgb565(166, 120, 0)] + L.themes(SRC)["solarized light"]["ink"][1:]
+        self.assertTrue(any("T1's ink and bg" in b for b in self.bad("solarized light", ink=ink)))
 
     def test_two_fills_alike(self):
         self.assertTrue(any("are one color" in b for b in self.bad("b/w", mid=6)))
 
     def test_what_cannot_be_read_is_loud(self):
         for old, new in (("RGB(24, 18, 14), ", ""), ("RGB(24, 18, 14)", "RGB(24, 18, 14) ^ 65535"),
-                         ("RGB(24, 18, 14)", "RGB(24, 18, 256)"), ('{"dusk", ', '{.name = "dusk", '), ("}, 7, 10},", "}, 17, 10},"),
-                         ("RGB(255, 110, 90)", "RGB(255, 0110, 90)"), ("}, 7, 10},", "}, 7, 010},")):
+                         ("RGB(24, 18, 14)", "RGB(24, 18, 256)"), ('{"dracula", ', '{.name = "dracula", '), ("}, 5, 10},", "}, 17, 10},"),
+                         ("RGB(255, 110, 90)", "RGB(255, 0110, 90)"), ("}, 5, 10},", "}, 5, 010},")):
             self.assertIn(old, SRC)
             with self.assertRaises(SystemExit, msg=new):
                 L.themes(SRC.replace(old, new, 1))
@@ -105,7 +106,7 @@ class Contrast(unittest.TestCase):
     def test_the_tree(self):
         r = subprocess.run([sys.executable, "tools/lint_contrast.py"], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("6 themes", r.stdout)
+        self.assertIn("12 themes", r.stdout)
 
 
 if __name__ == "__main__":

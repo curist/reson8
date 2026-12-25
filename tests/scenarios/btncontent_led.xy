@@ -3,8 +3,10 @@
 wait 300
 bandnew keys
 wait 100
-# default on: T1 (the kit) has sends, so its FX button shows the quarter level; LIGHTS is on
+# default on: T1 (the kit) is given an insert, so its FX button shows the quarter level; LIGHTS is on
 expect trk 1
+knob 1 ctype crush
+wait 50
 expect buttons Q-----##------
 tap GLO
 tap SEL
@@ -73,6 +75,8 @@ tap HOME
 wait 50
 bandnew keys
 wait 100
+knob 1 ctype crush
+wait 50
 expect buttons Q.....##......
 tap GLO
 tap SEL
@@ -103,6 +107,8 @@ wait 50
 expect buttons Q.....##......
 bandnew keys
 wait 100
+knob 1 ctype crush
+wait 50
 expect buttons Q.....##......
 # an aux track (COND) shows no content indicators either
 turn ALGO 8

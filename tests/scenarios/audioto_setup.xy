@@ -285,6 +285,8 @@ turn ALGO 1
 expect theme 4
 turn ALGO 1
 expect theme 5
+turn ALGO 6
+expect theme 11
 turn ALGO 1
 expect theme 0
 tap GLO
