@@ -1400,6 +1400,39 @@ static void voice_tail_rate_test(void)
     check(what, wrong == 0 && n[0] > 1000 && n[1] > 1000);
 }
 
+/* the decay on the held sets: a swell to where the note holds, so over 64 it is 64's, sample for sample (it was as loud as
+ * the knob had it, 200 and more at flute's 100), and under it no louder */
+static void held_decay_test(void)
+{
+    static const uint8_t DEC[4] = {64, 100, 127, 20};
+    int sets = 0, same = 1, under = 1;
+    for (int id = 0; id < 16; id++) {
+        const hyb_set_t *set = any_set(id);
+        if (!set || !hyb_held(set))
+            continue;
+        sets++;
+        for (int note = 50; note <= 86; note += 12) {
+            static float x[4][SEC];
+            float pk[4] = {0};
+            for (int d = 0; d < 4; d++) {
+                hyb_par_t p = P0;
+                p.decay = DEC[d];
+                smp_cache_reset(&sc);
+                memset(&hv, 0, sizeof hv);
+                hyb_start(&hv, set, note, 100, &p, (float)note, 0);
+                for (int i = 0; i + SY_CHUNK <= SEC; i += SY_CHUNK)
+                    hyb_render(&hv, &hw, &sc, &p, (float)note, 1, x[d] + i, SY_CHUNK);
+                for (int i = 0; i < SEC / SY_CHUNK * SY_CHUNK; i++)
+                    pk[d] = fmaxf(pk[d], fabsf(x[d][i]));
+            }
+            same &= pk[0] > 0.0f && !memcmp(x[0], x[1], sizeof x[0]) && !memcmp(x[0], x[2], sizeof x[0]);
+            under &= pk[3] <= 1.1f * pk[0];
+        }
+    }
+    check("the held sets: the decay over 64 is 64's", sets >= 4 && same);
+    check("the held sets: the decay under 64 is no louder", sets >= 4 && under);
+}
+
 /* hyb_tune remakes a voice's numbers only when an input moved, so each input is moved alone, before the join and after
  * it, on both tail rates and a held set, and the samples are those of the tune that remade them every chunk (its
  * hashes: a sample that moves here is a change of sound, not a pin to take again) */
@@ -2481,6 +2514,7 @@ int main(void)
     voice_split_tests();
     voice_fresh_tests();
     voice_tail_rate_test();
+    held_decay_test();
     voice_tune_inputs_test();
     voice_restrike_damp_tests();
     voice_restrike_zone_tests();

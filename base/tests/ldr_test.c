@@ -293,8 +293,11 @@ int main(int argc, char **argv)
 #ifdef LDR_CLEAR_END
     {
         const uint32_t n_clear = (LDR_CLEAR_END - FL_APP_END) / 0x1000u;
-        bad += check("the slot switch erased exactly 42 pool sectors",
-                     n_clear == 42u && pool_erases == 42u && all(FL_APP_END, LDR_CLEAR_END, 0xFFu));
+        bad += check("the slot switch erased exactly the pool's sectors",
+#ifdef TEST_POOL_N                                  /* (the app's own figure, from its build) */
+                     n_clear == TEST_POOL_N &&
+#endif
+                     pool_erases == n_clear && all(FL_APP_END, LDR_CLEAR_END, 0xFFu));
         bad += check("neighbours preserved (calibration/presets, FL_AUTO/trim, staging head, USR tail)",
                      all(0xDC000u, 0xE0000u, SEED_BYTE) && all(0xE0000u, 0xE4000u, SEED_BYTE) &&
                      all(0xE5000u, 0xEA000u, SEED_BYTE) &&

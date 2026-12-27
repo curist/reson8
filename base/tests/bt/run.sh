@@ -62,6 +62,8 @@ t bt_coex_packed bt_coex_test.c -DCOEX_PACKED   # the start-up program unpacked 
 t bt_inq bt_inq_test.c
 t bt_crypto bt_crypto_test.c
 t bt_ssp bt_ssp_test.c
+# ba_poll's wait for the device's authentication (bt_acl.c), the Classic stack whole: -w, the HAL is the device's
+t bt_auth_wait bt_auth_wait_test.c -O1 -w -I$T/ble_fake -Ibsp/chip -Ibsp/boards/fm1 -Ibt/br
 t bt_lmp bt_lmp_test.c
 t bt_afh bt_afh_test.c
 # Bluetooth audio under CPU load (bt_ltx.c): CPU0 at 50/100/130/200 % for 10 simulated minutes, the AFH switches met

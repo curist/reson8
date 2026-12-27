@@ -48,7 +48,7 @@ RES_AT = 0x14                                        # its entry: the region's f
 XRES_TYPE = 102                                      # an extra region (felucca-bsp loader/ldr_core.c LDR_XRES_TYPE)
 XRES_MAX = 4                                         # the loader writes the first four (LDR_XRES_MAX)
 XRES_WINDOWS = ((0x93000, 0x97000), (0xE5000, 0xFC000))   # PLAT_XDATA0, PLAT_XDATA1 (the staging between)
-# (RESON-8: the first window is the app's code with this tree's app_end = 0x9F000 and its loader closes it,
+# (RESON-8: the first window is the app's code with this tree's app_end = 0xA3000 and its loader closes it,
 # LDR_X0_HI=LDR_X0_LO; its loader opens X1 at 0xEA000 (LDR_X1_LO), exactly run B -- spec 2026-12-09-flash-map-n8 §3 --
 # so a type-102 entry is written there only; the table stays upstream's)
 SDK = None
@@ -172,7 +172,7 @@ def flash_image(app, key, app_hi=FLASH_SIZE):
     ents = [entry(crc16(app), 0x120, slot, 0x82, 0xFF, 0, "app.bin"),
             entry(crc16(cfg_tool), 0x120 + slot, len(cfg_tool), 0x82, 0xFF, 0, "cfg_tool.bin"),
             # region descriptors; the bytes after the names are SDK packer fields (VM size, "CODE", "AUTO")
-            entry(0xFFFF, 0x9F000, 0x2A000, 0x12, 0x80, 0, bytes.fromhex("564d00ffffffffffffffffff00800000")),
+            entry(0xFFFF, 0xA3000, 0x26000, 0x12, 0x80, 0, bytes.fromhex("564d00ffffffffffffffffff00800000")),
             entry(0xFFFF, 0, app_hi, 0x92, 0x82, 0, bytes.fromhex("5052435400ffffffffffffff434f4445")),
             entry(0xFFFF, 0xDE000, 0x2000, 0x92, 0x80, 0, bytes.fromhex("4254494600ffffffffffffff4155544f")),
             entry(0xFFFF, 0xEA000, 0x12000, 0x92, 0x81, 1, "USR")]

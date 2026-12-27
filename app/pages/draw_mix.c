@@ -281,7 +281,7 @@ static void draw_status(void)
     e = num_s(peak, e);
     bpe_cat(e, S_LIT_12);
     setup_row(LY(2, 1), S_AUDIO_LOAD_2, t);
-    e = num_s((uint32_t)eng_voices, t);
+    e = num_s((uint32_t)eng_voices_shown(), t);
     e = bpe_cat(e, S_OF);
     e = num_s((uint32_t)eng_voices_max, e);
     setup_row(LY(18, 14), S_VOICES, t);
@@ -290,7 +290,7 @@ static void draw_status(void)
     setup_row(50, S_GUARD_TRIPS, t);
     num_s(xr, t);
     setup_row(66, S_DROPOUTS_2, t);
-    setup_row(LY(82, 53), S_VERSION, APP_VERSION);
+    setup_row(LY(82, 53), S_FLASH_READ, plat_flash_read());
     e = num_s((uint32_t)(uh_nst - uh_undone), t);    /* (local fork) the undo stages held, of UNDO_N */
     e = bpe_cat(e, S_LIT_19);
     e = num_s(uh_undone, e);

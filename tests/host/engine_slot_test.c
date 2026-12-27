@@ -469,10 +469,10 @@ static void kit_play(int ef, int mode, int blocks, uint32_t *digest)
  * and 0325646A */
 #define MFR_PIN_KIT 0x2CFBA070u
 #define MFR_PIN_KIT2 0x2CFBA070u
-#define MFR_PIN_SYN 0x59214FE9u
-#define MFR_PIN_SYN2 0x59214FE9u
-#define MFR_PIN_BOTH 0x9FDCCA37u
-#define MFR_PIN_BOTH2 0x9FDCCA37u
+#define MFR_PIN_SYN 0xB63005EFu
+#define MFR_PIN_SYN2 0xB63005EFu
+#define MFR_PIN_BOTH 0xDB7A14CFu
+#define MFR_PIN_BOTH2 0xDB7A14CFu
 /* ---- the master filters' routing (spec 5.3; landing 5b, B8) ----
  * A kit's sends and a synth track's sends reach the effects through s1 / s2 (snd_acc is the block's copy). While a group filter is on or
  * fading the kits' sends (the shared kit's included) are kept apart in the stretch's master output (mix_l + at), filtered with the
@@ -1374,6 +1374,66 @@ static void trim_run_tests(void)
     check("trim: with no ring the first block over the line trims one", none == 1);
 }
 
+/* the tail pool under the guard: it empties and shuts at the second over-budget block in a row, before a trip takes an
+ * effect or a voice, and opens again once the load is down and the guard has let go */
+static int pool_rings(void)
+{
+    int n = 0;
+    for (int i = 0; i < TAIL_N; i++)
+        n += synth_host_tail_note(SY, i) >= 0 && !synth_host_tail_ending(SY, i);
+    return n;
+}
+static int pool_note(int note, uint32_t pct)     /* a grand's note let go, a second in: the slots ringing on after it */
+{
+    engine_key(1, note, 1, 100);
+    for (int b = 0; b < 172; b++)
+        trim_block(pct, 1);
+    engine_key(1, note, 0, 0);
+    trim_block(pct, 1);
+    trim_block(pct, 1);
+    return pool_rings();
+}
+static void pool_guard_tests(void)
+{
+    int k, one, lone, three, two, trip, shut, held, open;
+    er_start(EF_OFF, 66);
+    for (k = 0; k < NPRESETS && strcmp(PRESETS[k].name, "grand"); k++) ;
+    for (int p = 0; k < NPRESETS && p < NTP_SOUND; p++)
+        engine_set(1, p, PRESETS[k].par[p]);
+    engine_set(1, TP_R, 120);
+    one = pool_note(48, 60);
+    trim_block(120, 0);
+    lone = pool_rings();
+    for (k = 0; k < 3; k++)                      /* (a chord let go at once) */
+        engine_key(1, 52 + 4 * k, 1, 100);
+    for (k = 0; k < 172; k++)
+        trim_block(60, 1);
+    for (k = 0; k < 3; k++)
+        engine_key(1, 52 + 4 * k, 0, 0);
+    trim_block(60, 1);
+    trim_block(60, 1);
+    three = pool_rings();
+    trim_block(120, 0);
+    trim_block(120, 0);
+    two = pool_rings();
+    held = guard_shed;
+    trim_block(120, 0);                          /* (the third: the trip) */
+    trip = guard_shed ? pool_rings() : -1;
+    pool_note(57, 60);
+    for (k = shut = 0; k < TAIL_N; k++)
+        shut += synth_host_tail_note(SY, k) == 57;
+    for (k = 0; k < 1200 && guard_shed; k++)
+        trim_block(20, 1);
+    open = pool_note(60, 20);
+    printf("  (the pool under the guard: %d, %d after a lone one; %d, %d after two, %d after three; %d new, %d after)\n", one, lone, three, two, trip, shut,
+           open);
+    check("the pool under the guard: a lone over-budget block leaves a tail alone", one == 1 && lone == 1);
+    check("the pool under the guard: the second in a row ends one tail, the others ring on", three == 3 && two == 2 && !held);
+    check("the pool under the guard: a trip ends one more, not all", trip == 1);
+    check("the pool under the guard: shut while the guard holds, open after", shut == 0 && guard_shed == 0 && open >= 1);
+    engine_key(1, 60, 0, 0);
+}
+
 /* ---- what lifts a quiet signal after the voices (lift_tell): told to the synth by the next block, whichever way a
  * setting moved -- a knob, a load, a MOD lane, a lane's write held while the second core has the master, a send's knob ---- */
 static int lift_now(void)
@@ -1474,6 +1534,52 @@ int main(void)
             if (eng_slot_at(q) && eng_slot_at(q) == eng_slot_at(b))
                 own = 0;
     check("the binding: every place has a slot of its own (both inserts of every track, the two sends, the master)", own);
+
+    /* the tracks whose tails keep their voices: a lock or a MOD lane, in any pattern, on the filter's type or Insert 1's, or
+     * on Insert 1's mix while it is ring or tape, on the LFO's type, on the stretch or on the voice mode */
+    {
+        const uint8_t was = proj.trk[4].par[TP_CTYPE];
+        int k, ok;
+        ok = tails_kept() == 0;
+        lane_alloc(pats.lane, 1, 3, TP_FTYPE, 0);
+        lane_alloc(pats.lane, 2, 0, TP_CTYPE, 70);
+        lane_alloc(pats.lane, 3, 0, TP_CUT, 0);
+        mod_lane_add(pats.lane, 5, 6, TP_FTYPE, LS_STEP);
+        mod_lane_add(pats.lane, 5, MODT_MST, TP_FTYPE, LS_STEP);
+        lane_alloc(pats.lane, 4, 0, TP_CMIX, 0);
+        proj.trk[4].par[TP_CTYPE] = CT_DRIVE;
+        ok &= tails_kept() == (1 << 1 | 1 << 2 | 1 << 6);
+        proj.trk[4].par[TP_CTYPE] = CT_TAPE;
+        ok &= tails_kept() == (1 << 1 | 1 << 2 | 1 << 6 | 1 << 4);
+        lane_alloc(pats.lane, 0, 2, TP_LTYPE, 0);
+        lane_alloc(pats.lane, 5, 2, TP_X1, 0);
+        ok &= tails_kept() == (1 << 1 | 1 << 2 | 1 << 6 | 1 << 4 | 1 << 0 | 1 << 5);
+        lane_alloc(pats.lane, 7, 0, TP_VMODE, 0);
+        ok &= tails_kept() == (1 << 1 | 1 << 2 | 1 << 6 | 1 << 4 | 1 << 0 | 1 << 5 | 1 << 7);
+        for (k = 0; k < NLANE; k++)
+            lane_clear(pats.lane, k);
+        /* the pulse's: its stretch's place is an interval, which its tails follow, but not the ring it turns on */
+        const uint8_t eg = proj.trk[4].par[TP_ENGINE], x3 = proj.trk[4].par[TP_X3];
+        static const uint16_t PP[] = {TP_X1, TP_X2, TP_X3, TP_LX, TP_LDEST, TP_FTYPE, TP_CUT, TP_E3, TP_X4, TP_HPF};
+        for (int e = 0; e < 3; e++)
+            for (int p = 0; p < 10; p++) {
+                proj.trk[4].par[TP_ENGINE] = e ? EG_PULSE : EG_HYBRID;
+                proj.trk[4].par[TP_X3] = e == 2 ? 40 : 0;
+                lane_alloc(pats.lane, 4, 1, PP[p], 0);
+                ok &= tails_kept() == ((e ? p < 6 && (p || e == 2) : p == 0 || p == 5) ? 1u << 4 : 0u);
+                for (k = 0; k < NLANE; k++)
+                    lane_clear(pats.lane, k);
+            }
+        proj.trk[4].par[TP_ENGINE] = eg, proj.trk[4].par[TP_X3] = x3;
+        proj.trk[4].par[TP_CTYPE] = was;
+        lane_alloc(pats.lane, 1, 3, TP_E4, 0);
+        lane_alloc(pats.lane, 2, 0, TP_OCT, 2);
+        mod_lane_add(pats.lane, 5, 6, TP_R, LS_STEP);
+        ok &= tails_kept() == (1 << 1 | 1 << 2 | 1 << 6) << 8;
+        for (k = 0; k < NLANE; k++)
+            lane_clear(pats.lane, k);
+        check("a lock or MOD lane on what a tail doesn't follow keeps the track's notes in their voices", ok && !tails_kept());
+    }
 
     /* the same ask at every place but the pool's twelve blocks: FX I claims first, then FX II, the master and the
      * tracks wait; the host's spelling reaches each place's own slot */
@@ -2580,6 +2686,7 @@ int main(void)
     drum_glide4();
     claim_cost_test();
     trim_run_tests();
+    pool_guard_tests();
     lift_tests();
     fx_job_engine_cases();
     bt_master_glide();

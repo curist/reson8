@@ -119,6 +119,7 @@ def snap(port, reset_worst=True):
         tl = ask(port, 5)                    # the slowest block's timeline (rated-320 engine.h TL_*)
     except TimeoutError:
         tl = None
+    insw = ask(port, 11)                     # the insert probe's slowest block (before its reset; no values without it)
     flat = [x for w in tr for x in (w & 0xFFFF, w >> 16)]
     s = split_part0(ask(port, 0 | (64 if reset_worst else 0)))
     e = ask(port, 1 | (64 if reset_worst else 0))
@@ -127,12 +128,24 @@ def snap(port, reset_worst=True):
     s["trace"] = [flat[i:i + 8] for i in range(0, len(flat), 8)]
     s["vblk"] = vb
     s["tl"] = tl
+    s["insw"] = insw
+    s["ins"] = ask(port, 10)                 # (its running totals: diff's "ins" is their share)
     s["wall"] = time.time()
     return s
 
 
 def _n(v):
     return "n/a" if v is None else v
+
+
+def ins_rows(w, budget):
+    """an insert probe's words (synth.h synth_insprof) as {T1: [Insert 1, Insert 2, post, began, core], .., FX1, FX2}, % of
+    budget; began and core only say something of the slowest block"""
+    pc = lambda t: round(100.0 * t / budget, 3)
+    n = (len(w) - 2) // 4
+    out = {f"T{t + 1}": [pc(w[4 * t]), pc(w[4 * t + 1]), pc(w[4 * t + 2]), pc(w[4 * t + 3] >> 1), w[4 * t + 3] & 1]
+           for t in range(n)}
+    return {**out, "FX1": pc(w[4 * n]), "FX2": pc(w[4 * n + 1])}
 
 
 def diff(a, b):
@@ -157,6 +170,9 @@ def diff(a, b):
             if v >= 0.05:
                 out["eng%d" % h][k] = v
     out["drum"] = [pct(b["drum"][i] - a["drum"][i]) for i in range(len(b["drum"]))]
+    if a.get("ins") and b.get("ins"):        # an XY_INSPROF=1 build
+        out["ins"] = ins_rows([y - x & 0xFFFFFFFF for x, y in zip(a["ins"], b["ins"])], budget)
+        out["insw"] = ins_rows(b["insw"], wb)
     for k in TRAIL:
         out[k] = b.get(k)   # (an older build's shorter reply: absent, None)
     out["trace"] = b.get("trace")
@@ -232,6 +248,12 @@ def vblk_text(vb):
     if len(vb) > 17:                         # the last stretch's
         y = vb[17]
         took += f"; last: core 1 {y & 255}, core 0 {y >> 8 & 255}{' (late)' if y >> 16 & 128 else ''}"
+    if len(vb) > 18 and vb[18]:              # the tail pool's slots
+        for c in (0, 1):
+            t = (vb[18] >> 16 * c & 0xFFFF) / 10.0
+            sums[c] += t
+            if t:
+                parts.append(f"tails c{c} {t:.1f}")
     return (f"{took}, {x >> 24} stretches; voices c0 {sums[0]:.1f} % c1 {sums[1]:.1f} %: " + ", ".join(parts))
 
 

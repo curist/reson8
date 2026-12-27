@@ -15,7 +15,7 @@
  *   a power cut at every flash write of a restore (a program torn in half): after the next boot (rs_boot) the set is
  *     the old one or the new one, whole, never a mix
  *   BACKUP_TEST_APPBUF_STORE (RESON-8): the store's own buffer lent, refused at the first object it stages
- *   BACKUP_TEST_NOROOM: the shipped pool's geometry (RESON-8's app.h: 42 sectors, 56 pooled objects backed up), a
+ *   BACKUP_TEST_NOROOM: the shipped pool's geometry (RESON-8's app.h: 38 sectors, 56 pooled objects backed up), a
  *     store holding more objects than the pool has free sectors, so the restore cannot stage (backup.c rs_late): the
  *     host gone after SEL and a cut at each write leave every object as it was or as backed up, whole, and restoring
  *     again gives the backup; a store and a backup that together hold more objects than the pool, and a pool full of
@@ -33,7 +33,7 @@
 #define FELUCCA_ID "FM-1_1100"
 
 /* the app (its app.h) */
-#ifdef BACKUP_TEST_NOROOM               /* the shipped pool's geometry (RESON-8's app.h: 42 sectors; 56 pooled objects
+#ifdef BACKUP_TEST_NOROOM               /* the shipped pool's geometry (RESON-8's app.h: 38 sectors; 56 pooled objects
                                          * backed up, here the songs and 55 slots): more objects than the pool can stage */
 #define NSLOT 55
 #else
@@ -59,8 +59,8 @@ enum { OBJ_PROJ, OBJ_PANEL, OBJ_SONGS, OBJ_PAT0, OBJ_KEYS = OBJ_PAT0 + NSLOT, OB
 #define APP_STORE_POOL
 #define APP_STORE_POOL_BASE 0x97000u
 #ifdef BACKUP_TEST_NOROOM
-#define APP_STORE_POOL_N 42u
-#define APP_STORE_POOL_OLD 42u
+#define APP_STORE_POOL_N 38u
+#define APP_STORE_POOL_OLD 38u
 #else
 #define APP_STORE_POOL_N 24u
 #define APP_STORE_POOL_OLD 34u
@@ -451,7 +451,7 @@ int main(int argc, char **argv)
     for (uint32_t i = 0; i < 9; i++)
         save(OBJ_PAT0 + i * 2u - (i > 4), 16u + i * 431u, 10 + i);
 #ifdef BACKUP_TEST_NOROOM
-    for (uint32_t i = 16; i < 36; i++)            /* 20 more: 30 pooled objects, with set B's 32 of the 42 sectors */
+    for (uint32_t i = 16; i < 36; i++)            /* 20 more: 30 pooled objects, with set B's 32 of the 38 sectors */
         save(OBJ_PAT0 + i, 64u + i, 40 + i);
 #endif
     snap(&set_a);
@@ -946,7 +946,7 @@ int main(int argc, char **argv)
     }
 #if defined APP_STORE_POOL && defined BACKUP_TEST_NOROOM
     {   /* the store and the backup together hold more objects than the pool has sectors: the backup slots 0..29, the
-         * store 15..54 (15..29 other contents) and KEYS: 56 objects for 42 sectors. The objects the backup holds empty
+         * store 15..50 (15..29 other contents) and KEYS: 52 objects for 38 sectors. The objects the backup holds empty
          * go first, so each of its own finds a sector */
         int bad, n;
         drop_all();
@@ -958,19 +958,19 @@ int main(int argc, char **argv)
         img_n = got_n;
         for (uint32_t i = 0; i < 15; i++)
             save(OBJ_PAT0 + i, 0, 0);
-        for (uint32_t i = 15; i < NSLOT; i++)
+        for (uint32_t i = 15; i < 51; i++)
             save(OBJ_PAT0 + i, 90u + i, 300 + i);
         snap(&set_b);
         bad = cut_each(&set_b, &set_a, 0, &n);
-        printf("  %d flash writes a restore of 30 objects over 40 others\n", n);
+        printf("  %d flash writes a restore of 30 objects over 36 others\n", n);
         check("pool: store + backup past its sectors (rs_late): restored; a cut at each write: each object whole", !bad);
     }
-    {   /* every sector a current copy (41 objects of the backup and KEYS; three of them changed since): no room for any
+    {   /* every sector a current copy (37 objects of the backup and KEYS; three of them changed since): no room for any
          * save, so each object's own copy goes first -- a cut then leaves that one object missing until restoring again */
         int bad, n;
         drop_all();
         save(OBJ_SONGS, 500, 400);
-        for (uint32_t i = 0; i < 40; i++)
+        for (uint32_t i = 0; i < 36; i++)
             save(OBJ_PAT0 + i, 80u + i, 401 + i);
         check("pool full of current copies (no room for a save)", st_pool_room() == 0);
         snap(&set_a);

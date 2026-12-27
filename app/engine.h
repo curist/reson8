@@ -31,8 +31,9 @@ enum { PR_SEQ, PR_SYNTH0, PR_SYNTH1, PR_DRUM, PR_FX, PR_MST, PR_WAIT, PR_FX2, PR
 extern volatile uint32_t eng_prof[ENG_PROF_N], eng_prof_frames, eng_prof_worst[ENG_PROF_N];
 extern volatile uint8_t eng_prof_reset;
 /* the slowest block's voices: [i] its time in permille of the block | (engine | 32 started | 64 core 1 | 128 sounded) << 16;
- * [NVOICE] the first stretch's split k | the first core's units << 8 | the second's << 16 | stretches << 24 */
-extern volatile uint32_t eng_vworst[NVOICE + 2];
+ * [NVOICE] the first stretch's split k | the first core's units << 8 | the second's << 16 | stretches << 24,
+ * [NVOICE + 1] the last stretch's, [NVOICE + 2] the tail pool's time in permille on the first core | the second's << 16 */
+extern volatile uint32_t eng_vworst[NVOICE + 3];
 /* (rated-320) the slowest block's timeline (engine.c tl_cur): the block's words, then a stretch's, in ticks from its start;
  * TL_KP the last stretch's shared kit post done (its tail's first part), TL_LAE the look-ahead's end, TL_MF the last
  * master joined (the output from there) */
@@ -197,7 +198,8 @@ void engine_trk_held(int trk, uint32_t m[4]);            /* the pitches track tr
                                                           * on out) */
 extern volatile uint8_t eng_ghost[NTRK];                 /* a muted track's step that would have played: its velocity
                                                           * (the loudest since the UI took it, and set it to 0) */
-extern volatile uint8_t eng_voices, eng_voices_max;      /* sounding, and the guard's cap */
+extern volatile uint8_t eng_voices, eng_voices_max;      /* sounding (the pool's tails too), and the guard's cap */
+static inline int eng_voices_shown(void) { return eng_voices < NVOICE ? eng_voices : NVOICE; }   /* (of the sixteen, for the pages) */
 extern volatile uint16_t eng_quiet;                      /* blocks in a row the output stayed under -60 dB (to 65535) */
 extern volatile uint32_t eng_guard_count;
 /* PROF part 6: run/average trip counts, last trip's load, average Q8, ahead+1,

@@ -8,8 +8,8 @@ the closure is a race no host test sees (the host renders one core after the oth
 memory a write lands in is the host audit's (own 7: dirty pages, ownership from the call's identity); this lint holds
 the four rules that do not depend on how the code is spelt.
 
-The closures: VOICE_ROOTS (voice_render) and SINK_ROOTS (bus_post, kit_ring, kit_slots: the inner functions of
-synth.h's public sink wrappers synth_bus_out, synth_kit_ring and synth_kit_slots, which bind the track's and the core's
+The closures: VOICE_ROOTS (voice_render, tail_render) and SINK_ROOTS (bus_post, kit_ring, kit_slots: the inner functions
+of synth.h's public sink wrappers synth_bus_out, synth_kit_ring and synth_kit_slots, which bind the track's and the core's
 storage and stay outside; bus_out_any, tap_bus and scope_take by the walk), each followed through every call over
 app/dsp/**/*.{c,h} and base/include/fastmath.h. Rules 1-3 run in two views (tools/csrc.py): the device's defines (DEVICE_DEFINES) and the
 same with XY_VPROF 1, the probe build.
@@ -82,7 +82,9 @@ ROOT = Path(__file__).resolve().parents[1]
 FILES = ("app/dsp/**/*.c", "app/dsp/**/*.h", "base/include/fastmath.h")
 HOST_FILES = ("app/dsp/**/*.c", "app/dsp/**/*.h")
 INCLUDE_DIRS = ("app/dsp", "app/dsp/h1", "base/include")
-VOICE_ROOTS = ("voice_render",)
+VOICE_ROOTS = ("voice_render", "tail_render")
+# a header that is a piece of one .c file (included in its middle, its statics' names used freely): it sees what that file does
+PIECE_OF = {"app/dsp/tail.h": "app/dsp/synth.c", "app/dsp/pulse_tail.h": "app/dsp/synth.c"}
 SINK_ROOTS = ("bus_post", "kit_ring", "kit_slots")
 # synth.h's public sink entries: they take the synth_t (own 5's thin wrappers, outside the closure: each binds its
 # track's and its core's storage, sink_bind, and calls its inner function). A sink root none of these names (an inner
@@ -123,6 +125,8 @@ EXTERNAL = {
     "fm1_cx_own": "its argument, in a register of its own (base/bsp/chip/fm1_fpu.h, an empty inline asm): a value",
     "fm1_cx_sincospi": "the math coprocessor's sin and cos of pi x (base/bsp/chip/fm1_fpu.h, inline asm): its two "
                        "out-parameters, the caller's own locals or the qm_ helper's",
+    "fm1_in_order": "a hold on the compiler's order (base/bsp/chip/fm1_fpu.h, an empty inline asm): its three arguments are "
+                    "the caller's own locals, their values as they were",
     "plat_cycles": "the platform's cycle counter (engine.c sets synth_clock to it): a read",
 }
 EXTERNAL_PREFIX = ("__builtin_",)
@@ -514,10 +518,10 @@ class View:
 
     # ---- scope
     def visible_files(self, rel):
-        """the file and the headers it includes, transitively"""
+        """the file and the headers it includes, transitively (a piece of a .c file: that file's too)"""
         if rel in self._incl:
             return self._incl[rel]
-        out, todo = [], [rel]
+        out, todo = [], [rel, *filter(None, (PIECE_OF.get(rel),))]
         while todo:
             r = todo.pop()
             if r in out or r not in self.src:

@@ -429,18 +429,23 @@ void plat_yield(void)
  * (both from TIMER5); the jack's packets carry cable 1 (midi_uart.c), which the single-jack USB descriptor never
  * does. Bluetooth has its own queue (radio.c, main loop), and its out rings, one a link. */
 /* each port's messages, in and out (plat_midi_count): for the app's MIDI lights and counters */
-static uint32_t midi_n[NPORTS][2], midi_t[NPORTS][2];
+static uint32_t midi_n[NPORTS][2];
+static volatile uint32_t midi_t[NPORTS][2];      /* stamped in interrupts (the render, ALNK0, TIMER5) and the main loop */
 static void midi_counted(int port, int out, uint32_t pkt)
 {
     if ((pkt >> 8 & 0xFFu) >= 0xF8u)             /* clock, start, stop, active sensing: not counted, no light */
         return;
     midi_n[port][out]++;
-    midi_t[port][out] = plat_ms() | 1u;          /* (0: never) */
+    midi_t[port][out] = ms_stamp(plat_ms());          /* (0: never) */
 }
 uint32_t plat_midi_count(int port, int out) { return port >= 0 && port < NPORTS ? midi_n[port][!!out] : 0; }
 uint32_t plat_midi_ago(int port, int out)
 {
-    return port < 0 || port >= NPORTS || !midi_t[port][!!out] ? 0xFFFFFFFFu : plat_ms() - midi_t[port][!!out];
+    uint32_t t;
+    if (port < 0 || port >= NPORTS || !(t = midi_t[port][!!out]))
+        return 0xFFFFFFFFu;
+    /* the stamp first, then the clock: a stamp made between the two reads the other way round is ahead, and wraps */
+    return plat_ms() - t;
 }
 uint32_t plat_midi_out_room(uint32_t to)
 {

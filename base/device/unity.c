@@ -629,3 +629,6 @@ static int cp_obj_read(uint32_t obj, uint32_t off, uint8_t *dst, uint32_t n)   /
 #endif
 #include "app.c"
 #include "main_fm1.c"
+#if FM1B_FLASH_QUAD_TEST
+#include "fm1_flash_quad_stress.h"  /* a test build (tools/flash_quad_stress.py) */
+#endif

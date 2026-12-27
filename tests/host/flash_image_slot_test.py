@@ -5,7 +5,7 @@
   - at app_hi = 0x97000 (the pre-N=8 slot) an app longer than the normal slot comes back byte for byte from the
     decoded app area, padded with 0xFF; app.bin's record declares app_slot(0x97000) and its CRC-16 is over exactly
     those bytes; cfg_tool.bin starts after it with the SDK's bytes; PRCT/CODE is 0 .. 0x97000;
-  - at app_hi = 0x9F000 (app/fm1.toml app_end, N = 8) the same, with the larger slot app_slot(0x9F000);
+  - at app_hi = 0x9F000 (N = 8) and 0xA3000 (app/fm1.toml app_end) the same, with their larger slots;
   - at the default end, an app of APP_SLOT bytes the same, so the normal path stays as it was.
 
 Lost once (93aaaad0): the slot sized the image while APP_SLOT laid it out, so a bigger app_end packed an app whose tail
@@ -72,6 +72,7 @@ def case(label, app_hi, app_len):
 def main():
     case("0x97000, an app 36 B past the normal slot", 0x97000, pk.APP_SLOT + 36)
     case("0x9F000 (N = 8), an app 36 B past the 0x97000 slot", 0x9F000, pk.app_slot(0x97000) + 36)
+    case("0xA3000, an app 36 B past the 0x9F000 slot", 0xA3000, pk.app_slot(0x9F000) + 36)
     case("the default slot, an app of APP_SLOT bytes", pk.FLASH_SIZE, pk.APP_SLOT)
     print(f"flash_image_slot: {len(bad)} failed" if bad else "flash_image_slot: the app area at its slot")
     return 1 if bad else 0

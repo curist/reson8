@@ -87,7 +87,7 @@ run euclid-trial "$PY" tests/host/euclid_trial_test.py   # the Euclid trial's sc
 run instruments sh tests/host/instr_test.sh                 # the region's directory (app/instruments.c): its checks, gen_instruments.py's payload
 # the units' own tests, written beside them (their WAVs in build/host/)
 run mute-echo sh tests/host/mute_echo_test.sh   # the ring that tells a mute's own CC coming back (app/mute_echo.h)
-for t in synth bus mixmute store8 drumline fx efx engine_slot slew seq record factory hybrid undo chords; do
+for t in synth bus mixmute store8 store_move drumline fx efx engine_slot slew seq record factory hybrid undo chords; do
     run "$t" sh "tests/host/${t}_test.sh"
 done
 # the six residual rows against upstream's kernels, frozen (tests/host/efx_ins_ref: 6bcf91c), through the slot runner;
@@ -161,6 +161,9 @@ run dsp-hash sh tests/host/dsp_hash.sh              # (its reference is tracked:
 run dsp-quick env CC="$CC -DSYNTH_QUICK_CHECK" sh tests/host/dsp_hash.sh
 # a held voice's short chunk against the whole one over random playing, every engine (the same check, its own build)
 run chunk sh tests/host/chunk_test.sh
+# the tail pool (app/dsp/tail.h): each decaying preset's tail in a slot against the same tail in its voice, what stays in
+# its voice, the slots' own life, the load's rule; and the same under the sanitizers
+run tail sh tests/host/tail_test.sh
 # felt's long renders, bit for bit (the gate for changes meant to keep its output)
 run felt-hash sh tests/host/hybrid_render.sh check  # (the engine alone: tracked reference)
 run synth-pcm sh tests/host/synth_pcm.sh check      # (the engine through synth.c's slots, caches and mix)
@@ -182,13 +185,28 @@ if [ -f $B/reson8.fwsc ]; then
         cp $OUT/old.fwsc $OUT/old2.fwsc && \
         $CC -w -DFL_APP_END=0x97000u -DLDR_SLOT_SWITCH=1 -o $OUT/ldr_test base/tests/ldr_test.c && \
         $OUT/ldr_test $OUT/old.fwsc $OUT/old2.fwsc"
-    # the N = 8 map (spec §2, §5): the old package at 0x97000 installed over by the new one at 0x9F000: the 42-sector
-    # pool clear [0x9F000, 0xC9000), both packaged runs at 0xC9000/0xEA000, a same-slot reinstall with a nonempty pool,
+    # the N = 8 map (spec §2, §5): the old package at 0x97000 installed over by the new one at app_end: the
+    # pool clear [app_end, 0xC9000), both packaged runs at 0xC9000/0xEA000, a same-slot reinstall with a nonempty pool,
     # an invalid head that clears nothing, and the run B tail rule's first and later sectors
     run update-loader-n8 sh -c "head -c 200000 $B/reson8.bin > $OUT/old_app_n8.bin && \
         $PY base/tools/fm1pkg_make.py $OUT/old_app_n8.bin $B/loader/ota.bin $OUT/old_n8.fwsc --app-end 0x97000 >/dev/null && \
-        $CC -w \$(cat $B/loader/defines.txt) -o $OUT/ldr_test_n8 base/tests/ldr_test.c && \
+        $CC -w \$(cat $B/loader/defines.txt) -DTEST_POOL_N=38u -o $OUT/ldr_test_n8 base/tests/ldr_test.c && \
         $OUT/ldr_test_n8 $OUT/old_n8.fwsc $B/reson8.fwsc"
+    # and from the map before this one, whose area ended at 0x9F000 (spec 2026-12-26-flash-map-n12)
+    run update-loader-n12 sh -c "head -c 200000 $B/reson8.bin > $OUT/old_app_n12.bin && \
+        $PY base/tools/fm1pkg_make.py $OUT/old_app_n12.bin $B/loader/ota.bin $OUT/old_n12.fwsc --app-end 0x9F000 >/dev/null && \
+        $CC -w \$(cat $B/loader/defines.txt) -DTEST_POOL_N=38u -o $OUT/ldr_test_n12 base/tests/ldr_test.c && \
+        $OUT/ldr_test_n12 $OUT/old_n12.fwsc $B/reson8.fwsc"
+    # an install cut off at any flash operation, resumed with the same package (base/tests/ldr_cut_test.c): the package
+    # over one of the slot before this one, the largest of the list below the build's own end. A 29th of the operations
+    # between the ends of each area (coprime with a sector's 17, so every page's turn comes); without the last argument
+    # it takes every one, some five minutes
+    run update-loader-cut sh -c "end=\$(sed -n 's/^-DFL_APP_END=\(0x[0-9a-fA-F]*\)u*\$/\1/p' $B/loader/defines.txt); old=; \
+        for e in 0x93000 0x97000 0x9F000; do [ \$((e)) -ge \$((end)) ] || old=\$e; done; \
+        tail -c 500000 $B/reson8.bin > $OUT/old_app_cut.bin && \
+        $PY base/tools/fm1pkg_make.py $OUT/old_app_cut.bin $B/loader/ota.bin $OUT/old_cut.fwsc --app-end \$old >/dev/null && \
+        $CC -O2 -w \$(cat $B/loader/defines.txt) -o $OUT/ldr_cut_test base/tests/ldr_cut_test.c && \
+        $OUT/ldr_cut_test $OUT/old_cut.fwsc $B/reson8.fwsc 29"
     # the package as installed: the region's bytes, its address and the reset plan (tests/host/flash_map_test.py)
     run flash-map uv run --no-project python tests/host/flash_map_test.py
     # the bootloader's update-request scan: no byte of the app or the region reads as one (tools/check_boot_records.py)
@@ -251,7 +269,7 @@ run lint-voice-path "$PY" tests/lint_voice_path_test.py
 run csrc "$PY" tests/csrc_test.py
 # the integer sinks' headroom (tools/headroom.py, spec 1.4): the contributions' peaks by kind over dsp_hash's cases
 # and the worst cases (hot_mix, sends_fx, ramps), none past a quarter of its sink's limit; each kind's pick by the rule
-# (the track bus: Q8.24). Every demo song: make lint-headroom
+# (the track bus: Q9.23). Every demo song: make lint-headroom
 run headroom sh tests/host/headroom_test.sh
 if command -v emcc >/dev/null 2>&1 && command -v node >/dev/null 2>&1; then   # the browser build, when it can be built
     run emu sh -c "sh build.sh --web >/dev/null && node tests/host/emu_test.mjs $B/emu/app.wasm"
@@ -292,6 +310,9 @@ run kit-silent-pic "$PY" tests/host/kit_silent_pic_test.py "$B/scenarios/kits4"
 run arrange-bars-pic "$PY" tests/host/arrange_bars_test.py "$B/scenarios/arrange_bars"
 # the Song tag band while REC is held: a named project draws the same record-settings tag as an unnamed one
 run songname-render "$PY" tests/host/songname_render_test.py
+# a header message, the undo hint and a touched knob end on time, across the clock's wrap too, and do not come back weeks
+# later (the simulator's clock moved: "uptime MS")
+run uptime "$PY" tests/host/uptime_test.py
 # the slot page's pictures, a row's own against the slot off and every other row's, and moving with the knob it reads
 # (tests/host/slot_pic_test.py: the rows' scenarios' dumps, in the picture's box alone)
 run slot-pic "$PY" tests/host/slot_pic_test.py "$B/scenarios"
@@ -315,6 +336,8 @@ run perf-read-vprof "$PY" tests/perf_read_vprof_test.py
 run perf-read-part0 "$PY" tests/perf_read_part0_test.py
 run lint-prof-reply "$PY" tests/lint_prof_reply_test.py   # PROF part 0 read through split_part0 alone (2026-12-17: a 24-stage reader misread a 37-stage probe)
 run lint-flash-windows "$PY" tests/lint_flash_windows_test.py   # live flash windows stay sliced at 200 us (2026-12-22: a save over BT flickered the lights again)
+run lint-deadline "$PY" tests/lint_deadline_test.py   # a millisecond deadline is never compared as a number (2026-12-26: an old message shown again after the wrap)
+run lint-ms-stamp "$PY" tests/lint_ms_stamp_test.py   # a millisecond clock is never ORed with 1 (2026-12-26: a stamp 1 ms ahead, a 1 s wait skipped)
 # the device readers' --port (perf_read.Port, hw_bench.py's and perf_read.py's): make info's name taken, or refused
 run perf-read-port "$PY" tests/perf_read_port_test.py
 # every page, engine and type, through the layout audit (tools/layout_sweep.py)

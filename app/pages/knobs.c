@@ -616,7 +616,7 @@ static void draw_knobs(void)
 {
     knob_t k[4];
     uint32_t h = hash_u(2166136261u, ui.page | (uint32_t)ui.touched << 8), i;
-    int now_touch = plat_ms() < ui.touch_until;
+    int now_touch = to_come(ui.touch_until);
     page_knobs(k);
     for (i = 0; i < 4; i++) {
         h = hash_s(h, k[i].val);

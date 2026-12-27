@@ -16,7 +16,7 @@ never in its call closure and a use of the drums' scratch inside one passed. Her
                              in that text into the part's own file and line
 
 `defines` is a dict NAME -> 0|1, a build's view (the device's: PLAT_HOST 0, SYNTH_QUICK_CHECK 0, SYNTH_COUNT 0,
-XY_VPROF 0, XY_BENCH 0, AUDIT_ON 0 -- DEVICE_DEFINES). A listed name at 0 is not defined (`#ifdef` false, defined() 0, 0 in `#if`).
+XY_VPROF 0, XY_INSPROF 0, XY_BENCH 0, AUDIT_ON 0 -- DEVICE_DEFINES). A listed name at 0 is not defined (`#ifdef` false, defined() 0, 0 in `#if`).
 `#if`/`#ifdef`/`#ifndef`/`#elif`/`#else`/`#endif` nest. A condition is evaluated three-valued (true, false, unknown)
 with short-circuit &&, || and !: one naming no listed define (`__clang__`, `WT_NLEVEL > 1`, `__has_include`, an include
 guard) is unknown, and so is one the listed names cannot decide; an unknown condition keeps every arm and prints a
@@ -27,7 +27,7 @@ import re
 import sys
 from pathlib import Path
 
-DEVICE_DEFINES = {"PLAT_HOST": 0, "SYNTH_QUICK_CHECK": 0, "SYNTH_COUNT": 0, "XY_VPROF": 0, "XY_BENCH": 0,
+DEVICE_DEFINES = {"PLAT_HOST": 0, "SYNTH_QUICK_CHECK": 0, "SYNTH_COUNT": 0, "XY_VPROF": 0, "XY_INSPROF": 0, "XY_BENCH": 0,
                   "AUDIT_ON": 0}
 
 HEAD = re.compile(r"\b(?P<name>[A-Za-z_]\w*)\s*\((?P<params>[^;{}()]*(?:\([^()]*\)[^;{}()]*)*)\)\s*\{")

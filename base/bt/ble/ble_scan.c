@@ -88,7 +88,8 @@ static int sc_find(const struct ble_scan_tab *t, const uint8_t *a, uint8_t rnd)
 }
 
 /* a free slot, else the oldest unconfirmed one; a BLE-MIDI device may also take the slot of the listed device heard
- * least recently when that one is not heard for 2 s. -1: none */
+ * least recently when that one is not heard for 2 s. -1: none. Ages, never stamps, are compared: the clock wraps, and
+ * no seen_ms is ahead of now_ms (ble_scan_add's own, from the same clock) */
 static int sc_slot(const struct ble_scan_tab *t, int midi, uint32_t now_ms)
 {
     uint32_t i;
@@ -97,9 +98,9 @@ static int sc_slot(const struct ble_scan_tab *t, int midi, uint32_t now_ms)
         const struct ble_found *e = &t->e[i];
         if (!e->used)
             return (int)i;
-        if (!e->midi && (un < 0 || e->seen_ms < t->e[un].seen_ms))
+        if (!e->midi && (un < 0 || now_ms - e->seen_ms > now_ms - t->e[un].seen_ms))
             un = (int)i;
-        if (e->midi && (old < 0 || e->seen_ms < t->e[old].seen_ms))
+        if (e->midi && (old < 0 || now_ms - e->seen_ms > now_ms - t->e[old].seen_ms))
             old = (int)i;
     }
     if (un >= 0)

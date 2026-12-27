@@ -116,6 +116,10 @@ diff -ru -x bsp build/upstream-base base
   full level or MASTER's (`uac_render_gain`, `uac_bt_local`, `APP_GAIN_REBASE`).
 - **LEDs**: a quarter level (`plat_lights_qtr`), for the content lights.
 - **USB host raw input off** (`FELUCCA_USB_HOST_RAW 0`): nothing here calls it.
+- **Millisecond stamps** (`include/ms_stamp.h`): `ms_stamp`, never ahead of the clock, where upstream ORs the clock with
+  1 (`bt_acl.c`, `plat_fm1.c`, `plat_host.c`, `sd_fs.c`, `sd.c`). `tools/lint_ms_stamp.py` holds it.
+- **`plat_midi_ago`** (`plat_fm1.c`): the stamp is read before the clock (`midi_t` is volatile), so an interrupt's stamp
+  between the two can't wrap the age.
 
 ### `base/`: Bluetooth
 
@@ -129,6 +133,8 @@ diff -ru -x bsp build/upstream-base base
   `bt_sbc_test.c` pins the bytes.
 - **Two BLE driver fixes** (`ble_hw_wl82.c`): the event counter's wrap at 65535, and no new link while the engine is
   still busy. Drop ours when upstream has them.
+- **A full scan list across the clock's wrap** (`ble_scan.c`): the slot given up is chosen by age, not by stamp;
+  `tests/bt/ble_scan_test.c` pins it.
 - **No radio VM reader**: `ble_vm.c` is gone, and the trims are fm1-base's constants (`ble_rf_trims.h`, `OWN_TRIMS`).
 - **Logs**: a stream starting and ending is logged; a `FM1B_BT_LOG` build's reboot is `bta 32`.
 
@@ -142,7 +148,7 @@ diff -ru -x bsp build/upstream-base base
   indexes; cycles unrolled to their bound; RAM code read; an unknown call fails; the render's soft interrupts counted.
 - **Restore tool** (`tools/fm1_backup.py`): sends MIDI Stop, keeps a way back and sends the proof.
 - **Simulator** (`host/plat_host.c`): `res 0|1` starts the UI again; the app draws its own splash; the lent USB and
-  Bluetooth audio stand-ins; `plat_host_script`. Linux links `-pthread`.
+  Bluetooth audio stand-ins; `plat_host_script`, `uptime MS` (the clock moved). Linux links `-pthread`.
 - **Tests**: monorepo paths, the suite run side by side by `tests/run_parallel.py --base`, the BSP's tests run from
   `run_tests.sh` (the loader's bounds and USB audio one test a configuration), and the Wi-Fi suite as one test.
 - **Installer** (`web/fm1ota.js`, `web/fm1ports.js`): timings exported for the tests.
@@ -150,10 +156,14 @@ diff -ru -x bsp build/upstream-base base
 ### `base/bsp/`
 
 - **Soft interrupts**: `fm1_irq_soft_pend` and `_clear` (`chip/fm1_irq.h`).
-- **Our own headers**: `chip/fm1_fpu.h` (round to even, and the maths coprocessor) and `chip/fm1_src.h` (the rate
-  converter). Upstream's `fm1_copex.h` is not used.
+- **USB host times** (`chip/usb_host.c`): the last probe's age is unsigned and a retry holds off only while at most
+  500 ms ahead, so neither stops probing once over 24.8 days old; a drive's read timeout is judged with the interrupts
+  off, so the tick can't restamp a packet between the clock's read and the stamp's. `tests/usb_host_test.c` pins them.
+- **Our own headers**: `chip/fm1_fpu.h` (round to even, the maths coprocessor, and `fm1_in_order`, which keeps an
+  unrolled loop's turns in order) and `chip/fm1_src.h` (the rate converter). Upstream's `fm1_copex.h` is not used.
 - **Loader windows** (`loader/ldr_core.c`): X0 closed, X1 open at `0xEA000` for run B, and `ldr_tail_ok` before each
   program there.
+- **Flash read mode** (`fm1_flash_quad.h`, `main_fm1.c` `fq_boot`, `flash_quad` in `fm1.toml`): the window read in quad I/O after a check at each start.
 - **Flash** (`fm1_flash.h`, `fm1_flash_api.h`, `fm1_flash_slice.h`): an erase that a reset left suspended is resumed at the
   start (`fls_boot_resume`); the `FL_ERASE_JOB` hook.
 - **USB audio** (`chip/usb.c`): the ten-channel ring is lent by the app (`FELUCCA_UAC_MEM`); unlent, it sends silence.

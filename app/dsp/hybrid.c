@@ -1038,6 +1038,9 @@ void hyb_start(hyb_voice_t *h, const hyb_set_t *s, int note, int vel, const hyb_
     h->exc = 0;
     h->zi = (uint8_t)zi;
     h->held = (uint8_t)hyb_held(s);
+    if (h->held && h->decayk > 1.0f)                 /* (its stages are a swell to where it holds: more of it is only louder,
+                                                      * without a limit) */
+        h->decayk = 1.0f;
     z = hyb_zrow(s, zi);
     h->zoff = hyb_row32(z + 12);                     /* (hyb_z_off, hyb_z_n) */
     h->an = hyb_row32(z + 16);
@@ -2206,4 +2209,334 @@ int hyb_render(hyb_voice_t *h, hyb_work_t *w, smp_cache_t *c, const hyb_par_t *p
                int m)
 {
     return hyb_render_at(h, w, c, p, semis, held, out, m, 0);
+}
+
+/* ---- a released note in the tail pool (hybrid.h hyb_slot_t) ---- */
+/* a voice or a slot seen from its partial q: that one stands first in each float array, so one register reaches all of them (an
+ * index apiece is an address apiece, most of them on the stack) */
+#define HYB_FROM(T, z, q) ((T *)(void *)((float *)(uintptr_t)(z) + (q)))
+/* the damper's gain a tail sample (hyb_dstep, two output samples) */
+static __attribute__((minsize, noinline)) float hyb_slot_damp(int note, int damper)
+{
+    const float sig = note < 89 ? hyb_sigma(note) * (127.0f - (float)damper) * (1.0f / 63.0f) : 0.0f;
+    const float d = sig > 0.0f ? qm_decay(sig * (0.115129255f / HYB_OUT)) : 1.0f;
+    return d * d;
+}
+/* the release a tail sample, from a sub-block's: the 8th root */
+static __attribute__((minsize, noinline)) float hyb_slot_rel(float rel)
+{
+    return qm_sqrt_fine(qm_sqrt_fine(qm_sqrt_fine(rel)));
+}
+static __attribute__((minsize, noinline)) float hyb_slot_fall(float r)   /* a cell of 32 samples at radius r */
+{
+    for (int i = 0; i < 5; i++)
+        r *= r;
+    return r;
+}
+/* partial q's radius now: a beating one's is its cell's */
+static inline __attribute__((always_inline)) float hyb_slot_rad(const hyb_slot_t *z, int q) { return q < z->nb ? z->rc[q] : z->r[q]; }
+/* partial q's radius, its phase kept (yp is Re(z / p)) */
+static __attribute__((minsize, noinline)) void hyb_slot_rad_set(hyb_slot_t *z, int q, float r)
+{
+    z->yp[q] *= hyb_slot_rad(z, q) / r;
+    if (q < HYB_MAX_BEAT)                            /* (the others there too: a pass reads three from one place) */
+        z->rc[q] = r;
+    if (q >= z->nb)
+        z->r[q] = r;
+}
+#define HYB_SLOT_STAGE 5.8f                      /* nepers: a change of rate this far down (-50 dB) is not heard */
+/* a held note's vibrato, for its slot to go on with (without the breath, whose level and drift stand) */
+static __attribute__((minsize, noinline)) void hyb_slot_vib(hyb_slot_t *z, const hyb_voice_t *h, const float *ex)
+{
+    const float dt = (float)SY_CHUNK / HYB_OUT, cents = (float)hyb_z_vdepth(h->s, h->tzi) * 0.25f;
+    const float on = (float)hyb_z_onset(h->s, h->tzi) * 0.01f, full = (float)hyb_z_full(h->s, h->tzi) * 0.01f;
+    z->vph = h->vph;
+    z->vrate = (float)hyb_z_vrate(h->s, h->tzi) * 0.05f * dt;
+    z->ins = 1.0f / fm_maxf(full - on, 1e-3f);
+    z->in = ((float)h->mc * dt - on) * z->ins;
+    z->ins *= dt;
+    z->vdep = cents * (1.0f / 1200.0f);
+    z->mk = h->mk;
+    z->vib = z->vdep * z->mk * fm_clampf(z->in - z->ins, 0.0f, 1.0f) * qm_sin_turns(z->vph - z->vrate + 1.0f);
+    z->x1 = (uint8_t)ex[4];
+    z->mot = (uint8_t)ex[5];
+    z->swell = 0;
+    for (int q = 0; q < h->nk; q++)                  /* (the first to end: the stage between is 10 ms) */
+        if (hyb_on(h, q) && h->pst[q] < 2) {
+            const int k = 1 + (int)(((h->pst[q] ? hyb_e2(h, q) : hyb_e1(h, q)) - h->tsrc) * (1.0f / (SY_CHUNK / 2)));
+            if (k > 0 && (!z->swell || k < z->swell))
+                z->swell = (uint16_t)k;
+        }
+}
+__attribute__((minsize)) int hyb_slot_take(hyb_slot_t *z, const hyb_voice_t *h, const float *ex, float amp, float rel, int late,
+                                            int *ph)
+{
+    const int decay = (int)ex[2], damper = (int)ex[3];
+    float rr, damp, x, in, f0, top = 0.0f;
+    const float g = h->t_gain * h->damp;
+    int q, i, n = 0, back, pos;
+    if (!hyb_is_alone(h))
+        return 0;
+    rr = hyb_slot_rel(rel);
+    damp = hyb_slot_damp(h->note, damper);
+    for (q = 0; q < h->nk; q++) {                    /* (a partial's rate changes twice as it rings, and one may grow
+                                                      * at first: none goes before its last, falling one, unless the
+                                                      * release has it out of hearing by the change, and no song can move
+                                                      * that (late). A beat about as
+                                                      * deep as its partial takes it through zero, which no radius
+                                                      * follows) */
+        if (!hyb_on(h, q))
+            continue;
+        if (q < h->nb && h->bdep[q] > 0.95f)
+            return 0;
+        if (h->held) {                               /* (its swell's stages end together, and then it holds: the slot can) */
+            if (hyb_rate(h, q, 2) != 0.0f)
+                return 0;
+        } else if (h->pst[q] < 2) {
+            const float to = (h->pst[q] ? hyb_e2(h, q) : hyb_e1(h, q)) - h->tsrc;
+            if (late || h->stp[q] == 1.0f || (1.0f - damp * rr) * to < HYB_SLOT_STAGE * h->rho_was)
+                return 0;
+        } else if (h->stp[q] >= 1.0f)
+            return 0;
+    }
+    x = ((float)h->tk - h->tpos) * hyb_ssrc(h);      /* (tail samples at 22,050 Hz the state is ahead of the read) */
+    back = (int)x;
+    *ph = x > (float)back;                           /* (the read is half a sample past this one) */
+    back += *ph;
+    pos = (int)((h->tk - h->cell0) & (h->two ? 15u : 31u)) * (h->two ? 2 : 1) - back;
+    in = pos > 0 ? (float)pos * (1.0f / 32.0f) : 0.0f;   /* (how far the read is into the voice's cell) */
+    f0 = hyb_zone_f0(h->s, h->tzi) * h->rho_was * (1.0f / HYB_RATE22);
+    z->nb = 0;
+    z->lvl = 0.0f;
+    for (i = 0; i < 4 * HYB_KMAX; i++)               /* (a pass of hyb_slot_osc takes three: none of theirs is left over) */
+        z->part[i] = 0.0f;
+    for (q = 0; q < h->nk; q++) {
+        const hyb_voice_t *hq = HYB_FROM(const hyb_voice_t, h, q);
+        hyb_slot_t *zn = HYB_FROM(hyb_slot_t, z, n);
+        float a, b, c = hq->cu[0], s = hq->su[0], m = hq->stp[0], ga = g, most = 1.0f;
+        if (!hyb_on(h, q))
+            continue;
+        hyb_zget(h, q, &a, &b);
+        if (h->two) {                                /* half the angle: the sine first, the cosine from it (its place
+                                                      * near 1 sets a low note's pitch) */
+            const float ch = qm_sqrt_fine(0.5f * (1.0f + c));
+            s = s / (2.0f * ch);
+            c = 1.0f - s * s / (1.0f + ch);
+            m = qm_sqrt_fine(m);
+        }
+        for (i = 0; i < back; i++) {
+            const float t = a * c + b * s;
+            b = b * c - a * s;
+            a = t;
+        }
+        if (q < h->nb) {                             /* (its cells start here, from where the voice's has come to) */
+            const float b0 = hq->br[0], b1 = hq->bi[0];
+            zn->dep[0] = hq->bdep[0];
+            zn->br[0] = b0 + (hq->br2[0] - b0) * in;
+            zn->bi[0] = b1 + (hq->bi2[0] - b1) * in;
+            zn->bcos[0] = hq->bcos[0];
+            zn->bsin[0] = hq->bsin[0];
+            x = 1.0f + zn->dep[0] * zn->bi[0];
+            ga *= x;
+            most = (1.0f + zn->dep[0]) / x;          /* (the level counts a beat at its top) */
+            z->nb++;
+        }
+        if (h->held)
+            z->flick[n] = (int8_t)hyb_prow(h->s, h->tzi, q)[9];
+        a = a * ga * amp;
+        b = b * ga * amp;
+        m = m * damp * rr;
+        z->lvl += qm_sqrt(a * a + b * b) * most;
+        top = fm_maxf(top, m);
+        zn->r[0] = m;
+        zn->co[0] = c;
+        zn->w[0] = hyb_partial_hz(h->s, h->tzi, q, h->stretch_was, f0);
+        if (q < h->nb)
+            zn->rc[0] = m;
+        zn->y[0] = a;
+        zn->yp[0] = (a * c + b * s) / m;
+        n++;
+    }
+    z->n = (uint8_t)n;
+    z->left = 0;
+    for (n = z->nb; n < HYB_MAX_BEAT; n++)           /* (hyb_slot_rad_set) */
+        z->rc[n] = z->r[n];
+    z->fall = hyb_slot_fall(top);
+    z->rel = rel;
+    z->bent = 1.0f;
+    z->dec = (uint8_t)decay;
+    z->dmp = (uint8_t)damper;
+    z->key = h->note;
+    z->held = h->held;
+    if (h->held)
+        hyb_slot_vib(z, h, ex);
+    return z->n;
+}
+/* a cell's turn: the gain of the beating partials of the pass from q over the next 32 samples as their radii */
+static __attribute__((minsize, noinline)) void hyb_slot_cell(hyb_slot_t *z, int q)
+{
+    for (const int end = q + 3; q < end && q < z->nb; q++) {
+        const float br = z->br[q], bi = z->bi[q], b2 = br * z->bsin[q] + bi * z->bcos[q];
+        const float d = (1.0f + z->dep[q] * b2) / fm_maxf(1.0f + z->dep[q] * bi, 0.03f) - 1.0f;
+        z->br[q] = br * z->bcos[q] - bi * z->bsin[q];
+        z->bi[q] = b2;
+        hyb_slot_rad_set(z, q, z->r[q] * (1.0f + d * (1.0f / 32.0f) * (1.0f - d * 0.484375f)));
+    }
+}
+/* an angle in turns -> its cosine, from the half's sine (near 1 it sets a low note's pitch); *sn its sine */
+static __attribute__((minsize, noinline)) float hyb_slot_cos(float w, float *sn)
+{
+    float s, c;
+    qm_sincos_turns(w * 0.5f, &s, &c);
+    *sn = 2.0f * s * c;
+    return 1.0f - 2.0f * s * s;
+}
+static __attribute__((minsize, noinline)) float hyb_slot_ext(const hyb_slot_t *z, float rel, int damper)   /* the fall that is every
+                                                      * partial's, a sample */
+{
+    return hyb_slot_rel(rel) * hyb_slot_damp(z->key, damper);
+}
+__attribute__((minsize)) void hyb_slot_move(hyb_slot_t *z, float kr, float rel, const uint8_t *kb)
+{
+    const int decay = kb ? kb[2] : z->dec, damper = kb ? kb[3] : z->dmp;
+    int q;
+    if (z->held) {                                   /* (as hyb_motion's, without the breath; past half a cent, hyb_tune) */
+        float v;
+        if (kb)
+            z->x1 = kb[4], z->mot = kb[5];
+        z->mk += ((float)z->mot * (1.0f / 64.0f) - z->mk) * HYB_MK;
+        v = z->vdep * z->mk * fm_clampf(z->in, 0.0f, 1.0f) * qm_sin_turns(z->vph);
+        z->in = fm_minf(z->in + z->ins, 1.0f);
+        z->vph += z->vrate * (z->x1 == 64 ? 1.0f : qm_exp2((float)(z->x1 - 64) * (1.0f / 64.0f)));
+        z->vph -= fm_floorf(z->vph);
+        if (kr != 1.0f || fm_fabsf(v - z->vib) > 0.5f / 1200.0f) {
+            kr *= qm_exp2(v - z->vib);
+            for (q = 0; q < z->n; q++) {             /* (its partials' levels with it, in steps as hyb_hold's) */
+                const float k = (float)z->flick[q] * 12.0f, m = HYB_FLICK_MAX;
+                const float g = qm_db2lin(fm_clampf(k * v, -m, m) - fm_clampf(k * z->vib, -m, m));
+                z->y[q] *= g;
+                z->yp[q] *= g;
+            }
+            z->vib = v;
+        }
+        if (z->swell && !--z->swell) {               /* (its partials hold now: the fall is the release's and the damper's) */
+            z->fall = hyb_slot_ext(z, z->rel, z->dmp);
+            for (q = 0; q < z->n; q++)
+                hyb_slot_rad_set(z, q, z->fall);
+            for (q = 0; q < z->n; q++)
+                z->r[q] = z->fall;
+            z->fall = hyb_slot_fall(z->fall);
+        }
+    }
+    if (kr == 1.0f && rel == z->rel && damper == z->dmp)
+        return;
+    {   /* the fall: the release and the damper are every partial's; the decay and the pitch scale each one's own rate, a
+         * new decay only with a new pitch (hyb_moved, hyb_step: a settled partial steps for no other). A held note's
+         * swell goes by neither: it runs in the record's time, at the decay it was struck with */
+        const float ext0 = hyb_slot_ext(z, z->rel, z->dmp);
+        const float ext = rel == z->rel && damper == z->dmp ? ext0 : hyb_slot_ext(z, rel, damper);
+        const float kd = z->held ? 1.0f
+                                 : kr * (kr != 1.0f && decay != z->dec ? qm_exp2((float)(decay - z->dec) * (2.0f / 64.0f)) : 1.0f);
+        float top = 0.0f;
+        for (q = 0; q < z->n; q++) {
+            hyb_slot_t *zq = HYB_FROM(hyb_slot_t, z, q);
+            const float was = zq->r[0], e0 = 1.0f - was / ext0, e = z->held ? e0 : fm_maxf(e0, 0.0f);   /* (one let go as it
+                                                      * still grew stops growing, but a swell) */
+            const float l = -kd * e * (1.0f + e * (0.5f + e * (1.0f / 3.0f)));
+            const float r = (1.0f + l * (1.0f + l * (0.5f + l * (1.0f / 6.0f)))) * ext;
+            hyb_slot_rad_set(z, q, q < z->nb ? zq->rc[0] * r / was : r);
+            zq->r[0] = r;
+            top = fm_maxf(top, r);
+        }
+        z->fall = hyb_slot_fall(top);
+        z->rel = rel;
+        z->dmp = (uint8_t)damper;
+    }
+    if (kr != 1.0f) {                                /* the angles, each partial's place and its fall kept */
+        const float was = z->bent;
+        z->dec = (uint8_t)decay;
+        z->bent = was * kr;
+        for (q = 0; q < z->n; q++) {
+            hyb_slot_t *zq = HYB_FROM(hyb_slot_t, z, q);
+            const float r = hyb_slot_rad(z, q), w = zq->w[0] * z->bent;
+            float s, b;
+            hyb_slot_cos(zq->w[0] * was, &s);
+            if (s < 1e-6f)
+                continue;
+            b = (zq->yp[0] * r - zq->y[0] * zq->co[0]) / s;
+            zq->co[0] = hyb_slot_cos(w, &s);
+            if (w >= 0.5f)                           /* (past what 22,050 Hz holds: silent) */
+                zq->y[0] = b = 0.0f;
+            zq->yp[0] = (zq->y[0] * zq->co[0] + b * s) / r;
+        }
+    }
+}
+/* m samples of the three partials at p (y, yp, r and co, each HYB_KMAX on from the last), their radii at r, added to o. Three
+ * hold every register but two (four at a time had 18 stack accesses in 63 instructions), so the compiler is kept from
+ * working ahead */
+#ifdef PLAT_HOST
+#define IN_ORDER(a, b, c) ((void)0)
+#else
+#define IN_ORDER(a, b, c) fm1_in_order(&a, &b, &c)
+#endif
+static __attribute__((noinline)) void hyb_slot_osc(float *p, const float *r, float *o, int m)
+{
+    const float r0 = r[0], r1 = r[1], r2 = r[2];
+    const float ka = 2.0f * r0 * p[3 * HYB_KMAX], la = r0 * r0, kb = 2.0f * r1 * p[3 * HYB_KMAX + 1], lb = r1 * r1,
+                kc = 2.0f * r2 * p[3 * HYB_KMAX + 2], lc = r2 * r2;
+    float a = p[0], A = p[HYB_KMAX], b = p[1], B = p[HYB_KMAX + 1], c = p[2], C = p[HYB_KMAX + 2];
+    const float *const end = o + (m & ~3);
+#define ONE(i, a, b, c, A, B, C) \
+        o[i] += a + b + c; \
+        IN_ORDER(A, B, C); \
+        A = ka * a - la * A; \
+        B = kb * b - lb * B; \
+        C = kc * c - lc * C
+#pragma clang loop unroll(disable)
+    for (; o < end; o += 4) {
+        ONE(0, a, b, c, A, B, C);
+        ONE(1, A, B, C, a, b, c);
+        ONE(2, a, b, c, A, B, C);
+        ONE(3, A, B, C, a, b, c);
+    }
+#pragma clang loop unroll(disable)
+    for (m &= 3; m > 0; m--, o++) {
+        float x;
+        o[0] += a + b + c;
+        x = ka * a - la * A, A = a, a = x;
+        x = kb * b - lb * B, B = b, b = x;
+        x = kc * c - lc * C, C = c, c = x;
+    }
+#undef ONE
+    p[0] = a, p[HYB_KMAX] = A;
+    p[1] = b, p[HYB_KMAX + 1] = B;
+    p[2] = c, p[HYB_KMAX + 2] = C;
+}
+_Static_assert(offsetof(hyb_slot_t, yp) - offsetof(hyb_slot_t, part) == 4 * HYB_KMAX &&
+                   offsetof(hyb_slot_t, r) - offsetof(hyb_slot_t, part) == 8 * HYB_KMAX &&
+                   offsetof(hyb_slot_t, co) - offsetof(hyb_slot_t, part) == 12 * HYB_KMAX, "hyb_slot_osc reads them from one pointer");
+/* a pass with a beating partial stops at the cell's end, the others go straight through */
+void hyb_slot_run(hyb_slot_t *z, float *t, int m)
+{
+    const int left = z->left, turn = left < m;
+    int q, i;
+    for (i = 0; i < m; i += 4)
+        t[i] = t[i + 1] = t[i + 2] = t[i + 3] = 0.0f;
+    if (turn)
+        z->lvl *= z->fall;
+    for (q = 0; q < z->n; q += 3) {                  /* (unused partials are zeros) */
+        float *const p = z->part + q;
+        const float *r = p + 2 * HYB_KMAX;
+        int at = 0;
+        if (q < z->nb) {
+            r = z->rc + q;
+            if (turn) {
+                hyb_slot_osc(p, r, t, left);
+                hyb_slot_cell(z, q);
+                at = left;
+            }
+        }
+        hyb_slot_osc(p, r, t + at, m - at);
+    }
+    z->left = (uint8_t)((left - m) & 31);
 }

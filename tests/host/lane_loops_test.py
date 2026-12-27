@@ -18,6 +18,8 @@ REVIEWED = {
                    "expect_more": 1,                             # (expect euc: lane_val of LANE_EUC, trk and pat exact, never
                                                                   #  a MOD lane's; euclid.xy)
                    "song_cmd": 3},                                # (lanefill's bound, rawlane's free place)
+    "app/engine.c": {"tails_kept": 1},                            # (lane_is_mod first: its target, the master none;
+                                                                  #  engine_slot_test)
     "app/pages/mod_view.c": {"mv_take": 1},                       # (mod_lane[i] % NLANE: an index into lrt, bounded)
     "app/pages/knob_text.c": {"eu_get": 1},                       # (Euclid's lane by trk and LANE_EUC: never a MOD
                                                                   #  lane's; euclid_page.xy)

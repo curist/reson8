@@ -608,7 +608,8 @@ static void ins_cases(void)
  * it had; the places named above are those of their day.
  * (the engines' order: vox before frames) VOX's fifteen rows move with it, each with the partner it had.
  * (HAUNT) a hundred and seventy-three: its eight are the list's last, each with the preset seven places before it.
- * (ORBIT) a hundred and eighty: its seven are the list's last, by the same rule. */
+ * (ORBIT) a hundred and eighty: its seven are the list's last, by the same rule.
+ * (VOX's softer voices) a hundred and eighty-seven: added after ORBIT, so ORBIT's seven are their partners, in order. */
 static const char *const PARTNER[] = {   /* (NPRESETS: checked where it is used) */
     "bass",                                               /* grand */
     "turbo night",                                        /* ep200 */
@@ -666,6 +667,8 @@ static const char *const PARTNER[] = {   /* (NPRESETS: checked where it is used)
     "sour pair",                                          /* seraph */
     "seraph",                                             /* bloom */
     "vox keys",                                           /* pulse choir */
+    "orbit drift",                                        /* far choir */
+    "orbit hole",                                         /* low swell */
     "aah pad",                                            /* vox keys */
     "alto",                                               /* velvet vox */
     "ooh choir",                                          /* dew */
@@ -674,6 +677,11 @@ static const char *const PARTNER[] = {   /* (NPRESETS: checked where it is used)
     "monastery",                                          /* soul chop */
     "soft brass",                                         /* hum lead */
     "duck dive",                                          /* alto */
+    "nebula",                                             /* far aah */
+    "pulsar",                                             /* low voice */
+    "orbit comet",                                        /* closed hum */
+    "quasar",                                             /* murmur */
+    "orbit radio",                                        /* light voice */
     "hum lead",                                           /* undertone */
     "wave lead",                                          /* frames */
     "noise perc",                                         /* glass keys */
@@ -1124,8 +1132,11 @@ static void set_up_locked(void)
             const tp_info_t *in = tp_info(p, par[0][TP_ENGINE]);
             if ((p >= TP_DRUM0 && tp_lock2_at(p) < 0) || p == TP_ENGINE || !in || in->hi <= in->lo)
                 continue;
-            const int mid = (in->lo + in->hi + 1) / 2;
-            synth_lock(S, 0, p, par[0][p] < mid ? (mid + in->hi + 1) / 2 : in->lo);
+            /* (vox's line stands for the sound from before soft, close and BODY past 127: vox_cases has theirs) */
+            if (E[k].eg == EG_VOX && (p == TP_X3 || p == TP_X4))
+                continue;
+            const int hi = E[k].eg == EG_VOX && p == TP_E2 ? 127 : in->hi, mid = (in->lo + hi + 1) / 2;
+            synth_lock(S, 0, p, par[0][p] < mid ? (mid + hi + 1) / 2 : in->lo);
             synth_note_on(S, 0, 55 + q % 7, 90, 0, ++tag);   /* (a start hears what a held voice does not) */
             if (q % 8 == 0)
                 synth_note_on(S, 1, 40, 100, 0, 1000);
@@ -1213,6 +1224,56 @@ static void set_up_thrown(void)
     }
     out("set-up thrown");
     ins_clean();
+}
+/* one VOX track over the blocks a case needs: notes joined, struck again and let go. mono: legato, else poly */
+static void vox_case(const char *name, int legato)
+{
+    par[0][TP_VMODE] = legato ? VM_LEGATO : VM_POLY;
+    par[0][TP_PORTA] = legato ? 40 : 0;
+    synth_init(S, par);
+    synth_tempo(S, 120.0f);
+    hash_init();
+    synth_note_on(S, 0, 57, 100, 0, 1);
+    synth_blocks(30);
+    synth_note_on(S, 0, legato ? 64 : 57, 80, 0, 2);     /* (joined; or the same key struck again) */
+    synth_blocks(30);
+    synth_note_off(S, 0, 1);
+    synth_note_off(S, 0, 2);
+    synth_blocks(20);
+    synth_note_on(S, 0, 60, 110, 0, 3);
+    synth_blocks(20);
+    out(name);
+}
+static void vox_sound(int body)
+{
+    for (int t = 0; t < NTRK; t++)
+        sound_default(par[t], EG_VOX);
+    par[0][TP_E2] = (uint8_t)body;
+    par[0][TP_R] = 70;
+}
+static void vox_cases(void)
+{
+    vox_sound(64);
+    par[0][TP_X1] = 80;                          /* (breath) */
+    vox_case("vox air legato", 1);
+    vox_sound(64);
+    vox_case("vox restrike", 0);
+    vox_sound(120);                              /* the LFO and the envelopes ask BODY for more than 127: held there */
+    par[0][TP_LTYPE] = LT_WAVE; par[0][TP_LDEST] = LD_SYNTH; par[0][TP_LX] = 1; par[0][TP_LAMT] = 127; par[0][TP_LSPEED] = 70;
+    vox_case("vox body lfo", 0);
+    vox_sound(100);
+    menv_set(0, TP_E2, 30, 70, 90, 60, 127, 0);
+    menv_set(1, TP_E2, 60, 60, 40, 60, 127, 1);
+    vox_case("vox body menv", 1);
+    vox_sound(80);                               /* soft, and the mouth closing and opening under the LFO */
+    par[0][TP_X3] = 86; par[0][TP_X4] = 58;
+    par[0][TP_LTYPE] = LT_WAVE; par[0][TP_LDEST] = LD_FREE; par[0][TP_LX] = 7; par[0][TP_LAMT] = 100; par[0][TP_LSPEED] = 70;
+    vox_case("vox soft close", 1);
+    vox_sound(180);                              /* a small singer, an LFO and an envelope through 127 and on to 200 */
+    par[0][TP_LTYPE] = LT_WAVE; par[0][TP_LDEST] = LD_SYNTH; par[0][TP_LX] = 1; par[0][TP_LAMT] = 110; par[0][TP_LSPEED] = 70;
+    vox_case("vox body 200 lfo", 0);
+    menv_set(0, TP_E2, 30, 70, 90, 60, 24, 0);
+    vox_case("vox body 200 menv", 0);
 }
 static void menv_cases(void)
 {
@@ -2238,6 +2299,7 @@ static void felt_rates_case(void)
 
 int main(void)
 {
+    synth_host_tails = 0;    /* (the voices' own sound to its end; the tail pool's is tail_test.c's) */
     const char *dp = getenv("DSP_HASH_DUMP");
     if (dp && *dp) {
         char ip[512];
@@ -2270,6 +2332,7 @@ int main(void)
     master_fx_cases();
     master_filter_cases();
     menv_cases();
+    vox_cases();
     lfo_ext_cases();
     h1_lock_cases();
     felt_rates_case();

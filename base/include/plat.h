@@ -9,6 +9,7 @@
  * framebuffer on the host) and gfx.c on top. */
 #pragma once
 #include <stdint.h>
+#include "ms_stamp.h"                  /* ms_stamp: a "since when" stamp, 0 for none */
 
 /* big zero-initialised buffers go in the .pool RAM region on the device */
 #ifdef PLAT_HOST
@@ -747,6 +748,9 @@ void plat_usb_audio_full(int on);
 /* Bluetooth audio full: 1, the Bluetooth feed renders at full level (4096) while the FM-1's own output stays at MASTER;
  * 0, the feed follows MASTER. It only acts while the Bluetooth feed is ready */
 void plat_bt_audio_full(int on);
+/* how this start reads the flash window: "EBh" (quad I/O: fm1.toml flash_quad), or "6Bh" and why it is not EBh ("6Bh, fault":
+ * a crash or a watchdog reset, until power-off). Set before app_init, the same until the next start. Host: "EBh" */
+const char *plat_flash_read(void);
 /* USB audio's counters since the start (an app with APP_USB_STATS: its own page of them; felucca-bsp's uac): the input
  * (the computer records: packets sent, ring run dry, ring full, an IN token that found nothing, the computer stopped
  * reading), the output's fields (0 here: usb_audio_out is off) and the alt settings the computer chose (0: no

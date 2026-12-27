@@ -1,29 +1,29 @@
 {
- "about": "tools/lofi_ref.py --capture: the five rows of tools/chip_ladder.py's `faithful` page - their LOFI patches on our `lofi/float` rung inside the default hybrid voice, dry and summed to mono at 44.1 kHz by tools/render_par.sh - as the SHA-256 of each row's render. The compiler: Apple clang version 21.0.0 (clang-2100.3.34.2) Re-baselined 2026-11-29 (the track bus, landing 2a): the level's product moved from each voice's gain to the bus, a reassociation of the same computation, so the four rows that matched re-rendered through their factory presets on this compiler - the largest sample difference against the previous build was 5.36e-7, -125.4 dBFS from full scale (PULSE LD), the settled stretches -141 dBFS. STEP LEAD's hash is still the rung's capture and still differs on purpose. Re-baselined 2026-12-10 (the data-centric render, step 3: a track's bus as a Q8.24 integer sink, each voice's contribution rounded to nearest even): the four rows re-rendered through their factory presets; the largest sample difference against the parent build was 5.96e-8, -144.5 dBFS (PULSE LD, ARP 8BIT, WAVE LEAD; WAVE BASS 2.98e-8). Re-baselined 2026-12-10 again (step 4: the melodic group's pair and sends a Q12.20 integer sink, each track's post rounded to nearest even into it): the four rows re-rendered through their factory presets; the largest sample difference against step 3's merge (f7e524fa) was 4.77e-7, -126.4 dBFS, half a Q12.20 step (PULSE LD, WAVE BASS, ARP 8BIT; WAVE LEAD 4.71e-7). Re-baselined 2026-12-17 (the cheap-maths sweep: app/dsp/qmath.h on every audio-path site -- the envelopes' times and multipliers, the filter's coefficients, the pan law; a sound change by design, not a reassociation): the four rows re-rendered through their factory presets; in dsp_hash, the four presets' cases against the parent build were level 0.0009 dB at most, the difference 79 dB under the signal or more, bands 0.0032 dB, pitch 0.02 cents (ARP 8BIT the largest; tools/drift.py), the same against exact maths. Re-baselined 2026-12-23 (the amp envelope's release ends at -60 dB, was -80: synth.c AMP_TAIL_END): the four rows re-rendered through their factory presets. A voice's phase runs on in its slot from note to note, so a release that ends sooner starts the next note at another phase and the samples differ from there; the 50 ms levels move 0.2 dB at most, but WAVE BASS's (65 Hz, three cycles to a window) 0.5 dB while it holds and more in its release.",
+ "about": "tools/lofi_ref.py --capture: the five rows of tools/chip_ladder.py's `faithful` page - their LOFI patches on our `lofi/float` rung inside the default hybrid voice, dry and summed to mono at 44.1 kHz by tools/render_par.sh - as the SHA-256 of each row's render. The compiler: Apple clang version 21.0.0 (clang-2100.3.34.2) Re-baselined 2026-11-29 (the track bus, landing 2a): the level's product moved from each voice's gain to the bus, a reassociation of the same computation, so the four rows that matched re-rendered through their factory presets on this compiler - the largest sample difference against the previous build was 5.36e-7, -125.4 dBFS from full scale (PULSE LD), the settled stretches -141 dBFS. STEP LEAD's hash is still the rung's capture and still differs on purpose. Re-baselined 2026-12-10 (the data-centric render, step 3: a track's bus as a Q8.24 integer sink, each voice's contribution rounded to nearest even): the four rows re-rendered through their factory presets; the largest sample difference against the parent build was 5.96e-8, -144.5 dBFS (PULSE LD, ARP 8BIT, WAVE LEAD; WAVE BASS 2.98e-8). Re-baselined 2026-12-10 again (step 4: the melodic group's pair and sends a Q12.20 integer sink, each track's post rounded to nearest even into it): the four rows re-rendered through their factory presets; the largest sample difference against step 3's merge (f7e524fa) was 4.77e-7, -126.4 dBFS, half a Q12.20 step (PULSE LD, WAVE BASS, ARP 8BIT; WAVE LEAD 4.71e-7). Re-baselined 2026-12-17 (the cheap-maths sweep: app/dsp/qmath.h on every audio-path site -- the envelopes' times and multipliers, the filter's coefficients, the pan law; a sound change by design, not a reassociation): the four rows re-rendered through their factory presets; in dsp_hash, the four presets' cases against the parent build were level 0.0009 dB at most, the difference 79 dB under the signal or more, bands 0.0032 dB, pitch 0.02 cents (ARP 8BIT the largest; tools/drift.py), the same against exact maths. Re-baselined 2026-12-23 (the amp envelope's release ends at -60 dB, was -80: synth.c AMP_TAIL_END): the four rows re-rendered through their factory presets. A voice's phase runs on in its slot from note to note, so a release that ends sooner starts the next note at another phase and the samples differ from there; the 50 ms levels move 0.2 dB at most, but WAVE BASS's (65 Hz, three cycles to a window) 0.5 dB while it holds and more in its release. Re-baselined 2026-12-26: the track bus from Q8.24 to Q9.23 (24 contributions, the tail pool's eight slots): each voice's samples rounded one bit sooner, -138 dBFS.",
  "rows": [
   {
    "label": "PULSE LD",
    "preset": 0,
    "events": "0:60:100:600 700:63:100:600 1400:67:100:600 2100:72:100:900",
-   "sha256": "868f86d423b9069560d87c896fa84a3deb23356d6fc32a9266640cada0c14bf0"
+   "sha256": "676e11cbd188f8077647c0bf7d4d4156a051e3a5a561923223c21ec30e8f02fc"
   },
   {
    "label": "WAVE BASS",
    "preset": 1,
    "events": "0:36:100:400 450:36:100:400 900:43:100:400 1400:36:100:800",
-   "sha256": "649a58a5a697041a263630a03736f5c3ba69d4c8bcfaa4bc0b9e880a75844225"
+   "sha256": "2bc4ff6dbd1921501243eeebb5d285d5380f6b351ce84ac5f1530fa1c5ee7f47"
   },
   {
    "label": "ARP 8BIT",
    "preset": 2,
    "events": "0:60:100:105 125:64:100:105 250:67:100:105 375:72:100:105 500:60:100:105 625:64:100:105 750:67:100:105 875:72:100:105 1000:60:100:105 1125:64:100:105 1250:67:100:105 1375:72:100:105",
-   "sha256": "52be5c73814ace6e840be0cea0f5f46f7a75b679f3ea9cee14d3f014bba60ca1"
+   "sha256": "3032ce5b26a7518e93a7e9274322868a20892d0bf39be9e7da1fd41ac8be884b"
   },
   {
    "label": "WAVE LEAD",
    "preset": 3,
    "events": "0:67:100:900 1000:65:100:900 2000:64:100:1200",
-   "sha256": "ff830e71c9fb2dc3e24c240399725a0c3f893595f84637c21e14eac178806bc1"
+   "sha256": "c815068903a5c48102c4e4ffc6703624a33da0f7d4b05beb2ee6711030fa2406"
   },
   {
    "label": "STEP LEAD",

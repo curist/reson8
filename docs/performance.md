@@ -49,12 +49,23 @@ beside the lists in `size_fns.py`.
 The compiler inlines what a function calls, so go by the built size and not the function's own. The build prints the free RAM, and fails below
 its reserve (`pool_spare`).
 
+## The flash's read mode
+
+A cache miss waits for the flash. RESON-8 reads it in quad I/O (`EBh`), which sends the address on four wires; the bootloader's mode (`6Bh`) sends it on
+one. A miss at a scattered address costs about 80 cycles less, and one line after another costs the same. With one build switched between the two,
+Halation's mean went from 55.5 to 53.9 %.
+
+Each start compares 254 lines in both modes before any code runs in the new one, and goes back if one differs. After a crash or a watchdog reset
+RESON-8 stays in `6Bh` until power-off, so a bad read can't become a crash at every start. The log says which mode is on (`flash read EBh`). A flash part that
+hasn't been tried stays in `6Bh`. `tools/flash_quad_stress.py` tries one, with a test build (`FM1B_FLASH_QUAD_TEST=1 make build`).
+
 ## What didn't help
 
 - Laying out hot functions next to each other in flash, or rendering voices of one engine back to back: no gain.
 - Building the hot flash code for size: slower.
 - `h1_pulse`'s edge samples in a function of their own, so that its quick arm reads nothing back from the stack: the same at
   middle notes, 1.1 to 1.4 points slower for eight high ones.
+- Two ticks a turn in lush's loops: lush and shimmer the same, one reverb send dearer, for 1.5 KB of flash.
 - Running the application's main loop less often: the slowest blocks stayed the same.
 - Sharing the drums between the cores in short stretches: the second core is busy with voices there.
 

@@ -352,8 +352,9 @@ def _table(read=None, lens=None, ceils=None):
 
 
 # ------------------------------------------------------------------ knobs and notes ---
-_KNOB_DEFAULTS = dict(vowel=64.0, body=64.0, effort=64.0, vibrato=64.0, air=0.0, human=64.0)
-_KNOB_ORDER = ("vowel", "body", "effort", "vibrato", "air", "human")
+BODY_HI = 200.0                       # (vox.h VOX_BODY_HI: BODY goes on past 127)
+_KNOB_DEFAULTS = dict(vowel=64.0, body=64.0, effort=64.0, vibrato=64.0, air=0.0, human=64.0, soft=0.0, close=0.0)
+_KNOB_ORDER = ("vowel", "body", "effort", "vibrato", "air", "human", "soft", "close")
 
 
 def _knob_arrays(knobs, nchunks):
@@ -372,11 +373,12 @@ def _knob_arrays(knobs, nchunks):
                     raise ValueError(f"knob {k}: {a.size} per-chunk values for {nchunks} chunks")
                 else:
                     a = a[:nchunks]
-            out[k] = np.clip(a, 0.0, 127.0)
+            out[k] = np.clip(a, 0.0, BODY_HI if k == "body" else 127.0)
         return out
-    arr = np.asarray(knobs, dtype=float)
+    arr = np.asarray(knobs, dtype=float)      # (the first six, in _KNOB_ORDER: soft and close at 0)
+    rest = {k: np.zeros(nchunks) for k in _KNOB_ORDER[6:]}
     if arr.ndim == 1 and arr.size == 6:
-        return {k: np.full(nchunks, float(arr[i])) for i, k in enumerate(_KNOB_ORDER)}
+        return {**{k: np.full(nchunks, float(arr[i])) for i, k in enumerate(_KNOB_ORDER[:6])}, **rest}
     if arr.ndim == 2:
         if arr.shape[1] == 6:
             arr = arr[:nchunks]
@@ -384,7 +386,7 @@ def _knob_arrays(knobs, nchunks):
             arr = arr[:, :nchunks].T
         else:
             raise ValueError("knobs array must be (nchunks, 6) or (6, nchunks)")
-        return {k: np.asarray(arr[:, i], float) for i, k in enumerate(_KNOB_ORDER)}
+        return {**{k: np.asarray(arr[:, i], float) for i, k in enumerate(_KNOB_ORDER[:6])}, **rest}
     raise ValueError("knobs must be a dict or an (nchunks, 6) array")
 
 
@@ -612,14 +614,12 @@ def _compute(notes, knobs, secs, seed, timing, swell, vel_effort, porta=None, ta
         fseg = next(s for s in segs if s["fresh"] == cur_fresh)
         h = float(ka["human"][c]) / 64.0
 
-        # the glided knobs (VOWEL, BODY, EFFORT) and the stepped ones (VIBRATO, HUMAN, AIR)
+        # the glided knobs (VOWEL, BODY, EFFORT, SOFT, CLOSE) and the stepped ones (VIBRATO, HUMAN, AIR)
         tv = float(ka["vowel"][c]) / 127.0
         tb = float(ka["body"][c]) / 127.0
         te = float(ka["effort"][c]) / 127.0
-        if e_glide is None:
-            e_glide = [tv, tb, te]
-        else:
-            e_glide = [glide_to(e_glide[0], tv), glide_to(e_glide[1], tb), glide_to(e_glide[2], te)]
+        targets = [tv, tb, te, float(ka["soft"][c]) / 127.0, float(ka["close"][c]) / 127.0]
+        e_glide = targets if e_glide is None else [glide_to(a, b) for a, b in zip(e_glide, targets)]
         vibrato_norm = float(ka["vibrato"][c]) / 127.0
         air_norm = float(ka["air"][c]) / 127.0
         air_on = float(ka["air"][c]) > 0.0
@@ -709,7 +709,8 @@ def _compute(notes, knobs, secs, seed, timing, swell, vel_effort, porta=None, ta
         eff = e_glide[2]
         if vel_effort:
             eff = eff + (VOX_VEL_EFFORT * (vel_now - 64.0) / 63.0) / 127.0
-        fc = qm_exp2(VOX_LOG2_4500 + e_glide[1] * VOX_LOG2_TILT_SPAN + 2.0 * (eff - 0.5))
+        fc = qm_exp2(VOX_LOG2_4500 + min(e_glide[1], 1.0) * VOX_LOG2_TILT_SPAN + 2.0 * (eff - 0.5)
+                     - 2.25 * e_glide[3])
         if fc > 9000.0:
             fc = 9000.0
         tc = qm_coef(6.28318531 * fc / SR)
@@ -729,9 +730,29 @@ def _compute(notes, knobs, secs, seed, timing, swell, vel_effort, porta=None, ta
         body_norm = e_glide[1]
         scale = 0.82 + 0.36 * body_norm
         sqs = qm_sqrt(scale)
-        fl = [row0[k] + wv * (row1[k] - row0[k]) + G_FWANDER * h * arr_fw[c][k] for k in range(3)]
-        bw = [(row0[3 + k] + wv * (row1[3 + k] - row0[3 + k])) * sqs + 0.10 * f0 for k in range(3)]
+        fl = [row0[k] + wv * (row1[k] - row0[k]) for k in range(3)]
+        bw = [(row0[3 + k] + wv * (row1[3 + k] - row0[3 + k])) * sqs for k in range(3)]
         lv = [row0[6 + k] + wv * (row1[6 + k] - row0[6 + k]) for k in range(3)]
+        small = float(smoothstep((body_norm - 1.0) * 2.54)) if body_norm > 1.0 else 0.0
+        soft, close = e_glide[3], e_glide[4]
+        # BODY past 127, a smaller singer; SOFT's wider formants; CLOSE toward closed lips
+        fl[0] += 0.052 * small
+        fl[2] += 0.058 * small
+        lv[1] *= 1.0 + 0.95 * small
+        lv[2] *= 1.0 + 3.5 * small
+        bw[1] *= 1.0 - 0.36 * small
+        bw[2] += 110.0 * small
+        bw[0] *= 1.0 + 0.50 * soft
+        bw[1] *= 1.0 + 0.35 * soft
+        if close > 0.0:
+            for k, (hz, w, g) in enumerate(((264.0, 80.0, 0.72), (1000.0, 220.0, 0.16), (2250.0, 280.0, 0.16))):
+                fl[k] += close * (math.log2(hz) - fl[k])
+                bw[k] += close * (w - bw[k])
+                lv[k] *= (g / lv[k]) ** close
+        if small > 0.0 and f0 > 530.0:
+            lv[2] *= 1.0 - 0.64 * small * float(smoothstep((f0 - 530.0) / 300.0))
+        fl = [fl[k] + G_FWANDER * h * arr_fw[c][k] for k in range(3)]
+        bw = [bw[k] + 0.10 * f0 for k in range(3)]
         ff = [qm_exp2(fl[k]) * scale for k in range(3)]
         ff[0] = smooth_max(ff[0], 1.1 * f0)
         ff[1] = smooth_max(ff[1], 1.4 * ff[0])

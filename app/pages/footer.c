@@ -51,7 +51,7 @@ static void page_footer_str(char *t)
     int trk = sel_trk();
     *t = 0;
     if (ui.ask) {
-        if (plat_ms() < ui.msg_until) {
+        if (to_come(ui.msg_until)) {
             s_cat(bpe_cat(s_cat(t, ui.msg[0]), S_LIT), ui.msg[1]);
             upcase(t);
         } else
@@ -103,7 +103,7 @@ static void page_footer_str(char *t)
                  : S_ALGO_CHANGE_SEL_BACK);                /* setting or a knob's row) */
         return;
     }
-    if (ui.undo_tip && (int32_t)(ui.undo_tip - plat_ms()) > 0 && !ui.btn && !ui.in.held && !lst.open && !ui.in.ed) {
+    if (to_come(ui.undo_tip) && !ui.btn && !ui.in.held && !lst.open && !ui.in.ed) {
         bpe_cat(t, S_GLO_OCT_UNDO);               /* (an edit undo takes back, a while: ui/say.c say_as; LOOM 74aac00's
                                                   * HOME+REC, our undo's keys; a latched editor keeps its own line,
                                                   * where its HOME is the exit) */

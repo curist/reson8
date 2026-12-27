@@ -46,8 +46,7 @@ bass = song.track(2, "e-bass", "the round bass, mono", params={"oct": 2}, vmode=
                   send1=0, send2=4, insert1=Slot("tape", 44, 52, mix=100))
 keys = song.track(3, "ep200", "the Wurlitzer's 9ths", r=40, level=100, pan=52, send1=12, send2=40,
                   insert2=Slot("juno", 58, 80, mix=70))
-# (the release, 100 against the preset's 120, is the voice budget: at 120 the tune held 15 voices, here 5)
-tune = song.track(4, "kalimba", "the tune, SINK by the note", r=100, level=124, pan=70, send1=34, send2=48)
+tune = song.track(4, "kalimba", "the tune, SINK by the note", r=120, level=124, pan=70, send1=34, send2=48)
 # (the name with its underscore: the host's `preset` reads one word, and "koi" alone finds koi drops first)
 rain = song.track(5, "koi_rain", "the rain on the window", e2=70, e4=80, r=90, level=110, pan=40, send1=40, send2=70)
 

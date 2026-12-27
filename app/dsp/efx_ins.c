@@ -162,6 +162,23 @@ static void autowah(efx_ins_st_t *st, const float *kn, float *bl, float *br, int
  * a mono pair (ins_mono, both sides' stages equal as bits) runs the left's stages alone and copies them to the right --
  * the lamp and the coefficients are the pair's, so the right's run would be the left's */
 static const float UV_R[4] = {1.0f, 0.068f, 0.032f, 3.19f};   /* the univibe's stages: its four caps' ratios */
+/* one side's m samples through its four stages. A function of its own: its states, its coefficients and the mix are all
+ * in registers through the loop */
+static __attribute__((noinline)) void univibe_side(float *restrict x, float *restrict zs, const float *restrict a,
+                                                   float wet, float mu, int m)
+{
+    const float a0 = a[0], a1 = a[1], a2 = a[2], a3 = a[3];
+    float z0 = zs[0], z1 = zs[1], z2 = zs[2], z3 = zs[3];
+    for (; m > 0; m--) {
+        const float d = *x, p = a0 * d + z0, q = a1 * p + z1, u = a2 * q + z2, v = a3 * u + z3;
+        z0 = d - a0 * p;
+        z1 = p - a1 * q;
+        z2 = q - a2 * u;
+        z3 = u - a3 * v;
+        *x++ = mu * (d + wet * (v - d));
+    }
+    zs[0] = fm_flush(z0), zs[1] = fm_flush(z1), zs[2] = fm_flush(z2), zs[3] = fm_flush(z3);
+}
 static void univibe(efx_ins_st_t *st, const float *kn, float rate, float *bl, float *br, int n)
 {
     float *z = st->z;
@@ -181,20 +198,8 @@ static void univibe(efx_ins_st_t *st, const float *kn, float rate, float *bl, fl
         f = 220.0f * ins_exp2(z[8] * span);
         for (s = 0; s < 4; s++)
             a[s] = ins_ap_k(f * UV_R[s]);
-        for (c = 0; c < sides; c++) {
-            float *x = c ? br : bl, *zs = z + 4 * c;
-            for (i = j; i < j + m; i++) {
-                float v = x[i];
-                for (s = 0; s < 4; s++) {
-                    float y = a[s] * v + zs[s];
-                    zs[s] = v - a[s] * y;
-                    v = y;
-                }
-                x[i] = mu * (x[i] + wet * (v - x[i]));
-            }
-            for (s = 0; s < 4; s++)
-                zs[s] = fm_flush(zs[s]);
-        }
+        for (c = 0; c < sides; c++)
+            univibe_side((c ? br : bl) + j, z + 4 * c, a, wet, mu, m);
         ph += dph * (float)m;
         ph -= fm_floorf(ph);
     }

@@ -72,6 +72,7 @@ BASE_AFTER = {
     "backup-page": ("backup",),
     "mirror-viewer": ("mirror",),
     "mirror-png": ("mirror",),
+    "sd-example": ("sd",),
 }
 # and those that build in the same directory, or run what is built there while another may build it again: the template's
 # (every build of it, --host, --web or --rfm1, writes its build/gen), the fonts', and each test app two tests build

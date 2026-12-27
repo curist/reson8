@@ -76,14 +76,15 @@ int main(void)
         ck(!strcmp(EG_KNOB[EG_VOX][0], "vowel") && !strcmp(EG_KNOB[EG_VOX][1], "body") &&
                !strcmp(EG_KNOB[EG_VOX][2], "effort") && !strcmp(EG_KNOB[EG_VOX][3], "vibrato"),
            "EG_KNOB[EG_VOX] is vowel body effort vibrato");
-        ck(e1->hi == 127 && e1->def == 64 && e2->hi == 127 && e2->def == 64 && e3->hi == 127 && e3->def == 64 &&
+        ck(e1->hi == 127 && e1->def == 64 && e2->hi == 200 && e2->def == 64 && e3->hi == 127 && e3->def == 64 &&
                e4->hi == 127 && e4->def == 64 && e1->kind == PK_NN && e4->kind == PK_NN,
-           "VOX's E1..E4 are 0..127, default 64");
+           "VOX's E1..E4 are 0..127 (body 0..200), default 64");
         ck(!strcmp(x1->name, "air") && x1->lo == 0 && x1->hi == 127 && x1->def == 0 &&
                !strcmp(x2->name, "human") && x2->lo == 0 && x2->hi == 127 && x2->def == 64 &&
-               !strcmp(tp_info(TP_X3, EG_VOX)->name, "-") && tp_info(TP_X3, EG_VOX)->hi == 0 &&
-               !strcmp(tp_info(TP_X4, EG_VOX)->name, "-") && tp_info(TP_X4, EG_VOX)->hi == 0,
-           "the VOX X page: X1 air 0..127 at 0, X2 human 0..127 at 64, X3 and X4 -");
+               !strcmp(tp_info(TP_X3, EG_VOX)->name, "soft") && tp_info(TP_X3, EG_VOX)->hi == 127 &&
+               tp_info(TP_X3, EG_VOX)->def == 0 && !strcmp(tp_info(TP_X4, EG_VOX)->name, "close") &&
+               tp_info(TP_X4, EG_VOX)->hi == 127 && tp_info(TP_X4, EG_VOX)->def == 0,
+           "the VOX X page: X1 air 0..127 at 0, X2 human 0..127 at 64, X3 soft and X4 close 0..127 at 0");
         ck(eg_valid(EG_VOX) && eg_synth(EG_VOX) && eg_meng(EG_VOX), "VOX is valid, a voice engine, a new engine");
     }
 

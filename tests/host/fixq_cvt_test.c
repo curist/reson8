@@ -32,7 +32,7 @@ static int loop(const float *xs, int n, int core, int32_t *sum)
 }
 int main(void)
 {
-    const float L = 134217728.0f;                 /* 2^27 */
+    const float L = 134217728.0f, M = (float)FQ_LIM_RAW;   /* 2^27; the limit */
     int32_t s;
     eq("0.5 ties to 0", fq_cvt(0.5f), 0);
     eq("1.5 ties to 2", fq_cvt(1.5f), 2);
@@ -52,29 +52,29 @@ int main(void)
     eq("NaN to the top", fq_cvt(NAN), INT32_MAX);
     eq("+inf to the top", fq_cvt(INFINITY), INT32_MAX);
     eq("-inf to the bottom", fq_cvt(-INFINITY), INT32_MIN);
-    {   /* the flag, once a loop: in range none; at or past +-2^27 (rounded), NaN, inf: set, on that core only */
-        float ok[16], x[3];
+    {   /* the flag, once a loop: in range none; at or past +-the limit (rounded), NaN, inf: set, on that core only */
+        float ok[24], x[3];
         int j;
-        for (j = 0; j < 16; j++)
-            ok[j] = (j & 1) ? L - 8.0f : -(L - 8.0f);
-        eq("16 in range: no flag", loop(ok, 16, 0, &s), 0);
-        eq("16 in range: their sum", s, 0);
-        for (j = 0; j < 16; j++)
-            ok[j] = L - 8.0f;
-        eq("16 at the top: no flag", loop(ok, 16, 1, &s), 0);
-        eq("16 at the top: no wrap", s, 16 * 134217720);
-        for (j = 0; j < 16; j++)
-            ok[j] = -(L - 8.0f);
-        eq("16 at the bottom: no flag", loop(ok, 16, 0, &s), 0);
-        eq("16 at the bottom: no wrap", s, 16 * -134217720);
-        x[0] = 1.0f; x[1] = L; x[2] = 2.0f;
-        eq("+2^27: flagged", loop(x, 3, 0, &s), 1);
-        eq("+2^27: the other core's flag untouched", fq_flag[1], 0);
-        x[1] = -L;
-        eq("-2^27: flagged", loop(x, 3, 1, &s), 1);
-        eq("-2^27: the other core's flag untouched", fq_flag[0], 0);
-        x[1] = -(L - 8.0f);
-        eq("-(2^27 - 8): no flag", loop(x, 3, 0, &s), 0);
+        for (j = 0; j < 24; j++)
+            ok[j] = (j & 1) ? M - 8.0f : -(M - 8.0f);
+        eq("24 in range: no flag", loop(ok, 24, 0, &s), 0);
+        eq("24 in range: their sum", s, 0);
+        for (j = 0; j < 24; j++)
+            ok[j] = M - 8.0f;
+        eq("24 at the top: no flag", loop(ok, 24, 1, &s), 0);
+        eq("24 at the top: no wrap", s, 24 * (int32_t)(FQ_LIM_RAW - 8u));
+        for (j = 0; j < 24; j++)
+            ok[j] = -(M - 8.0f);
+        eq("24 at the bottom: no flag", loop(ok, 24, 0, &s), 0);
+        eq("24 at the bottom: no wrap", s, 24 * -(int32_t)(FQ_LIM_RAW - 8u));
+        x[0] = 1.0f; x[1] = M; x[2] = 2.0f;
+        eq("+limit: flagged", loop(x, 3, 0, &s), 1);
+        eq("+limit: the other core's flag untouched", fq_flag[1], 0);
+        x[1] = -M;
+        eq("-limit: flagged", loop(x, 3, 1, &s), 1);
+        eq("-limit: the other core's flag untouched", fq_flag[0], 0);
+        x[1] = -(M - 8.0f);
+        eq("-(limit - 8): no flag", loop(x, 3, 0, &s), 0);
         x[1] = NAN;
         eq("NaN: flagged", loop(x, 3, 0, &s), 1);
         x[1] = INFINITY;

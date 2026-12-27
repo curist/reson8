@@ -26,7 +26,7 @@ Nor may a run B sector's bytes at 0xF06/0xF07 be a bit-subset of "A"/"T" (spec Â
 bits, so a partially programmed sector could read "AT" there and be selected while an update is being written. Run B
 is any span in the part's USR window [0xEA000, 0xFC000).
 
-`fm1pkg_make.flash_image` returns the app area's end (0x9F000 with this tree's `app_end`), the part's used span, not
+`fm1pkg_make.flash_image` returns the app area's end (0xA3000 with this tree's `app_end`), the part's used span, not
 the part: the rest reads as erased (0xFF) and the scan covers all of it, so the image is synthesised to the full 1 MiB
 before it is checked.
 

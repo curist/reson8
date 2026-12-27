@@ -257,6 +257,17 @@ else
     # (ORBIT, X1's tenth instrument: "set-up locked h1 tide" and "... pip" moved, the two that lock X1 half way up its range
     # -- 6 of 0..8 was URCHIN, 7 of 0..9 is INK. No other case moved)
     # (ORBIT's seven presets: their seven preset cases were saved and no existing case moved -- 1176 before, 1183 after)
+    # (VOX's four cases, "vox air legato", "restrike", "body lfo" and "body menv", saved from the code before soft, close and
+    # BODY past 127; "set-up locked vox" keeps the ranges it was saved with; no other case moved)
+    # (soft, close and BODY past 127: their three cases were saved, "vox soft close", "vox body 200 lfo" and "... menv", and no
+    # existing case moved -- 1187 before, 1190 after)
+    # (VOX's seven softer voices: their seven preset cases were saved and no existing case moved -- 1190 before, 1197 after)
+    # (2026-12-26, the tail pool's eight slots: a track's bus takes 24 contributions, so it went from Q8.24 to Q9.23, each
+    # voice's samples rounded to nearest one bit sooner. 712 of 1,197 cases moved, every one with a synth voice. Against
+    # the build before it (tools/bits_bound.py, 16-bit LSBs of the output): plain 1 at most but for the jet phaser's five,
+    # 2.66 (its feedback: -82 dBFS), juno's chorus 0.75, the quantisers 5.86)
+    # (2026-12-26, supersaw's, aah pad's and monastery's releases longer, for the tail pool: the 8 cases that play one of the
+    # three moved)
     [ -f "$REF" ] || { echo "dsp_hash: no reference ($REF: tests/host/dsp_hash.sh save)"; exit 1; }
     awk 'NR == FNR { k = $0; sub(/[ \t]+[^ \t]+[ \t]+[^ \t]+$/, "", k); ref[k] = $0; next }
          { k = $0; sub(/[ \t]+[^ \t]+[ \t]+[^ \t]+$/, "", k); seen[k] = 1; if (!(k in ref)) new++; else if (ref[k] != $0) { print "> " $0; bad++ } }

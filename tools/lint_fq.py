@@ -48,7 +48,7 @@ GROUP_WHY = ("The melodic group's sinks are integer (FQ_GRP, FQ_SND) from their 
 SINKS = (
     {"name": "the track bus (s->bus)", "file": "app/dsp/synth.c", "expr": "s->bus",
      "roots": {"voice_render": ("pair",)},
-     "why": "A voice adds into its track's bus as Q8.24 (FQ_TRK), and synth_bus_out settles the pair once, before the "
+     "why": "A voice adds into its track's bus as Q9.23 (FQ_TRK), and synth_bus_out settles the pair once, before the "
             "inserts (data-centric render, step 3)."},
     {"name": "a group's sinks as synth_bus_out has them (k->l, k->r, k->s1, k->s2)", "file": "app/dsp/synth.c",
      "exprs": ("k->l", "k->r", "k->s1", "k->s2"), "roots": {},

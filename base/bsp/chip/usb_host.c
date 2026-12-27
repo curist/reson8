@@ -60,6 +60,7 @@ static void usb_host_prefer(uint32_t cls) { uh_prefer = (uint8_t)cls; }
 #define UH_FIRST_ADDR 1u
 #define UH_MAX_ERRORS 16u
 #define UH_ROOT_TRIES 5u                                /* resets of a device that does not answer at all (uh_connect) */
+#define UH_RETRY_MS 500u                                /* after a lost session, the wait before the next probe */
 #define UH_DEVS FELUCCA_USB_HOST_DEVS
 #define UH_NAK_LIMIT 2u                                 /* two devices: a bulk IN ends after this many frames of NAK */
 #define UH_TURN_MS 8u                                   /* two devices: a pending IN request is cut after this long */
@@ -133,7 +134,7 @@ static struct {
     uint8_t rx_errors;
     volatile uint8_t x_live;                            /* usb_msc_rx's transfer under way */
     int8_t x_res;                                       /* ... ended: 0, or USB_MSC_* */
-    uint32_t rx_ms;                                     /* when the request was made */
+    uint32_t rx_ms;                                     /* when the request was made, or the last packet came */
     uint32_t msc_gen;                                   /* sessions started (usb_msc_session) */
 #endif
 } uh;
@@ -856,7 +857,7 @@ static void usb_host_task(uint32_t now)
         uh_session_end();
         uh.fault = 0;
         uh_host_up();
-        uh.retry_ms = now + 500u;
+        uh.retry_ms = now + UH_RETRY_MS;
         uh.msg = UH_MSG_LOST;
         return;
     }
@@ -866,7 +867,9 @@ static void usb_host_task(uint32_t now)
 #endif
         return;
     }
-    if ((int32_t)(now - uh.t_ms) < 20 || (int32_t)(now - uh.retry_ms) < 0)
+    /* t_ms is past, at any age. retry_ms holds off only while 1..UH_RETRY_MS ahead: it stays behind once passed,
+     * and a retry long past must not read as ahead */
+    if (now - uh.t_ms < 20u || uh.retry_ms - now - 1u < UH_RETRY_MS)
         return;
     uh.t_ms = now;
     if (!fm1_usb_line()) {
@@ -1354,12 +1357,15 @@ static int usb_msc_rx(void *p, uint32_t n, uint32_t ms)
     uh.x_live = 1;
     irq_restore(f);
     for (;;) {
+        uint32_t late;
         f = irq_save();
         uh_x_step();
+        late = fm1_ms - uh.rx_ms > ms;                  /* (in here: the tick restamps rx_ms, and between the two
+                                                         * reads that would put it ahead of the clock read) */
         irq_restore(f);
         if (!uh.x_live)
             break;
-        if (fm1_ms - uh.rx_ms > ms) {
+        if (late) {
             f = irq_save();
             uh.x_live = 0;
             irq_restore(f);

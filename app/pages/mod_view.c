@@ -13,7 +13,7 @@
 #define MV_GUARD_OFF (70u << 8)
 static synth_mod_t mv = {.of = NTRK, .mp = {-1, -1}};   /* (a frame before the first snapshot ticks nothing) */
 static uint8_t mv_guard;
-static uint32_t mv_sus;                             /* (when the Envelope page's note reached its sustain, ms | 1; 0 not in it) */
+static uint32_t mv_sus;                             /* (when the Envelope page's note reached its sustain, ms_stamp; 0 not in it) */
 static int32_t mv_fc, mv_dot = -1;                  /* (the host's checks: the Filter curve's cutoff, x; the
                                                      * Envelope page's dot, x; -1: none drawn) */
 #ifdef PLAT_HOST

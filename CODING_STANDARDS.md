@@ -13,6 +13,14 @@ rule is a defect class an author must avoid, not an aspiration.
 - A sample loop fits the 16 registers: past that, cut it into passes where
   the fewest values cross, never inside a feedback path
   ([performance](docs/performance.md) has the rules and how to check them).
+- A "since when" millisecond stamp with 0 for none is `ms_stamp`'s, never the
+  clock ORed with 1, which can be 1 ms ahead. `tools/lint_ms_stamp.py`
+  enforces it; a waiver names the reason on its line.
+- A millisecond deadline with 0 for none is compared signed (`until - now`),
+  never `now < until`, and cleared in a pass that runs every frame once it has
+  passed: signed alone turns over after 24.8 days (`pages/state.c` `to_come`).
+  `tools/lint_deadline.py` enforces it in `app/`; a waiver names the reason on
+  its line.
 
 ## Checks and tests
 

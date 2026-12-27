@@ -3,8 +3,8 @@
 """The integer sinks' headroom (data-centric render spec 1.4 and 5): each contribution kind's largest peak, over every
 peaks file given (LOOM_PEAKS: dsp_hash's cases and the demo scores through the simulator), against its sink's limit.
 
-A sink at Q8.q holds a sample times 2^q in an int32; its contribution limit is range / 16 = 2^(27 - q) in samples (fixq.h
-FQ_LIM_RAW: 16 contributions within it cannot wrap). The check fails when a kind's peak passes a quarter of its sink's
+A sink at Q8.q holds a sample times 2^q in an int32; its contribution limit is just under range / 24 = 2^(26.41 - q) in samples (fixq.h
+FQ_LIM_RAW: 24 contributions within it cannot wrap). The check fails when a kind's peak passes a quarter of its sink's
 limit (12 dB of margin), or half on a sink marked finer (fixq.h `#define FQ_<SINK>_FINER 1`: the sends' path when a
 recursive effect needs it, spec 1.4). The pick, printed for each kind and sink, is spec 1.4's rule: the finest Q, on the
 ladder Q7.25 .. Q12.20, whose limit is at least four times the peak; kinds into one sink share the sink's pick (the
@@ -38,7 +38,7 @@ def scales(text):
 
 
 def limit(q):
-    return 2.0 ** (27 - q)
+    return 89478400.0 * 2.0 ** -q      # (FQ_LIM_RAW)
 
 
 def pick(peak):

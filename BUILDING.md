@@ -70,8 +70,8 @@ projects and presets only: a unit still running LOOM keeps its user samples in L
 19 sectors; run B is in `USR` `0xEA000..0xFC000`, 18 sectors). The bank is replaced, not
 converted, so back it up before the first `make flash` with the LOOM tree's own `tools/loom_samples.py
 backup`. None of
-a LOOM unit's data carries into RESON-8. On a unit meeting the N = 8 map (`app_end = 0x9F000`) the install's
-`app_clear_end = 0xC9000` clears the new store pool over a valid smaller installed head; back up the store
+a LOOM unit's data carries into RESON-8. Over a build whose application area ended below
+`0xA3000` (every one before this map) the install clears the new store pool, `0xA3000..0xC9000`; back up the store
 first (`make flash` does) and restore it after the install.
 It does not install a bootloader. Keep the backup and normal workspace install/history procedure.
 Resuming an interrupted update or installing over another firmware requires its separate recovery

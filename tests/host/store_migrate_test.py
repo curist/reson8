@@ -340,6 +340,11 @@ def engine_order_case():
     want = norm(ROOT / "tests/fixtures/store_eg2_dump.txt")
     out, d = run("eg2", "storeload %s\npresetsreload\nprojload 2\ndump @D@/a.txt all\nwait 300\nusersave 2 5\n"
                  "projsave 2\nwait 300\nstoresave @D@/s.bin\n" % (ROOT / "tests/fixtures/store_eg2.bin"))
+    # (vox's X3 and X4 had no name there; they are its soft and close now, 0 still: T8 and U3 are the vox sounds)
+    for who in ("T8", "user U3"):
+        for x, name in (("x3", "soft"), ("x4", "close")):
+            at = want.index("%s %s (-) 0" % (who, x))
+            want[at] = "%s %s (%s) 00" % (who, x, name)
     got = norm(d / "a.txt")
     assert got == want, "a version 2 store reads differently: " + repr(sorted(set(got) ^ set(want)))[:600]
     objs = store_objs((d / "s.bin").read_bytes())

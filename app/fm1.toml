@@ -18,6 +18,7 @@ bt_audio_mem = "app"            # Bluetooth audio's buffers (17.7 KB) are AUDIO 
 usb_audio_mem = "app"           # USB audio's ten-channel ring (15,360 B) is that same block, lent while the computer is chosen
 bt_queue_pool = true           # the A2DP packets' queue (13 KB) in the pool, not RAM (fm1-base rated-320)
 sbc_o2 = true                  # the SBC encoder at -O2, not -Oz (fm1-base rated-320): it runs once a block while streaming
+flash_quad = true              # the flash read in quad I/O: Halation 1.6 points of the mean lower on an FM-1
 sbc_ram = true                 # analysis filterbank in RAM (minsize, the DCT inlined): 1,792 B of RAM code (docs/performance.md)
 usb_audio_in = true            # the master output recordable over USB (Setup's USB AUDIO: follows the knob, or full)
 usb_audio_first = true         # the audio streaming interface listed first (macOS shows the audio device: felucca-bsp #10)
@@ -45,10 +46,10 @@ ram_layout = "packed"           # share spare space across RAM code, static data
 main_stack = 12288             # the main loop's stack: static worst 7,300 B (the splash), a preset's load 7,272 B
 irq_stack = 5888               # the interrupts' (ssp): static worst 4,608 B since the stack check reads the RAM code; its margin wants 5,760, the next multiple of 256 (2026-12-09)
 stack_check = true             # every build: a stack whose static worst outgrows it fails
-app_end = 0x9F000              # the app area to 0x9F000 (N = 8: +8 sectors over the 0x97000 form; slot 630,716 B;
-                               # docs/superpowers/specs/2026-12-09-flash-map-n8-design.md §2)
+app_end = 0xA3000              # the app area to 0xA3000: slot 647,100 B (0x9F000 before, 0x97000 before that;
+                               # docs/superpowers/specs/2026-12-26-flash-map-n12-design.md)
 app_clear_end = 0xC9000        # over a valid smaller installed head an install erases [app_end, clear) first: the new
-                               # store pool (spec §5), so the old pool's copies left there cannot read as its own
+                               # store pool (that design's §3), so the old pool's copies left there cannot read as its own
 ble_diag = false                # omit optional BLE link-layer counters and event rings
 # (local fork) the recursions the tool is told about, bounded by their input: the USB host's probe cycle
 # (usb_host.c uh_probe -> uh_hub_probe -> uh_hub_port_probe -> uh_probe) only descends into a hub at depth 0 and

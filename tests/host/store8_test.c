@@ -34,9 +34,9 @@ int project_pool_keep(uint32_t obj) { return keep_on && pool_kept(&keep, obj); }
 #include "storage.c"
 
 _Static_assert(NPROJ == 8, "eight slots");
-_Static_assert(APP_STORE_POOL_N == 42u && APP_RES_SECTORS == 19u, "the pool's 42 sectors, then run A's 19");
-_Static_assert(APP_STORE_POOL_BASE == 0x9F000u && APP_RES_BASE == APP_STORE_POOL_BASE + APP_STORE_POOL_N * 4096u,
-               "the pool 0x9F000..0xC9000 up to where the sounds start");
+_Static_assert(APP_STORE_POOL_N == 38u && APP_RES_SECTORS == 19u, "the pool's 38 sectors, then run A's 19");
+_Static_assert(APP_STORE_POOL_BASE == 0xA3000u && APP_RES_BASE == APP_STORE_POOL_BASE + APP_STORE_POOL_N * 4096u,
+               "the pool 0xA3000..0xC9000 up to where the sounds start");
 _Static_assert(APP_RES_BASE == 0xC9000u && APP_RES_BASE + APP_RES_SECTORS * 4096u == 0xDC000u,
                "run A 0xC9000..0xDC000, clear of the panel calibration at 0xDC000");
 
@@ -183,7 +183,7 @@ int main(void)
         ok &= save_song(s, 2, (uint32_t)s * 10u) == 0;
     check("eight songs of two sectors fit", ok && all_load());
     printf("  room left: %d of %u sectors\n", st_pool_room(), APP_STORE_POOL_N);
-    check("26 sectors spare beyond the songs' own", st_pool_room() == 26);
+    check("22 sectors spare beyond the songs' own", st_pool_room() == 22);
     ok = 1;
     for (int i = 0; i < 400 && ok; i++) {
         int s = i * 5 % NPROJ;
@@ -196,15 +196,15 @@ int main(void)
            songs_of(4), songs_of(5), songs_of(7));
     check("of three sectors: eight", songs_of(3) == 8);
     check("of four sectors: eight", songs_of(4) == 8);
-    check("of five sectors: seven", songs_of(5) == 7);
-    check("of seven sectors (a full slot): five", songs_of(7) == 5);
+    check("of five sectors: six", songs_of(5) == 6);
+    check("of seven sectors (a full slot): four", songs_of(7) == 4);
     /* the user presets' two objects in the pool too (OBJ_UP0, OBJ_UP1; LOOM b471084): a sector each once saved */
     with_up = 1;
     printf("  with both user presets' objects: %d of 2 sectors, %d of 3, %d of 4, %d of 5, %d of 7\n", songs_of(2),
            songs_of(3), songs_of(4), songs_of(5), songs_of(7));
     check("with the user presets' objects, of four sectors: eight", songs_of(4) == 8);
-    check("... of five sectors: seven (as without them)", songs_of(5) == 7);
-    check("... of seven sectors (a full slot): four (five without them)", songs_of(7) == 4);
+    check("... of five sectors: six (as without them)", songs_of(5) == 6);
+    check("... of seven sectors (a full slot): four (as without them)", songs_of(7) == 4);
     with_up = 0;
     wipe();
     ok = up_save(5u) == 0;
@@ -214,7 +214,7 @@ int main(void)
         ok &= up_save(100u + (uint32_t)i) == 0 && save_song(i % NPROJ, 4, salt++) == 0 && up_load() && all_load();
     check("eight four-sector songs and both preset objects, 200 saves of each kind: all load", ok);
     printf("  room left: %d of %u sectors\n", st_pool_room(), APP_STORE_POOL_N);
-    /* the pool full: eight 5-sector songs (40 sectors held, two spare) and a save that needs four refused */
+    /* the pool full: 5-sector songs until none fits (seven: 35 sectors held, three spare) and a save that needs four refused */
     wipe();
     for (int s = 0; s < NPROJ; s++)
         save_song(s, 5, (uint32_t)s * 10u);

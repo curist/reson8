@@ -61,8 +61,8 @@
  * gave up at 95 %) changes nothing, and a power cut is finished at the next boot as an A/B commit is. **That holds
  * while the pool has one free sector per object the backup holds non-empty** -- free meaning "no current copy": a
  * pool of N sectors holding k objects can stage N - k, so a store of more than half the pool's sectors' worth of
- * objects cannot stage and takes rs_late's way below (this tree: 42 sectors, up to 56 objects, so a store holding
- * more than ~21 objects -- about three project slots -- does). Then (rs_late) 4. erases nothing ahead: it drops the
+ * objects cannot stage and takes rs_late's way below (this tree: 38 sectors, up to 58 objects, so a store holding
+ * more than 19 objects does). Then (rs_late) 4. erases nothing ahead: it drops the
  * pooled objects the backup holds empty, then fetches the image again and saves each object as it comes (rs_rewrite).
  * A save takes a sector no current copy holds, and its commit frees the object's own previous copy for the next, so
  * the backup fits wherever it and the kept objects fit the pool, and each object is its old copy, whole, until its
@@ -400,7 +400,7 @@ static void rs_head(const rs_ent_t *e, st_hdr_t *h)   /* the header storage.c wo
 #define RS_KEEP 0xFFFEu                               /* an entry the image leaves out (BU_LEFT): its object stays as it is */
 #ifdef APP_STORE_POOL
 static uint64_t rs_taken;                             /* the pool's sectors this restore staged into (a bit each: this
-                                                       * tree's pool is 42 sectors, upstream's 18, so the mask is wide) */
+                                                       * tree's pool is 38 sectors, upstream's 18, so the mask is wide) */
 _Static_assert(APP_STORE_POOL_N <= 64u, "rs_taken: a bit a pool sector");
 static uint8_t rs_late;                               /* the pool had no room to stage every object: rs_rewrite */
 #endif

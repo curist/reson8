@@ -535,6 +535,22 @@ static struct {
     uint8_t mpick_t, mpick_p, mpick_k;               /* its SEL list's ADD LANE: the track (T1-T8, FX I, FX II, the
                                                       * master), its page (of mod_pages), its knob */
 } ui;
+/* ui's deadlines (msg_until, undo_tip, touch_until): the plat_ms() that something on screen ends at, 0 none. They are
+ * compared signed, and ui_frame clears one that has passed, so its age never matters */
+static int to_come(uint32_t until)
+{
+    return until && (int32_t)(until - plat_ms()) > 0;   /* lint_deadline: here alone, a passed one cleared each frame */
+}
+static uint32_t until_in(uint32_t ms) { const uint32_t t = plat_ms() + ms; return t ? t : 1u; }
+static void deadlines_pass(void)
+{
+    if (!to_come(ui.msg_until))
+        ui.msg_until = 0;
+    if (!to_come(ui.undo_tip))
+        ui.undo_tip = 0;
+    if (!to_come(ui.touch_until))
+        ui.touch_until = 0;
+}
 /* the tempo's taps: the white keys tapped with HOME held on Arrange (ui/sound.c tempo_tap; local fork) */
 #define TAP_GAPS 4                                   /* the gaps a tempo is the mean of */
 #define TAP_RESET_MS 2000u                           /* no tap for this long: the next one starts again */

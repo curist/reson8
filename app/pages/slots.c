@@ -116,7 +116,7 @@ static int x_page(int t)                             /* the engine has a second 
 {
     int e = t < NTRK ? proj.trk[t].par[TP_ENGINE] : -1;
     /* (felt's: stretch, motion or pick, width, hammer; pm's: floor, keyscale; the pulse's: osc 2, osc 3, ring, saw; lofi's:
-     * crush, table, step; frames': its scan envelope; h1's: the instrument and its algorithm; vox's: air, human) */
+     * crush, table, step; frames': its scan envelope; h1's: the instrument and its algorithm; vox's: air, human, soft, close) */
     return e == EG_MIDI || e == EG_HYBRID || e == EG_PM || e == EG_PULSE || e == EG_LOFI || e == EG_FRAMES || e == EG_H1 ||
            e == EG_VOX || kit_x_page(t);
 }

@@ -291,7 +291,7 @@ expect knobval 2 all
 # ROLE's ends: all, and the last role with a preset (no preset is a loop)
 spin K1 -9
 expect knobval 1 all
-expect bandlen 180
+expect bandlen 187
 # ENGINE with ROLE all: every entry, up and down, and its ends
 spin K2 1
 expect knobval 2 hybrid
@@ -375,12 +375,12 @@ expect snap 1
 spin K1 -20
 spin K1 3
 expect knobval 1 pad
-expect msg PAD_1/31_PM_PAD
+expect msg PAD_1/33_PM_PAD
 expect knobval 1 pad
 preset 3 bass
 expect bandat 0
 turn PRESET -1
-expect msg PAD_31/31_PULSAR
+expect msg PAD_33/33_PULSAR
 # ENGINE narrows the steps too
 spin K2 4
 expect knobval 2 frames
@@ -579,24 +579,24 @@ expect knobval 2 all
 preset 3 bass
 usersave 3 1
 expect knobval 1 lead
-expect bandlen 35
+expect bandlen 40
 spin K1 -9
 expect knobval 1 all
-expect bandlen 181
-expect bandrow 181 U1_bass|hybrid
+expect bandlen 188
+expect bandrow 188 U1_bass|hybrid
 expect bandat 5
 preset 3 grand
 expect bandat 1
 turn PRESET -1
-expect msg PRESET_181/181_U1_BASS
-expect bandat 181
+expect msg PRESET_188/188_U1_BASS
+expect bandat 188
 # still that one after its octave is moved, and the next turn goes on from it
 tap OCT+
-expect bandat 181
+expect bandat 188
 turn PRESET 1
-expect msg KEYS_1/181_GRAND
+expect msg KEYS_1/188_GRAND
 turn PRESET -1
-expect bandat 181
+expect bandat 188
 spin K2 1
 expect knobval 2 hybrid
 expect bandlen 11
@@ -624,7 +624,7 @@ expect bandat 5
 # turned to by hand)
 preset 3 grand
 turn PRESET -1
-expect bandat 181
+expect bandat 188
 tap EDIT
 turn PRESET 1
 turn PRESET 1
@@ -653,7 +653,7 @@ turn PRESET -1
 turn PRESET -1
 turn PRESET -1
 turn PRESET -1
-expect bandat 181
+expect bandat 188
 wait 1500
 press GLO
 tap OCT-
@@ -672,7 +672,7 @@ track 3
 spin K1 -9
 preset 3 grand
 turn PRESET -1
-expect bandat 181
+expect bandat 188
 tap EDIT
 tap SEL
 row PASTE SOUND
@@ -689,7 +689,7 @@ usersave 6 3
 track 3
 spin K1 -9
 expect knobval 1 all
-expect bandlen 181
+expect bandlen 188
 
 # ---- a sound that no preset is named as: ROLE all, no place; the first, or the last
 trkname 3 foo
@@ -697,12 +697,12 @@ track 4
 track 3
 expect knobval 1 all
 expect bandat 0
-expect bandlen 181
+expect bandlen 188
 turn PRESET 1
-expect msg KEYS_1/181_GRAND
+expect msg KEYS_1/188_GRAND
 trkname 3 foo
 turn PRESET -1
-expect bandat 181
+expect bandat 188
 
 # ---- EDIT's PRESETS keeps to the engine
 preset 3 undertone
@@ -764,11 +764,11 @@ track 3
 turn SELECT -1
 expect page Band
 spin K1 -9
-expect bandlen 183
-expect bandrow 182 U4_e-bass|pm
+expect bandlen 190
+expect bandrow 189 U4_e-bass|pm
 preset 3 grand
 turn PRESET -1
-expect msg PRESET_181/183_U1_BASS
-expect bandat 181
+expect msg PRESET_188/190_U1_BASS
+expect bandat 188
 turn PRESET 1
-expect msg KEYS_1/183_GRAND
+expect msg KEYS_1/190_GRAND

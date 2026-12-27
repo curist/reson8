@@ -40,9 +40,8 @@ song = Song("long_exposure", "Long exposure: deep house in A minor, the MOD trac
 kit = song.track(1, level=116)
 # each knob's own value is where its MOD lane lets go to: the open sound the drop plays
 bass = song.track(2, "rubber", "the bass", params={"oct": 2}, res=36, cut=50, level=118, send1=0, send2=4)
-# the stabs' release at 96 (~1 s): the preset's 104 (~1.9 s, 2026-12-07) stacked fifteen voices here and the unit's
-# guard stepped in twice (77 % of the block)
-keys = song.track(3, "dusty keys", "the chord stabs", params={"r": 96}, cut=96, level=92, pan=50, send1=18, send2=34,
+# the stabs ring as the preset does (release 104, ~1.9 s)
+keys = song.track(3, "dusty keys", "the chord stabs", cut=96, level=92, pan=50, send1=18, send2=34,
                   insert2=Slot("delay", 64, 64, 40, mix=40))
 pad = song.track(4, "pm pad", "the pad", e4=103, cut=90, level=74, pan=78, send1=0, send2=50)
 hook = song.track(5, "pm pluck", "the hook", e1=74, cut=100, level=94, pan=70, send1=34, send2=22)

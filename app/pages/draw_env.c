@@ -287,7 +287,7 @@ static void draw_env(int which)                      /* 0 the amp's, 1 the filte
         }
     }
     mv_dot = -1;
-    mv_sus = st == 3 ? (mv_sus ? mv_sus : plat_ms() | 1u) : 0;
+    mv_sus = st == 3 ? (mv_sus ? mv_sus : ms_stamp(plat_ms())) : 0;
     if (st) {                                        /* the dot where its stage's curve is at its level (sustain: the
                                                       * decay's end; a release from above the sustain: its start),
                                                       * between the curve's points, so it glides rather than steps */
@@ -300,7 +300,7 @@ static void draw_env(int which)                      /* 0 the amp's, 1 the filte
         g = py[i] - py[i - 1];
         mv_dot = (int32_t)(px[i] - (px[i] - px[i - 1]) * (g != 0.0f ? fm_clampf((py[i] - dy) / g, 0.0f, 1.0f) : 0.0f) + 0.5f);
         if (st == 3)                                 /* sustain: along its line over 7 s, then it waits at the end */
-            mv_dot = (int32_t)(px[28] + (px[29] - px[28]) * fm_minf((float)(int32_t)(plat_ms() - mv_sus) * (1.0f / 7000.0f), 1.0f) + 0.5f);
+            mv_dot = (int32_t)(px[28] + (px[29] - px[28]) * fm_minf((float)(plat_ms() - mv_sus) * (1.0f / 7000.0f), 1.0f) + 0.5f);
         dy = (float)(int32_t)(dy + 0.5f);
         h = hash_u(h, (uint32_t)st | (uint32_t)dy << 4 | (uint32_t)mv_dot << 16);
     }

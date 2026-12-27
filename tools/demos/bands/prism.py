@@ -38,21 +38,6 @@ def orchestra(song):
                  echo=Slot("delay", 110, 39, 55, mix=75), room=Slot("lush", 79, 88, 52, mix=102, extras=(None, 46)))
 
 
-def pedals(song):
-    return prism(song, ("e-bass", "steel", "supersaw", "bloom", "nylon", "alto", "ink fuzz"),
-                 (109, 110, 114, 95, 100, 115, 113, 127),
-                 settings={1: dict(params={"d2.send2": 46, "d4.send2": 24}),
-                           2: dict(vmode="mono", cut=63, r=68),
-                           3: dict(pan=22, r=96, send2=68, insert2=Slot("rat", 68, 58, 80, mix=94)),
-                           4: dict(e3="5", e2=90, a=58, r=106, cut=69, lowcut=34, send2=74,
-                                   insert2=Slot("juno", 0, 70, mix=54)),
-                           5: dict(a=62, r=105, send2=86), 6: dict(pan=102, r=81, send1=67),
-                           7: dict(porta=19, r=94, send2=77), 8: dict(r=93, send1=48, send2=79,
-                               insert1=Slot("drive", 42, 62, mix=68), insert2=Slot("univibe", 29, 69, 37, mix=46))},
-                 echo=Slot("delay", 110, 76, 48, mix=108, extras=(64, None, 28, 56)),
-                 room=Slot("lush", 111, 95, 54, mix=119, extras=(None, 61)))
-
-
 def circuitry(song):
     return prism(song, ("pure", "lava shred", "urchin keys", "vox stab", "marimba", "ink glitch", "pip pwm"),
                  (101, 118, 112, 109, 119, 115, 124, 118),

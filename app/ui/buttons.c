@@ -301,6 +301,6 @@ static void holds(void)
             ui.ask_yes = act_clear_scene;
             ui.ask_no = 0;
             pend_list = 0;                       /* (a key's own question: answering it leaves no list anywhere) */
-            ui.msg_until = now;
+            ui.msg_until = 0;
         }
 }

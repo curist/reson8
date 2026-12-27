@@ -104,6 +104,8 @@ APP_DIR holds the app (app.h, app.c, its sources) and its fm1.toml:
   usb_console = true         a USB serial console beside USB MIDI (FM1B_CDC: felucca-bsp's CDC-ACM function, device/
                              console.c): the app's text over plat_console_* (plat.h); FM1B_CDC=0 / 1 in the
                              environment over it
+  flash_quad = true          the flash window read in quad I/O (EBh) on the parts it was tried on, checked at each start; 6Bh
+                             after a crash or a watchdog reset, until power-off (FM1B_FLASH_QUAD: device/main_fm1.c)
   midi_stamp = true          MIDI in from USB and the TRS jack stamped where it lands (FM1B_MIDI_STAMP: felucca-bsp's
                              FELUCCA_MIDI_STAMP, usb_midi_peek and midi_uart.c's uart_midi_peek from TIMER5's 10 kHz
                              tick, the render's ticks too): plat_midi_in_t24 within 0.05 ms of the arrival (half a
@@ -1557,9 +1559,11 @@ def build_app():
         flags.append("-DFM1B_CRASHLOG=1")         # the crash history in flash (device/crashlog.c, stacks.c)
     if CONF.get("debug_stats"):
         flags.append("-DFM1B_DBGSTATS=1")         # the debug stats in flash (device/dbgstats.c)
+    if CONF.get("flash_quad") and "FM1B_FLASH_QUAD" not in os.environ:
+        flags.append("-DFM1B_FLASH_QUAD=1")       # the flash window read in quad I/O (main_fm1.c fq_boot)
     if CONF.get("midi_stamp") and "FM1B_MIDI_STAMP" not in os.environ:
         flags.append("-DFM1B_MIDI_STAMP=1")       # MIDI in stamped where it lands (plat_midi_in_t24; unity.c)
-    for flag in ("FM1B_CDC", "FM1B_UAC", "FM1B_UAC_OUT", "FM1B_TRS", "FM1B_MIDI_STAMP", "FM1B_ERASE_SLICED", "FM1B_BT_STATS"):
+    for flag in ("FM1B_CDC", "FM1B_UAC", "FM1B_UAC_OUT", "FM1B_TRS", "FM1B_MIDI_STAMP", "FM1B_ERASE_SLICED", "FM1B_BT_STATS", "FM1B_FLASH_QUAD", "FM1B_FLASH_QUAD_TEST"):
         v = os.environ.get(flag)    # unset: fm1.toml's, the app's (app.h) or the platform's default (device/unity.c)
         if v in ("0", "1"):
             flags.append(f"-D{flag}={v}")

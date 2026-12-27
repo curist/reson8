@@ -44,6 +44,8 @@ LINTS = (
     "tools/lint_build_out.py",
     "tools/lint_personal_paths.py",
     "tools/lint_flash_windows.py",
+    "tools/lint_ms_stamp.py",
+    "tools/lint_deadline.py",
     "tests/host/lane_steps_test.py",
 )
 

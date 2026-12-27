@@ -652,9 +652,28 @@ static uint32_t sx_seen_n;
 const char *test_serial_fn(void) { return "0123456789ABCDEF"; }   /* FELUCCA_USB_SERIAL_FN: this device's serial number */
 #define FELUCCA_USB_SERIAL_FN test_serial_fn
 #endif
-static uint32_t irq_save(void) { return 0; }           /* (the firmware's fm1_flash_access.h: nothing to hold off here) */
-static void irq_restore(uint32_t f) { (void)f; }
+static uint32_t irqs_off;                              /* (the firmware's fm1_flash_access.h: only t_clock asks) */
+static uint32_t irq_save(void) { const uint32_t f = irqs_off; irqs_off = 1; return f; }
+static void irq_restore(uint32_t f) { irqs_off = f; }
+#if FELUCCA_USB_HOST_MSC
+/* the drive's clock read through t_clock (usb.c's declaration of fm1_ms becomes t_clock's), so that TIMER5 can fire
+ * right after the main loop has read it */
+#define fm1_ms (*t_clock())
+#endif
 #include "../chip/usb.c"
+#if FELUCCA_USB_HOST_MSC
+static volatile uint32_t t_now, t_read;
+static uint8_t t5_armed;                                /* TIMER5 fires at the next read with the interrupts on, once */
+static volatile uint32_t *t_clock(void)
+{
+    if (!t5_armed || irqs_off)
+        return &t_now;
+    t5_armed = 0;
+    t_read = t_now++;                                   /* (what was read; a millisecond goes by) */
+    usb_msc_tick();
+    return &t_read;
+}
+#endif
 
 /* ------------------------------------------- the device's descriptors --- */
 /* The configuration descriptor read as a host reads it: the interfaces in order, the audio control header's
@@ -1309,6 +1328,46 @@ static void test_no_frames(void)
     printf("USB host: no frames after the first reset: reset again before asking, found: OK\n");
 }
 
+/* when the next probe is due: 20 ms after the last one, however long ago that was, and not before retry_ms */
+static void test_probe_due(void)
+{
+    connect(KBD);
+    host_on();
+    fm1_ms += 30u * 24u * 3600u * 1000u;                /* past 2^31 ms, where a signed age turns negative */
+    uh.retry_ms = fm1_ms;
+    uh.t_ms = fm1_ms - 19u;
+    usb_host_task(fm1_ms);
+    assert(uh.t_ms != fm1_ms && !uh.seen);              /* under 20 ms old: not yet */
+    uh.t_ms = fm1_ms - 30u * 24u * 3600u * 1000u;
+    uh.retry_ms = fm1_ms + 500u;
+    usb_host_task(fm1_ms);
+    assert(uh.t_ms != fm1_ms && !uh.seen);              /* a retry still to come holds it off */
+    uh.retry_ms = fm1_ms;
+    usb_host_task(fm1_ms);
+    assert(uh.t_ms == fm1_ms && uh.seen == 1u);         /* a last probe 30 days old: probes */
+    assert(enumerate() && uh.msg == UH_MSG_MIDI);
+    usb_host_switch(0); usb_host_task(fm1_ms); uh.msg = 0;
+
+    connect(-1);
+    line_state = 0;                                     /* no controller: the retry_ms of the switch to host stays */
+    host_on();
+    for (uint32_t days = 24u; days <= 26u; days += 2u) {
+        fm1_ms = uh.retry_ms + days * 24u * 3600u * 1000u;
+        uh.t_ms = fm1_ms - 20u;
+        usb_host_task(fm1_ms);
+        assert(uh.t_ms == fm1_ms);                      /* a retry long past: probing goes on */
+    }
+    for (uint32_t ahead = 0u; ahead <= 500u; ahead = ahead ? ahead + 499u : 1u) {   /* 0, 1, 500 ms */
+        fm1_ms += 20u;
+        uh.t_ms = fm1_ms - 20u;
+        uh.retry_ms = fm1_ms + ahead;
+        usb_host_task(fm1_ms);
+        assert((uh.t_ms == fm1_ms) == !ahead);          /* at the retry time it probes, before it it does not */
+    }
+    usb_host_switch(0); usb_host_task(fm1_ms); uh.msg = 0;
+    puts("USB host: the next probe 20 ms after the last, however old, and not before a retry is due: OK");
+}
+
 static void test_failed_probe(void)
 {
     connect(-1);                                      /* a powered line with nothing answering EP0 */
@@ -1754,6 +1813,28 @@ static void test_msc(int via_hub)
 }
 #endif
 
+#if FELUCCA_USB_HOST_MSC
+/* TIMER5 between the wait's read of the clock and of the packet's stamp, taking a packet and stamping it with the next
+ * millisecond: the transfer goes on */
+static void test_msc_stamp_race(void)
+{
+    static uint8_t r[4 * 512] __attribute__((aligned(4)));
+    static const uint8_t cbw[31] = {'U', 'S', 'B', 'C', 0x55, 0, 0, 0, 0, 8, 0, 0, 0x80, 0, 10,
+                                    0x28, 0, 0, 0, 0, 0, 0, 0, 4};   /* READ(10), 4 blocks */
+    uint8_t csw[13];
+    uint32_t pkts;
+    stick_up(0);
+    assert(usb_msc_out(cbw, 31) == 0);
+    pkts = bot_in_pkts;
+    t5_armed = 1;
+    assert(usb_msc_rx(r, sizeof r, 500) == (int)sizeof r);
+    assert(!t5_armed && bot_in_pkts > pkts + 1u && !uh.fault && !memcmp(r, bot_img, sizeof r));
+    assert(usb_msc_rx(csw, 13, 500) == 13 && !csw[12]);
+    usb_host_switch(0); usb_host_task(fm1_ms); uh.msg = 0;
+    puts("USB host: a stick's packet stamped between the wait's two reads: OK");
+}
+#endif
+
 static void test_isr_tick(void) { usb_poll(); }
 #if FELUCCA_USB_HOST_DEVS > 1
 static void push_syn(uint32_t pkt)
@@ -1899,6 +1980,7 @@ int main(void)
     test_slow_device();
     test_addr_after_reset();
     test_no_frames();
+    test_probe_due();
     test_hub_synth_unplug();
     test_host_output(0);
     test_host_output(1);
@@ -1919,6 +2001,7 @@ int main(void)
     test_drive_only();
 #endif
     test_msc(0);
+    test_msc_stamp_race();
 #if FELUCCA_USB_HOST_HUB
     test_msc(1);
 #endif

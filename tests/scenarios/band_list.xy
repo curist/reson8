@@ -104,11 +104,11 @@ release GLO
 expect snap 5
 
 # ---- never the sound it has: of a list of two always the other; ROLE and ENGINE stay, through the list, its knobs too
-preset 5 saw_lead
+preset 5 pm_pad
 track 5
-spin K2 5
-expect knobval 1 lead
-expect knobval 2 vox
+spin K2 2
+expect knobval 1 pad
+expect knobval 2 pulse
 expect bandlen 2
 expect bandat 1
 tap SEL
@@ -120,20 +120,20 @@ expect bandat 1
 tap SEL
 tap SEL
 expect bandat 2
-expect knobval 1 lead
+expect knobval 1 pad
 expect bandlen 2
 tap SEL
 row ROLE
 expect listsel ROLE
 expect bandlen 2
 turn ALGO -1
-expect knobval 1 bass
+expect knobval 1 lead
 tap SEL
 expect listopen 1
 expect listsel Band
 tap HOME
 expect listopen 0
-expect knobval 1 bass
+expect knobval 1 lead
 
 # ---- a sound that is in no list of its own role: any of the list
 trkname 5 foo
@@ -141,7 +141,7 @@ track 4
 track 5
 expect knobval 1 all
 expect bandat 0
-expect bandlen 180
+expect bandlen 187
 tap SEL
 tap SEL
 expect bandat >0

@@ -25,11 +25,11 @@
 /* --- what the build defines for device/res.c --- */
 #define FM1B_BACKUP 1
 #define ST_SECTOR 4096u
-#define PLAT_DATA_LO 0x9F000u
+#define PLAT_DATA_LO 0xA3000u
 #define PLAT_DATA_HI 0xE0000u
 #define APP_STORE_POOL
-#define APP_STORE_POOL_BASE 0x9F000u
-#define APP_STORE_POOL_N 42u
+#define APP_STORE_POOL_BASE 0xA3000u
+#define APP_STORE_POOL_N 38u
 #define APP_RES_BASE 0xC9000u
 #define APP_RES_SECTORS 19u
 #define APP_RES2_BASE 0xEA000u

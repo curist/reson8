@@ -954,6 +954,15 @@ class Fixes(unittest.TestCase):
 
 @unittest.skipUnless(HOST.exists(), "no host simulator (make host)")
 class TypedOnTheHost(unittest.TestCase):
+    def test_scene_cued_weave_survives_reload(self):
+        s, tr, _ = typed_song()
+        tr["keys"].weave_cued = True
+        tr["keys"].group = "drums"
+        run_host(s.score(), {"songloop 1": [
+            "expect wv5.plays 1", "expect group5 1",
+            "projsave 1", "projnew", "wait 100", "projload 1", "wait 100",
+            "expect wv5.plays 1", "expect group5 1", "expect weave 2 9 272 2"]})
+
     def test_a_song_with_every_field_plays_and_reads_back(self):
         s, tr, clips = typed_song()
         w = s.score().splitlines()

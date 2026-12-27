@@ -524,6 +524,8 @@ def main():
                         # the slowest block's queue (which voices each core took, the first and last stretch) and its
                         # timeline (each core's start and end, the join), raw and as perf_read prints them: where a trip
                         # falls, which item the first core held while the second ran dry
+                        **({k: d[k] for k in ("ins", "insw") if k in d}   # (an XY_INSPROF=1 build's: perf_read.ins_rows)
+                           if b["frames"] != c["frames"] else {}),
                         "vblk": b.get("vblk"), "vblk_text": pr.vblk_text(b.get("vblk")) if b.get("vblk") else "",
                         "tl": b.get("tl"), "tl_text": pr.tl_text(b.get("tl")) if b.get("tl") else "",
                     }

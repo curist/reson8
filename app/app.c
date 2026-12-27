@@ -202,7 +202,7 @@ void app_ui_init(void)                       /* boot; again after an update that
 /* the USB MIDI host (SETTINGS' USB PORT, saved: LOOM b733cd4c). The FM-1 starts as a computer's device all the same
  * (the installer, the backup tools): the host starts once no computer has been on the port for PORT_GRACE_MS */
 #define PORT_GRACE_MS 3000u
-static uint32_t no_pc;                              /* plat_ms | 1 since no computer is on the port, host wanted */
+static uint32_t no_pc;                              /* ms_stamp: since no computer is on the port, host wanted */
 static void app_usb_port(void)
 {
     no_pc = 0;
@@ -216,7 +216,7 @@ static void usb_host_poll(void)
     if (!(proj.rsv[9] & USB_HOST_ON) || plat_usb_host_state() != USBH_OFF || plat_usb_alive())
         no_pc = 0;
     else if (!no_pc)
-        no_pc = plat_ms() | 1u;
+        no_pc = ms_stamp(plat_ms());
     else if (plat_ms() - no_pc >= PORT_GRACE_MS)
         app_usb_port();
     if (plat_usb_lost())

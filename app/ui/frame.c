@@ -76,6 +76,7 @@ static void host_cell_check(void);                /* (host.c cellcheck) */
 void ui_frame(void)
 {
     input();
+    deadlines_pass();                            /* (here, not where each is drawn: whatever page is up) */
     aud_tick();
     bt_poll();
     kit_tick();

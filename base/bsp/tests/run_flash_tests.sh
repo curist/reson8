@@ -22,6 +22,9 @@ for plain_hi in 0x100000u 0xA0000u; do
         "$ROOT/tests/flash_driver_test.c" -o "$OUT/driver"
     "$OUT/driver"
 done
+"$CC" -std=c99 -Wall -Wextra -Werror -Wno-unused-function -Wno-int-to-pointer-cast -O2 \
+    $SANITIZE -I"$ROOT/chip" "$ROOT/tests/flash_quad_test.c" -o "$OUT/quad"
+"$OUT/quad"
 for config in '-DFM1_FLASH_SIZE=0x2000000u' '-DFM1_FLASH_SIZE=0x80000u' \
     '-DFM1_FLASH_XIP_SIZE=0x200000u' '-DFM1_FLASH_PLAIN_LO=0u' \
     '-DFM1_FLASH_PLAIN_HI=0x92000u'; do

@@ -29,7 +29,7 @@ P('pulse pluck', 'pluck', 'pulse', knobs={"detune": 0, "voices": 1, "spread": 0,
 # trio's min stab, metal ring "either" against trio's ring bell, supersaw preferred to reed. Volumes set after the
 # rounds (pairs are level-matched): wide pad +4 dB, its slow attack on the short phrase; the stab and the ring -2 dB.
 P('wide pad', 'pad', 'pulse', knobs={"width": 20, "detune": 80, "voices": 3, "spread": 0}, mode='poly', volume=127, amp=(80, 80, 120, 90), fenv=(60, 80, 80, 90), filter=('lp24', 85, 20, 70, 64), sends=(0, 40), lfo=None, char=None, x=(0, 0, 0, 64), second='strings')
-P('supersaw', 'lead', 'pulse', knobs={"width": 0, "detune": 80, "voices": 3, "spread": 0}, mode='poly', volume=100, amp=(0, 64, 110, 50), fenv=(0, 70, 60, 50), filter=('lp24', 100, 20, 64, 64), sends=(20, 20), lfo=None, char=None, x=(0, 0, 0, 127))
+P('supersaw', 'lead', 'pulse', knobs={"width": 0, "detune": 80, "voices": 3, "spread": 0}, mode='poly', volume=100, amp=(0, 64, 110, 96), fenv=(0, 70, 60, 96), filter=('lp24', 100, 20, 64, 64), sends=(20, 20), lfo=None, char=None, x=(0, 0, 0, 127))
 P('pulse stab', 'stab', 'pulse', knobs={"width": 20, "detune": 30, "voices": 2, "spread": 0}, mode='poly', volume=90, amp=(0, 64, 40, 45), fenv=(0, 55, 0, 45), filter=('lp24', 75, 30, 100, 64), sends=(20, 0), lfo=None, char=None, x=(28, 32, 0, 0), second='chord')
 P('metal ring', 'bell', 'pulse', knobs={"width": 0, "detune": 0, "voices": 1, "spread": 0}, mode='poly', volume=90, amp=(0, 85, 30, 85), fenv=(0, 70, 30, 80), filter=('lp12', 110, 20, 64, 64), sends=(0, 40), lfo=None, char=None, x=(32, 0, 127, 0))
 

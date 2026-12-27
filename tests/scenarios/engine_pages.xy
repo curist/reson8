@@ -112,10 +112,12 @@ expect par1.x3 1
 turn K4 1
 expect par1.x4 1
 
-# VOX: air, human (X3, X4 are "-": a turn writes nothing)
+# VOX: air, human, soft, close
 knob 1 engine vox
 param 1 x1 0
 param 1 x2 64
+param 1 x3 0
+param 1 x4 0
 tap EDIT
 expect page Engine
 turn SELECT 1
@@ -129,9 +131,9 @@ expect par1.x1 1
 turn K2 1
 expect par1.x2 65
 turn K3 1
-expect par1.x3 0
+expect par1.x3 1
 turn K4 1
-expect par1.x4 0
+expect par1.x4 1
 
 # a MIDI track: its knob 5..8's CC numbers, on Engine 2, straight after Engine
 knob 1 engine midi

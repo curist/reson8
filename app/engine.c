@@ -28,7 +28,7 @@ static inline void *dsp_far(void *p) { void *volatile q = p; return q; }
 /* time per stage of the render, in plat_cycles() units: running totals (wrapping; the Status page
  * takes differences) and the frames rendered */
 volatile uint32_t eng_prof[ENG_PROF_N], eng_prof_frames, eng_prof_worst[ENG_PROF_N];
-volatile uint32_t eng_vworst[NVOICE + 2];          /* (engine.h) */
+volatile uint32_t eng_vworst[NVOICE + 3];          /* (engine.h) */
 volatile uint8_t eng_prof_reset;
 volatile uint32_t eng_prof_drum[NTRK];
 static uint32_t prof_block0[ENG_PROF_N];
@@ -180,12 +180,37 @@ int eng_slot_fits(int place, int which, int ef, int mode)
     const efx_slot_t *s = eng_slot_at(p);
     return s ? efx_slot_fits(s, ef, mode, efx_place_ask(p)) : 0;
 }
+/* the tracks a lock or a MOD lane can put on what a tail doesn't follow, in any pattern: a voice's character, an LFO of another
+ * kind, a filter (the pulse's tails follow all but the ladder), the hybrid's stretch; the pulse's ring and noise, and where its
+ * LFO goes; and those with a voice mode on some steps, whose next mono key takes the note over. Their released notes keep their
+ * voices (tail.h), so a song's own always find them there. From bit 8: the tracks where one can move the damper, the release or
+ * the octave (synth_tails_keep) */
+static uint32_t tails_kept(void)
+{
+    uint32_t m = 0;
+    for (int k = 0; k < NLANE; k++) {
+        const lane_t *l = &pats.lane[k];
+        const int t = lane_is_mod(l) ? lane_mod_tgt(l) : l->trk;
+        if (!l->used || t < 0 || t >= NTRK)
+            continue;
+        const uint8_t *par = proj.trk[t].par;
+        const int p = l->param, pulse = par[TP_ENGINE] == EG_PULSE;
+        if (p == TP_FTYPE || p == TP_CTYPE || p == TP_LTYPE || p == TP_VMODE ||
+            (pulse ? p == TP_X2 || p == TP_X3 || (p == TP_X1 && par[TP_X3]) || p == TP_LX || p == TP_LDEST : p == TP_X1) ||
+            (p == TP_CMIX && par[TP_CTYPE] < NCT && EFX[par[TP_CTYPE]].voice))
+            m |= 1u << t;
+        if (p == TP_E4 || p == TP_R || p == TP_OCT)
+            m |= 256u << t;
+    }
+    return m;
+}
 static void guard_log(void);                           /* (the overload guard's, below: the session's shed line) */
 void engine_pool_poll(void)
 {
     int i;
     guard_log();                                       /* (the session's one shed line: the main loop's, never the
                                                         * interrupt's) */
+    synth_tails_keep(SY, tails_kept());
     for (i = 0; i < 512 && efx_clear_step() > 0; i++)   /* (efx.h: 64 int16 a call; a cap, so a frame draws) */
         ;
 }
@@ -489,6 +514,7 @@ void engine_load(uint32_t pct, int ahead)
             shed_apply();
         }
     }
+    synth_tails_shut(SY, guard_shed);                /* (the slots in use ring on: synth_trim_tail ends the quietest) */
 }
 /* the guard's averaged load, % in Q8 (pages.c MOD VIEW compares it with its own 80 / 70 in that scale: in whole
  * percent, 80.x % reads 80 and its guard would never trip) */
@@ -2132,8 +2158,15 @@ static void fx_ensure(uint32_t due)
         up = fx_job_total;
     if (up > fx_job_cur) {
         for (k = 0; k < 2; k++)
-            if (fx_lag_on[k])
+            if (fx_lag_on[k]) {
+#if XY_INSPROF
+                const uint32_t ip = plat_cycles();
+#endif
                 DSP_FAR(efx_send_piece)(&fx_job_st[k], (int)up);   /* (an early out's own cur is n: piece no-ops) */
+#if XY_INSPROF
+                synth_insprof[INSP_K * NTRK + k] += plat_cycles() - ip;
+#endif
+            }
         fx_job_cur = (uint16_t)up;
     }
     plat_cpu2_sync();
@@ -2293,7 +2326,7 @@ static int8_t dg_trk[NTRK];                                /* the drums group's 
                                                            * core into the drums' sum (each track whole, from its lead:
                                                            * synth_render_trk), in its lead's index order on both builds */
 static int dg_n;
-static int8_t ws_ord[NVOICE + NDVOICE];                    /* (+ the shared kit's voices, NVOICE + its voice: below) */
+static int8_t ws_ord[NITEM + NDVOICE];                     /* (+ the shared kit's voices, NITEM + its voice: below) */
 /* (local fork, rated-320 2026-11-04) a kit shared between the cores: the kit track with the most voices another core
  * may render (drumline_shareable) puts them at the queue's bottom, so the second core takes them first, into d2_* (4 KB),
  * while the first does the other drum tracks and that kit's other voices (into tl ..); the first takes synth voices
@@ -2407,7 +2440,7 @@ static float host_lr[512];
 #define HOST_KIT_MARK(t, m) ((void)0)
 #endif
 volatile uint32_t eng_c2_drums;                            /* the drum voices the second core rendered (stretches) */
-static int32_t ws_n = NVOICE;                              /* the queue's length this stretch (synth_order) */
+static int32_t ws_n = NITEM;                               /* the queue's length this stretch (synth_order) */
 static volatile int32_t ws_a, ws_b;                        /* taken: by the second core (the bottom), the first (the top) */
 /* the claims (spec 1.5, §5.3): a take claims k items, the rest of its track (its run) only while the unclaimed work
  * left after the claim is at least the claim's cost (U >= R, from the item costs' prefix sums); else one at a time --
@@ -2427,14 +2460,14 @@ static volatile int32_t ws_a, ws_b;                        /* taken: by the seco
  * its high half, so a damaged word in either half shows. ws_take1k reads each word once, gives back from the first that fails
  * (or whose run is not its claim's), and hands the checked items and post flags to core2_job, which reads no queue
  * array itself */
-static uint8_t ws_r0[NVOICE + NDVOICE], ws_r1[NVOICE + NDVOICE];   /* (ws_r1: until ws_q1's pack) */
-static uint32_t ws_q1[NVOICE + NDVOICE];
+static uint8_t ws_r0[NITEM + NDVOICE], ws_r1[NITEM + NDVOICE];     /* (ws_r1: until ws_q1's pack) */
+static uint32_t ws_q1[NITEM + NDVOICE];
 /* the plan the second core reads, in one word and its complement, read once a job: the queue's length (8 bits), the
  * shared kit's track (8, 0xFF none), the returns before the voices (ws_ret, 1), the kit's items (4 bits: at most
  * NDVOICE), the stretch's place in the block (ws_at, 8: the returns' offset). A word that fails the check: the second
  * core takes nothing -- the first renders it all, the returns too */
 static volatile uint32_t ws_c1, ws_c1x;
-_Static_assert(NDVOICE < 16 && NVOICE + NDVOICE < 256, "the second core's plan word: the kit's items in 4 bits");
+_Static_assert(NDVOICE < 16 && NITEM + NDVOICE < 256, "the second core's plan word: the kit's items in 4 bits");
 static int ws_q1_get(int i, int *run)                     /* ws_q1[i] read once: the item (-1 a read that fails its
                                                            * check), its run in *run */
 {
@@ -2456,14 +2489,14 @@ __attribute__((noinline)) static void ws_pack(void)
     }
 }
 /* the queue's item costs (render_sub's prep, after the queue's last edit and before ws_pack): each item
- * max(1, synth_voice_cost) -- a borrowed silent lead (0) costs 1, a kit item (ws_ord[i] >= NVOICE) 1 -- and their
+ * max(1, synth_voice_cost) -- a borrowed silent lead (0) costs 1, a kit item (ws_ord[i] >= NITEM) 1 -- and their
  * inclusive prefix sums, pre[0..ws_n]. The first core keeps ws_pc; the second reads ws_pre, each word carried with its
  * complement and read once (a damaged word makes the claim back off to one item). A track's post is not in an item's
  * cost: wall time the race already sees (the order's track total uses it only to keep heavy-post tracks off the
  * middle) */
-static uint16_t ws_pc[NVOICE + NDVOICE + 1];
-static volatile uint32_t ws_pre[NVOICE + NDVOICE + 1];
-_Static_assert((NVOICE + NDVOICE) * 40 < 65536, "item-cost prefix sums fit the checked word's 16 bits");
+static uint16_t ws_pc[NITEM + NDVOICE + 1];
+static volatile uint32_t ws_pre[NITEM + NDVOICE + 1];
+_Static_assert((NITEM + NDVOICE) * 40 < 65536, "item-cost prefix sums fit the checked word's 16 bits");
 static void ws_costs(void)
 {
     int i;
@@ -2471,7 +2504,7 @@ static void ws_costs(void)
     ws_pc[0] = 0;
     ws_pre[0] = (~0u & 0xFFFFu) << 16;
     for (i = 0; i < ws_n; i++) {
-        int c = ws_ord[i] < NVOICE ? synth_voice_cost(SY, ws_ord[i]) : 1;
+        int c = ws_ord[i] < NITEM ? synth_voice_cost(SY, ws_ord[i]) : 1;
         if (c < 1)
             c = 1;
         s += (uint32_t)c;
@@ -2528,7 +2561,7 @@ static int ws_take1k(int32_t qn, int32_t *cur, int8_t *it, uint32_t *post)   /* 
     for (i = a0; i < a; i++) {
         int ri;
         const int v = ws_q1_get(i, &ri);                  /* (read once, checked) */
-        if (v < 0 || v >= NVOICE + NDVOICE || ri != r - (i - a0) || (k > 1 && v >= NVOICE)) {   /* (a bad read: given
+        if (v < 0 || v >= NITEM + NDVOICE || ri != r - (i - a0) || (k > 1 && v >= NITEM)) {     /* (a bad read: given
                                                            * back from there, the first core renders it after the wait;
                                                            * kept, it went unrendered) */
             ws_a = i;
@@ -2576,7 +2609,7 @@ static int ws_take0k(int32_t *top)                         /* the first core's n
         }
         break;
     }
-    if (ws_ord[ws_n - b] >= NVOICE) {                      /* (the kit's: the second core's, or after the wait -- a run
+    if (ws_ord[ws_n - b] >= NITEM) {                       /* (the kit's: the second core's, or after the wait -- a run
                                                            * of several is one track's synth voices) */
         ws_b = b0;
         plat_cpu2_sync();
@@ -2687,7 +2720,7 @@ static void core2_job(uint32_t arg)
 {
     uint32_t n = arg & 0xFFu ? arg & 0xFFu : 256u, pt = plat_cycles(), p0 = pt;   /* (the clock: a timer both cores read) */
     int vi, k, j;
-    int8_t it[NVOICE + NDVOICE];                          /* (the claim's items, as ws_take1k checked them) */
+    int8_t it[NITEM + NDVOICE];                           /* (the claim's items, as ws_take1k checked them) */
     int32_t cur = 0;                                      /* (the claim cursor: ws_a is 0 from the prep, and this core is
                                                            * its only writer -- it never reads it back from shared RAM) */
     int bus2 = 0;                                         /* (ws_bus2 as this core wrote it: never read back) */
@@ -2696,7 +2729,7 @@ static void core2_job(uint32_t arg)
     const uint32_t c1 = ws_c1, ok = c1 == ~ws_c1x;       /* (the plan, read once and checked) */
     const int32_t qn = ok ? (int32_t)(c1 & 0xFFu) : 0;
     const int dt = ok && (c1 >> 8 & 0xFFu) < NTRK ? (int)(c1 >> 8 & 0xFFu) : -1;
-    const int ret = ok && (c1 >> 16 & 1u), kn = ok ? (int)(c1 >> 17 & 0xFu) : NVOICE + NDVOICE;
+    const int ret = ok && (c1 >> 16 & 1u), kn = ok ? (int)(c1 >> 17 & 0xFu) : NITEM + NDVOICE;
     const uint32_t at = c1 >> 21 & 0xFFu;                 /* (the stretch's place in the block: the returns') */
     uint32_t any = 0, kd = 0, b = TL_B1();
     tl_cur[b + TL_C1A] = p0;
@@ -2729,7 +2762,7 @@ static void core2_job(uint32_t arg)
             /* (the test's lost item: a synth voice taken, never rendered -- one whose take does not post, so its
              * track's other voices still are: a voice's sound lost; the test's double: one rendered twice into its
              * pair) */
-            if (eng_host_fault && vi < NVOICE && !host_faulted && !(post >> j & 1u)) {
+            if (eng_host_fault && vi < NITEM && !host_faulted && !(post >> j & 1u)) {
                 host_faulted = 1;
                 if (eng_host_fault == 2)
                     continue;
@@ -2738,7 +2771,7 @@ static void core2_job(uint32_t arg)
             }
 #endif
             HOST_RENDERED(vi);
-            if (vi < NVOICE) {
+            if (vi < NITEM) {
 #if TRK_TAP
                 if (synth_tap[1].p && !c2_tapped) {
                     for (uint32_t i = 0; i < n * NTRK; i++)
@@ -2750,8 +2783,8 @@ static void core2_job(uint32_t arg)
                                  (int)(post >> j & 1u));   /* (its track's innermost: posted) */
             }
             else if (any) {
-                HOST_KIT_MARK(dt, 1u << (vi - NVOICE));
-                any |= drumline_render_mask(DL(dt), 1u << (vi - NVOICE), d2_l, d2_r, d2_s1, d2_s2, 0, n);
+                HOST_KIT_MARK(dt, 1u << (vi - NITEM));
+                any |= drumline_render_mask(DL(dt), 1u << (vi - NITEM), d2_l, d2_r, d2_s1, d2_s2, 0, n);
                 eng_c2_drums++;
                 kd++;
 #if defined(PLAT_HOST) && !defined(PLAT_WEB)
@@ -2784,7 +2817,7 @@ static void core2_job(uint32_t arg)
 }
 
 /* (the host's load model's estimate of the split, app/host.c load_model; the FM-1 shares the voices out as the cores
- * go: render_sub) where the pool splits between the cores: the second renders voices [0, k), the first [k, NVOICE) and
+ * go: render_sub) where the pool splits between the cores: the second renders voices [0, k), the first [k, NITEM) and
  * the drum tracks, so k evens the two out. A free voice is the lowest one (synth.c find_voice): with a
  * fixed half, eight voices or fewer all landed on the second core while the first waited (and the
  * overload guard's eight did too). The cost in rough units: a synth voice 4 (brocade's more, by its saws,
@@ -2804,7 +2837,7 @@ static int kit_units(int t)                            /* a kit's live slots: ea
 }
 static uint32_t split_at(int extra2, int top)          /* voices [0, top) shared out: the second core's [0, k) */
 {
-    int pre[NVOICE + 1], i, k, t, drum = 0, best = top / 2, cost = 1 << 30;
+    int pre[NITEM + 1], i, k, t, drum = 0, best = top / 2, cost = 1 << 30;
     for (t = 0; t < NTRK; t++)
         if (eng_drum[t]) {
             int nv = drumline_voices(DL(t));
@@ -2923,9 +2956,9 @@ static void render_kit_item(int vi, uint32_t n)           /* a queue's kit item,
                                                            * second core rendered there */
 {
     HOST_RENDERED(vi);
-    if (vi >= NVOICE && ws_dt >= 0) {
-        HOST_KIT_MARK(ws_dt, 1u << (vi - NVOICE));
-        ws_d0any |= drumline_render_mask(DL(ws_dt), 1u << (vi - NVOICE), d2_l, d2_r, d2_s1, d2_s2, 0, n);
+    if (vi >= NITEM && ws_dt >= 0) {
+        HOST_KIT_MARK(ws_dt, 1u << (vi - NITEM));
+        ws_d0any |= drumline_render_mask(DL(ws_dt), 1u << (vi - NITEM), d2_l, d2_r, d2_s1, d2_s2, 0, n);
     }
 }
 static void drum_gains(int t, float *g, float *dry, float *gl, float *gr)   /* a kit's level, its pair's (dry) and pan */
@@ -3169,7 +3202,7 @@ static uint32_t dg_mask(void)                     /* the synth tracks in the dru
 static __attribute__((noinline)) void dg_group(uint32_t dm)
 {
     uint32_t dv = 0;
-    uint8_t dg_vt[NVOICE];                            /* (each voice's track, read once) */
+    uint8_t dg_vt[NITEM];                             /* (each voice's track, read once) */
     int i, k;
     for (i = k = 0; i < ws_n; i++) {                  /* their voices out of the cores' queue: the first core's, before the
                                                        * kit's voices are put in */
@@ -3188,7 +3221,7 @@ static __attribute__((noinline)) void dg_group(uint32_t dm)
         if (dv >> i & 1u) {
             const int vt = dg_vt[i];
             dg_trk[dg_n++] = (int8_t)vt;
-            for (k = i; k < NVOICE; k++)
+            for (k = i; k < NITEM; k++)
                 if ((dv >> k & 1u) && dg_vt[k] == vt)
                     dv &= ~(1u << k);
         }
@@ -3348,7 +3381,7 @@ static void render_sub(uint32_t n, uint32_t at, int last)
         for (i = 0, k = 0; i < NDVOICE; i++)
             if (ws_dmask >> i & 1u) {
                 ws_r0[k] = ws_r1[k] = 1;                  /* (a kit item's run: 1) */
-                ws_ord[k++] = (int8_t)(NVOICE + i);
+                ws_ord[k++] = (int8_t)(NITEM + i);
             }
         ws_n += k;
         kn = k;
@@ -3529,14 +3562,14 @@ static void render_sub(uint32_t n, uint32_t at, int last)
 #endif
 #ifdef PLAT_HOST
         for (i = 0; i < ws_a && i < ws_n; i++)            /* (what is rendered again: its first render dropped with c2's sums) */
-            if (!ws_bus2 || ws_ord[i] < NVOICE) {
+            if (!ws_bus2 || ws_ord[i] < NITEM) {
                 host_rendered &= ~(1u << ws_ord[i]);
-                if (ws_ord[i] >= NVOICE && ws_dt >= 0)    /* (a kit voice's mark too: rendered again into d2_*) */
-                    host_kit_done[ws_dt] &= ~(1u << (ws_ord[i] - NVOICE));
+                if (ws_ord[i] >= NITEM && ws_dt >= 0)     /* (a kit voice's mark too: rendered again into d2_*) */
+                    host_kit_done[ws_dt] &= ~(1u << (ws_ord[i] - NITEM));
             }
 #endif
         for (i = 0; i < ws_a && i < ws_n; i++)
-            if (ws_ord[i] < NVOICE) {
+            if (ws_ord[i] < NITEM) {
                 HOST_RENDERED(ws_ord[i]);
                 synth_take_voice(SY, ENG_CORE(1, "the fault path's replay"), ws_ord[i], &SK_C2, n,   /* (the replay: open) */
                                  (ws_q1[i] >> 8 & 0xFFu) == 1);   /* (the first
@@ -3580,7 +3613,7 @@ static void render_sub(uint32_t n, uint32_t at, int last)
     for (i = ws_a; i < ws_n - ws_b; i++)                  /* any both gave back -- back-offs happen only at the meeting
                                                            * point, so every synth voice of them is that track's (the kit's
                                                            * left: into d2_*, in order) -- */
-        if (ws_ord[i] < NVOICE) {
+        if (ws_ord[i] < NITEM) {
             HOST_RENDERED(ws_ord[i]);
             synth_take_voice(SY, ENG_CORE(0, "render_sub's given-back take"), ws_ord[i], &SK_MEL, n, 0);
             h0++;
@@ -3595,7 +3628,7 @@ static void render_sub(uint32_t n, uint32_t at, int last)
     if (h1 && h0) {                                       /* (a steal's fade leaving the track both cores rendered, into
                                                            * the new track's: Review Focus 3) */
         int v, any_st = 0;
-        for (v = 0; v < NVOICE; v++)
+        for (v = 0; v < NITEM; v++)
             any_st |= synth_host_steal_from(SY, v) == st;
         eng_steal_shared += (uint32_t)any_st;
     }
@@ -3748,9 +3781,18 @@ static __attribute__((noinline)) void block_fault(uint32_t n)
     heal_due = 1;
 }
 /* the slowest block so far: its stages, its timeline, its voices */
+#if XY_INSPROF
+uint32_t eng_insprof_worst[INSP_N];                       /* (the slowest block's, INSP_AT from the block's start) */
+static uint32_t insprof0[INSP_N];
+#endif
 static __attribute__((noinline)) void prof_worst(uint32_t n)
 {
     uint32_t i, p;
+#if XY_INSPROF
+    for (i = 0; i < INSP_N; i++)
+        eng_insprof_worst[i] = synth_insprof[i] == insprof0[i] ? 0u
+                               : synth_insprof[i] - (i < INSP_K * NTRK && i % INSP_K == INSP_AT ? tl_t0 << 1 : insprof0[i]);
+#endif
     uint32_t bud = n * 544u;
     tl_cur[TL_END] = plat_cycles();
     tl_cur[TL_NS] = n | tl_s << 16;
@@ -3765,6 +3807,7 @@ static __attribute__((noinline)) void prof_worst(uint32_t n)
                          (eng_prof[PR_SUBS] - prof_block0[PR_SUBS]) << 24;
     eng_vworst[NVOICE + 1] = (uint32_t)split_last[0] | (uint32_t)split_last[1] << 8 |
                              (uint32_t)split_last[2] << 16;
+    eng_vworst[NVOICE + 2] = (synth_tblk_of(0) * 1000u / bud) | (synth_tblk_of(1) * 1000u / bud) << 16;
 }
 /* the trace around the slowest block */
 static __attribute__((noinline)) void trace_keep(void)
@@ -4184,6 +4227,10 @@ void engine_render(int32_t *out_lr, uint32_t n, uint32_t gain_q12)
         }
         if (d > eng_prof_worst[PR_ALL])
             prof_worst(n);
+#if XY_INSPROF
+        for (p = 0; p < (int)INSP_N; p++)
+            insprof0[p] = synth_insprof[p];
+#endif
         for (p = 0; p < ENG_PROF_N; p++)
             prof_block0[p] = eng_prof[p];
     }

@@ -8,10 +8,10 @@
  * defined for every input -- on the device the FPU's ftoi (even) (base/bsp/chip/fm1_fpu.h; the FPU saturates: NaN and
  * >= 2^31 give 2^31 - 1, < -2^31 gives -2^31), on the host the same function in C. A contribution is not clamped: the
  * loop keeps the range of what it converted (fq_rng_t, an smax and an smin a sample) and fq_rng_end flags the core once
- * at the loop's end if the range passed +-(2^27 - 1) (a non-finite contribution converts to an end of the int32 range,
+ * at the loop's end if the range passed +-(FQ_LIM_RAW - 1) (a non-finite contribution converts to an end of the int32 range,
  * so it always passes). The flag makes the engine's block check zero that block and heal (engine.c), and the heal
  * clears every state a sink reaches, so a wrapped sink is never heard; in a block with no flag every contribution lay
- * within +-(2^27 - 1), and 16 of them -- the most any sink takes a sample -- cannot wrap. Every helper is always
+ * within +-(FQ_LIM_RAW - 1), and 24 of them -- the most any sink takes a sample -- cannot wrap. Every helper is always
  * inline: the flash's -Os outlined them otherwise (a call a sample, the range in memory) */
 #ifndef FIXQ_H
 #define FIXQ_H
@@ -23,14 +23,16 @@
 #endif
 
 #define FQ_INL static inline __attribute__((always_inline))
-#define FQ_LIM_RAW 0x08000000u                   /* 2^27: every sink's contribution limit in raw units (range / 16) */
+#define FQ_LIM_RAW 0x05555500u                   /* 89,478,400: every sink's contribution limit in raw units (under range / 24:
+                                                  * a track's bus takes the sixteen voices and the pool's eight tails) */
 /* the sinks' scales (spec 1.4): the bits after the point of each kind -- a track's bus, the melodic group's pair, the
  * melodic sends. Each is tools/headroom.py's pick (the finest Q whose limit is four times the largest contribution),
  * over dsp_hash's cases, the demo scores and tests/scenarios/hot_mix.xy (16 reed notes at velocity 127, every level
  * and send full: post 16.1 into the pair and the sends, so Q12.20 for both). A joined sink shares one scale (mel_* and
  * c2_*, s1/s2 and c2_s1/c2_s2). A change goes through make lint-headroom (every demo song) and re-bases dsp_hash
- * (spec 1.7) */
-enum { FQ_TRK = 24, FQ_GRP = 20, FQ_SND = 20 };
+ * (spec 1.7). The track's bus is one coarser than the pick (Q8.24): 24 contributions there leave 5.3 each, and a voice or a
+ * tail through a filter at full resonance reaches 5.7; Q9.23's is 10.7 */
+enum { FQ_TRK = 23, FQ_GRP = 20, FQ_SND = 20 };
 #define FQ_ONE(q) ((float)(1u << (q)))           /* 2^q: a power of two, exact */
 /* the contributions' kinds, for the host's peaks (FQ_PEAK; tools/headroom.py) */
 enum { FQK_VOICE_TRK, FQK_POST_GRP, FQK_RET_GRP, FQK_POST_SND, FQK_RET_SND, FQK_N };
@@ -99,8 +101,8 @@ FQ_INL void fq_put(float *cell, float xs, fq_rng_t *g)
 }
 /* A loop may keep the largest magnitude of what it converts in place of the range: xs's bits less the sign, an integer
  * compare a sample (magnitudes order as their bits do, a NaN over every number). fq_unmag: as a float again. FQ_MAG_CLEAR:
- * every contribution of that magnitude or less is within the limit -- the largest float under 2^27 converts to
- * 2^27 - 8 -- and false for a NaN; where it is false the loop's owner takes the ranges (fq_note) and flags */
+ * every contribution of that magnitude or less is within the limit -- the largest float under it converts to
+ * FQ_LIM_RAW - 8 -- and false for a NaN; where it is false the loop's owner takes the ranges (fq_note) and flags */
 FQ_INL uint32_t fq_mag(float xs)
 {
     uint32_t u;

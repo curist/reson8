@@ -345,7 +345,7 @@ static void sp_main(void)
         sp_cat_b(S_AUDIO_LOAD);
         sp_int((int)plat_cpu_pct());
         sp_cat_b(S_PERCENT_VOICES);
-        sp_int(eng_voices);
+        sp_int(eng_voices_shown());
         if (eng_voices_max < NVOICE) {           /* the rest of the page: the guard's limits, the peak since last said */
             sp_cat_b(S_OF);
             sp_int(eng_voices_max);
@@ -526,7 +526,6 @@ static void sp_snap(void)
 static int sp_knobs_changed(int input)
 {
     knob_t k[4];
-    uint32_t now = plat_ms();
     int any = 0;
     page_knobs(k);
     sp_n = 0;
@@ -536,7 +535,7 @@ static int sp_knobs_changed(int input)
         if (h == sp.kh[i])
             continue;
         sp.kh[i] = h;
-        if (!k[i].name || !(input || (ui.touched == i && (int32_t)(ui.touch_until - now) > 0)))
+        if (!k[i].name || !(input || (ui.touched == i && to_come(ui.touch_until))))
             continue;
         if (any++)
             sp_cat_b(S_LIT_2);

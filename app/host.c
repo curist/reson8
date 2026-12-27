@@ -819,6 +819,8 @@ static void host_c2_env(void)                           /* LOOM_C2_REFUSE, LOOM_
     if ((e = getenv("LOOM_C2_SEED")) && *e)
         c2_seed_x = c2_seeded(e);
 #endif
+    if ((e = getenv("LOOM_TAIL_N")) && *e && hnum(e) >= 0 && hnum(e) <= TAIL_N)   /* (the tail pool's slots, 0..TAIL_N) */
+        synth_host_tails = hnum(e);
     c2_dims = (e = getenv("LOOM_C2_DIMS")) && *e && *e != '0';
     if ((e = getenv("LOOM_C2_FAULT")) && *e)            /* (the counters' own test: both = one item rendered twice, lost
                                                          * = one taken and never rendered; engine.c eng_host_fault) */
@@ -1722,7 +1724,7 @@ static int expect_more(const char *what, const char *a, const char *b, const cha
         char t[68];
         int i, bad = 0;
         snprintf(t, sizeof t, "%s %s", ui.msg[0], ui.msg[1]);
-        if (plat_ms() >= ui.msg_until)
+        if (!to_come(ui.msg_until))
             bad = 1;                                /* (the header shows the page again: none of it is visible) */
         for (i = 0; !bad && (t[i] || a[i]); i++)
             bad = t[i] != (a[i] == '_' ? ' ' : a[i]);
@@ -2347,6 +2349,7 @@ static int expect_more(const char *what, const char *a, const char *b, const cha
  *                                second. SOUND (a kit, 1..11): that sound's own, on the step (as a held step's ARP)
  *   group T drums|melodic|0      track T's group (Play 2's GROUP; 0 the engine's); expect groupT reads it (0, 1 drums, 2 melodic)
  *   weaveset T FROM PAT RULE     track T's weave (ARP's Weave page): with track FROM's pattern PAT by RULE
+ *   weaveplays T always|cued     PLAYS on the Weave page: always or only on WEAVE
  *   weave T DST A B RULE         pattern DST of track T = A woven with B (bars steps rhythm pitch: SEL's WEAVE WITH
  *                                COPIED, A the pattern, B the copy)
  *   chance T PAT S PCT|A:B [SOUND]   the step's condition; SOUND (a kit, 1..11): that sound's own
@@ -2842,7 +2845,7 @@ static float load_model(int *nsyn, int *ndrum)
     int k, v0 = 0, v1 = 0, n = 0, t;
     float serial = LOAD_IDLE + (seq.playing ? LOAD_PLAY : 0.0f), c0, c1, fx_left, ins0 = 0.0f, ins1 = 0.0f;
     *ndrum = 0;
-    for (int i = 0; i < NVOICE; i++)
+    for (int i = 0; i < NITEM; i++)
         n += synth_sounding(SY, i, i + 1);
     for (t = 0; t < NTRK; t++) {
         int nv = eng_drum[t] && dl_slot[t] != 0xFFu ? drumline_voices(DL(t)) : 0;
@@ -2868,8 +2871,8 @@ static float load_model(int *nsyn, int *ndrum)
         if (fx_left < 0.0f)
             fx_left = 0.0f;
     }
-    k = (int)split_at((int)(fx_left / LOAD_UNIT + 0.5f), NVOICE);
-    for (int i = 0; i < NVOICE; i++)
+    k = (int)split_at((int)(fx_left / LOAD_UNIT + 0.5f), NITEM);
+    for (int i = 0; i < NITEM; i++)
         if (synth_sounding(SY, i, i + 1))
             *(i < k ? &v1 : &v0) += synth_voice_cost(SY, i);
     serial += hit_pct;
@@ -2941,7 +2944,7 @@ void app_host_ms(void)
 static void stats_print(void)
 {
     printf("stats: %.1f s playing, peak synth voices %u (of %d), peak drum voices %u, guard trips %u, load steals %u; "
-           "model load peak %.0f %%, mean %.0f %%, over 85 %% for %u ms\n", st_ms / 1000.0, st_syn, NVOICE, st_drum,
+           "model load peak %.0f %%, mean %.0f %%, over 85 %% for %u ms\n", st_ms / 1000.0, st_syn, NITEM, st_drum,
            (unsigned)(eng_guard_count - st_guard0), (unsigned)(synth_load_steals - st_steals0), st_load, st_ms ? st_load_sum / (float)st_ms : 0.0f, st_hi_ms);
     printf("look-ahead: at most %u calls a block, %u found the queue full\n", (unsigned)engine_lookahead_most(),
            (unsigned)engine_lookahead_lost());
@@ -3488,6 +3491,13 @@ static int song_cmd(const char *cmd)
         if (n < 5 || t < 0 || t >= NSEQT || r < 0)
             host_die("weaveset T FROM PAT bars|steps|rhythm|pitch", "");
         weave_set(t, hnum(w[2]), hnum(w[3]) - 1, r);
+    } else if (!strcmp(cmd, "weaveplays")) {
+        int t = hnum(w[1]) - 1;
+        if (n != 3 || t < 0 || t >= NSEQT || (!ieq(w[2], "always") && !ieq(w[2], "cued")))
+            host_die("weaveplays T always|cued", "");
+        /* As on ARP's Weave page, leave GROUP and the arp's KEYS in the same byte alone. */
+        proj.trk[t].wv_plays = (uint8_t)((proj.trk[t].wv_plays & ~1u) | (ieq(w[2], "cued") ? 1u : 0u));
+        weave_set(t, -1, -1, -1);
     } else if (!strcmp(cmd, "wvpat")) {             /* wvpat PAT LEN: the WEAVE track's pattern, emptied, LEN sixteenths */
         int p = hnum(w[1]) - 1, l = n > 2 ? hnum(w[2]) : 16;
         if (p < 0 || p >= NPATT || (l != 16 && l != 32 && l != 48 && l != 64))

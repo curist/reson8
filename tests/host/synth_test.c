@@ -410,14 +410,14 @@ static void hyb_first_prepare_test(void)
     sprintf(what, "hyb_first_prepare: a hybrid note at E1 0 plays its set (%08X), not the exciter", h);
     /* (re-pinned 2026-12-17, the cheap-maths sweep: the hybrid's set-ups and the voice's envelopes on qmath.h moved the
      * render's bits by design; dsp_hash's note holds what moved and why) */
-    check(what, finite && h == 0x44B42BFDu);
+    check(what, finite && h == 0xB5EFAC25u);
     reset();
 }
 static void hyb_e1_past_tests(void)
 {
     static const int E1[2] = {10, 127}, ID[3] = {HYB_ID_PIANO, 11, 128};
-    static const uint32_t PIN[2][3] = {{0xECADA5B9u, 0x44B42BFDu, 0xECADA5B9u},   /* (the exciter; the builtin) */
-                                         {0xECADA5B9u, 0xECADA5B9u, 0x44B42BFDu}};   /* (re-pinned 2026-12-17, the cheap-maths sweep: the hybrid's set-ups and the voice's envelopes on qmath.h moved the
+    static const uint32_t PIN[2][3] = {{0x75C0739Du, 0xB5EFAC25u, 0x75C0739Du},   /* (the exciter; the builtin) */
+                                         {0x75C0739Du, 0x75C0739Du, 0xB5EFAC25u}};   /* (re-pinned 2026-12-17, the cheap-maths sweep: the hybrid's set-ups and the voice's envelopes on qmath.h moved the
                                                   * render's bits by design; dsp_hash's note holds what moved and why) */
     int i, j, b, finite = 1;
     char what[160];
@@ -1098,7 +1098,7 @@ static void menv_tests(void)
     {
         const uint64_t h = me_off_hash();
         printf("    the both-off render's hash %016llx\n", (unsigned long long)h);
-        check("menv: both off, a held hybrid note renders as it did before (recorded hash)", h == 0xe3472e066f3ead8full);   /* (re-pinned 2026-12-17: the cheap-maths sweep;
+        check("menv: both off, a held hybrid note renders as it did before (recorded hash)", h == 0xdea5d0a3fe126297ull);   /* (re-pinned 2026-12-17: the cheap-maths sweep;
                                                   * 2026-12-23: the release ends at -60 dB, synth.c AMP_TAIL_END) */
     }
     menv_lofi_e1_test();
@@ -3145,7 +3145,7 @@ static void felt_lists_test(void)
                   PRESETS[k].par[TP_ENGINE] == EG_HYBRID);
         }
     snprintf(what, sizeof what, "felt_lists: \"grand\" is preset %d of %d, the hybrid's first", at + 1, NPRESETS);
-    check(what, at >= 0 && at == 0 && NPRESETS == 180);
+    check(what, at >= 0 && at == 0 && NPRESETS == 187);
     at = -1;
     for (k = 0; k < NPRESETS; k++)
         if (!strcmp(PRESETS[k].name, "nylon")) {
@@ -3410,6 +3410,9 @@ static void felt_tests(void)
     felt_capacity_test();
     felt_plock_test();
     felt_pedal_test();
+    synth_host_tails = TAIL_N;                 /* (and the pool's tails, which the pedal reaches too) */
+    felt_pedal_test();
+    synth_host_tails = 0;
     felt_lists_test();
     felt_pan_tests();
     felt_pan_live_test();
@@ -6164,9 +6167,9 @@ static void wt_cross_live(void)
                 d = -d;
             if (!(d <= pk * 4e-6f + 2.0f / FQ_ONE(FQ_TRK) + 2.0f / FQ_ONE(FQ_GRP)) && at < 0)
                                                             /* (a NaN is not "within": it is a difference. The floor:
-                                                             * the track bus's Q8.24 rounds a voice's contribution by
-                                                             * half a step, 2^-25, in either render, so the two differ
-                                                             * by 2^-24 at most, and the group's sink (synth_render's,
+                                                             * the track bus's Q9.23 rounds a voice's contribution by
+                                                             * half a step, 2^-24, in either render, so the two differ
+                                                             * by 2^-23 at most, and the group's sink (synth_render's,
                                                              * FQ_GRP) rounds the track's by 2^-(FQ_GRP + 1), 2^-FQ_GRP
                                                              * between the two; the floor is twice each) */
                 at = i;
@@ -6759,7 +6762,7 @@ static void vox_seam_tests(void)
 {
     static const char *const KN[4] = {"vowel", "body", "effort", "vibrato"};
     uint8_t p[NTP];
-    int k, ok = 1, x3, x4;
+    int k, ok = 1;
     check("vox_roster: EG_VOX is 6, NENGINE 9, named vox, offered, a voice engine",
           EG_VOX == 6 && NENGINE == 9 && EG_OFFERED == 0x1FFu && !strcmp(EG_NAME[EG_VOX], "vox") &&
               ((EG_OFFERED >> EG_VOX) & 1u) && eg_valid(EG_VOX) && eg_synth(EG_VOX) && eg_meng(EG_VOX));
@@ -6769,17 +6772,29 @@ static void vox_seam_tests(void)
     ok = 1;
     for (k = 0; k < 4; k++) {
         const tp_info_t *i = tp_info(TP_E1 + k, EG_VOX);
-        ok &= !strcmp(i->name, KN[k]) && i->lo == 0 && i->hi == 127 && i->def == 64 && i->kind == PK_NN;
+        ok &= !strcmp(i->name, KN[k]) && i->lo == 0 && i->hi == (k == 1 ? VOX_BODY_HI : 127) && i->def == 64 &&
+              i->kind == PK_NN;
     }
-    check("vox_lists: E1..E4 vowel body effort vibrato, 0..127, default 64", ok);
-    check("vox_lists: X1 air 0..127 at 0, X2 human 0..127 at 64, X3 and X4 unset",
+    {
+        char num[16], unit[16];
+        tp_text(TP_E2, 200, EG_VOX, num, unit);
+        ok &= !strcmp(num, "156");
+        tp_text(TP_E2, 128, EG_VOX, num, unit);
+        ok &= !strcmp(num, "100");
+        tp_text(TP_E2, 127, EG_VOX, num, unit);
+        ok &= !strcmp(num, "99");
+    }
+    check("vox_lists: E1..E4 vowel body effort vibrato, 0..127 (body 0..200), default 64", ok);
+    check("vox_lists: X1 air 0..127 at 0, X2 human 0..127 at 64, X3 soft and X4 close 0..127 at 0",
           !strcmp(tp_info(TP_X1, EG_VOX)->name, "air") && tp_info(TP_X1, EG_VOX)->lo == 0 &&
               tp_info(TP_X1, EG_VOX)->hi == 127 && tp_info(TP_X1, EG_VOX)->def == 0 &&
               tp_info(TP_X1, EG_VOX)->kind == PK_NN && !strcmp(tp_info(TP_X2, EG_VOX)->name, "human") &&
               tp_info(TP_X2, EG_VOX)->lo == 0 && tp_info(TP_X2, EG_VOX)->hi == 127 &&
               tp_info(TP_X2, EG_VOX)->def == 64 && tp_info(TP_X2, EG_VOX)->kind == PK_NN &&
-              !strcmp(tp_info(TP_X3, EG_VOX)->name, "-") && tp_info(TP_X3, EG_VOX)->lo == tp_info(TP_X3, EG_VOX)->hi &&
-              !strcmp(tp_info(TP_X4, EG_VOX)->name, "-") && tp_info(TP_X4, EG_VOX)->lo == tp_info(TP_X4, EG_VOX)->hi);
+              !strcmp(tp_info(TP_X3, EG_VOX)->name, "soft") && tp_info(TP_X3, EG_VOX)->lo == 0 &&
+              tp_info(TP_X3, EG_VOX)->hi == 127 && tp_info(TP_X3, EG_VOX)->def == 0 &&
+              !strcmp(tp_info(TP_X4, EG_VOX)->name, "close") && tp_info(TP_X4, EG_VOX)->lo == 0 &&
+              tp_info(TP_X4, EG_VOX)->hi == 127 && tp_info(TP_X4, EG_VOX)->def == 0);
     sound_default(p, EG_VOX);
     check("vox_lists: sound_default(vox) is vowel..vibrato 64, air 0, human 64, the X page ordinary and lockable, poly",
           p[TP_ENGINE] == EG_VOX && p[TP_E1] == 64 && p[TP_E2] == 64 && p[TP_E3] == 64 && p[TP_E4] == 64 &&
@@ -6791,16 +6806,12 @@ static void vox_seam_tests(void)
         const int ix = me_ix(k);
         ok &= ix > 0 && menv_target_ok(p, ix - 1);
     }
-    for (k = TP_X1; k <= TP_X2; k++) {
+    for (k = TP_X1; k <= TP_X4; k++) {
         const int ix = me_ix(k);
         ok &= ix > 0 && menv_target_ok(p, ix - 1);
     }
-    x3 = me_ix(TP_X3);
-    x4 = me_ix(TP_X4);
-    check("vox_lists: every VOX knob is a mod-envelope target (E1..E4, air, human); X3 and X4 are not",
-          ok && x3 > 0 && !menv_target_ok(p, x3 - 1) && x4 > 0 && !menv_target_ok(p, x4 - 1));
+    check("vox_lists: every VOX knob is a mod-envelope target (E1..E4, air, human, soft, close)", ok);
 }
-
 /* the note kinds through synth_note_on / synth_note_off: legato, re-strike and fresh, on the engine's o[] slots */
 static void vox_nk_track(int vmode)
 {
@@ -6808,6 +6819,101 @@ static void vox_nk_track(int vmode)
     sound_default(par[0], EG_VOX);
     par[0][TP_VMODE] = (uint8_t)vmode;
     reset_keep_par();
+}
+/* a held VOX note for n chunks from the track's set-up: the least and the most of knob k as its voice took it, in bytes */
+static void vox_range(int k, int n, float *lo, float *hi)
+{
+    int fin = 1, b;
+    *lo = 1e9f;
+    *hi = -1e9f;
+    reset_keep_par();
+    synth_note_on(S, 0, 60, 100, 0, 1);
+    for (b = 0; b < n; b++) {
+        block(SY_CHUNK, &fin);
+        const float x = synth_host_voice_cfg(S, me_voice(60), SHC_E0 + k) * 127.0f;
+        *lo = fm_minf(*lo, x);
+        *hi = fm_maxf(*hi, x);
+    }
+}
+/* BODY past 127 (VOX_BODY_HI), and what moves it: from 127 or less nothing passes 127, from past it all reaches 200; the depth
+ * is a 127-step knob's; the ceiling is the track's own value, its lock's first, and not what an envelope made of it */
+static void vox_body_tests(void)
+{
+    static const struct { int body, amt; float lo, hi; } L4[3] = {{120, 127, -1.0f, 127.0f}, {180, 127, 52.0f, 200.0f}, {150, 80, 0.0f, 200.0f}};
+    float lo, hi, lo2, hi2;
+    int k, fin = 1, ok;
+    char what[200];
+    for (k = 0; k < 3; k++) {
+        vox_nk_track(VM_POLY);
+        par[0][TP_E2] = (uint8_t)L4[k].body;
+        vox_range(1, 4, &lo, &hi);
+        ok = fabs_f(hi - (float)L4[k].body) < 0.01f && fabs_f(lo - hi) < 0.01f;
+        par[0][TP_LTYPE] = LT_WAVE; par[0][TP_LDEST] = LD_SYNTH; par[0][TP_LX] = 1;
+        par[0][TP_LAMT] = (uint8_t)L4[k].amt; par[0][TP_LSPEED] = 80;
+        vox_range(1, 1400, &lo, &hi);
+        if (k < 2)
+            ok &= fabs_f(hi - L4[k].hi) < 0.5f && lo > L4[k].lo;
+        else                                     /* (amount 80: 16 / 63 of 127 either side, not of 200) */
+            ok &= fabs_f(hi - 150.0f - 127.0f * 16.0f / 63.0f) < 1.5f && fabs_f(150.0f - lo - 127.0f * 16.0f / 63.0f) < 1.5f;
+        snprintf(what, sizeof what, "vox_body: %d by hand, and under an LFO at %d it moves %.1f..%.1f", L4[k].body, L4[k].amt,
+                 (double)lo, (double)hi);
+        check(what, ok);
+    }
+    vox_nk_track(VM_POLY);                       /* an envelope up at half, from 100 and from 150: 127's depth */
+    for (k = 0; k < 2; k++) {
+        par[0][TP_E2] = (uint8_t)(k ? 130 : 100);
+        me_set(0, TP_E2, 0, 64, 127, 64, k ? 96 : 127, 0);
+        vox_range(1, 60, &lo, &hi);
+        snprintf(what, sizeof what, "vox_body: an envelope from %d reaches %.1f", k ? 130 : 100, (double)hi);
+        check(what, fabs_f(hi - (k ? 130.0f + 127.0f * 32.0f / 63.0f : 127.0f)) < 1.0f);
+    }
+    par[0][TP_E2] = 180;                         /* the envelope takes BODY to 100, the LFO's top on it is not cut at 127 */
+    me_set(0, TP_E2, 0, 64, 127, 64, 24, 0);     /* (-40 / 63 of 127: -80.6) */
+    par[0][TP_LTYPE] = LT_WAVE; par[0][TP_LDEST] = LD_SYNTH; par[0][TP_LX] = 1; par[0][TP_LAMT] = 96; par[0][TP_LSPEED] = 80;
+    vox_range(1, 1400, &lo, &hi);
+    snprintf(what, sizeof what, "vox_body: 180, an envelope down to 99 and an LFO of 65 on it: up to %.1f, not cut at 127", (double)hi);
+    check(what, hi > 155.0f);
+    for (k = 0; k < 2; k++) {                    /* a lock's value sets the ceiling, not the knob's under it */
+        vox_nk_track(VM_POLY);
+        par[0][TP_E2] = (uint8_t)(k ? 180 : 64);
+        par[0][TP_LTYPE] = LT_WAVE; par[0][TP_LDEST] = LD_SYNTH; par[0][TP_LX] = 1; par[0][TP_LAMT] = 127; par[0][TP_LSPEED] = 80;
+        reset_keep_par();
+        synth_lock(S, 0, TP_E2, k ? 64 : 180);
+        synth_note_on(S, 0, 60, 100, 0, 1);
+        hi2 = 0.0f;
+        for (int b = 0; b < 1400; b++) {
+            block(SY_CHUNK, &fin);
+            hi2 = fm_maxf(hi2, synth_host_voice_cfg(S, me_voice(60), SHC_E1) * 127.0f);
+        }
+        snprintf(what, sizeof what, "vox_body: knob %d, a step's lock at %d: the LFO reaches %.1f", k ? 180 : 64, k ? 64 : 180, (double)hi2);
+        check(what, fin && fabs_f(hi2 - (k ? 127.0f : 200.0f)) < 0.5f);
+    }
+    ok = 1;                                      /* soft and close reach the kernel: by the knob, a lock, an envelope and the LFO */
+    for (k = 0; k < 8; k++) {
+        const int p = k & 1 ? TP_X4 : TP_X3;
+        const vox_t *z;
+        vox_nk_track(VM_POLY);
+        if (k / 2 == 0)
+            par[0][p] = 90;
+        if (k / 2 == 2)
+            me_set(0, p, 0, 64, 127, 64, 127, 0);
+        if (k / 2 == 3) {
+            par[0][TP_LTYPE] = LT_WAVE; par[0][TP_LDEST] = LD_SYNTH; par[0][TP_LX] = (uint8_t)(k & 1 ? 7 : 6);
+            par[0][TP_LAMT] = 127; par[0][TP_LSPEED] = 80;
+        }
+        reset_keep_par();
+        if (k / 2 == 1)
+            synth_lock(S, 0, p, 90);
+        synth_note_on(S, 0, 60, 100, 0, 1);
+        lo2 = 0.0f;
+        for (int b = 0; b < 700; b++) {
+            block(SY_CHUNK, &fin);
+            z = (const vox_t *)synth_host_vx(me_voice(60));
+            lo2 = z ? fm_maxf(lo2, k & 1 ? z->f.ec : z->f.es) : lo2;
+        }
+        ok &= lo2 > (k / 2 < 2 ? 0.70f : 0.9f) && lo2 <= 1.0f && !no_lock(par[0], p);
+    }
+    check("vox_body: soft and close reach the voice by the knob, a lock, an envelope and the LFO", fin && ok);
 }
 static uint64_t vox_hash_f(uint64_t h, const float *x, int n)
 {
@@ -6965,12 +7071,12 @@ static void vox_kind_tests(void)
         for (b = 0; b < 2; b++) block(N, &fin);
         vi = me_voice(64);
         z = vi >= 0 ? (const vox_t *)synth_host_vx(vi) : 0;
-        ok = vi >= 0 && synth_host_voice_note(S, vi) == 64 && z->vel == 90 &&
+        ok = vi >= 0 && synth_host_voice_note(S, vi) == 64 && z->f.vel == 90 &&
              synth_host_vox_notes(S, vi, n) == VOX_FRESH && n[0] == 1 && n[1] == 0 && n[2] == 0 &&
              synth_voices_used(S) == 1 && synth_host_voice_vel(S, vi) > 90.0f / 127.0f - 0.001f;
         snprintf(what, sizeof what, "vox_kinds: %s mode, a second key before the first rendered: one fresh note with the "
                  "second key's note and velocity (vel %u), no re-strike", k ? "retrig" : "mono",
-                 (unsigned)(z ? z->vel : 0));
+                 (unsigned)(z ? z->f.vel : 0));
         check(what, fin && ok);
     }
 
@@ -6984,7 +7090,7 @@ static void vox_kind_tests(void)
     z = vi >= 0 ? (const vox_t *)synth_host_vx(vi) : 0;
     check("vox_kinds: a legato change before the first render keeps the waiting fresh note (the newer note 64 and "
           "velocity 90), no legato counted",
-          fin && vi >= 0 && synth_host_voice_note(S, vi) == 64 && z->vel == 90 &&
+          fin && vi >= 0 && synth_host_voice_note(S, vi) == 64 && z->f.vel == 90 &&
               synth_host_vox_notes(S, vi, n) == VOX_FRESH && n[0] == 1 && n[1] == 0 && n[2] == 0 &&
               synth_voices_used(S) == 1);
 
@@ -7017,11 +7123,11 @@ static void vox_kind_tests(void)
     for (b = 0; b < 80 && !(synth_host_voice_phase(S, vi) == 0 && synth_host_voice_note(S, vi) == 64); b++)
         block(16, &fin);
     z = vi >= 0 ? (const vox_t *)synth_host_vx(vi) : 0;
-    ok &= z && z->vel == 90 && synth_host_voice_note(S, vi) == 64 && synth_host_voice_phase(S, vi) == 0 &&
+    ok &= z && z->f.vel == 90 && synth_host_voice_note(S, vi) == 64 && synth_host_voice_phase(S, vi) == 0 &&
           synth_host_vox_notes(S, vi, n) == VOX_FRESH && n[0] == 1 && n[1] == 0 && n[2] == 0 &&
           synth_voices_used(S) == 1;
     snprintf(what, sizeof what, "vox_kinds: retrig with the pool full: a fresh note on the same voice after its fall "
-             "(note 64, vel %u)", (unsigned)(z ? z->vel : 0));
+             "(note 64, vel %u)", (unsigned)(z ? z->f.vel : 0));
     check(what, fin && ok);
     synth_limit(S, NVOICE);
     synth_all_off(S, -1);
@@ -7040,8 +7146,8 @@ static void vox_kind_tests(void)
     /* the hook's three call sites are VOX's alone: the same phrases on a PM track are the bytes they made before the
      * hook existed */
     {
-        static const uint64_t PIN[4] = {0x8BF9A04B5812261Dull, 0x60E5C3AE9ADBAF16ull, 0x2F13CE40B4092E94ull,
-                                        0x1705A31AEFF5EE70ull};
+        static const uint64_t PIN[4] = {0x917751DC5BB88730ull, 0x64F29352DDD4FB69ull, 0x2F47A4A6829C7280ull,
+                                        0x31B12E51942D224Bull};
         static const char *const NM[4] = {"legato change and return", "mono re-strike", "retrig second key",
                                           "carry retune"};
         for (k = 0; k < 4; k++) {
@@ -7175,9 +7281,9 @@ static void vox_gesture_tests(void)
         float d0[5] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, d1[5] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
         int draws_differ = 0;
         if (z) {
-            d0[0] = z->vdl;
-            d0[1] = z->vfd;
-            d0[2] = z->vph;
+            d0[0] = z->m.vdl;
+            d0[1] = z->m.vfd;
+            d0[2] = z->m.vph;
             d0[3] = z->sc;
             d0[4] = z->sd;
         }
@@ -7189,9 +7295,9 @@ static void vox_gesture_tests(void)
             if (z) {
                 trr[c] = vox_pitch_cents(z->inc);
                 if (c == 0) {
-                    d1[0] = z->vdl;
-                    d1[1] = z->vfd;
-                    d1[2] = z->vph;
+                    d1[0] = z->m.vdl;
+                    d1[1] = z->m.vfd;
+                    d1[2] = z->m.vph;
                     d1[3] = z->sc;
                     d1[4] = z->sd;
                     draws_differ = d1[0] != d0[0] || d1[1] != d0[1] || d1[2] != d0[2] || d1[3] != d0[3] ||
@@ -10470,7 +10576,7 @@ static void ins2_tail_tests(void)
      * Re-recorded at the data-centric render's step 3 (the track bus a Q8.24 integer sink: the voices' sum rounded) and
      * at step 4 (synth_render's group sinks Q12.20: the track's post rounded, half a step at most -- was
      * 05e98b9c7b558d07) */
-    const uint64_t BASE_OFF = 0xe50b9a3006aa4c1full;   /* (re-pinned 2026-12-17: the cheap-maths sweep; 2026-12-23: the
+    const uint64_t BASE_OFF = 0x5634799f4832e65bull;   /* (re-pinned 2026-12-17: the cheap-maths sweep; 2026-12-23: the
                                                          * release ends at -60 dB, synth.c AMP_TAIL_END) */
     static tail_res_t dl, off, ch;
     char what[128];
@@ -11600,6 +11706,7 @@ static void own_state_tests(void)
 
 int main(void)
 {
+    synth_host_tails = 0;                      /* (the sixteen voices' own rules and releases; the pool's are tail_test.c's) */
     res_base();                                /* the frames tables, as app_init sets them (tests/host/res_base.h) */
     int e, k, t, finite = 1, b;
     float pk;
@@ -11849,13 +11956,13 @@ int main(void)
          * in which order is factory_test's */
         static const struct { const char *name; int engine, n; } first[] = {
             {"grand", EG_HYBRID, 10}, {"e-piano", EG_PM, 12}, {"reed", EG_PULSE, 17}, {"pulse ld", EG_LOFI, 11},
-            {"aah pad", EG_VOX, 15}, {"frames", EG_FRAMES, 29}, {"moon", EG_H1, 86}};
-        int ok = NPRESETS == 180, at = 0;
+            {"aah pad", EG_VOX, 22}, {"frames", EG_FRAMES, 29}, {"moon", EG_H1, 86}};
+        int ok = NPRESETS == 187, at = 0;
         for (int e2 = 0; e2 < (int)(sizeof first / sizeof first[0]); e2++) {
             ok &= at < NPRESETS && !strcmp(PRESETS[at].name, first[e2].name) && preset_first(first[e2].engine) == at;
             at += first[e2].n;
         }
-        check("180 factory presets, each engine's from its new-project sound: \"grand\", \"e-piano\", \"reed\", \"pulse ld\", "
+        check("187 factory presets, each engine's from its new-project sound: \"grand\", \"e-piano\", \"reed\", \"pulse ld\", "
               "\"frames\", \"moon\", \"aah pad\"", ok && at == NPRESETS);
     }
     {   /* h1's first twenty-one (tools/presets/h1.py), TIDE's seven, KNOT's eight and PIP's six: each preset's X1 its
@@ -11898,8 +12005,8 @@ int main(void)
             ok &= strcmp(PRESETS[j].name, "chip") != 0;
         }
         check("the pulse's presets are seventeen (ten, less \"chip\", the bass spike's two, two strings and four chords), lofi's eleven, the frames' "
-              "twenty-nine, VOX's fifteen, and no preset named \"chip\"", ok && np == 17 && nl == 11 && nf == 29 &&
-              nv == 15);
+              "twenty-nine, VOX's twenty-two, and no preset named \"chip\"", ok && np == 17 && nl == 11 && nf == 29 &&
+              nv == 22);
     }
     {   /* names: lower case words (a hyphen inside one: e-piano; a digit: arp 8bit), at most 11 characters, each
          * its own */
@@ -12791,6 +12898,7 @@ int main(void)
     frames_pages_tests();
     lpbp_is_the_mix();
     vox_seam_tests();
+    vox_body_tests();
     vox_kind_tests();
     vox_gesture_tests();
     char_split_tests();

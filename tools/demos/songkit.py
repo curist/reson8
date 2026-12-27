@@ -51,7 +51,8 @@ Typed fields (each by name, checked when the score is built; `knobs=` and `param
   Paragraph kmute {kit: sounds} (the kit's place among the kits, 1..4: a scene's sound mutes; every paragraph writes
              its own once one does), cond Conductor(key, scale, degree) (a scene's conductor; an unset field keeps the
              paragraph before's), weave WeavePat (the WEAVE track's pattern the scene plays)
-  Track weave (source track, its clip or pattern number, rule): the track's weave; woven(a, b, rule): a clip
+  Track weave (source track, its clip or pattern number, rule), weave_cued=True for PLAYS on WEAVE (default
+             always). Set these after creating the tracks to weave a track with itself. woven(a, b, rule): a clip
              the host makes of two others; weave_pat(bars, steps): a WEAVE-track pattern
   Song.setup Setup(metronome, countin, recmode, sceneat), Song.loop (the song loops)
   Clip.euclid(sound, pulses, length, offset, vel, note): a Euclid entry of the pattern (SEQ's Euclid page; a kit's sound
@@ -1022,6 +1023,7 @@ class Track:
     mixk: tuple[int, ...] | None = None           # a kit's sounds muted at the mixer; saved (MIXR)
     weave: tuple[Track, Clip | int, str] | None = None   # its weave: the source track, that track's clip or pattern, rule
     group: str | None = None                      # Play 2's GROUP: "drums" or "melodic" (None: the engine's)
+    weave_cued: bool = False                      # ARP's Weave page, PLAYS on WEAVE
 
     def typed(self) -> list[tuple[str, int | str]]:
         """the typed fields as knob (name, value) writes: the low cut, Insert 1, Insert 2, the send's slot"""
@@ -1083,7 +1085,7 @@ class Song:
               params: Mapping[str, int | str] | None = None, *, insert1: Slot | None = None,
               insert2: Slot | None = None, fx: Slot | None = None, lowcut: int | None = None, mix: str | None = None,
               mixk: Iterable[int] | None = None, weave: tuple[Track, Clip | int, str] | None = None,
-              group: str | None = None, **knobs: int | str) -> Track:
+              group: str | None = None, weave_cued: bool = False, **knobs: int | str) -> Track:
         if not 1 <= n <= FX2 or any(t.n == n for t in self.tracks):
             raise ValueError(f"songkit: track {n}")
         if (insert1 or insert2 or mix or mixk is not None) and n > NTRK:
@@ -1101,7 +1103,7 @@ class Song:
         if group is not None and (n > NTRK or group not in GROUPS):
             raise ValueError(f"songkit: T{n} group {group!r}: one of {', '.join(GROUPS)}, on T1..T8")
         t = Track(n, preset, about, knobs, dict(params or {}), insert1, insert2, fx, lowcut, mix,
-                  None if mixk is None else tuple(mixk), weave, group)
+                  None if mixk is None else tuple(mixk), weave, group, weave_cued)
         self.tracks.append(t)
         return t
 
@@ -1278,6 +1280,8 @@ class Song:
                 n.check("preset", t.preset, f"{where} preset")
             if t.group is not None and is_kit(t):
                 raise ValueError(f"songkit: {where} group: a synth track's (a kit goes through the drums' bus)")
+            if t.weave_cued and not t.weave:
+                raise ValueError(f"songkit: {where} needs a weave to play on WEAVE")
             if t.n <= NTRK and not is_kit(t):
                 check_low(t, [c for c in pats.get(t.n, []) if not c.woven], where)
             for k, v in (*t.knobs.items(), *t.typed()):
@@ -1437,6 +1441,8 @@ class Song:
                 if not at_:
                     raise ValueError(f"songkit: T{t.n} weave: that clip is not one of T{src.n}'s patterns")
                 w.append(f"weaveset {t.n} {src.n} {at_} {rule}")
+                if t.weave_cued:
+                    w.append(f"weaveplays {t.n} cued")
         mods = self._mods()
         if mods:                                      # (a project's data: before the first tap, as song_to_unit cuts)
             data = w[w.index(f"{PROJECT}{self.project}") + 1:]

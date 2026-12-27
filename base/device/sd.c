@@ -67,7 +67,7 @@ static uint32_t sd_due;                    /* plat_ms deadline of the call runni
 static int sd_late(void) { return sd_due && (int32_t)(plat_ms() - sd_due) >= 0; }
 static uint32_t sd_budget(uint32_t ms)     /* a deadline ms ahead, unless one sooner is set already: the old one */
 {
-    uint32_t old = sd_due, due = (plat_ms() + ms) | 1u;
+    uint32_t old = sd_due, due = ms_stamp(plat_ms() + ms);
     if (!old || (int32_t)(due - old) < 0)
         sd_due = due;
     return old;

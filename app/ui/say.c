@@ -19,7 +19,7 @@ static void say_as(const char *a, const char *b, uint32_t flags)
     ui.msg[1][i] = 0;
     upcase(ui.msg[0]);
     upcase(ui.msg[1]);
-    ui.msg_until = plat_ms() + 1300u;
+    ui.msg_until = until_in(1300u);
     ui.msg_no = 0;
     {
         static const uint16_t DONE[] = {S_SAVED, S_CLEARED, S_COPIED, S_PASTED, S_ROTATED, S_DUPLICATED, S_RECORDED, S_LOCKS_CLEARED, S_STEP_CLEARED, S_STEPS_CLEARED, S_NEW_PROJECT, S_LOADED, S_SCRAMBLED, S_RESET, S_INSERTED, S_DELETED, S_PRESET_SAVED, S_ALL_NOTES_OFF, S_REMOVED, S_WOVEN};
@@ -41,7 +41,7 @@ static void say_as(const char *a, const char *b, uint32_t flags)
             static const uint16_t UNDOABLE[] = {S_CLEARED, S_PASTED, S_ROTATED, S_DUPLICATED, S_DOUBLED, S_REMOVED, S_SCRAMBLED, S_RESET, S_DELETED, S_INSERTED, S_SHIFTED, S_WOVEN};
             for (uint32_t k = 0; k < sizeof UNDOABLE / sizeof UNDOABLE[0]; k++)
                 if (bpe_has_prefix(m, UNDOABLE[k])) {
-                    ui.undo_tip = plat_ms() + 3500u;
+                    ui.undo_tip = until_in(3500u);
                     break;
                 }
         }
@@ -62,7 +62,7 @@ static void say_no(const char *a, const char *b)
 {
     say_as(a, b, ANN_NOW | ANN_KEEP);
     ui.msg_no = 1;
-    ui.msg_until = plat_ms() + 2000u;
+    ui.msg_until = until_in(2000u);
 }
 /* 3-arg BPE alert unpacker (fits r0..r2): offs = oa | (ob << 16); BPE_PTR -> use s, BPE_NULL -> NULL. */
 static __attribute__((noinline)) void say_b_as(uint32_t offs, const char *s, int as)
@@ -155,7 +155,7 @@ static int32_t accel(int role, int32_t s)
 static void touch(int k)
 {
     ui.touched = (int8_t)k;
-    ui.touch_until = plat_ms() + 900u;
+    ui.touch_until = until_in(900u);
 }
 static int ordinal(const uint8_t *t, int n, int k)
 {

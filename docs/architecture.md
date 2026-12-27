@@ -43,12 +43,43 @@ cores only in stretches of 128 frames or more.
 
 There are 16 synth voices for all tracks. A track takes at most 8 while others need them.
 
+Beside the voices, the tail pool (`app/dsp/tail.h`) has 8 slots for released notes. There a note rings on, and its voice is free. A slot
+isn't a voice: it holds only what is left of the note, 492 bytes, and one more slot takes about 530 with its places in the queue. It
+follows the track's volume, pan, mute, bends, octave, release and low cut as a voice does, from the same plan of the track
+(`tail_follow`). Three engines have a tail:
+
+- **The hybrid** (piano, guitars, bass, harp, e-piano, cello, violin, trumpet and flute): at most 12 sines, for about half a voice's
+  work, without a filter. A decaying note moves once its sines are at their last rate of decay, or earlier if the release will have it
+  50 dB down before the next change of rate and no lock or MOD lane can move the damper, the release or the octave, and follows the decay and the damper too. A bowed or blown note takes its vibrato with it
+  and follows the vibrato's two knobs, which makes its slot dearer. Its breath stops drifting.
+- **vox**: one cycle of its settled sound, looped, for about half a voice's work, with the voice's own vibrato, drift and droop still
+  moving and the track's low-pass after it. It follows all of vox's knobs but air, and the cutoff, the resonance and the filter's
+  envelope. The cycle is made anew, at most every 12 ms (4 ms in a fast bend), when the note is bent or a knob of the vowel moves. A note with air (breath),
+  or one so low that the cycle can't hold its third formant, stays in its voice.
+- **pulse** (`app/dsp/pulse_tail.h`): the whole stack, as one ramp and its jumps, with its filter and envelopes, for
+  about two thirds of a voice's work. While the cutoff is under about 5 kHz it runs at half the rate; a more open
+  filter runs at the full rate and costs what a voice does, so there it only frees the voice. A note moves as it is
+  let go, or once its filter envelope falls slowly enough. It follows the pulse's knobs, the filter (its type too),
+  and the track's and the shared LFO. A release under 0.1 s stays in its voice. A high note under a nearly closed
+  filter gets quieter: what a voice sounds there is mostly aliasing, which a slot does not have.
+
+A note stays in its voice when the pool can't play it on: on a mono, legato or retrig track, with an Insert 1 effect that runs in each
+voice, or with a mod envelope, a bend or a glide moving it; the hybrid's with a filter or an LFO; vox's with a filter other than a
+low-pass, or an LFO; the pulse's with the ladder filter, the ring, the noise, or an LFO on a knob past its page's four. It also stays when
+a lock or a MOD lane in any of the track's patterns can put one of these on, or move the hybrid's stretch or vox's air, so a song plays as
+it is written (`tails_kept` in `app/engine.c`). One put on by hand, or with a sound you pick, fades the track's pooled tails out in 60 ms.
+
+The cores share the slots as they share the voices: a slot is an item of the same queue, beside its track's voices, at its own measured
+cost. Another engine joins the pool with its own state in the slot and its cases in `tail.h`: whether a note fits, take it over from the
+voice, move with the track, and render (`tail.h` says how).
+
 Two things keep a heavy song from dropping out:
 
 - **At a note's start.** The engine predicts the block's load from the voices' measured cost. If the note would take it past 80 %, the quietest
   release tail ends early to make room.
-- **The overload guard.** If blocks keep running over, it turns off the tracks' second inserts and then the first, and only then
-  limits the voices to 8. They come back a step at a time once the load has settled.
+- **The overload guard.** If blocks keep running over, it first ends the quietest tail, one a block. Then it closes
+  the pool to new notes (the tails in it ring on) and turns off the tracks' second inserts and then the first, and
+  only then limits the voices to 8. They come back a step at a time once the load has settled.
 
 ## The engines
 

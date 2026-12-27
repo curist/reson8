@@ -47,6 +47,12 @@ static inline __attribute__((always_inline)) float fm1_cx_own(float x)
     __asm__("" : "+r"(x));
     return x;
 }
+/* no instruction by itself: the compiler finishes what comes before it before it starts on what uses the three after it. In
+ * a loop that fills the registers it would work ahead, and put on the stack what then has no register */
+static inline __attribute__((always_inline)) void fm1_in_order(float *a, float *b, float *c)
+{
+    __asm__ volatile("" : "+r"(*a), "+r"(*b), "+r"(*c));
+}
 /* e^x (op 22: the low word) */
 static inline __attribute__((always_inline)) float fm1_cx_exp(float x)
 {

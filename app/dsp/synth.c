@@ -42,7 +42,7 @@
 #include "frames.h"                       /* frames: the wavetable kernel, the fork's (EG_FRAMES). It brings the
                                            * tables' sizes (build/gen/wavetables.h); the bytes are the region's, read
                                            * in place through synth_wt below */
-#include "fixq.h"                         /* the track bus's integer sink: fq_put, fq_settle (Q8.24, FQ_TRK) */
+#include "fixq.h"                         /* the track bus's integer sink: fq_put, fq_settle (Q9.23, FQ_TRK) */
 #include "audit.h"                        /* the host's audit: the brackets, own_ranges, HOST_INSTR */
 #if XY_BENCH
 #include "bench.h"                        /* BENCH_N: the hardware profiler's row for this engine's kernel (below) */
@@ -87,8 +87,8 @@ static const uint8_t E_GLIDE[NENGINE] = {
     0x0,                                                  /* pulse: none (pulse pad's PWM is an LFO on E1) */
     0x8,                                                  /* lofi: E4 alone (the tone's one-pole); its four
                                                           * positions and three choices jump */
-    0x0,                                                  /* vox: none (vox.c glides VOWEL, BODY and EFFORT itself,
-                                                          * as its twin does; VIBRATO, AIR and HUMAN step) */
+    0x0,                                                  /* vox: none (vox.c glides VOWEL, BODY, EFFORT, SOFT and
+                                                          * CLOSE itself, as its twin does; VIBRATO, AIR and HUMAN step) */
     0xE,                                                  /* frames: scan, bend and ripple glide (the fork's
                                                           * jacquard, E_GLIDE_JACQUARD); the table jumps */
     0xF};                                                 /* h1: all four (every TIDE and KNOT knob is continuous) */
@@ -278,7 +278,10 @@ typedef struct {
     float amp_cur, amp_step;          /* the amp level, ramped inside the sub-block */
     float steal_gain, sg_step;
     float glc, grc, gl_step, gr_step; /* the dry gains, ramped */
-    float a1, a2, a3, b1, b2, b3;     /* the filter's coefficients (TPT SVF, lp24's second stage; the ladder's g and k) */
+    union {                           /* the filter's coefficients (TPT SVF, lp24's second stage; the ladder's g and k) */
+        struct { float a1, a2, a3, b1, b2, b3; };
+        float fa[6];
+    };
     float fhz, fkq, fkres;            /* what they were made from (a held note's are its last sub-block's: kept) */
     float fco, flv, ffe;              /* and what fhz was (the cutoff, the filter envelope's level and reach) */
     uint8_t fty;
@@ -330,6 +333,46 @@ _Static_assert(sizeof(voice_t) == 612 + sizeof(voice_own_t *) + (sizeof(voice_ow
                "voice state must fit 612 bytes plus own (and the host's 4 of padding), with pend_pcost in the padding after fty / hp_in");
 /* each voice's own state, touched only by its own voice's render (on whichever core renders it) and the set-up */
 static voice_own_t synth_vown[NVOICE];
+static volatile uint32_t tail_blk[2];            /* the slots' time this block on each core (a voice's: voice_own_t blk) */
+
+/* the voice's low-pass in a slot, at 22,050 Hz (tail.h tail_flt_*): for an engine whose tail needs one */
+typedef struct {
+    float f[4];                       /* the two stages' states */
+    float a1, a2, b1, b2, kq;         /* their coefficients (their third is a2 a2 / a1), 1 / Q */
+    float cut, env, oct;              /* the cutoff in octaves, the filter envelope's level, the octaves it adds at 1 */
+    uint8_t type, on;                 /* FT_LP12, FT_LP24 or FT_DYNAMIC (none); 0 open: nothing it would take away */
+} tail_flt_t;
+/* a slot of the tail pool (tail.h): a released note ringing on past its voice. What every engine's tail has, and the part
+ * of the engine it came from; no voice_t, no row of the extras arena. 492 B, 408 of them the engine's (the hybrid's, and
+ * VOX's with its filter; the pulse's takes 324); a slot more is that and 14 B in the cores' queue (engine.c ws_ord and its
+ * fellows, grp), 528 B of RAM as laid out */
+typedef struct {
+    float gl, gr;                     /* the dry gains this chunk ends at, */
+    float glc, grc, gls, grs;         /* where they are, and their steps a sample */
+    float hpk, hp[2], hx[2];          /* the low cut: its coefficient, its two lows, the last input of each */
+    float cur, nxt;                   /* the engine's two samples the read stands between */
+    float vg, res, tsec;              /* the velocity's gain, the resonance (it lowers the gains), seconds since the note */
+    float pit;                        /* the pitch the engine's part is at, semitones */
+    float shown;                      /* the voice's envelope over the engine's level at the hand-over: a slot's level is
+                                       * measured as the voices' are (tail_level) */
+    float cost_m;                     /* its measured time, as a voice's */
+    uint8_t engine;                   /* EG_*; 0 a free slot */
+    uint8_t trk, note;                /* the track, the key */
+    uint8_t gen;                      /* the track's cq_gen the gains and the low cut were made at, one less while they do not
+                                       * stand: an LFO in them, the resonance on its way */
+    uint8_t pos, ck;                  /* the sample in the chunk, the chunk slot since prepare: a voice's */
+    uint8_t half;                     /* the read stands half a sample past cur */
+    uint8_t fade;                     /* being ended: the chunks left and one (TAIL_FADE), 0 not */
+    union {
+        hyb_slot_t hyb;               /* EG_HYBRID */
+        pulse_slot_t pul;             /* EG_PULSE */
+        struct {                      /* EG_VOX */
+            vox_slot_t vox;
+            tail_flt_t vflt;
+        };
+    };
+} tail_t;
+_Static_assert(__builtin_offsetof(hyb_slot_t, width) == __builtin_offsetof(pulse_slot_t, width), "tail_t: hyb.width is either's");
 
 #define NTP_LOCK TP_DRUM0             /* the synth's locks: the kit's own parameters never reach a voice, nor do the
                                        * drums' filter envelopes past the mod envelopes (TP_DFE0 .. NTP): neither is locked here */
@@ -558,16 +601,20 @@ struct synth {
     uint32_t counter;                 /* voice ages */
     uint16_t pos;                     /* chunk phase at the next prepare */
     uint8_t max_voices;               /* the guard's cap: a new note takes one of the first max_voices */
+    uint8_t tail_keep;                /* synth_tails_keep's tracks */
+    uint8_t tail_late;                /* and those it has in the second byte */
+    uint8_t tail_shut;                /* synth_tails_shut's */
     uint8_t load_slack;               /* (local fork) fm1-base's output ring keeps a spare block: LOAD_ADMIT_RING */
     float load_pred;                  /* the load this block will reach, %: the last block's (synth_load_hint) and the
                                        * voices started since (find_voice); 0: not known (the host) */
     uint32_t vsnd;                    /* the voices that sound, a VBIT each: read through sounding(), which says when */
     voice_t v[NVOICE];
-    uint8_t grp[NVOICE];              /* this block: a sounding voice's track + 1 (0: not on a bus; none in this tree) */
-    int8_t lead[NTRK];                /* each track's first voice this block, which renders its whole group (-1 none) */
+    tail_t tail[TAIL_N];
+    uint8_t grp[NITEM];               /* this block: a sounding item's track + 1 (0: not on a bus; none in this tree) */
+    int8_t lead[NTRK];                /* each track's first item this block, which renders its whole group (-1 none) */
     float bus[2][2][SYN_BUS];         /* each core's bus pair: the track being rendered, its L and R (SYN_BUS frames).
                                        * An integer sink (fixq.h, spec 1.4): from its zeroing to synth_bus_out's settle
-                                       * each cell holds the voices' sum as Q8.24 (FQ_TRK) bits, added through fq_put
+                                       * each cell holds the voices' sum as Q9.23 (FQ_TRK) bits, added through fq_put
                                        * and joined through fq_add -- the same whatever core added what, in whatever
                                        * order; float again from the settle, before the track's inserts
                                        * (tools/lint_fq.py: no float write into it before then) */
@@ -585,6 +632,7 @@ struct synth {
 };
 uint32_t synth_load_steals;           /* new notes that took a sounding voice to stay inside LOAD_ADMIT (synth.h) */
 uint32_t synth_load_trims;            /* release tails the guard trimmed (synth.h) */
+_Static_assert((uint64_t)NITEM * (FQ_LIM_RAW - 1u) <= 0x7FFFFFFFu, "every voice and slot at its limit fits a track's bus");
 _Static_assert(sizeof(struct synth) <= SYNTH_BYTES, "synth_t outgrew SYNTH_BYTES");
 #ifdef PLAT_HOST
 HOST_INSTR float *synth_host_raw;             /* (landing 7c, synth_test) the tap, the injection: synth.h */
@@ -624,11 +672,15 @@ volatile uint32_t synth_vp_mask;
 #define VP_SKIP() do { } while (0)
 #define VP_CHUNK(v, fresh, d) ((void)(fresh))
 #endif
+#if XY_INSPROF
+volatile uint32_t synth_insprof[INSP_N];
+#endif
 volatile uint32_t synth_vworst[2][3];                /* the slowest voice render since the reader cleared it, one triple a
                                                       * core (each writes its own: no torn triple): its time, its engine,
                                                       * its frames */
 /* (synth.h) the profiler's per-voice row, voice_own_t's blk and info: the block's clear (engine.c, in the audio
  * interrupt: in the RAM beside the block's code, tools/size_fns.py) and the worst block's readers (in the flash) */
+uint32_t synth_tblk_of(int core) { return tail_blk[core != 0]; }
 void synth_vstat_clear(void)
 {
     int i;
@@ -637,6 +689,7 @@ void synth_vstat_clear(void)
         synth_vown[i].blk = 0;
         synth_vown[i].info = 0;
     }
+    tail_blk[0] = tail_blk[1] = 0;
 }
 uint32_t synth_vblk_of(int vi) { return synth_vown[vi & (NVOICE - 1)].blk; }
 uint8_t synth_vinfo_of(int vi) { return synth_vown[vi & (NVOICE - 1)].info; }
@@ -739,15 +792,20 @@ static inline int P(const synth_plan_t *pl, int trk, int p) /* the knob, or its 
              : tp_lock2_at(p) >= 0 ? pl->t[trk].lock2[tp_lock2_at(p)] : LOCK_NONE;
     return l != LOCK_NONE ? l : pl->par[trk][p];
 }
+/* the same, out of line: for what runs once a note or a chunk of a slot of the tail pool (P in line is 30 B a place) */
+static __attribute__((minsize, noinline)) int P_far(const synth_plan_t *pl, int trk, int p) { return P(pl, trk, p); }
 /* whether a voice's amp envelope is what is heard of it, so a low level is a quiet voice. Not a gate engine's (amp_gate:
  * the level is the gate's timer), nor a track's with an insert that lifts what is quiet (efx.h EF_LIFTS), nor one's that
  * reaches a lift after the voices (synth_lift: the master's is every track's, a send's a track's that sends to it) */
+SY_INLINE int trk_lifts(const synth_plan_t *pl, int trk)   /* an effect after the track that lifts what is quiet */
+{
+    return ((EF_LIFTS >> (P(pl, trk, TP_CTYPE) & 31u) | EF_LIFTS >> (P(pl, trk, TP_I2EF) & 31u)) & 1u) ||
+           (pl->lift && ((pl->lift & SL_MASTER) || ((pl->lift & SL_FX1) && pl->t[trk].bus_s1 > 0.0f) ||
+                         ((pl->lift & SL_FX2) && pl->t[trk].bus_s2 > 0.0f)));
+}
 SY_INLINE int amp_heard(const synth_plan_t *pl, const voice_t *v)
 {
-    return !v->c.amp_gate &&
-           !((EF_LIFTS >> (P(pl, v->trk, TP_CTYPE) & 31u) | EF_LIFTS >> (P(pl, v->trk, TP_I2EF) & 31u)) & 1u) &&
-           !(pl->lift && ((pl->lift & SL_MASTER) || ((pl->lift & SL_FX1) && pl->t[v->trk].bus_s1 > 0.0f) ||
-                          ((pl->lift & SL_FX2) && pl->t[v->trk].bus_s2 > 0.0f)));
+    return !v->c.amp_gate && !trk_lifts(pl, v->trk);
 }
 void synth_lift(synth_t *s, int what)
 {
@@ -758,13 +816,23 @@ void synth_lift(synth_t *s, int what)
  * other (a gate engine's, one behind a drive or a lift) may be loud at a low level, and takes the 6 ms whole */
 #define STEAL_HEARD 3
 
+/* the most a moved or read engine knob may be: 127, and for VOX's BODY its own top (VOX_BODY_HI) while the track's value
+ * (its lock, or its knob) is past 127 -- never what an envelope made of it, so an LFO beside one keeps its reach. At 127 or
+ * less, what moves BODY stops at 127, as it did before BODY went on */
+static inline float ek_top(const synth_plan_t *pl, int trk, int p)
+{
+    if (p != TP_E2 || pl->par[trk][TP_ENGINE] != EG_VOX)
+        return 127.0f;
+    const uint8_t l = pl->t[trk].lock[TP_E2];
+    return (l != LOCK_NONE ? l : pl->par[trk][TP_E2]) > 127 ? (float)VOX_BODY_HI : 127.0f;
+}
 /* the effective value: the LFO adds to its destination (clamped to the byte; the knob's own range is
  * applied by the engine that reads it) */
 static inline float pf(const synth_plan_t *pl, int trk, int p, int dest, float off)
 {
     float x = (float)P(pl, trk, p);
     if (p == dest)
-        x = fm_clampf(x + off, 0.0f, 127.0f);
+        x = fm_clampf(x + off, 0.0f, ek_top(pl, trk, p));
     return x;
 }
 
@@ -855,6 +923,7 @@ typedef struct {
     volatile uint8_t *fq;                        /* &fq_flag[c]: the integer sinks' limit flag (fq_rng_end_at) */
     volatile uint32_t *prof;                     /* synth_prof[c] */
     volatile uint32_t *worst;                    /* synth_vworst[c] */
+    volatile uint32_t *tails;                    /* &tail_blk[c]: the tail pool's time this block */
     hyb_work_t *work;                            /* &meng_work[c]: the hybrid's block working memory */
     uint32_t (*clk)(void);                       /* the profiler's clock, latched by synth_prepare */
     uint8_t id;                                  /* 0 or 1: synth_vinfo's core bit */
@@ -869,8 +938,8 @@ typedef struct {
 #define CORE_OWN_VP(c)
 #endif
 static core_own_t core_own[2] = {
-    {&fq_flag[0], synth_prof[0], synth_vworst[0], &meng_work[0], 0, 0 CORE_OWN_VP(0)},
-    {&fq_flag[1], synth_prof[1], synth_vworst[1], &meng_work[1], 0, 1 CORE_OWN_VP(1)},
+    {&fq_flag[0], synth_prof[0], synth_vworst[0], &tail_blk[0], &meng_work[0], 0, 0 CORE_OWN_VP(0)},
+    {&fq_flag[1], synth_prof[1], synth_vworst[1], &tail_blk[1], &meng_work[1], 0, 1 CORE_OWN_VP(1)},
 };
 #undef CORE_OWN_VP
 /* frames' note case, a voice each: the fork's three, which o[3] cannot carry (meng_note normalizes it to a boolean
@@ -1217,7 +1286,7 @@ void synth_host_h1_next(int vi, float r1, float r2)
 }
 const float *synth_host_h1_r(int vi) { return vi >= 0 && vi < NVOICE ? &((const h1_vstate_t *)vx[vi])->hv.r1 : 0; }
 const void *synth_host_h1_par(int vi) { return vi >= 0 && vi < NVOICE ? ((const h1_vstate_t *)vx[vi])->par.b : 0; }
-int synth_host_h1_half(int vi) { return ((const h1_vstate_t *)vx[vi])->half; }
+int synth_host_h1_half(int vi) { return ((const h1_vstate_t *)vx[vi & (NVOICE - 1)])->half; }
 HOST_INSTR int synth_host_h1_moved;              /* (tests) 1: every block told its knobs moved; -1: a note's alone */
 float synth_host_h1clk(const synth_t *s, int trk, int i) { return s->pl.t[trk].h1clk[i]; }
 #endif
@@ -1399,13 +1468,18 @@ static __attribute__((noinline)) void pm_chunk(voice_t *v, int moved)
 /* what of a voice's chunk moved, as its engine's own chunk takes it: the knobs E1..E4, the pitch, the page's bytes (kb; or
  * the note or the track's set-up is new: all of it) */
 enum { MV_E1 = 1, MV_E2 = 2, MV_E3 = 4, MV_E4 = 8, MV_KNOB = 15, MV_PITCH = 16, MV_KB = 32, MV_ALL = 63 };
-static __attribute__((noinline)) void pulse_chunk(voice_t *v, int moved)   /* the pad's knobs and pitch (pulse_pad_ctl) */
+/* the pad's knobs and pitch (pulse_pad_ctl), a voice's or a tail's (pulse_tail.h) */
+static __attribute__((noinline)) void pulse_moved(pulse_pad_t *g, const float *e, const float *ex, float hz, int moved)
+{
+    if (moved & (MV_KB | MV_E1))
+        pulse_pad_lvs(g, e, ex);
+    if (moved & (MV_KB | MV_E2 | MV_PITCH))
+        pulse_pad_tune(g, e, hz);
+}
+static __attribute__((noinline)) void pulse_chunk(voice_t *v, int moved)
 {
     pulse_pad_t *g = pulse_sync(v);
-    if (moved & (MV_KB | MV_E1))
-        pulse_pad_lvs(g, v->c.e, v->c.ex);
-    if (moved & (MV_KB | MV_E2 | MV_PITCH))
-        pulse_pad_tune(g, v->c.e, v->c.freq);
+    pulse_moved(g, v->c.e, v->c.ex, v->c.freq, moved);
 #ifdef PLAT_HOST
     g->blep = (uint8_t)(synth_host_saw_blep != 0);
 #endif
@@ -1440,8 +1514,9 @@ static __attribute__((noinline)) void fr_chunk(const synth_plan_t *pl, voice_t *
     }
     wt_chunk(z, v->c.e, v->c.ex);
 }
-/* the knobs as the bytes 0..127: E1..E4 the chunk's targets (vox.c glides VOWEL, BODY and EFFORT itself, as the twin does;
- * E4 steps), the Sub page's air and human stepped; the pitch and gestures to the chunk */
+/* the knobs as the bytes 0..127 (BODY to VOX_BODY_HI): E1..E4 the chunk's targets (vox.c glides VOWEL, BODY and EFFORT itself,
+ * as the twin does; E4 steps), the Sub page's air and human stepped, soft and close glided there too; the pitch and
+ * gestures to the chunk */
 static __attribute__((noinline)) void vx_chunk(const synth_plan_t *pl, voice_t *v)
 {
     float kn[VOX_NK];
@@ -1450,6 +1525,8 @@ static __attribute__((noinline)) void vx_chunk(const synth_plan_t *pl, voice_t *
         kn[i] = v->c.ek[i];
     kn[VOX_AIR_K] = v->c.ex[4];
     kn[VOX_HUMAN_K] = v->c.ex[5];
+    kn[VOX_SOFT_K] = v->c.ex[6];
+    kn[VOX_CLOSE_K] = v->c.ex[7];
     vox_chunk(vox_sync(v), pl->vox, kn, v->c.freq);
 }
 static __attribute__((noinline)) void eng_chunk(const synth_plan_t *pl, voice_t *v, const uint8_t *kb, int moved)
@@ -1588,6 +1665,19 @@ static inline uint32_t sounding(const synth_t *s)
     return s->vsnd;
 }
 void synth_stretch_end(synth_t *s) { s->vsnd = voices_sounding(s); }
+/* the tail pool (tail.h) */
+static inline int tail_on(const tail_t *z) { return z->engine != 0; }
+static float tail_lvl(const tail_t *z)            /* (its engine's own) */
+{
+    return z->engine == EG_PULSE ? z->pul.lvl : z->engine == EG_VOX ? z->vox.lvl : z->hyb.lvl;
+}
+static float tail_level(const tail_t *z) { return tail_lvl(z) * z->shown; }   /* (as a voice's amp.level) */
+static void tail_sweep(synth_t *s);
+static void tail_end(tail_t *z);
+static int tail_quiet(const synth_t *s, float below);
+/* an item of the cores' queue (synth.h NITEM): a voice, or past them a slot */
+static inline int item_sounding(const synth_t *s, int i) { return i < NVOICE ? v_sounding(&s->v[i]) : tail_on(&s->tail[i - NVOICE]); }
+static inline int item_engine(const synth_t *s, int i) { return i < NVOICE ? s->v[i].engine : s->tail[i - NVOICE].engine; }
 /* those of them a new note may take: below the guard's cap */
 static uint32_t takeable(const synth_t *s) { return sounding(s) & ~(0xFFFFFFFFu >> s->max_voices); }
 
@@ -1820,6 +1910,11 @@ int synth_host_voice_note(const synth_t *s, int vi)
 {
     return vi >= 0 && vi < NVOICE && v_sounding(&s->v[vi]) ? s->v[vi].note : -1;
 }
+/* a slot of the tail pool: its note (-1 free), its level in the voices' measure, whether it is being ended */
+static const tail_t *host_tail(const synth_t *s, int i) { return i >= 0 && i < TAIL_N && tail_on(&s->tail[i]) ? &s->tail[i] : 0; }
+int synth_host_tail_note(const synth_t *s, int i) { return host_tail(s, i) ? s->tail[i].note : -1; }
+float synth_host_tail_level(const synth_t *s, int i) { return host_tail(s, i) ? tail_level(&s->tail[i]) : 0.0f; }
+int synth_host_tail_ending(const synth_t *s, int i) { return host_tail(s, i) && s->tail[i].fade; }
 /* the velocity a sounding voice plays at, 0..1 (v->vel), else -1: a carried voice keeps the one it was struck with */
 float synth_host_voice_vel(const synth_t *s, int vi)
 {
@@ -1946,18 +2041,32 @@ SY_INLINE int load_over(const synth_t *s, float add)
 {
     return add > 0.0f && s->load_pred > 0.0f && s->load_pred + add > (s->load_slack ? LOAD_ADMIT_RING : LOAD_ADMIT);
 }
+/* the quietest release tail of set (-1: none), one fading already aside */
+static int quiet_tail(const synth_t *s, uint32_t set)
+{
+    int i, best = -1;
+    float quiet = 1e9f;
+    EACH_VOICE(i, set)
+        if (s->v[i].amp.stage == ENV_RELEASE && s->v[i].steal_phase == 0 && s->v[i].amp.level < quiet) {
+            quiet = s->v[i].amp.level;
+            best = i;
+        }
+    return best;
+}
 /* no free voice (free -1), or one the load check would rather not take: a voice that sounds, or the free one after all */
 static __attribute__((noinline)) int find_taken(synth_t *s, int trk, int count, int free)
 {
     const uint32_t set = takeable(s);
-    int i, best = -1, rel = -1;
-    float quiet = 1e9f;
+    int i, best = -1, rel = quiet_tail(s, set);
     uint32_t oldest = 0xFFFFFFFFu;
-    EACH_VOICE(i, set)                           /* (the quietest tail) */
-        if (s->v[i].amp.stage == ENV_RELEASE && s->v[i].steal_phase == 0 && s->v[i].amp.level < quiet) {
-            quiet = s->v[i].amp.level;
-            rel = i;
-        }
+    if (free >= 0 && (i = tail_quiet(s, rel >= 0 ? s->v[rel].amp.level : 1e9f)) >= 0) {   /* (over the line, and the
+                                                  * quietest tail is in the pool: it ends there, and the note takes the
+                                                  * free voice) */
+        tail_end(&s->tail[i]);
+        synth_load_steals += (uint32_t)count;
+        s->load_pred += load_add(s, trk) * 0.5f; /* (a tail gives back about half a voice) */
+        return free;
+    }
     if (free >= 0 && rel < 0) {                  /* (over the line, and no tail can make room: a held note is never cut for
                                                   * the load. The share below is unreachable while a free voice exists) */
         s->load_pred += load_add(s, trk);
@@ -1994,6 +2103,7 @@ static __attribute__((noinline)) int find_taken(synth_t *s, int trk, int count, 
 static int find_voice(synth_t *s, int trk, int count, int cost)
 {
     int i;
+    tail_sweep(s);                               /* (what was released since the last stretch, out of the way) */
     if (cost && (i = pulse_over(s, trk, cost)) >= 0)   /* (the pulse's cap, before a free voice) */
         return i;
     i = first_voice(~sounding(s));               /* (the lowest free voice) */
@@ -2028,6 +2138,11 @@ int synth_trim_tail(synth_t *s)
             quiet = v->amp.level;
             best = i;
         }
+    }
+    if ((i = tail_quiet(s, quiet)) >= 0) {       /* (or a slot's) */
+        tail_end(&s->tail[i]);
+        synth_load_trims++;
+        return 1;
     }
     if (best < 0)
         return 0;
@@ -2311,6 +2426,7 @@ static __attribute__((noinline)) void note_mono(synth_t *s, int trk, int mode, i
         float ms = porta_ms(glide_ms, P(&s->pl, trk, TP_PORTA));
         v->note = (uint8_t)note;
         v->tag = tag;
+        v->age = s->counter++;               /* (a new note: not the oldest held when one must go) */
         v->vel = (float)vel * (1.0f / 127.0f);
         v->held = 1;
         v->pitch = (float)note;
@@ -2392,6 +2508,9 @@ void synth_note_on(synth_t *s, int trk, int note, int vel, int glide_ms, uint32_
     }
     cost = eng == EG_PULSE ? pulse_cost_of(s, trk) : 0;
     i = find_voice(s, trk, 1, cost);
+    if (s->tc[trk].mono_voice == i)              /* (the last mono note's voice is this note's now: a mode's lock that comes
+                                                  * back must not take it for its own) */
+        s->tc[trk].mono_voice = -1;
     voice_take(s, i, trk, cost, note, vel, glide_ms, tag);
     if (mode == VM_CARRY)
         s->v[i].taken = (uint8_t)(id != 0);      /* (a note of the chord that attacks: no later one takes it) */
@@ -2483,6 +2602,8 @@ void synth_cut(synth_t *s)
         host_blown[i] = 0;
 #endif
     }
+    for (i = 0; i < TAIL_N; i++)
+        s->tail[i].engine = 0;
     s->vsnd = 0;
 }
 #ifdef PLAT_HOST
@@ -2541,12 +2662,23 @@ void synth_choke_all(synth_t *s)
         v->fast = 1;
         me_release(v);
     }
+    for (i = 0; i < TAIL_N; i++)
+        tail_end(&s->tail[i]);
 }
 
 void synth_bend(synth_t *s, int trk, int cents)
 {
     if (trk >= 0 && trk < NTRK)
         s->pl.t[trk].bend_c = (int16_t)(cents < -32000 ? -32000 : cents > 32000 ? 32000 : cents);
+}
+void synth_tails_keep(synth_t *s, uint32_t trks) 
+{
+    s->tail_keep = (uint8_t)trks;
+    s->tail_late = (uint8_t)(trks >> 8);
+}
+void synth_tails_shut(synth_t *s, int shut)
+{
+    s->tail_shut = (uint8_t)(shut != 0);
 }
 perf_t *synth_perf(synth_t *s, int trk) { return &s->pl.t[trk < 0 ? 0 : trk >= NTRK ? NTRK - 1 : trk].perf; }
 /* the parts of the set-up that read parameter p through its lock (DV_*); an id not named here moves them all.
@@ -2609,16 +2741,16 @@ void synth_limit(synth_t *s, int max_voices)
 #define COST_TICKS_UNIT 5.98f                    /* 1.1 % of 544 clock ticks, a frame's time */
 int synth_voice_cost(const synth_t *s, int vi)
 {
-    const voice_t *v = &s->v[vi];
-    if (!v_sounding(v))
+    if (!item_sounding(s, vi))
         return 0;
 #ifndef PLAT_HOST
-    if (v->cost_m > 0.0f) {
-        int u = (int)(v->cost_m * (1.0f / COST_TICKS_UNIT) + 0.5f) + (v->fresh & 2 ? 1 : 0);
+    const float m = vi < NVOICE ? s->v[vi].cost_m : s->tail[vi - NVOICE].cost_m;
+    if (m > 0.0f) {
+        int u = (int)(m * (1.0f / COST_TICKS_UNIT) + 0.5f) + (vi < NVOICE && (s->v[vi].fresh & 2) ? 1 : 0);
         return u < 1 ? 1 : u > 40 ? 40 : u;
     }
 #endif
-    return 4;
+    return vi < NVOICE ? 4 : 2;
 }
 void synth_duck_trigger(synth_t *s, int src)
 {
@@ -3276,7 +3408,7 @@ static void me_prepare(synth_t *s, int i, int engine)
             tp->me_amt[k] = a * 1200.0f;         /* (cents: +-12 semitones, as the LFO) */
         } else {
             const tp_info_t *in = tp_info_par(d, par);
-            tp->me_amt[k] = a * (float)(in->hi - in->lo);
+            tp->me_amt[k] = a * (float)((in->hi > 127 ? 127 : in->hi) - in->lo);   /* (VOX's BODY: 127's depth, as the LFO) */
             tp->me_lo[k] = in->lo;
             tp->me_hi[k] = in->hi;
         }
@@ -3476,6 +3608,12 @@ static __attribute__((noinline)) void scope_note(synth_t *s, uint32_t n)
     EACH_VOICE(k, sounding(s))
         if (s->v[k].trk == scope_trk && (lo <= 0.0f || s->v[k].c.freq < lo))
             lo = s->v[k].c.freq;
+    for (k = 0; k < TAIL_N; k++)
+        if (tail_on(&s->tail[k]) && s->tail[k].trk == scope_trk) {
+            const float hz = 440.0f * sy_qexp2((s->tail[k].pit - 69.0f) * (1.0f / 12.0f));
+            if (lo <= 0.0f || hz < lo)
+                lo = hz;
+        }
     for (; a < z; a++)
         scope_ring[0][a & (SCOPE_LEN - 1u)] = scope_ring[1][a & (SCOPE_LEN - 1u)] = 0;
     scope_hz = lo;
@@ -3491,12 +3629,19 @@ static __attribute__((noinline)) float env_num(int i, float x)
 static const uint8_t ENV_P[8] = {TP_A, TP_D, TP_S, TP_R, TP_FA, TP_FD, TP_FS, TP_FR};
 static float res_kq(float res) { return 2.0f * sy_qexp2(-res * 4.3f); }   /* Q 0.5 .. 10 */
 static float low_cut_k(int hv) { return hv ? sy_coef(FM_TWO_PI * 20.0f * sy_qexp2((float)hv * (LOWCUT_OCT / 127.0f)) * INV_SR) : 0.0f; }
-static void pan_gains(float pan, float *l, float *r)
+static __attribute__((noinline)) void pan_gains(float pan, float *l, float *r)   /* (a pan past an end is at it) */
 {
+    pan = fm_minf(fm_maxf(pan, -1.0f), 1.0f);
     if (pan == 0.0f)
         *l = *r = 0.70710678f;                   /* centre: exactly equal */
     else
         qm_sincos_turns((pan + 1.0f) * 0.125f, r, l);
+}
+/* a key's own place in the image, -1..1, that joins the track's pan: the hybrid's by the key, the pulse's by the voice's place vi,
+ * as wide as w; the other engines' the centre */
+static __attribute__((noinline)) float note_pan(int engine, int note, int vi, int w)
+{
+    return engine == EG_HYBRID ? hyb_key_pan(note, w) : engine == EG_PULSE ? pulse_note_pan(vi, w) : 0.0f;
 }
 /* the parts of a voice's set-up that read destination p (TP_*, LD_PITCH, LD_NONE) of an LFO or a mod envelope, on a voice of
  * engine e: the one list of them. SYNTH_QUICK_CHECK makes the parts left standing too and compares them (cq_check, still_check) */
@@ -3520,7 +3665,7 @@ static __attribute__((noinline)) void plan_put(const trk_plan_t *tp, voice_plan_
     int k;
     switch (p) {
     case TP_E1: case TP_E2: case TP_E3: case TP_E4:
-        q->knob.ek[p - TP_E1] = fm_minf(x, 127.0f);   /* (a foreign lock value stays in range) */
+        q->knob.ek[p - TP_E1] = x;               /* (in range: ek_top, by who calls) */
         break;
     case TP_CUT: q->flt.cut = (x + (float)tp->perf.cut + g) * (8.64385619f / 127.0f); break;
     case TP_RES:
@@ -3532,12 +3677,12 @@ static __attribute__((noinline)) void plan_put(const trk_plan_t *tp, voice_plan_
     case TP_VOLUME: q->gain.vol = x * (1.0f / 127.0f); break;
     case TP_PAN:
         q->gain.pan = (x - 64.0f + (float)tp->perf.pan + g) * (1.0f / 64.0f);
-        pan_gains(fm_clampf(q->gain.pan, -1.0f, 1.0f), &q->gain.l, &q->gain.r);
+        pan_gains(q->gain.pan, &q->gain.l, &q->gain.r);
         break;
     default:
-        for (k = 0; k < 8; k++)
-            if (ENV_P[k] == p)
-                q->env.c[k] = env_num(k, x * (1.0f / 127.0f));
+        k = midi_cc_of(p);                       /* (its place in ENV_P) */
+        if (k >= 0)
+            q->env.c[k] = env_num(k, x * (1.0f / 127.0f));
         break;
     }
 }
@@ -3553,7 +3698,8 @@ static __attribute__((noinline)) void voice_plan(synth_t *s, int i, uint32_t mv)
         if (mv >> (VK_ENV + k) & 1u)
             q->env.c[k] = env_num(k, (float)P(&s->pl, i, ENV_P[k]) * (1.0f / 127.0f));
     for (k = 0; k < (int)sizeof PUT; k++)
-        plan_put(tp, q, PUT[k], (float)P(&s->pl, i, PUT[k]), 0.0f);
+        plan_put(tp, q, PUT[k], k < 4 ? fm_minf((float)P(&s->pl, i, PUT[k]), ek_top(&s->pl, i, PUT[k]))
+                                      : (float)P(&s->pl, i, PUT[k]), 0.0f);   /* (a foreign lock value stays in range) */
     if (mv >> VK_RES & 1u)
         plan_put(tp, q, TP_RES, (float)P(&s->pl, i, TP_RES), 0.0f);
     if (mv & (1u << VK_PAN | 1u << VK_PPAN))
@@ -3853,6 +3999,7 @@ void synth_prepare(synth_t *s, uint32_t n)
     for (k = 0; k < NTRK; k++)
         s->lead[k] = -1;
     __builtin_memset(s->grp, 0, sizeof s->grp);  /* (four stores, no call) */
+    tail_sweep(s);
     set = sounding(s);
     EACH_VOICE(k, set) {
         voice_t *v = &s->v[k];
@@ -3872,6 +4019,16 @@ void synth_prepare(synth_t *s, uint32_t n)
                                                   * highest index that has one (a fixed rule: with two cores, whichever
                                                   * voice rendered last would be placement), else unchanged */
             s->pl.t[v->trk].cost_m = v->cost_m;
+    }
+    for (k = 0; k < TAIL_N; k++) {               /* the slots, on their tracks' buses with the voices */
+        tail_t *z = &s->tail[k];
+        z->ck = 0;
+        if (!tail_on(z))
+            continue;
+        s->grp[NVOICE + k] = (uint8_t)(z->trk + 1);
+        if (s->lead[z->trk] < 0)
+            s->lead[z->trk] = (int8_t)(NVOICE + k);
+        snd |= 1u << z->trk;
     }
     if (LOAD_PRICE_START)
         fresh_fold(s);
@@ -4142,20 +4299,23 @@ static void char_coefs(int type, float a, float t, float freq, float *x)
         break;
     }
 }
+/* the character the track's voices run: the five level-dependent types (drive, fold, crush, tilt, sampler) run on the
+ * track's bus, once for the summed, post-amp, post-pan pair (synth_bus_out's Insert 1, char_bus) -- the designed sound
+ * change. A voice runs only a type whose catalog row is a `voice` one: ring, whose sine is the note's own pitch, and tape,
+ * whose wow bends it (efx.h EFX[].voice) */
+static inline int char_voiced(const synth_plan_t *pl, int trk)
+{
+    const int type = P(pl, trk, TP_CTYPE);
+    return type >= NCT || P(pl, trk, TP_CMIX) == 0 || !EFX[type].voice ? CT_OFF : type;
+}
 static void char_prep(const synth_plan_t *pl, voice_t *v, int dest, float off, float gch, float h1o) /* (gch: the shared LFO on
                                                   * the amount; h1o: an h1 knob that is the amount, PIP's CRUNCH, in
                                                   * amount bytes from its default) */
 {
     cfg_t *c = &v->c;
-    int trk = v->trk, type = P(pl, trk, TP_CTYPE), mix = P(pl, trk, TP_CMIX), i;
+    int trk = v->trk, type = char_voiced(pl, trk), mix = P(pl, trk, TP_CMIX), i;
     float a = 0.0f;
-    /* the five level-dependent types (drive, fold, crush, tilt, sampler) run on the track's bus, once for the summed,
-     * post-amp, post-pan pair (synth_bus_out's Insert 1, char_bus) -- the designed sound change. A voice runs only a
-     * type whose catalog row is a `voice` one: ring, whose sine is the note's own pitch, and tape, whose wow bends it
-     * (efx.h EFX[].voice) */
-    if (type >= NCT || mix == 0 || !EFX[type].voice)
-        type = CT_OFF;
-    else
+    if (type != CT_OFF)
         a = fm_clampf(pf(pl, trk, TP_CAMT, dest, off) + gch + h1o, 0.0f, 127.0f) * (1.0f / 127.0f);
     if (type == CT_CRUSH && a == 0.0f)           /* (crush at 0: 16 bits at the full rate, nothing heard: off, and the
                                                   * voice keeps the one-pass loop; h1's PIP skips its crunch too) */
@@ -4517,7 +4677,7 @@ static inline float pfl(const uint8_t *lk, const uint8_t *lk2, const synth_plan_
 {
     float x = (float)Pl(lk, lk2, pl, trk, p);
     if (p == dest)
-        x = fm_clampf(x + off, 0.0f, 127.0f);
+        x = fm_clampf(x + off, 0.0f, ek_top(pl, trk, p));
     return x;
 }
 /* the mod envelopes' step a chunk (me_prepare's coefficients): their targets' values into a copy of the track's locks
@@ -4553,7 +4713,8 @@ static __attribute__((noinline)) float me_chunk(const synth_plan_t *pl, voice_t 
             const int own = at < NTP_LOCK ? tp->lock[at] : tp->lock2[at - NTP_LOCK]; /* (the track's byte, not the overlay's) */
             const int was = own != LOCK_NONE ? own : pl->par[v->trk][d];
             const int base = copied && ml[at] != LOCK_NONE ? ml[at] : was;
-            const int b = (int)(fm_clampf((float)base + e->level * tp->me_amt[i], (float)tp->me_lo[i], (float)tp->me_hi[i]) + 0.5f);
+            const float hi = d == TP_E2 ? fm_minf((float)tp->me_hi[i], ek_top(pl, v->trk, d)) : (float)tp->me_hi[i];
+            const int b = (int)(fm_clampf((float)base + e->level * tp->me_amt[i], (float)tp->me_lo[i], hi) + 0.5f);
             if (!copied && b != was) {
                 for (int j = 0; j < NTP_LOCK; j++)
                     ml[j] = tp->lock[j];
@@ -4763,7 +4924,7 @@ static inline void chunk_set(const synth_plan_t *pl, voice_t *v, int k, chunk_se
         int gm = v->fresh ? 0 : E_GLIDE[v->engine < NENGINE ? v->engine : 0];
         for (i = 0; i < 4; i++) {
             float e, to;
-            c->ek[i] = fm_minf(pf(pl, trk, TP_E1 + i, dest, off), 127.0f);  /* a foreign lock value stays in range */
+            c->ek[i] = fm_minf(pf(pl, trk, TP_E1 + i, dest, off), ek_top(pl, trk, TP_E1 + i));  /* a foreign lock value stays in range */
             e = c->ek[i] * (1.0f / 127.0f);
             to = gm >> i & 1 ? glide_to(c->e[i], e) : e;   /* (a fresh voice: at its values at once) */
             if (to != c->e[i])
@@ -4857,7 +5018,7 @@ static inline void chunk_set(const synth_plan_t *pl, voice_t *v, int k, chunk_se
         if (v->engine == EG_HYBRID || v->engine == EG_PULSE) {
             const int j = v->engine == EG_HYBRID ? 6 : 3;
             const int w = own ? P(pl, trk, KB_P[j]) : st & 8 ? (int)c->ex[j] : 0;
-            kp = v->engine == EG_HYBRID ? hyb_key_pan(v->note, w) : pulse_note_pan(v->vi, w);
+            kp = note_pan(v->engine, v->note, v->vi, w);
         }
 #ifdef PLAT_HOST
         if (synth_host_key_pan >= 0)             /* (render_par --key-pan: a rung's voice, for tools/lofi_ref.py) */
@@ -4870,8 +5031,8 @@ static inline void chunk_set(const synth_plan_t *pl, voice_t *v, int k, chunk_se
         v->pan_in = pan;
         pan_gains(pan, &v->pan_l, &v->pan_r);
     }
-    c->gl = v->pan_l * vg * FQ_ONE(FQ_TRK);     /* (the track bus's scale rides the dry gains: 2^24, a power of two,
-                                                 * exact -- the loop's product is the float one times 2^24 to the bit,
+    c->gl = v->pan_l * vg * FQ_ONE(FQ_TRK);     /* (the track bus's scale rides the dry gains: 2^23, a power of two,
+                                                 * exact -- the loop's product is the float one times 2^23 to the bit,
                                                  * so fq_put's conversion is its only rounding) */
     c->gr = v->pan_r * vg * FQ_ONE(FQ_TRK);
     }
@@ -5030,10 +5191,8 @@ static __attribute__((noinline)) void chunk_plan(const trk_plan_t *tp, const voi
 #endif
     }
     if (parts & CP_GAIN) {
-        if (v->engine == EG_HYBRID)              /* the key's own place (chunk_set) */
-            kp = tp->kb[6] ? hyb_key_pan(v->note, tp->kb[6]) : 0.0f;
-        else if (v->engine == EG_PULSE)
-            kp = pulse_note_pan(v->vi, tp->kb[3]);
+        if (v->engine == EG_HYBRID || v->engine == EG_PULSE)   /* the key's own place (chunk_set) */
+            kp = note_pan(v->engine, v->note, v->vi, tp->kb[v->engine == EG_HYBRID ? 6 : 3]);
 #ifdef PLAT_HOST
         if (synth_host_key_pan >= 0)
             kp += hyb_key_pan(v->note, synth_host_key_pan);
@@ -5107,7 +5266,7 @@ static __attribute__((noinline)) int chunk_lfo(const synth_plan_t *pl, voice_t *
                 own.env = tp->set.env;
             q = &own;
             if (put)
-                plan_put(tp, &own, d, fm_clampf((float)Pl(tp->lock, tp->lock2, pl, v->trk, d) + off, 0.0f, 127.0f), d == gt ? g : 0.0f);
+                plan_put(tp, &own, d, fm_clampf((float)Pl(tp->lock, tp->lock2, pl, v->trk, d) + off, 0.0f, ek_top(pl, v->trk, d)), d == gt ? g : 0.0f);
             if (gt >= 0 && !(put && d == gt))
                 plan_put(tp, &own, gt, (float)Pl(tp->lock, tp->lock2, pl, v->trk, gt), g);
         }
@@ -5170,7 +5329,7 @@ static __attribute__((noinline)) int chunk_lone(const synth_plan_t *pl, voice_t 
     if (parts & (CP_KNOB | CP_FLT)) {
         x = 0.0f;
         if (d >= 0)                              /* (its knob is in the lock table) */
-            x = fm_clampf((float)(tp->lock[d] != LOCK_NONE ? tp->lock[d] : pl->par[v->trk][d]) + off, 0.0f, 127.0f);
+            x = fm_clampf((float)(tp->lock[d] != LOCK_NONE ? tp->lock[d] : pl->par[v->trk][d]) + off, 0.0f, ek_top(pl, v->trk, d));
         if (parts & CP_KNOB) {
             const int gm = E_GLIDE[v->engine], one = (st & 1) != 0;   /* (the others are there: the LFO's alone) */
             st |= 1;
@@ -5539,13 +5698,13 @@ SY_INLINE int flt_stands(const voice_t *v)
  *   dynamic: the drum tracks' filter (drumline.c): on a synth voice it is a bypass
  *   lp+bp:   lp12's low-pass with its band-pass mixed in, lp + (bp - lp) * 0.6 (h1's ECLIPSE; 2026-11-25) */
 typedef struct { float a1, a2, a3, b1, b2, b3, kq, lcomp, f0, f1, f2, f3; } flt_run_t;
-SY_INLINE void flt_open(flt_run_t *q, const voice_t *v)
+SY_INLINE void flt_open(flt_run_t *q, const float *a, const float *f, float kq)
 {
-    q->a1 = v->a1; q->a2 = v->a2; q->a3 = v->a3; q->b1 = v->b1; q->b2 = v->b2; q->b3 = v->b3;
-    q->kq = v->c.kq;
+    q->a1 = a[0]; q->a2 = a[1]; q->a3 = a[2]; q->b1 = a[3]; q->b2 = a[4]; q->b3 = a[5];
+    q->kq = kq;
     q->lcomp = 1.0f + q->b2 * 0.25f;             /* the ladder: its passband falls as the feedback rises */
-    q->f0 = v->f[0]; q->f1 = v->f[1];
-    q->f2 = v->f[2]; q->f3 = v->f[3];
+    q->f0 = f[0]; q->f1 = f[1];
+    q->f2 = f[2]; q->f3 = f[3];
 }
 /* fm_flush of each state, behind one test on the least of them: at a sub-block's end nearly always none is tiny */
 SY_INLINE uint32_t flt_mag(float x)
@@ -5563,9 +5722,9 @@ SY_INLINE void flt_flush(flt_run_t *q)
     q->f0 = fm_flush(q->f0); q->f1 = fm_flush(q->f1);
     q->f2 = fm_flush(q->f2); q->f3 = fm_flush(q->f3);
 }
-SY_INLINE void flt_close(const flt_run_t *q, voice_t *v)
+SY_INLINE void flt_close(const flt_run_t *q, float *f)
 {
-    v->f[0] = q->f0; v->f[1] = q->f1; v->f[2] = q->f2; v->f[3] = q->f3;
+    f[0] = q->f0; f[1] = q->f1; f[2] = q->f2; f[3] = q->f3;
 }
 SY_INLINE float flt_step(flt_run_t *q, float x, const int ftype)
 {
@@ -5599,14 +5758,14 @@ SY_INLINE float flt_step(flt_run_t *q, float x, const int ftype)
  * filter and the outputs together need about 22 values in 16 registers, a character's more, and the reloads cost more
  * than a pass saves (docs/performance.md). The filter alone, in place; one set-up for the six loops. A voice is
  * mono (its pan is its gains). k samples in one call, k0 of them to the next sub-block's start: the states are flushed at
- * each sub-block's end, however many the call holds */
-static __attribute__((noinline)) void flt_pass(voice_t *v, float *x, int k0, int k)
+ * each sub-block's end, however many the call holds. a, f: a voice's fa and f, or a tail's (pulse_tail.h) */
+static __attribute__((noinline)) void flt_pass(const float *a, float *f, float kq, int ftype, float *x, int k0, int k)
 {
     flt_run_t q = {0};
     int j;
-    if (v->c.ftype == FT_DYNAMIC)                /* (a bypass) */
+    if (ftype == FT_DYNAMIC)                     /* (a bypass) */
         return;
-    flt_open(&q, v);
+    flt_open(&q, a, f, kq);
     for (;;) {
 #define FL(ft) for (j = k0; j > 0; j--, x++) x[0] = flt_step(&q, x[0], ft)
 #define FL2(ft) do { \
@@ -5619,7 +5778,7 @@ static __attribute__((noinline)) void flt_pass(voice_t *v, float *x, int k0, int
                 x++; \
             } \
         } while (0)
-        switch (v->c.ftype) {
+        switch (ftype) {
         case FT_LP24: FL2(FT_LP24); break;       /* (two samples a turn, as FT_LP12: most sounds' filters) */
         case FT_LADDER: FL(FT_LADDER); break;
         case FT_LP12: FL2(FT_LP12); break;
@@ -5635,7 +5794,7 @@ static __attribute__((noinline)) void flt_pass(voice_t *v, float *x, int k0, int
             break;
         k0 = k < SUB ? k : SUB;
     }
-    flt_close(&q, v);
+    flt_close(&q, f);
 }
 
 /* a voice's last pass: the ramps and the outputs, a sub-block or a still voice's whole rest (voice_still). settled (voice_samples' vs_settled): the steal gain steady (its step
@@ -5677,8 +5836,8 @@ SY_INLINE void out_mono(voice_t *v, const float *xl, float *l, float *r, int k, 
             a = e * sg;
             ol = yl * a * glc;
             or_ = yl * a * grc;
-            fq_put(&l[j], ol, &g);               /* (the track bus: Q8.24, rounded to nearest even; the gains carry the
-                                                  * 2^24. The sends are the bus's own: synth_bus_out) */
+            fq_put(&l[j], ol, &g);               /* (the track bus: Q9.23, rounded to nearest even; the gains carry the
+                                                  * 2^23. The sends are the bus's own: synth_bus_out) */
             fq_put(&r[j], or_, &g);
         }
     fq_rng_end_at(&g, co->fq);
@@ -5873,7 +6032,7 @@ static void voice_samples(const synth_plan_t *pl, voice_t *v, float *l, float *r
 #endif
             if (v->c.hpk > 0.0f)                 /* the low cut: the pass before the filter's */
                 low_cut(v->c.hpk, v->hp, xl, k, n);
-            flt_pass(v, xl, k, n);
+            flt_pass(v->fa, v->f, v->c.kq, v->c.ftype, xl, k, n);
             if (v->c.ctype != CT_OFF)
                 char_voice(v->c.cx, v->cz, v->c.ctype, xl, k, n);
             done = i + n;
@@ -5964,13 +6123,13 @@ void synth_render(synth_t *s, int v0, int v1, float *l, float *r, float *s1, flo
  * how many are in it. The device's order, both builds (the host's synth_host_order_dev) */
 static int order_dev(const synth_t *s, int8_t *ord, uint8_t *r0, uint8_t *r1, uint32_t out)
 {
-    int c[NVOICE], u[NVOICE], nu = 0, n = 0, vi, j, k, e, lt0 = 0, lt1 = 0;
+    int c[NITEM], u[NITEM], nu = 0, n = 0, vi, j, k, e, lt0 = 0, lt1 = 0;
     uint32_t lane1 = 0;
-    for (vi = 0; vi < NVOICE; vi++) {            /* the tracks, each by its lead (its group's first voice by index) */
+    for (vi = 0; vi < NITEM; vi++) {             /* the tracks, each by its lead (its group's first voice by index) */
         int ck = 0;
         if (!s->grp[vi] || s->lead[s->grp[vi] - 1] != vi)
             continue;
-        for (j = vi; j < NVOICE; j++)
+        for (j = vi; j < NITEM; j++)
             if (s->grp[j] == s->grp[vi]) {
                 const int cj = synth_voice_cost(s, j);
                 ck += cj < 1 ? 1 : cj;
@@ -5983,7 +6142,7 @@ static int order_dev(const synth_t *s, int8_t *ord, uint8_t *r0, uint8_t *r1, ui
                 ck += pu < 0 ? 0 : pu > 40 ? 40 : pu;
             }
         }
-        for (j = nu; j > 0 && (c[j - 1] < ck || (c[j - 1] == ck && s->v[u[j - 1]].engine > s->v[vi].engine)); j--) {
+        for (j = nu; j > 0 && (c[j - 1] < ck || (c[j - 1] == ck && item_engine(s, u[j - 1]) > item_engine(s, vi))); j--) {
             u[j] = u[j - 1];
             c[j] = c[j - 1];
         }
@@ -6006,12 +6165,12 @@ static int order_dev(const synth_t *s, int8_t *ord, uint8_t *r0, uint8_t *r1, ui
         for (k = 0; k < nu; k++) {
             const int want = s->grp[u[k]];
             int cnt = 0, p;
-            for (vi = u[k]; vi < NVOICE; vi++)
+            for (vi = u[k]; vi < NITEM; vi++)
                 cnt += s->grp[vi] == want;
             if (lane1 >> k & 1u) {               /* lane 1: the dearest at the bottom, the lightest at the middle */
                 e = lo + cnt - 1;
                 p = lo + cnt;
-                for (vi = u[k]; vi < NVOICE; vi++)
+                for (vi = u[k]; vi < NITEM; vi++)
                     if (s->grp[vi] == want) {
                         ord[--p] = (int8_t)vi;
                         r1[p] = (uint8_t)(e - p + 1);
@@ -6022,7 +6181,7 @@ static int order_dev(const synth_t *s, int8_t *ord, uint8_t *r0, uint8_t *r1, ui
             } else {                             /* lane 0: the dearest at the top, the lightest at the middle */
                 e = hi - 1;
                 p = hi;
-                for (vi = u[k]; vi < NVOICE; vi++)
+                for (vi = u[k]; vi < NITEM; vi++)
                     if (s->grp[vi] == want) {
                         ord[--p] = (int8_t)vi;
                         r1[p] = (uint8_t)(e - p + 1);
@@ -6064,11 +6223,11 @@ int synth_order(const synth_t *s, int8_t *ord, uint8_t *r0, uint8_t *r1, uint32_
         const char *e = getenv("LOOM_VREV");
         host_vrev = e && *e == '1';
     }
-    for (vi = NVOICE - 1; vi >= 0; vi--) {
+    for (vi = NITEM - 1; vi >= 0; vi--) {
         if (!s->grp[vi] || s->lead[s->grp[vi] - 1] != vi)
             continue;
-        for (p = n, j = 0; j < NVOICE; j++) {
-            const int jj = host_vrev ? j : NVOICE - 1 - j;
+        for (p = n, j = 0; j < NITEM; j++) {
+            const int jj = host_vrev ? j : NITEM - 1 - j;
             if (s->grp[jj] == s->grp[vi])
                 ord[n++] = (int8_t)jj;
         }
@@ -6227,13 +6386,24 @@ static voice_t *audit_voice_arg(int at, const synth_t *s, int vi, voice_t *v)
     return v;
 }
 #define AUDIT_V(at, s, vi, v) audit_voice_arg(at, s, vi, v)
+/* a slot's, item vi's: the same bracket and count (tail_render has voice_render's two callers) */
+static tail_t *audit_tail_arg(int at, synth_t *s, int vi, tail_t *z)
+{
+    if (!audit_armed())
+        return z;
+    audit_seam_v[at & 1]++;
+    if (vi < NVOICE || vi >= NITEM || z != &s->tail[vi - NVOICE])
+        audit_fail("tail own: an item's call handed another's slot");
+    return z;
+}
+#define AUDIT_T(at, s, vi, z) audit_tail_arg(at, s, vi, z)
 /* the voice bracket's core context: the call's own co is &core_own[c], and each of its fields c's storage (spec 7), 0
  * good. audit_core_arg wraps the call's argument itself (AUDIT_CO at voice_render's two callers, counted by its site:
  * audit_seam_co) */
 int audit_check_core(int c, const core_own_t *co)
 {
     return c < 0 || c > 1 || co != &core_own[c] || co->fq != &fq_flag[c] || co->prof != synth_prof[c] ||
-           co->worst != synth_vworst[c] || co->work != &meng_work[c] || co->id != c
+           co->worst != synth_vworst[c] || co->tails != &tail_blk[c] || co->work != &meng_work[c] || co->id != c
 #if XY_VPROF
            || co->vprof != synth_vprof[c] || co->vp_mask != &synth_vp_mask
 #endif
@@ -6338,9 +6508,14 @@ void audit_sink_ctx(int kind, const void *ctx, const synth_t *s, int c, int trk,
 }
 #else
 #define AUDIT_V(at, s, vi, v) (v)
+#define AUDIT_T(at, s, vi, z) (z)
 #define AUDIT_CO(at, c, co) (co)
 #endif
-/* one voice's n frames into a core's bus pair (an integer sink: fq_put, Q8.24): its chunks, its state and its time. A
+static float tail_par(const synth_plan_t *pl, int trk, int p, float off);
+#include "pulse_tail.h"
+#include "tail.h"
+
+/* one voice's n frames into a core's bus pair (an integer sink: fq_put, Q9.23): its chunks, its state and its time. A
  * silent voice's place moves on without samples. The voice path's entry (data-centric render spec 4.6): it sees the
  * stretch's plan, const, its own voice and the pair; its callers (synth_take_voice, synth_render_trk) hold the pair's
  * track (bus_trk). Out of line, in the RAM (tools/size_fns.py): the one copy of the inlined voice path. restrict: the
@@ -6441,12 +6616,12 @@ efx_slot_t *synth_slot(synth_t *s, int trk, int which)
 }
 int synth_voice_grp(const synth_t *s, int vi)
 {
-    return vi >= 0 && vi < NVOICE && s->grp[vi] ? s->grp[vi] - 1 : -1;
+    return vi >= 0 && vi < NITEM && s->grp[vi] ? s->grp[vi] - 1 : -1;
 }
 int synth_voice_trk(const synth_t *s, int vi)
 {
     if (vi < 0 || vi >= NVOICE)
-        return -1;
+        return synth_voice_grp(s, vi);
     return s->grp[vi] && s->grp[vi] <= NTRK ? s->grp[vi] - 1 : s->v[vi].trk < NTRK ? s->v[vi].trk : -1;   /* (a bus's lead: the bus's track) */
 }
 void synth_bus_begin(synth_t *s, int core)
@@ -6482,7 +6657,13 @@ void synth_kit_slots(synth_t *s, int trk, float *l, float *r, const float *kick,
     const sink_bind_t b = sink_bind(s, -1, trk, 0);
     AUDIT_BEGIN(AUDIT_SLOTS, s, -1, -1, trk, (uint32_t)n, l, r);
     AUDIT_SINK_CTX(AUDIT_SLOTS, &b, s, -1, trk, 0);
+#if XY_INSPROF
+    const uint32_t ip = synth_clock ? synth_clock() : 0u;
+#endif
     kit_slots(b.tk, b.sl, l, r, kick, n);
+#if XY_INSPROF
+    synth_insprof[INSP_K * trk + INSP_I2] += (synth_clock ? synth_clock() : 0u) - ip;
+#endif
     AUDIT_END();
 }
 /* 1: the kit must render this block -- while it sounds, then for a hold of KIT_HOLD_N frames (0.1 s), then while a
@@ -6778,7 +6959,15 @@ static void bus_post(const trk_plan_t *tp, trk_sink_t *tk, uint8_t (*sl)[EFX_SLO
             bus_settle(x, n);
             raw = 0;
         }
+#if XY_INSPROF
+        {
+            const uint32_t ip = synth_clock ? synth_clock() : 0u;
+            efx_slot_run(e, bl, br, n);
+            synth_insprof[INSP_K * x->trk + w] += (synth_clock ? synth_clock() : 0u) - ip;
+        }
+#else
         efx_slot_run(e, bl, br, n);
+#endif
     }
     if (!staged) {
         bus_out_any(tp, tk, x, n);
@@ -6852,7 +7041,14 @@ void synth_bus_out(synth_t *s, int core, int trk, const fq_sink_t *k, int n)
 #ifndef PLAT_HOST
     const uint32_t t0 = core_own[c].clk ? core_own[c].clk() : 0;
 #endif
+#if XY_INSPROF
+    const uint32_t ip = synth_clock ? synth_clock() : 0u;
+    synth_insprof[INSP_K * trk + INSP_AT] = ip << 1 | (uint32_t)c;
+#endif
     bus_post(b.tp, b.tk, b.sl, &b.x, n);
+#if XY_INSPROF
+    synth_insprof[INSP_K * trk + INSP_POST] += (synth_clock ? synth_clock() : 0u) - ip;
+#endif
 #ifndef PLAT_HOST
     if (t0 && n >= 32) {
         const float x = (float)(core_own[c].clk() - t0) / (float)n;
@@ -6871,7 +7067,7 @@ void synth_bus_out(synth_t *s, int core, int trk, const fq_sink_t *k, int n)
  * core when the other core holds part of it (synth_join_begin, synth_join_post). In the RAM (tools/size_fns.py) */
 void synth_take_voice(synth_t *s, int core, int vi, const fq_sink_t *k, uint32_t n, int post)
 {
-    const int c = core != 0, g = vi >= 0 && vi < NVOICE ? s->grp[vi] : 0;   /* (the group read once) */
+    const int c = core != 0, g = vi >= 0 && vi < NITEM ? s->grp[vi] : 0;   /* (the group read once) */
     int trk;
 #ifdef PLAT_HOST
     if (n == 0) {                                /* (a stretch is a frame at least: voice_render's contract, once
@@ -6910,8 +7106,12 @@ void synth_take_voice(synth_t *s, int core, int vi, const fq_sink_t *k, uint32_t
     host_poison_at(s, c, vi);
 #endif
     AUDIT_BEGIN(AUDIT_VOICE, s, vi, c, trk, n, 0, 0);
-    voice_render(&s->pl, AUDIT_V(AUDIT_AT_TAKE, s, vi, &s->v[vi]), AUDIT_CO(AUDIT_AT_TAKE, c, &core_own[c]), s->bus[c],
-                 n);                             /* (a voice's own sends are not here: the bus's taps are
+    if (vi >= NVOICE)
+        tail_render(&s->pl, AUDIT_T(AUDIT_AT_TAKE, s, vi, &s->tail[vi - NVOICE]), AUDIT_CO(AUDIT_AT_TAKE, c, &core_own[c]),
+                    s->bus[c], n);
+    else
+        voice_render(&s->pl, AUDIT_V(AUDIT_AT_TAKE, s, vi, &s->v[vi]), AUDIT_CO(AUDIT_AT_TAKE, c, &core_own[c]),
+                     s->bus[c], n);              /* (a voice's own sends are not here: the bus's taps are
                                                   * synth_bus_out's) */
     AUDIT_END();
     s->bus_nv[c]++;
@@ -6993,14 +7193,18 @@ void synth_render_trk(synth_t *s, int core, int trk, const fq_sink_t *k, uint32_
         return;
     synth_bus_begin(s, core);
     s->bus_trk[c] = (uint8_t)trk;
-    for (j = 0; j < NVOICE; j++)
+    for (j = 0; j < NITEM; j++)
         if (s->grp[j] == g) {
 #ifdef PLAT_HOST
             host_poison_at(s, c, j);
 #endif
             AUDIT_BEGIN(AUDIT_VOICE, s, j, c, trk, n, 0, 0);
-            voice_render(&s->pl, AUDIT_V(AUDIT_AT_ON, s, j, &s->v[j]), AUDIT_CO(AUDIT_AT_ON, c, &core_own[c]),
-                         s->bus[c], n);
+            if (j >= NVOICE)
+                tail_render(&s->pl, AUDIT_T(AUDIT_AT_ON, s, j, &s->tail[j - NVOICE]), AUDIT_CO(AUDIT_AT_ON, c, &core_own[c]),
+                            s->bus[c], n);
+            else
+                voice_render(&s->pl, AUDIT_V(AUDIT_AT_ON, s, j, &s->v[j]), AUDIT_CO(AUDIT_AT_ON, c, &core_own[c]),
+                             s->bus[c], n);
             AUDIT_END();
         }
     synth_bus_out(s, core, trk, k, (int)n);
@@ -7025,17 +7229,18 @@ void synth_render_on(synth_t *s, int core, int v0, int v1, const fq_sink_t *k, u
     }
     if (v0 < 0)
         v0 = 0;
-    if (v1 > NVOICE)
-        v1 = NVOICE;
+    if (v1 >= NVOICE)                            /* (the slots with the last voice: the tracks a slot leads) */
+        v1 = NITEM;
     for (vi = v0; vi < v1; vi++) {
         if (!s->grp[vi]) {                       /* a voice on no bus: silent, moved on as synth_idle moves one (a
                                                   * direct caller's range keeps its chunk clock). A sounding one -- its
                                                   * track out of range -- no path makes (spec 1.5) */
-            if (v_sounding(&s->v[vi])) {
+            if (item_sounding(s, vi)) {
                 fprintf(stderr, "synth_render_on: voice %d sounds on no bus\n", vi);
                 abort();
             }
-            voice_idle(&s->v[vi], n);
+            if (vi < NVOICE)
+                voice_idle(&s->v[vi], n);
             continue;
         }
         if (s->lead[s->grp[vi] - 1] != vi)       /* (the lead renders its whole group, whichever range holds it) */
@@ -7078,9 +7283,14 @@ int own_ranges(int kind, const synth_t *s, int vi, int c, int trk, uint32_t n, c
 {
     int k = 0;
     if (kind == AUDIT_VOICE) {
-        k = own_add(out, k, max, &s->v[vi], sizeof s->v[vi], 0, 1);
-        k = own_add(out, k, max, (const void *)&synth_vown[vi], sizeof synth_vown[vi], 0, 1);
-        k = own_add(out, k, max, vx[vi], sizeof vx[vi], 0, 1);
+        if (vi >= NVOICE) {
+            k = own_add(out, k, max, &s->tail[vi - NVOICE], sizeof s->tail[0], 0, 1);
+            k = own_add(out, k, max, (const void *)&tail_blk[c], sizeof tail_blk[c], 0, 1);
+        } else {
+            k = own_add(out, k, max, &s->v[vi], sizeof s->v[vi], 0, 1);
+            k = own_add(out, k, max, (const void *)&synth_vown[vi], sizeof synth_vown[vi], 0, 1);
+            k = own_add(out, k, max, vx[vi], sizeof vx[vi], 0, 1);
+        }
         k = own_add(out, k, max, s->bus[c], sizeof s->bus[c], 0, 1);
         k = own_add(out, k, max, (const void *)&fq_flag[c], sizeof fq_flag[c], 0, 1);
         k = own_add(out, k, max, (const void *)synth_prof[c], sizeof synth_prof[c], 0, 1);
@@ -7123,8 +7333,8 @@ int own_ranges(int kind, const synth_t *s, int vi, int c, int trk, uint32_t n, c
 int synth_sounding(const synth_t *s, int v0, int v1)
 {
     int i;
-    for (i = v0 < 0 ? 0 : v0; i < v1 && i < NVOICE; i++)
-        if (v_sounding(&s->v[i]))
+    for (i = v0 < 0 ? 0 : v0; i < v1 && i < NITEM; i++)
+        if (item_sounding(s, i))
             return 1;
     return 0;
 }
@@ -7133,6 +7343,9 @@ int synth_voices_used(const synth_t *s)
     int n = 0;
     for (uint32_t set = sounding(s); set; set &= set - 1u)
         n++;
+#pragma clang loop unroll(disable)
+    for (int i = 0; i < TAIL_N; i++)
+        n += tail_on(&s->tail[i]);
     return n;
 }
 
@@ -7271,9 +7484,9 @@ static const tp_info_t H1_X_P[4] = {{"inst", 0, H1_NINST - 1, 0, PK_NAMES, H1_IN
                                     {"algo", 0, 6, 0, PK_NAMES, h1_tide.algo},   /* (TIDE's seven) */
                                     {"-", 0, 0, 0, PK_NUM, 0}, {"-", 0, 0, 0, PK_NUM, 0}};
 /* vox's second page (spec §5.1): X1 air (the breath, off at 0), X2 human (the scoop, jitter, shimmer and wander:
- * 0 a steady synthetic voice, 64 the spike's amounts); X3 and X4 unused */
+ * 0 a steady synthetic voice, 64 the spike's amounts), X3 soft (a rounder tone), X4 close (the mouth, to a hum) */
 static const tp_info_t VOX_X_P[4] = {{"air", 0, 127, 0, PK_NN, 0}, {"human", 0, 127, 64, PK_NN, 0},
-                                     {"-", 0, 0, 0, PK_NUM, 0}, {"-", 0, 0, 0, PK_NUM, 0}};
+                                     {"soft", 0, 127, 0, PK_NN, 0}, {"close", 0, 127, 0, PK_NN, 0}};
 /* E1: the set's identity, by name. The table is tools/instruments.py's (build/gen/instr_sets.h, tools/gen_instruments.py),
  * so the knob, the presets and the region's directory name the same sets, the builtin first. */
 /* the MIDI engine (EG_MIDI): its second page's knobs (each named by its CC: tp_info_par), and the eight knobs' CC
@@ -7388,6 +7601,8 @@ static void eknob_init(void)
                 i->kind = PK_NAMES;
                 i->names = WTNAME_N;
             }
+            if (e == EG_VOX && k == 1)         /* (body: on past 127, by hand or a lock; ek_top) */
+                i->hi = VOX_BODY_HI;
         }
     }
     eknob_ready = 1;
@@ -7789,8 +8004,12 @@ static void tp_text_i(const tp_info_t *i, int p, int v, char *num, char *unit)
             put_s(unit, "Hz");
         }
         break;
-    case PK_NN: {                                /* two digits, 00..99 */
+    case PK_NN: {                                /* two digits, 00..99; past 127 (vox's body) on, to 156 */
         int d = (v * 100 + 64) / 128;
+        if (d > 99) {
+            *num++ = '1';
+            d -= 100;
+        }
         num[0] = (char)('0' + d / 10);
         num[1] = (char)('0' + d % 10);
         num[2] = 0;

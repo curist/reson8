@@ -178,6 +178,7 @@ static inline int pulse_voice_cost(int e3, int x1, int x2, int x3, int x4)
 static const float PULSE_STACK_GAIN[PULSE_NSTACK] = {1.0f, 0.707106781f, 0.577350269f, 0.5f, 0.447213595f,
                                                      0.408248290f, 0.377964473f};   /* 1/sqrt n */
 
+#define PULSE_INC_TOP ((uint32_t)(0.4499f * 4294967296.0f))   /* a step this long is at the cap, or as good as */
 static inline uint32_t pulse_inc_of(float turns)  /* turns a sample to a phase step, capped as pulse_ctl caps it */
 {
     if (turns > 0.45f)
@@ -586,4 +587,133 @@ static inline void pulse_pad_run(pulse_pad_t *g, float *xl, int m)
         pulse_pls1(g, xl, m);
     else
         pulse_pad_all(g, xl, m);
+}
+
+/* ------------------------------------------- a released note in the tail pool (pulse_tail.h has what moves it) ---
+ * The stack as one ramp and its jumps: between the jumps the sum of the oscillators only climbs by one step, so a sample is
+ * an addition however many there are, and an oscillator costs a few instructions a call and a few at each of its jumps. At
+ * 44,100 Hz a jump falls on a sample, as the voice's does, so the samples are the voice's; at half the rate it is shared out
+ * between the two it lies between, the mean over a sample's time. Its levels and steps are the voice's own (pulse_pad_t) */
+typedef struct {
+    uint8_t full;                                /* it runs at 44,100 Hz: the filter is too open for half of that */
+    uint8_t ftype, vi, kb_at;                    /* the voice's: its filter, its place in the image, voice_t kb_at */
+    uint8_t spare[2], width;                     /* the image's width it had last from its own engine (where hyb_slot_t's is) */
+    pulse_pad_t g;                               /* the note's, its phases half a sample of the run's back */
+    float per[PULSE_NOSC];                       /* each oscillator's samples a turn, at 44,100 Hz */
+    float slope;                                 /* the sum's climb a sample at 44,100 Hz */
+    float a[6], f[4];                            /* the filter's coefficients and states. full: the voice's (flt_pass). half: a
+                                                  * stage's gain and its last two outputs' factors, twice; those outputs, the
+                                                  * last first, lp24's first stage's and the last stage's */
+    float kq, res;                               /* its 1 / Q, and the resonance that was made from */
+    float cut, oct, hz;                          /* the cutoff's octaves on their way; the octaves and the cutoff it is at */
+    float fl, fv;                                /* its envelope's level; the velocity's part of the envelope's reach */
+    float u;                                     /* its last input */
+    float lvl, e, es;                            /* the amp envelope at the chunk's end; now; its step a sample of the run's */
+    float rel;                                   /* the release that takes it on (a sub-block's multiplier) */
+    float mid;                                   /* full: the sample between the slot's cur and nxt */
+} pulse_slot_t;
+
+/* a jump of h at sample x (before end) and every per after it, into d: whole (from the middle of the samples on), or shared
+ * out. Out of line: at most calls no jump of an oscillator's falls in the run */
+PULSE_PASS void pulse_slot_jumps(float *d, float x, float h, float per, float end, int half)
+{
+    if (!half) {
+        do
+            d[(int)(x + 0.5f)] += h;
+        while ((x += per) < end);
+        return;
+    }
+    do {
+        const int n = (int)x;
+        const float b = h * (x - (float)n);
+        d[n] += h - b;
+        d[n + 1] += b;
+    } while ((x += per) < end);
+}
+/* m samples of the stack, the envelope on them (the filter comes after it: a release is slow beside a filter, so the two trade
+ * places). t has room for four more. The sum starts from the phases at every call: no rounding stays in it, and a jump's
+ * second half past the end is in the next call's start */
+PULSE_PASS void pulse_slot_osc(pulse_slot_t *z, float *t, int m)
+{
+    pulse_pad_t *g = &z->g;
+    const int k = g->plain ? 1 : g->k, half = !z->full;
+    const float end = (float)m, rate = half ? 0.5f : 1.0f;
+    const uint32_t on = (uint32_t)m << half;     /* (the steps of the phases, at 44,100 Hz) */
+    float s = 0.0f, e, d, es;
+    int i;
+    for (i = 0; i <= m; i += 4)
+        t[i] = t[i + 1] = t[i + 2] = t[i + 3] = 0.0f;
+    for (i = 0; i < k; i++) {
+        const int o = g->plain ? 0 : g->o[i];
+        const pulse_lv_t *l = pulse_lv_of(g, o);
+        const uint32_t p = g->p[o], wi = g->z.wi;
+        const float per = z->per[o] * rate, at = per * (1.0f / 2147483648.0f), up = l->hi - l->lo;
+        float x = (float)(int32_t)(~p >> 1) * at;
+        g->p[o] = p + g->inc[o] * on;
+        s += (p < wi ? l->hi : l->lo) + l->as * (float)(int32_t)(p ^ 0x80000000u);
+        if (x < end)
+            pulse_slot_jumps(t, x, up - l->as * 4294967296.0f, per, end, half);
+        if (up > 0.0f) {
+            x = (float)(int32_t)((wi - p - 1u) >> 1) * at;
+            if (x < end)
+                pulse_slot_jumps(t, x, -up, per, end, half);
+        }
+    }
+    e = z->e;
+    es = z->es;
+    d = z->slope;
+    if (half)
+        d += d;
+    s += 0.5f * d;
+#define RAMP(i) do { \
+        s += t[i]; \
+        t[i] = s * e; \
+        s += d; \
+        e += es; \
+    } while (0)
+    i = (m + 1) >> 1;
+    if (m & 1) {                                 /* (two samples a turn: an odd one is the first turn's second) */
+        t--;
+        goto odd;
+    }
+    if (i)
+        do {
+            RAMP(0);
+odd:
+            RAMP(1);
+            t += 2;
+        } while (--i);
+#undef RAMP
+    z->e = e;
+}
+/* a stage of the low-pass at half the rate, in place: the voice's poles, and one zero of its two, which half the rate brings
+ * down to 11 kHz: with both the top would be dull, with none sharp. k its gain and its last two outputs' factors, f those
+ * outputs, u the sample before t; returns t's last. lp24's two stages are a pass each: one loop of both, four samples a turn
+ * as this one, is a tenth quicker and 370 B */
+PULSE_PASS float pulse_slot_lp(const float *k, float *f, float u, float *restrict t, int m)
+{
+    const float g = k[0], c = k[1], d = k[2];
+    float y = f[0], w = f[1], x;
+#define LP_STEP(i, x, u, y, w) do { \
+        x = t[i]; \
+        w = g * (x + u) + c * y + d * w; \
+        t[i] = w; \
+    } while (0)
+#pragma clang loop unroll(disable)
+    for (; m > 3; m -= 4, t += 4) {
+        LP_STEP(0, x, u, y, w);
+        LP_STEP(1, u, x, w, y);
+        LP_STEP(2, x, u, y, w);
+        LP_STEP(3, u, x, w, y);
+    }
+#pragma clang loop unroll(disable)
+    for (; m > 0; m--, t++) {
+        LP_STEP(0, x, u, y, w);
+        u = x;
+        x = w, w = y, y = x;
+    }
+#undef LP_STEP
+    f[0] = y;
+    f[1] = w;
+    return u;
 }

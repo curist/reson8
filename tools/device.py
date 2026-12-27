@@ -91,6 +91,20 @@ def newer_objects(path, version):
     return out
 
 
+def store_pool():
+    """this build's store pool in 4 KiB sectors, one a saved object (app/app.h APP_STORE_POOL_N)"""
+    return int(re.search(r'^#define APP_STORE_POOL_N (\d+)u', (ROOT / 'app/app.h').read_text(), re.M)[1])
+
+
+def pooled_objects(path):
+    """how many objects of a backup go to the pool, the empty ones aside (backup.c rs_fits counts the same). An install
+    that moves the pool erases it, and the FM-1 refuses a restore of more objects than the pool has sectors: that has
+    to be known before the install, not after. A file that is not a backup raises (B.BackupError, OSError)"""
+    image, _sections = B.split(Path(path).read_bytes())
+    _flags, objs = B.parse(image)
+    return sum(1 for obj, data in objs if OBJ_PROJ0 <= obj < OBJ_UP0 + 2 and len(data))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('action', choices=('info', 'backup', 'flash'))
@@ -132,6 +146,12 @@ def main(argv=None):
                   f'{ct_version()}): {", ".join(newer)}. This build will not open them and leaves them as they are, '
                   f'but SAVE TO that slot or a user preset save replaces them. To keep working with them, install the '
                   f'build that wrote them; this backup holds them: {folder}', flush=True)
+        # (a LOOM unit's objects are other things, and none of them carries over)
+        held = pooled_objects(folder / 'projects.bin') if magic == 'R8BK' else 0
+        if held > store_pool():
+            raise SystemExit(f'flash: nothing installed. The FM-1 holds {held} saved objects and this build has room for '
+                             f'{store_pool()}, so if the install moves the store, the backup could not be restored whole. '
+                             f'Delete or shrink a project on the FM-1 and flash again; this backup holds them all: {folder}')
         # Keep the existing installer's confirmation and package checks.
         if not RES.is_file():
             raise SystemExit(f'flash: {RES.relative_to(ROOT)} is missing, so the instruments\' region cannot follow the '
@@ -159,6 +179,10 @@ def main(argv=None):
                              f'uv run --with mido --with python-rtmidi python '
                              f'base/tools/fm1_resources.py {RES.relative_to(ROOT)} --port {args.port!r}')
         print("The instruments' region: on the FM-1", flush=True)
+        if magic == 'R8BK':
+            print(f"If the project slots are empty now, this build moved the store. Put the projects back with\n"
+                  f"  uv run --with mido --with python-rtmidi python base/tools/fm1_backup.py restore "
+                  f"{(folder / 'projects.bin').relative_to(ROOT)} --magic R8BK --port {args.port!r}", flush=True)
 
 if __name__ == '__main__':
     main()

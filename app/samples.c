@@ -15,6 +15,8 @@
  *                                       (engine.h eng_guard_diag), cumulative counters and the last trip; part 7:
  *                                       (a probe build, XY_VPROF=1; otherwise no values) synth.h's synth_vprof,
  *                                       [core][engine][bucket]; part 8 m: synth_vp_mask = m (no values back).
+ *                                       parts 10 and 11: (a probe build, XY_INSPROF=1; otherwise no values) synth.h's
+ *                                       synth_insprof, since the start and in the slowest block.
  *                                       part | 64: the slowest block starts again after this reply
  *   BENCH      27 k reps             -> k, count, name (0-terminated), runs, then 4 32-bit values (5 bytes each, as PROF):
  *                                       the fastest run, the median, the slowest, the samples a run (dsp/bench.h): the
@@ -61,7 +63,7 @@ static int aud_open(void);                       /* (audition.c: a transfer is g
 #else
 #define SB_PROF_V SB_PROF_V0
 #endif
-_Static_assert(2u * (NENGINE + 1u) + 3u <= SB_PROF_V0 && NTRK <= SB_PROF_V0 && NVOICE + 2u <= SB_PROF_V0
+_Static_assert(2u * (NENGINE + 1u) + 3u <= SB_PROF_V0 && NTRK <= SB_PROF_V0 && NVOICE + 3u <= SB_PROF_V0
                && TRACE_N * TRACE_K / 2u <= SB_PROF_V0, "PROF parts 1 to 4 fit part 0's values");
 _Static_assert(SB_PROF_V < 128u, "a PROF part has more values than its 7-bit count says (part 7: NENGINE x VP_N)");
 /* the reply being made: F0 7D 46 4C cmd, then 7-bit bytes (rp_*), F7 added as it goes out. 320 bytes, or a probe
@@ -172,7 +174,7 @@ static int smp_frame(const uint8_t *p, uint32_t n)
             for (i = 0; i < NTRK; i++)
                 v[nv++] = eng_prof_drum[i];
         } else if (part == 4u) {                     /* the slowest block's voices (engine.h eng_vworst) */
-            for (i = 0; i < NVOICE + 2u; i++)
+            for (i = 0; i < NVOICE + 3u; i++)
                 v[nv++] = eng_vworst[i];
         } else if (part == 5u) {                     /* the slowest block's timeline (engine.h TL_*) */
             _Static_assert(TL_HEAD + TL_S * TL_W <= SB_PROF_V0, "the timeline fits the reply");
@@ -190,6 +192,18 @@ static int smp_frame(const uint8_t *p, uint32_t n)
                 v[nv++] = synth_vprof[i / (NENGINE * VP_N)][i / VP_N % NENGINE][i % VP_N];
         } else if (part == 8u) {                     /* a saving off (its bit set) or on: one binary measures both */
             synth_vp_mask = na > 1u ? a[1] : 0u;
+#endif
+#if XY_INSPROF
+        } else if (part == 10u || part == 11u) {     /* the insert probe (synth.h synth_insprof): totals, the slowest block */
+            extern uint32_t eng_insprof_worst[INSP_N];
+            _Static_assert(INSP_N <= SB_PROF_V, "the insert probe fits the reply");
+            for (i = 0; i < INSP_N; i++)
+                v[nv++] = part == 10u ? synth_insprof[i] : eng_insprof_worst[i];
+#endif
+#if FM1B_FLASH_QUAD_TEST && !defined(PLAT_HOST) && !defined(PLAT_WEB)
+        } else if (part == 14u) {                    /* the flash read mode's stress (base/bsp/chip/fm1_flash_quad_stress.h) */
+            extern uint32_t plat_flash_quad_test(uint32_t op, uint32_t arg, uint32_t key, uint32_t *v);
+            nv = plat_flash_quad_test(na > 1u ? a[1] : 2u, na > 2u ? a[2] : 0u, na > 3u ? a[3] : 0u, v);
 #endif
         } else if (part == 3u) {                     /* the trace up to the slowest block, two values a word */
             for (i = 0; i < TRACE_N * TRACE_K / 2u; i++)

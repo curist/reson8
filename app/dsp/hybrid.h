@@ -383,6 +383,45 @@ int hyb_render(hyb_voice_t *h, hyb_work_t *w, smp_cache_t *c, const hyb_par_t *p
 int hyb_render_at(hyb_voice_t *h, hyb_work_t *w, smp_cache_t *c, const hyb_par_t *p, float semis, int held,
                   float *out, int m, int ph);
 
+/* a released note as bare resonators at 22,050 Hz: the hybrid's part of a slot of the tail pool (tail.h) */
+typedef struct {
+    uint8_t n, nb, left;                         /* the partials, the beating ones the first nb; samples to the next cell */
+    uint8_t dec, dmp, key;                       /* the knobs' bytes; the key struck, whose damping it keeps when carried */
+    uint8_t width;                               /* the key pan's width it had last from its own engine (tail.h) */
+    uint8_t held;                                /* a held note, with its vibrato */
+    union {
+        struct {
+            float y[HYB_KMAX], yp[HYB_KMAX];     /* each partial's next sample and the one before it */
+            float r[HYB_KMAX], co[HYB_KMAX];     /* its radius a sample (decay, release and damper), the cos of its angle */
+        };
+        float part[4 * HYB_KMAX];                /* (the four) */
+    };
+    float w[HYB_KMAX];                           /* its angle at the hand-over, in turns */
+    float rc[HYB_MAX_BEAT];                      /* a beating one's radius in this cell of 32 samples: r and its gain's way, */
+    union {                                      /* (a held zone has no beating) */
+        struct {                                 /* and its beat: the depth, the phasor, the phasor's step a cell */
+            float dep[HYB_MAX_BEAT], br[HYB_MAX_BEAT], bi[HYB_MAX_BEAT], bcos[HYB_MAX_BEAT], bsin[HYB_MAX_BEAT];
+        };
+        struct {                                 /* a held note's vibrato: 0..1, its step a chunk with the knob at 64, its */
+            float vph, vrate, vdep, mk, vib;     /* depth in octaves, the knob's share of it on its way, what w has of it */
+            float in, ins;                       /* how far it has come in (1: whole), and a chunk's step of that */
+            uint16_t swell;                      /* the chunks to its level's last stage, which holds (0: there) */
+            uint8_t x1, mot;                     /* the two knobs, its rate and its share */
+            int8_t flick[HYB_KMAX];              /* each partial's level with it, 0.01 dB a cent */
+        };
+    };
+    float lvl, fall;                             /* the sum of the amplitudes; what is left of it after a cell */
+    float rel;                                   /* the release r was made with (with dmp: r's part that is every partial's) */
+    float bent;                                  /* the pitch over the hand-over's */
+} hyb_slot_t;
+/* the voice's note into z: amp its envelope's level, rel its release (a sub-block's multiplier), ex its knobs (voice_t's
+ * c.ex). 0: its sound is not its resonators' alone (yet), and it stays. *ph: the read stands half a sample past the next one */
+int hyb_slot_take(hyb_slot_t *z, const hyb_voice_t *h, const float *ex, float amp, float rel, int late, int *ph);
+/* what moved since: the pitch by the ratio kr (1: it stands), the release, the engine's eight knobs (0: what they were) */
+void hyb_slot_move(hyb_slot_t *z, float kr, float rel, const uint8_t *kb);
+void hyb_slot_run(hyb_slot_t *z, float *t, int m);   /* m samples into t, at most 32; it clears
+                                                  * t to the next multiple of four */
+
 #ifdef PLAT_HOST
 void hyb_test_drop_builtin(void);                 /* the tests' no-builtin case (no symbol in the firmware) */
 void hyb_test_unread_builtin(void);               /* the builtin back to unread (state 0): a boot, again */

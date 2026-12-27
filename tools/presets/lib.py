@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """LOOM-8's factory presets as recipes: each file in tools/presets/ calls P() once a preset; tools/gen_presets.py
 turns them into build/app/gen/presets.h (the PRESETS table synth.c includes). A preset is a track's sound
-(synth.h par[0..TP_PLAYER)): every value 0..127 as the FM-1's knob holds it, the switches by name.
+(synth.h par[0..TP_PLAYER)): every value 0..127 as the FM-1's knob holds it (vox's body 0..200), the switches by name.
 
   P(name, role, engine, knobs={...},          the engine's four knobs by their names (synth.c EG_KNOB), all four
     mode="poly", glide=0, bend=2, volume=100, the Play page (mode: poly / mono / legato)
@@ -105,7 +105,10 @@ def P(name, role, engine, knobs, mode="poly", glide=0, bend=2, volume=100, amp=(
         kv[2] -= 1
     vals = [*kv, glide, bend, volume, *amp, *fenv, filter[1], filter[2], filter[3],
             filter[4], *sends, lf[1], lf[2], lf[4], lf[5], ch[1], ch[2], ch[3], *xs]
-    assert all(isinstance(v, int) and 0 <= v <= 127 for v in vals), (name, vals)
+    top = [127] * len(vals)
+    if engine == "vox":                               # (body goes on past 127: app/dsp/vox.h VOX_BODY_HI)
+        top[1] = 200
+    assert all(isinstance(v, int) and 0 <= v <= t for v, t in zip(vals, top)), (name, vals)
     assert mode in MODES and filter[0] in FILTERS, name
     PRESETS.append(dict(name=name, role=role, second=second, engine=engine, knobs=kv, mode=mode,
                         glide=glide, bend=bend, volume=volume, amp=tuple(amp), fenv=tuple(fenv), filter=tuple(filter),

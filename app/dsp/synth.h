@@ -22,6 +22,8 @@
 #define NTRK 8                        /* instrument tracks (seq/pattern.h agrees) */
 #define SY_CHUNK 64                   /* control rate: envelopes, LFO, glides, locks */
 #define NVOICE 16                     /* synth voices, all tracks */
+#define TAIL_N 8                      /* the tail pool's slots (tail.h): a released note rings on in one, its voice free */
+#define NITEM (NVOICE + TAIL_N)       /* what the cores' queue shares out: the voices, then the slots (an item's index) */
 #define NVOICE_TRK 8                  /* the most one track takes while the pool is contended */
 
 /* the engines: MIDI (a track type, not synthesis), the kit (EG_DRUMLINE, the drum engine) and the hybrid (LOOM's felt).
@@ -80,7 +82,7 @@ static inline uint8_t eg_from_v2(uint8_t e)
  * (dsp/h1/h1_eng.h) */
 /* vox (dsp/vox.h, docs/superpowers/specs/2026-12-20-vox-source-filter-design.md): the source-filter voice, at 22,050 Hz
  * raised by the linear half-sample x2: E1 VOWEL, E2 BODY, E3 EFFORT (vox.c glides them itself: E_GLIDE's VOX
- * entry is 0), E4 VIBRATO; X1 AIR, X2 HUMAN, X3 and X4 unused. Its state is vox_t in the voice's own block; the
+ * entry is 0), E4 VIBRATO; X1 AIR, X2 HUMAN, X3 SOFT, X4 CLOSE (glided there too). Its state is vox_t in the voice's own block; the
  * glottal table is the region's (synth_vox), latched once a stretch as pl.vox and passed to vox_chunk */
 /* the engines drawn by their waveform, mono, with their state in the voice's own block (vx[]): today every voice
  * engine (eg_synth's set, lineup_test checks), which synth.c's eng_run relies on */
@@ -545,7 +547,8 @@ typedef struct { int16_t type, dest; float off, cents, gain, lf_in, lf_out; } sy
 void synth_midi_lfo(const synth_t *s, int trk, synth_mlfo_t *o);
 static inline int midi_lfo_knob(int lx) { return lx < 4 ? TP_E1 + lx : lx < 8 ? TP_X1 + lx - 4 : LD_PITCH; }   /* (TP_LX) */
 #ifdef PLAT_HOST
-#define SYNTH_BYTES 23552 /* the host's 8-byte pointers: the voices' own (16 x 8 B, voice_t's last member) and the
+#define SYNTH_BYTES 27440 /* (the tail pool's TAIL_N x 492 B in it, and tail_keep, 8 with its padding)
+                          * the host's 8-byte pointers: the voices' own (16 x 8 B, voice_t's last member) and the
                           * plan's wt and sets (2 x 8 B, voice-path ownership spec 4) on the device's room below
                           * (22,656 B measured with the first; 22,672 with both, wherever the plan holds them),
                           * then INK's two 4-byte words (96 B on the device): voice_t.h1_last pads the host's
@@ -555,8 +558,8 @@ static inline int midi_lfo_knob(int lx) { return lx < 4 ? TP_E1 + lx : lx < 8 ? 
                           * vsnd's 4 B, 8 with the padding; the plan's voice
                           * set-up as the device's, the voice padded to 624 B */
 #else
-#define SYNTH_BYTES 23408 /* room for the struct (checked at compile time in synth.c: 23,408 B on the device, no
-                          * margin): 17,804 B of state --
+#define SYNTH_BYTES 27288 /* room for the struct (checked at compile time in synth.c, no margin): the tail pool's
+                          * TAIL_N slots (492 B each, 8 B of grp, 8 B with tail_keep and tail_shut) and 23,340 B, 17,736 B of it state --
                           * the tracks' locks, Insert 2's ten a track among them, and each track's per-stretch
                           * set-up key (synth.c DK_N, 84 B: the words its derive reads, and VK_N, 36 B: the smaller
                           * set a held voice reads) -- and the sixteen slots of
@@ -787,6 +790,11 @@ extern uint32_t synth_load_trims;                             /* release tails t
  * voice's measured time (its track's profiled cost, cost_m), so every engine is costed from its first block with no
  * model; the host's 4 a sounding voice is a fixture for the split tests */
 int synth_voice_cost(const synth_t *s, int vi);
+void synth_tails_keep(synth_t *s, uint32_t trks);   /* the tracks (a bit each) whose released notes keep their voices: the
+                                             * project can put on them what a tail doesn't follow (tail.h). From bit 8, a bit
+                                             * each: those where it can move the damper, the release or the octave, whose
+                                             * decaying hybrid notes wait for their partials' last rate */
+void synth_tails_shut(synth_t *s, int shut);        /* the guard has shed: no note moves to a slot; those there ring on */
 extern volatile uint16_t synth_peak[NTRK];                     /* per track meters, Q14, decaying (UI) */
 /* the hardware profiler's row for this engine (dsp/bench.h, XY_BENCH: dsp/bench.c asks it, and that translation unit
  * passes it synth_wt through this function, so a bench program calls res_base() first): the wavetable kernel as a
@@ -804,6 +812,7 @@ extern volatile uint32_t synth_vworst[2][3];   /* the slowest voice, one triple 
  * and read on the worst block's path */
 void synth_vstat_clear(void);
 uint32_t synth_vblk_of(int vi);
+uint32_t synth_tblk_of(int core);                /* the tail pool's slots' time this block on that core */
 uint8_t synth_vinfo_of(int vi);
 /* the probe build (XY_VPROF=1 in the build's environment: tools/gen_build.py; the host: -DXY_VPROF=1), never
  * installed to play on: each engine's voice time split, in synth_clock's units, per core (docs/superpowers/plans/
@@ -825,6 +834,18 @@ uint8_t synth_vinfo_of(int vi);
 enum { VP_ENG, VP_SUB, VP_LOOP, VP_CFRESH, VP_CHELD, VP_N };
 extern volatile uint32_t synth_vprof[2][NENGINE][VP_N];
 extern volatile uint32_t synth_vp_mask;
+#endif
+/* the insert probe (XY_INSPROF=1: tools/gen_build.py; the host: -DXY_INSPROF=1), never in an installed build: ticks of
+ * synth_clock, INSP_K a track -- Insert 1, Insert 2 (a kit's two together, here), the whole post, and when its last post
+ * began (the clock twice over, the core in the low bit) -- then the two lagged sends'. A track is one core's at a time,
+ * so no count has two writers; read through samples.c SB_PROF parts 10 (totals) and 11 (the slowest block's) */
+#ifndef XY_INSPROF
+#define XY_INSPROF 0
+#endif
+#if XY_INSPROF
+enum { INSP_I1, INSP_I2, INSP_POST, INSP_AT, INSP_K };
+#define INSP_N (INSP_K * NTRK + 2)
+extern volatile uint32_t synth_insprof[INSP_N];
 #endif
 #ifdef SYNTH_COUNT
 void synth_count_flush(const char *label);   /* (host) the counts since the last flush, on stderr, then zero */
@@ -852,6 +873,7 @@ extern const float *synth_host_inj;
 extern uint32_t synth_host_inj_n;
 int synth_host_order_dev(const synth_t *s, int8_t *ord, uint8_t *r0, uint8_t *r1, uint32_t out);
                                               /* the device's synth_order, its runs too, on the host (synth_test) */
+extern int synth_host_tails;                 /* the tail pool's slots in use (host.c LOOM_TAIL_N; tail.h) */
 extern uint16_t synth_host_solo;              /* the host's stems (host.c LOOM_SOLO): bits 0-7 tracks, 8 / 9 FX I / II */
 /* the engine a voice plays, or -1 when the voice is not sounding */
 int synth_host_voice_engine(const synth_t *s, int vi);
@@ -949,6 +971,10 @@ float synth_host_last_pitch(const synth_t *s, int trk);
 float synth_host_lscale(const synth_t *s, int trk);   /* the track's LFO destination range / 127 */
 /* the note a sounding voice plays, else -1 */
 int synth_host_voice_note(const synth_t *s, int vi);
+/* the tail pool's slot i: its note, else -1; its level in the voices' measure; 1 being ended (the load, the panic) */
+int synth_host_tail_note(const synth_t *s, int i);
+float synth_host_tail_level(const synth_t *s, int i);
+int synth_host_tail_ending(const synth_t *s, int i);
 /* the velocity a sounding voice plays at, 0..1, else -1 */
 float synth_host_voice_vel(const synth_t *s, int vi);
 /* track_voices over all NVOICE (whatever max_voices says); a stolen voice belongs to the new track during its fade */

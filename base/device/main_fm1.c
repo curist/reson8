@@ -568,6 +568,40 @@ extern void isr_timer5(void);
 /* ------------------------------------------------------------- boot --- */
 #include "bootguard.h"
 struct bootguard_s bootguard __attribute__((section(".noinit")));   /* declared in main.c (ota_commit) */
+#if FM1B_FLASH_QUAD
+#include "fm1_flash_quad.h"
+#ifndef FM1B_BUILD
+#define FM1B_BUILD 0u                               /* (tools/build.py's build_id) */
+#endif
+/* The flash window in quad I/O (felucca-bsp fm1_flash_quad.h), on the parts it was tried on. After a crash or a watchdog
+ * reset this build reads in the boot loader's 6Bh until power-off: were EBh the cause, the next start would crash too */
+#ifndef FM1B_FLASH_QUAD_OK
+#define FM1B_FLASH_QUAD_OK(id) ((id) == 0x856014u)  /* the Puya P25Q80; the UC25HQ80 (B36014) has not been tried */
+#endif
+#define FQ_NI_MAGIC 0x44415551u                     /* "QUAD" */
+enum { FQ_PART = 5, FQ_BARRED = 6 };                /* (after fm1_flash_quad.h's) */
+struct { uint32_t magic, build, crashes, barred; } fq_ni __attribute__((section(".noinit")));
+static uint8_t fq_state;
+static void fq_boot(uint32_t id)                    /* the start: interrupts off, core 1 held */
+{
+    const uint32_t n = fm1_crash.magic == FM1_CRASH_MAGIC ? fm1_crash.count : 0u;
+    if (fq_ni.magic != FQ_NI_MAGIC || fq_ni.build != FM1B_BUILD) {
+        fq_ni.magic = FQ_NI_MAGIC, fq_ni.build = FM1B_BUILD;
+        fq_ni.barred = 0;
+    } else if ((fm1_boot.p3_rst & 4u) || n > fq_ni.crashes || bootguard.failed)
+        fq_ni.barred = 1;
+    fq_ni.crashes = n;
+    fq_state = !FM1B_FLASH_QUAD_OK(id) ? FQ_PART
+             : safe_mode || fq_ni.barred ? FQ_BARRED : (uint8_t)FL_FAR(fq_on_ram)(id);
+}
+const char *plat_flash_read(void)
+{
+    static const char *const T[] = {"6Bh, off", "EBh", "6Bh, data differs", "6Bh, ID differs", "6Bh, other mode", "6Bh, other part", "6Bh, fault"};
+    return T[fq_state];
+}
+#else
+const char *plat_flash_read(void) { return "6Bh"; }
+#endif
 
 static void hexs(char *b, uint32_t v)
 {
@@ -938,6 +972,15 @@ static int log_frame(const uint8_t *p, uint32_t n)
             *q++ = *t++;
         *q++ = H[fm1_boot.wdt_con >> 4 & 15u];
         *q++ = H[fm1_boot.wdt_con & 15u];
+        *q = 0;
+        log_line_send(r);
+    }
+    {
+        char r[40], *q = r;
+        for (const char *t = "flash read "; *t;)
+            *q++ = *t++;
+        for (const char *t = plat_flash_read(); *t;)
+            *q++ = *t++;
         *q = 0;
         log_line_send(r);
     }
@@ -1870,7 +1913,13 @@ static void fm1_main(void)
         power_boot[3] = fm1_p33_read(FM1_P3_WLDO12_AUTO);
         power_fix = (int8_t)fm1_power_stock();
         fm1_clock_read(clock_boot);
-        flash_ok = FM1B_FLASH_JEDEC_OK(FL_FAR(fl_jedec_ram)());   /* a known 1 MiB part, else RAM only */
+        {
+            const uint32_t id = FL_FAR(fl_jedec_ram)();
+            flash_ok = FM1B_FLASH_JEDEC_OK(id);     /* a known 1 MiB part, else RAM only */
+#if FM1B_FLASH_QUAD
+            fq_boot(id);                            /* the window read in quad I/O from here on */
+#endif
+        }
 #if FM1B_WIFI || FM1B_BLE || defined(FELUCCA_USB_SERIAL_FN)
         if (flash_ok)
             FL_FAR(fl_uid_ram)(flash_uid);

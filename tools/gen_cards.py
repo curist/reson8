@@ -929,7 +929,7 @@ STRINGS = [
     ("S_SECOND_CORE", "second core"),
     ("S_GUARD_TRIPS", "guard trips"),
     ("S_DROPOUTS_2", "dropouts"),
-    ("S_VERSION", "version"),
+    ("S_FLASH_READ", "flash read"),
     ("S_UNDO_REDO", "undo / redo"),
     ("S_THE_SCAN_HOLDS", "the scan holds"),
     ("S_THE_SCAN_FALLS_AND_COMES_BACK", "the scan falls and comes back"),

@@ -291,9 +291,10 @@ static void draw_play(void)
         cv_text_b(12, 26, F_CAP, sub, K_DIM);
         ty = 0;
     }
+    const int nv = eng_voices_shown();
     for (int v = 0; v < NVOICE; v++)                 /* (large type: the dots as big as the line's room allows) */
-        cv_round(12 + v * LY(13, 16), LY(50, ty + 8), LY(10, 13), LY(10, 13), 3, v < eng_voices ? K_NOW : K_LINE);
-    num_s((uint32_t)eng_voices, bpe_cat(t, S_VOICES_SOUNDING));
+        cv_round(12 + v * LY(13, 16), LY(50, ty + 8), LY(10, 13), LY(10, 13), 3, v < nv ? K_NOW : K_LINE);
+    num_s((uint32_t)nv, bpe_cat(t, S_VOICES_SOUNDING));
     cv_text(12, LY(66, ty + 28), LY(F_CAP, &FONT_XS), t, K_DIM);
     cv_blit(0, MAIN_Y);
 }

@@ -1,652 +1,659 @@
-synth 2 0 0                              ebb028fc220ef865      46.98
-synth 2 0 1                              df4de7a648ac64af      48.53
-synth 2 0 2                              2f705f31378571da      47.87
-synth 2 0 3                              ef7ed4f09d740d1c      46.85
-synth 2 0 4                              4d8f53a7e0d154db       46.7
-synth 2 0 5                              8dcb05c41f60c5a3      46.97
-synth 2 0 6                              a61757a9f49e1b58      48.12
-synth 2 0 7                              8cdec0f758ce9ece      46.88
-synth 2 1 0                              017b1a454b48e14d      170.9
-synth 2 1 1                              3a60dd003f8f3cd8      141.9
-synth 2 1 2                              36af0dee64926d40      183.5
-synth 2 1 3                              bb4a0f08dabde32d      140.6
-synth 2 1 4                              4eb28a58be1a5783      205.4
-synth 2 1 5                              0770f09838fcddcc      173.3
-synth 2 1 6                              c96d9a95411428e0      93.48
-synth 2 1 7                              dc2b890c67a278c3      133.3
-synth 2 2 0                              12abc0f628b71f7b     0.8246
-synth 2 2 1                              b540195d926eea9c      2.744
-synth 2 2 2                              27b7b3cad22e0f1c      1.906
-synth 2 2 3                              b74ff0accf68aceb     0.6804
-synth 2 2 4                              9a76f2eec28f4133     0.5231
-synth 2 2 5                              5bd658155d3e0ed6     0.8136
-synth 2 2 6                              03bbd4146a571426      2.109
-synth 2 2 7                              3f7352610312d183     0.7299
-synth 2 3 0                              6a128b92d6ff0b00      1.457
-synth 2 3 1                              33ced0d434e71a50      1.631
-synth 2 3 2                              b01faab3b7cebdf7      1.532
-synth 2 3 3                              b9125d1fb29354ca      1.456
-synth 2 3 4                              ec19d3e09b48f493      1.453
-synth 2 3 5                              500168019bca03d6      1.457
-synth 2 3 6                              2579892c2308bb53      1.498
-synth 2 3 7                              4f2957a4c90a592f      1.456
-synth 2 4 0                              c95c3b1c62562004      90.78
-synth 2 4 1                              bfaacfb91890f13f      90.78
-synth 2 4 2                              6bc3032f6f438dce      90.78
-synth 2 4 3                              208d64a69403129c      90.79
-synth 2 4 4                              31efb261b63c5131       90.8
-synth 2 4 5                              08c70a46e7dcbd5d      90.78
-synth 2 4 6                              06aa2c250ee5996a      90.78
-synth 2 4 7                              cd6309ca4af8770f      90.78
-synth 2 5 0                              f0d6f28f55ce45e4      91.57
-synth 2 5 1                              4716a63c3e39dea1      92.85
-synth 2 5 2                              1bcaf381b294242e      92.32
-synth 2 5 3                              886bf3ebd6c6f456      91.51
-synth 2 5 4                              78f8541cde848625      91.38
-synth 2 5 5                              448936d6218d8d19      91.56
-synth 2 5 6                              ba70f34cec428f9d       92.6
-synth 2 5 7                              376c37e67cc2ec5e      91.47
-synth 2 6 0                              95a822cad29604f0      91.08
-synth 2 6 1                              2d0c43f5ca7f0e6e      91.26
-synth 2 6 2                              d6197eaf86e1653f      91.17
-synth 2 6 3                              8c364822015ce736      91.09
-synth 2 6 4                              225d3061089390c4      91.07
-synth 2 6 5                              cd56f08963a0115b      91.08
-synth 2 6 6                              7f8e38ed7760db5e      91.29
-synth 2 6 7                              039a1cd03b87b44e      91.07
-synth 3 0 0                              8640af87901cfd2e      795.4
-synth 3 0 1                              1ad439add22b97aa       2247
-synth 3 0 2                              d8f15a522f98ff29       2207
-synth 3 0 3                              fd8927716cbcc661      639.3
-synth 3 0 4                              79f6319409ac4d71      803.9
-synth 3 0 5                              5648d7411cde63e0      786.7
-synth 3 0 6                              1291f4c6bd719e72      438.6
-synth 3 0 7                              918afbb7eedafdcf      644.9
-synth 3 1 0                              6a76fa8c52500f7d       4299
-synth 3 1 1                              c0bc0e37daa56773       1584
-synth 3 1 2                              3b57afb1605e44e4       2234
-synth 3 1 3                              4879fbf4942d8d9c       3193
-synth 3 1 4                              800ef57c50ece2be       2702
-synth 3 1 5                              6caeba8588e9a00e       4587
-synth 3 1 6                              b2135cd32fa40a0b      577.3
-synth 3 1 7                              0357bcd19f8cfff1       1134
-synth 3 2 0                              319eb598ec6ef11f      890.5
-synth 3 2 1                              c96bc496a4661ec2       2373
-synth 3 2 2                              bf0306e40b738a54       2276
-synth 3 2 3                              b6c2885c61094687      685.2
-synth 3 2 4                              bc47c93ece0bb525      851.6
-synth 3 2 5                              197eb5c885d1612f        872
-synth 3 2 6                              652803d62884f5ca        322
-synth 3 2 7                              dabc10c83f3e85c6      698.8
-synth 3 3 0                              07a8c45a4a5d4568      648.3
-synth 3 3 1                              c2f13b60406f64f7       1126
-synth 3 3 2                              df21c4b879f1747f       1126
-synth 3 3 3                              bc7949a5efc61628      543.9
-synth 3 3 4                              5050ca569bb0f82e      636.5
-synth 3 3 5                              e08d868075630ce7      638.3
-synth 3 3 6                              74a0d71a6f85bd2d      156.9
-synth 3 3 7                              e46f43114dbf770a      496.5
-synth 3 4 0                              500e01cd43d3f912      434.7
-synth 3 4 1                              d7980789f5b31e4b      683.9
-synth 3 4 2                              f54aa11efb39c144      582.1
-synth 3 4 3                              ecbaf92fd1c330d7        432
-synth 3 4 4                              c67f38ff81bdb0d9      432.7
-synth 3 4 5                              8ad7eecb11333477      434.1
-synth 3 4 6                              16a7408446b6ddb0      455.6
-synth 3 4 7                              767fb6e94902fe44        429
-synth 3 5 0                              d8b6d8981ad49942      884.9
-synth 3 5 1                              67a768b58ed16079       2234
-synth 3 5 2                              92489bf104112b19       2421
-synth 3 5 3                              be08781f4eff56b3        769
-synth 3 5 4                              0fe6564c77a006ba      911.4
-synth 3 5 5                              2c7148d6e8d46e75      885.4
-synth 3 5 6                              2c7c2766d3c306dd      616.1
-synth 3 5 7                              bc7d559b3a53f284      724.6
-synth 3 6 0                              1e1bcf414d1863c7      510.2
-synth 3 6 1                              e098b315cca188a3       1307
-synth 3 6 2                              929955bc9930b64d       1089
-synth 3 6 3                              a0ed278b9ffdd727      474.7
-synth 3 6 4                              5f3a2830fa628b94      527.4
-synth 3 6 5                              22718bc0075a22be      509.6
-synth 3 6 6                              50fa1e4a9ce992c8      522.8
-synth 3 6 7                              92c0dbc0dff27e74      477.5
-synth 4 0 0                              ec131d0d8713ce0e       1773
-synth 4 0 1                              d7aab0241a4d354f       4495
-synth 4 0 2                              931d865426714465       3182
-synth 4 0 3                              e7412266e7059292       1728
-synth 4 0 4                              94ba3ff72d08d4c1       2112
-synth 4 0 5                              116dc0bb4a3aa1e1       1684
-synth 4 0 6                              fbcd5a7925590a3e       1410
-synth 4 0 7                              1e59286465567ec2       1731
-synth 4 1 0                              5ecaa4833df3ce00       5350
-synth 4 1 1                              82d2a19e9234351e       3052
-synth 4 1 2                              8057e5a4a531f9da       3268
-synth 4 1 3                              73407b1bee8e3a90       4332
-synth 4 1 4                              3d6c0e9f05d398b6       3550
-synth 4 1 5                              35ae497a7a492158       5603
-synth 4 1 6                              e8e66bbe8c0b1e70       1660
-synth 4 1 7                              fa9837755d633e27       2289
-synth 4 2 0                              a5ec35bf7f14c140       1205
-synth 4 2 1                              7d649cdf7c3a6d88       3782
-synth 4 2 2                              d41d89d7ef996955       2444
-synth 4 2 3                              333a0dbe1d42e258       1146
-synth 4 2 4                              9e802d737244f55e       1497
-synth 4 2 5                              1181c583a52c4c2b       1103
-synth 4 2 6                              1537ba3026974b75      659.9
-synth 4 2 7                              814cfffac0048347       1151
-synth 4 3 0                              c34598d3840f969b      538.2
-synth 4 3 1                              e886f46c31ca5e60       1128
-synth 4 3 2                              b4b901cced351220      965.2
-synth 4 3 3                              d200ea922edd4899      503.6
-synth 4 3 4                              dcdf55074f888c71      453.9
-synth 4 3 5                              517ccfd3292315b8      500.9
-synth 4 3 6                              6e8d1c422f77bae7      152.5
-synth 4 3 7                              07131ec72e6545d5      489.7
-synth 4 4 0                              3b5d744bfb1d6e79       1366
-synth 4 4 1                              9f5e18cc706cffbf       1656
-synth 4 4 2                              ac5667a63e1e2283       1508
-synth 4 4 3                              b4cefaa804abc02d       1366
-synth 4 4 4                              74fb00a891ce9d82       1365
-synth 4 4 5                              a54c565cd8d0ffe6       1364
-synth 4 4 6                              88278067954f9082       1393
-synth 4 4 7                              d66ebb07c3a4a902       1364
-synth 4 5 0                              77b0ba0e402ffcca       2238
-synth 4 5 1                              9c3a2f9860a85bcd       5125
-synth 4 5 2                              7bc8662ed8520772       3737
-synth 4 5 3                              a62d851633cf36c6       2197
-synth 4 5 4                              3c0a3e03119ee274       2689
-synth 4 5 5                              4028c80fa521debd       2166
-synth 4 5 6                              6b95b0e36cf2b5bd       2175
-synth 4 5 7                              4003357b2209c741       2198
-synth 4 6 0                              f29814f5693efb5b       1586
-synth 4 6 1                              361f69ccb33e7088       3041
-synth 4 6 2                              84b79574c580416c       2373
-synth 4 6 3                              57c74f409a6fbd89       1570
-synth 4 6 4                              1c0509d5cc561047       1663
-synth 4 6 5                              5bb388f147da36a2       1566
-synth 4 6 6                              f87f96deb4f01eb8       1625
-synth 4 6 7                              09e32324f689cd90       1578
-synth 5 0 0                              674db3b4d66418c5       3603
-synth 5 0 1                              f1361535b273b984       6123
-synth 5 0 2                              0ae49ec5efc0ca8b       4105
-synth 5 0 3                              48abd8ffd860d902       3538
-synth 5 0 4                              770c2d83f076b3c7       2757
-synth 5 0 5                              58da4add18c312b9       3351
-synth 5 0 6                              c2d2edf8d9189765       1929
-synth 5 0 7                              04c725632ed071e2       3527
-synth 5 1 0                              7578778b73f4887d       6847
-synth 5 1 1                              bd76a2578418ea8b       3515
-synth 5 1 2                              ae740d1bf20dfd29       3311
-synth 5 1 3                              21da05519582e704       5657
-synth 5 1 4                              4aa2b35cd48e897c       4500
-synth 5 1 5                              791d3d9dcefe18b7       7125
-synth 5 1 6                              c6e2fdacfa858205       2022
-synth 5 1 7                              c98a8dc1b66d4bfd       2889
-synth 5 2 0                              681a94ac769c04c2       2542
-synth 5 2 1                              28eb1cc741708815       4643
-synth 5 2 2                              57671cd0f6e833e2       3016
-synth 5 2 3                              66c83ffdad4a119e       2459
-synth 5 2 4                              65a0da82c4de9cb6       2400
-synth 5 2 5                              9e5421052e4062d7       2313
-synth 5 2 6                              c5906a2ffc7ffdad      902.8
-synth 5 2 7                              591399ef2c33b677       2450
-synth 5 3 0                              1dc740d8e5d98329      560.7
-synth 5 3 1                              4b0f967f41f89fff       1185
-synth 5 3 2                              934206c5c9d47aaa       1116
-synth 5 3 3                              b448c4dae0c6ec80      509.1
-synth 5 3 4                              cef9f5aa8afde1af      674.9
-synth 5 3 5                              d1406b9c8360dacc      529.9
-synth 5 3 6                              815ece721df96378      213.4
-synth 5 3 7                              632280f12dfcfc6d      483.6
-synth 5 4 0                              db1eaedf2251d926       1049
-synth 5 4 1                              e93c94d656fed2bf       1378
-synth 5 4 2                              ed9b64bd0562e44e       1216
-synth 5 4 3                              8a98eedd88d52224       1047
-synth 5 4 4                              8105fedea95066e7       1060
-synth 5 4 5                              bc5df392425c80d8       1046
-synth 5 4 6                              8400405ec095e4c7       1073
-synth 5 4 7                              c248ef306bab33e9       1047
-synth 5 5 0                              eb04d5dbba14214e       4042
-synth 5 5 1                              a6c51654ec60f381       6943
-synth 5 5 2                              69a911e7881ff9e6       4906
-synth 5 5 3                              b35893be1ef1c70c       3988
-synth 5 5 4                              f106a503e99c8460       3135
-synth 5 5 5                              d839a86f7bdc3d61       3801
-synth 5 5 6                              99939fe6d2e4a698       2509
-synth 5 5 7                              f4af8ff1553e87b1       3989
-synth 5 6 0                              59f68bddf9ab2072       1838
-synth 5 6 1                              dcc7a0f2d71c1afa       4595
-synth 5 6 2                              9e084c581417c94f       3646
-synth 5 6 3                              da47132f1a67222e       1818
-synth 5 6 4                              8540d9e192bebe85       1568
-synth 5 6 5                              adcad9653e623c09       1778
-synth 5 6 6                              170a17a10017667c       2182
-synth 5 6 7                              e1319f8c0158aac9       1825
-synth 6 0 0                              17a7e4848cbbe0b8      77.71
-synth 6 0 1                              c602ecd5fb244bf7      803.5
-synth 6 0 2                              7d5e8e285c7eb003      399.7
-synth 6 0 3                              ee758d9468b7cc2a      77.64
-synth 6 0 4                              7829d068c849524d       60.4
-synth 6 0 5                              5a2c0ee46edb6a7f      71.87
-synth 6 0 6                              07ccbd9b100afa3c      168.1
-synth 6 0 7                              78c74d116814082b      76.91
-synth 6 1 0                              5b0b422a6ed5370c       3206
-synth 6 1 1                              c0cec6b394b785a9      621.3
-synth 6 1 2                              9273dc4a6df5b9d6       1246
-synth 6 1 3                              86318808bd3d29bb       2445
-synth 6 1 4                              ce9723f41dc11f1f       2233
-synth 6 1 5                              e061040152ffe0a2       3472
-synth 6 1 6                              81ee4af4eae4b020      164.6
-synth 6 1 7                              df552ff9b9018e3b      427.6
-synth 6 2 0                              95a89009d64cbbcb      83.76
-synth 6 2 1                              50c36ce9a953f467      926.9
-synth 6 2 2                              033015331085ec71      492.6
-synth 6 2 3                              d132ebac2d00c761      82.18
-synth 6 2 4                              e178fbba4576a935      66.68
-synth 6 2 5                              a78449ef61cbb884      75.83
-synth 6 2 6                              eaee120c7e4e1a66      166.6
-synth 6 2 7                              b56d567eacdca953      82.25
-synth 6 3 0                              589d8b3a0cd2f455      46.75
-synth 6 3 1                              802b2e30ecf297c7      410.8
-synth 6 3 2                              7522059b7c6d3608      251.1
-synth 6 3 3                              403392bf3813980b       45.2
-synth 6 3 4                              3a7e92324f1dcb38      35.51
-synth 6 3 5                              c456a386d7b80931      42.47
-synth 6 3 6                              c375184c2dccf2b6      53.93
-synth 6 3 7                              ddd6c59ffe249a8b      45.69
-synth 6 4 0                              5f02f022cd85d184      36.06
-synth 6 4 1                              dab614402bded390      71.67
-synth 6 4 2                              f2f6f3b52dd42915      49.99
-synth 6 4 3                              7cce7045998a16cd      36.22
-synth 6 4 4                              ca2a969681ee3791      35.63
-synth 6 4 5                              752363ecfb35e9a1      35.83
-synth 6 4 6                              25723cc32dfb6590      42.65
-synth 6 4 7                              734ef8b13e4764f7      36.06
-synth 6 5 0                              1cd1732ae0b46c12       72.9
-synth 6 5 1                              9eb695bb15c5d4de      622.5
-synth 6 5 2                              1daff3e6aaddd125      303.7
-synth 6 5 3                              a54d653b24dce911      73.16
-synth 6 5 4                              c374d2ccb448c5d6      58.19
-synth 6 5 5                              64f78450c460c815      68.99
-synth 6 5 6                              2242ca9564b4e3f5      155.5
-synth 6 5 7                              27b8d8c274bf8020      72.53
-synth 6 6 0                              3789cf834b66a47f      46.72
-synth 6 6 1                              70329bd24052d6db      237.6
-synth 6 6 2                              b5a2dbb38b043612      123.5
-synth 6 6 3                              c8c805f177334ee4      47.21
-synth 6 6 4                              2e34b721405b2fec      41.31
-synth 6 6 5                              bf5eaaecad6d4067      45.41
-synth 6 6 6                              3b15676f6cdd0458      76.53
-synth 6 6 7                              2148604fc53b82d7      46.76
-synth 7 0 0                              843639fcb1ffefb9      473.2
-synth 7 0 1                              a74c87f85bfa5d05       2195
-synth 7 0 2                              fcb14180c9b56346       1393
-synth 7 0 3                              35da177be7289c9a      457.9
-synth 7 0 4                              7c10e760739c8e93      428.8
-synth 7 0 5                              1b2f89b1d1fd20c4      454.7
-synth 7 0 6                              9e41acfdd93caebc      569.1
-synth 7 0 7                              190df70c76fbf195      457.9
-synth 7 1 0                              8ccab3f3c3b172e1       4950
-synth 7 1 1                              37da7616cb0e282f       1617
-synth 7 1 2                              edc26b470c1e7eaf       1568
-synth 7 1 3                              0cb1137f2f3b9d68       3730
-synth 7 1 4                              8811892d51e36fc7       3027
-synth 7 1 5                              c7fee5b4d6be70cb       5285
-synth 7 1 6                              43baef5d98533219      670.6
-synth 7 1 7                              e1cb2c88fd95658f       1243
-synth 7 2 0                              37367850382c33f6      316.3
-synth 7 2 1                              0c57d424ca44fbc7       2118
-synth 7 2 2                              176aebbb272a7658       1358
-synth 7 2 3                              d2d6a6b02c194e9f      293.4
-synth 7 2 4                              08b9285250ce9714      268.5
-synth 7 2 5                              4d7f8c81ccdb459d      293.1
-synth 7 2 6                              894cbbb25bb84b43      356.1
-synth 7 2 7                              e59d6c9e117cb9a5      295.1
-synth 7 3 0                              d7420cadfe4822c0      168.1
-synth 7 3 1                              b46d457288ee7a8b      848.7
-synth 7 3 2                              c49c501911019fc1      687.5
-synth 7 3 3                              fb82a50cf199e553      153.6
-synth 7 3 4                              770c27b570cd2375      134.2
-synth 7 3 5                              edf854ba200a2a86      157.8
-synth 7 3 6                              3692bf22bd709b07      112.8
-synth 7 3 7                              e34e6276ffbd27d3      150.9
-synth 7 4 0                              d550fea398875326      453.1
-synth 7 4 1                              6fef3046582b35e4      561.8
-synth 7 4 2                              0c9fb770442ff9a8        502
-synth 7 4 3                              2e9c341dbbe7f15f      451.6
-synth 7 4 4                              fcde2b0be941f404      453.8
-synth 7 4 5                              32c5068c0de9834f      452.5
-synth 7 4 6                              ca5a375b39daa7e9      471.5
-synth 7 4 7                              9f009ce0b0322fb0      452.3
-synth 7 5 0                              212f5243887c58c4      634.2
-synth 7 5 1                              c523bcbfe0d4021c       2263
-synth 7 5 2                              de87613da6239f53       1428
-synth 7 5 3                              724e97b493da31f9      620.6
-synth 7 5 4                              4e003a9ad00ce0b6        593
-synth 7 5 5                              46a03339cf710d6f      620.1
-synth 7 5 6                              8ae6899788f0bc03      802.4
-synth 7 5 7                              5db308f0fe99b48e        621
-synth 7 6 0                              c9cf8395431377a2      495.3
-synth 7 6 1                              4ada033237576a07       1084
-synth 7 6 2                              772e256f25753d1e      755.6
-synth 7 6 3                              e27656c3df565e8e      491.4
-synth 7 6 4                              5f3faf065e5d1dce      493.2
-synth 7 6 5                              4f0383f375fd7c5d      491.5
-synth 7 6 6                              d22e03f54541a3de      571.6
-synth 7 6 7                              4f3e7d8abb884510      491.7
-synth 8 0 0                              d630ecd1af47b899      258.6
-synth 8 0 1                              6b50853733434e2a       1450
-synth 8 0 2                              b7fdb9cb484bd52d      849.8
-synth 8 0 3                              594fc78762a07857      255.8
-synth 8 0 4                              b891b068707cc065      258.2
-synth 8 0 5                              ae991fa52d08ef45      247.9
-synth 8 0 6                              3c47ab87ddc2fc0a      346.7
-synth 8 0 7                              f57e51badcc4e36c        255
-synth 8 1 0                              c190bb06975fa020       7914
-synth 8 1 1                              c3a1429b2b44ebb1       1308
-synth 8 1 2                              83317febda57230c       1236
-synth 8 1 3                              e9f85bbe25d7f3af       6006
-synth 8 1 4                              0498c8abb732c9e2       4193
-synth 8 1 5                              53528a6c86e3e3dc       8529
-synth 8 1 6                              534e9abc5a4d71a8      568.7
-synth 8 1 7                              a3f81e4c0a80d0a7       1382
-synth 8 2 0                              863639619b56e92d      155.8
-synth 8 2 1                              047126c2e82841e6       1498
-synth 8 2 2                              6877d6e205b0d230      840.1
-synth 8 2 3                              8a952649a5112e9c      154.7
-synth 8 2 4                              221f6cc0a44962cd      135.4
-synth 8 2 5                              712461e890924b76      141.8
-synth 8 2 6                              d0d989aa9086556e      254.6
-synth 8 2 7                              9c29081ea86f8b9d      151.5
-synth 8 3 0                              05366a921d4cba4e      13.15
-synth 8 3 1                              aa473dcb8b6e57e1        128
-synth 8 3 2                              cb1d4b131e0dd59f      77.71
-synth 8 3 3                              d81051a70290bbda      11.72
-synth 8 3 4                              1e5e650a1eb5e771      12.68
-synth 8 3 5                              ab884d65484dd1af      12.85
-synth 8 3 6                              7a18fd6732644de6       25.7
-synth 8 3 7                              26f1703a8752e9a8      10.54
-synth 8 4 0                              035df319d669c63b      326.4
-synth 8 4 1                              a046c01296d9f0d9      335.9
-synth 8 4 2                              3bb96fc17faa42ac      331.2
-synth 8 4 3                              a64e95ea65b7b44d      326.9
-synth 8 4 4                              6765677db14eb8b5        326
-synth 8 4 5                              058b5b356b393dc8      326.4
-synth 8 4 6                              e05c342c978697ea      328.8
-synth 8 4 7                              b00e5729856ed33f      326.3
-synth 8 5 0                              7d9c805806c27a51      385.1
-synth 8 5 1                              e798a6923a4182f1       1472
-synth 8 5 2                              ecf08be32cf38633      913.3
-synth 8 5 3                              7a8c5d0ac4da1ffb      383.9
-synth 8 5 4                              3fc8d0c2f1a95be8      393.4
-synth 8 5 5                              34c43ebd802a54b1      376.4
-synth 8 5 6                              1e64f79f8446aa2c      472.2
-synth 8 5 7                              49300864cd927a76      382.1
-synth 8 6 0                              50433be47b8faa70      316.9
-synth 8 6 1                              f4b171dd8d8944dc      536.1
-synth 8 6 2                              e249a99d0a6b7261      400.5
-synth 8 6 3                              d8cfd2cd8018c63d        317
-synth 8 6 4                              a5be12189fd36253      325.9
-synth 8 6 5                              3a981eec6c07db6c      316.4
-synth 8 6 6                              42542e8325d7f5a8      351.2
-synth 8 6 7                              6bd47de25b378c63      316.1
-preset grand / bass                      f652e1b568934227      733.4
-preset ep200 / turbo night               9b352a2a05685a8f       1001
-preset nylon / grand                     8aaef0915bc1eb14      391.1
-preset steel / nylon                     84f7fa2eaa647748      825.7
-preset bass / nylon                      7c3598f206844697      885.1
-preset harp / grand                      7918b46e71cb74fd      472.6
-preset violin / pulse stab               68c4a89e335ead72      503.1
-preset cello / bass                      68c595ddcd110e5f      638.9
-preset flute / wide pad                  1e21102c95632601      364.2
-preset trumpet / supersaw                fa4c05bf7662777f      698.6
-preset e-piano / pulse bass              f8df56629945562b       2085
-preset clav / grand                      3496ab6359b81054      498.6
-preset organ / nylon                     3d9603677757bfe5       2026
-preset dusty keys / bass                 3d2b1b21fc50514c      888.8
-preset digital / e-piano                 492b981f8f6e5b0f      378.1
-preset pm pluck / e-bass                 d39322552532307f      652.5
-preset bell / pulse brass                f2352ba3f945d2b3       2238
-preset mallet / pulse pluck              ca05062a8e18808f      630.5
-preset pm pad / bell                     bb69b3cf840a4ac7       1198
-preset pm brass / clav                   930c618706acfa2b      891.4
-preset pm lead / mallet                  35c1112badb15eb7      561.1
-preset e-bass / pulse lead               8343b2957a1d39bb       1063
-preset reed / dusty keys                 4cbc38da266f2b53       3219
-preset pulse lead / pm lead              9ebd940c8f42dc2b       1392
-preset supersaw / reed                   0282460f08a775cf       2451
-preset pulse pluck / pm lead             99418f6af102fa17      552.2
-preset metal ring / pulse bass           4f0ece842a7fc647       2464
-preset wide pad / pm brass               ef0bd46723c74dac      549.7
-preset ensemble / pulse pluck            3f544b30a352795e      739.5
-preset string box / wide pad             9d0fd74d7be12860      660.5
-preset rave chord / supersaw             74925b37a2a2336f       1151
-preset organ chord / pulse stab          52512840cc526f7c      978.6
-preset deep chord / metal ring           398ebc4b83e106a6       1474
-preset glow chord / rubber               ca38dcdb2f88228b       1705
-preset pulse brass / pm brass            5d7b8c0edb7458cb       3232
-preset pulse stab / reed                 157a0790d19408f7       2589
-preset pulse bass / pm pad               d82365f50aec34d3       1441
-preset rubber / pulse lead               65cfb219945b62f3       1521
-preset squelch / pulse brass             e2f5539b9aec8833       1809
-preset pulse ld / pulse lead             638fc08afcc7673b       2288
-preset wave lead / wide pad              6b7ba3bfc5d05e85      574.8
-preset step lead / supersaw              f33bd990709da7f3       2097
-preset saw lead / metal ring             6f93c9208093c193       1109
-preset stair wob / pulse ld              7893fb299e7c89df       1544
-preset vox lead / wave bass              95b099c97106251f      851.7
-preset sq 50 / arp 8bit                  96ad30160cd190c7       3301
-preset soft keys / wave lead             bd3d262c7b71d37c      941.6
-preset arp 8bit / pulse pluck            031d0537a2d6a69b       1473
-preset noise perc / pulse stab           54c5b2aae931b422      419.7
-preset wave bass / pulse brass           a7ab7e1231ad28fb       1672
-preset aah pad / snap lead               f715ee0434443e2d        270
-preset ooh choir / velvet keys           ff6ad879ddc622e9      423.3
-preset monastery / tin bell              9cc624502b6daed7      566.5
-preset seraph / sour pair                8d185d43eaf3a55d      189.6
-preset bloom / seraph                    ba371a92c123881c      93.46
-preset pulse choir / vox keys            811d0a772fc844f4      379.7
-preset vox keys / aah pad                3561df9edbfe81c2      491.9
-preset velvet vox / alto                 191eef9331b0fc5f      674.9
-preset dew / ooh choir                   362183692781f674      242.5
-preset vox brass / vox stab              0c37503bfbb03811      245.5
-preset vox stab / pocket stab            53ccdc2ee7e06f82      113.6
-preset soul chop / monastery             2d762821eca3d5ac      154.5
-preset hum lead / soft brass             196d36eab0b014c2        816
-preset alto / duck dive                  7c8db3f5251b8d80      669.9
-preset undertone / hum lead              a303712349915f01      536.7
-preset frames / wave lead                bd55621e0ab7c6ef       1642
-preset glass keys / noise perc           722b54d1ec210398        378
-preset octave keys / sitar               704fab7d686c4937      423.8
-preset soft square / vowel pluck         70ff7c7f21759ce9        516
-preset digi pluck / growl                d492aa0451bbec85       2481
-preset sitar / nasal lead                0a79b962a3de4613      449.8
-preset vowel pluck / digi pluck          05262a93327aeb6a      136.2
-preset bent pluck / chirp zap            39bcf9b8fa82dcdc      331.8
-preset shimmer / vowel pad               591bc56362c5770b      487.6
-preset prime bell / throat bass          650e73f5dff2d6a9       1672
-preset vowel pad / step lead             6d7af7ab02a4dd83       1550
-preset octave pad / vox lead             8156c5873587972f      597.8
-preset spiral pad / sq 50                26b97ba01596fc60       1640
-preset fib bloom / radio                 84d50d6835b9a341      166.8
-preset grain pad / fib bloom             ab97747d15d0e7ea      100.7
-preset robot vox / chip lead             72cf75505427779c      850.9
-preset yow / prime bell                  b8413b6ec2a59766      449.3
-preset nasal brass / shimmer             5f8a0d99156ab3e2      407.7
-preset throat stab / octave pad          59d20af41627e2f8      135.1
-preset grit stab / fold punch            9026b8ecea1bbbf7      638.9
-preset chip lead / frames                55de5542ea73fa15       1161
-preset nasal lead / glass keys           2e545bf8775ed3b9      298.7
-preset wah lead / nasal brass            000ab4fc7111ac97      413.9
-preset growl / saw lead                  803a4fa6cf6a46ef       1988
-preset wobble / stair wob                5ba02129d589b157        895
-preset throat bass / wobble              3866d9779650670b       1542
-preset fold punch / throat stab          c53ec40304455440      329.6
-preset radio / spiral pad                e9b5ba7c48a6f957      609.3
-preset chirp zap / robot vox             da182c8b17339c34      399.1
-preset moon / wah lead                   06132ea5bb714b1b      816.6
-preset sun / octave keys                 05cdf48ce4eabd94      552.4
-preset storm / soft square               8a0dd3f338b5f5e9      584.4
-preset comet / grit stab                 96b5b9417fc2788a      321.9
-preset abyss / grain pad                 3454b94e0747d9ec       1065
-preset eclipse / knot bell               3cf475621d116704      677.7
-preset aurora / glass                    f84554bd6af971b8      727.4
-preset sun stab / ink reed               c8911e05fd20c6f8        249
-preset snap lead / ink whistle           b71185d0fde6e487      551.9
-preset sour pair / cut glass             0cb1439867d33ab9      174.2
-preset duck dive / pinwheel              496323f93978af3d      258.5
-preset low strings / snap lead           ba6130f1859f0e65      473.1
-preset pure / bent pluck                 eb8afe6dd89c6f28      655.5
-preset knot bell / moon                  6e4a166115b96a9d      652.3
-preset glass / sun                       e8fcf9dce0f6fc42      612.3
-preset knot organ / storm                061876a327798c2f      500.6
-preset gong / storm                      309981897ae0619c      569.1
-preset box / comet                       8a5e825ec39ad19b       1039
-preset chime / abyss                     dcb6d6ed9f2e5135       1104
-preset void / pure                       b70cfb07707cab25       1099
-preset pinwheel / ink erhu               d2bf33fa304472c5      150.1
-preset pip pulse / knot organ            1d581c50169185d7      903.2
-preset pip stairs / gong                 9f63095af8875d22      770.1
-preset pip pwm / box                     cc108b2e685b2de4       1211
-preset pip triad / chime                 71278833e8290549      939.5
-preset pip wave / void                   fed04cf9c50b4fef       1028
-preset pip noise / eclipse               9aa6058ee1f904e7      730.5
-preset pocket stab / ink glitch          85665bd8035f1b12      237.9
-preset lava molten / aurora              f74af470630d82ae      825.9
-preset lava square / pip pulse           c8a73fafa1d1c1e2       1009
-preset lava growl / pip stairs           cd44a38b368af22f       1128
-preset lava reed / pip pwm               10652c9cd13080a8       1322
-preset lava hollow / pip triad           f0b6b2e9b43d1572       1538
-preset lava shred / pip wave             413d90b5df703ecd       1198
-preset lava quake / pip noise            5567740122b95674       1643
-preset lava hoover / lava molten         1447b0d3410cfc20      982.5
-preset cruise / lava square              5c16e75a723b58bb      877.7
-preset turbo keys / lava growl           7e05119ef831dbcf       1031
-preset turbo slap / lava reed            e8e0e1ec55dc96e0       1272
-preset turbo mall / lava hollow          707229ec95446b7f      900.5
-preset turbo lead / lava shred           baf2329f0db1af3b      801.7
-preset arcade / lava quake               380d2dfe9cf73113       1163
-preset turbo night / lava hoover         3045d7871ea161a9      738.5
-preset soft brass / ink fuzz             4ba002dbc48fcd98      343.3
-preset handpan / cruise                  26db02345858b2f7      958.4
-preset tongue drum / turbo keys          815a255613c74ce2        914
-preset kalimba / turbo slap              dc983ff2365bb014       1147
-preset marimba / turbo mall              09dbe19e6015c4e7       1137
-preset koi drops / turbo lead            01a01e0a8e5f60ba      993.3
-preset gamelan / arcade                  e8e5121ab90e5887      964.5
-preset koi bowl / turbo night            e07ead6b3482e32b      634.3
-preset koi rain / handpan                9337863da0867cd6       1549
-preset urchin keys / tongue drum         4aa8020483f92d3f       1432
-preset urchin bell / kalimba             d3db5d602b7f64f4       1564
-preset urchin bass / marimba             a5a90e321735dfb8       2120
-preset brass stack / koi drops           4569baac34ab35bd       1275
-preset organ stack / gamelan             3c2d6afd697b11b6       1067
-preset crystal / koi bowl                8eed909299bb4a3d       1089
-preset metal gear / koi rain             d8cf1f4ef1c7b4fa       1258
-preset chaos / urchin keys               5e313b2d5ef0de4a       1419
-preset cut glass / ink flute             a7c2fa0cd9c0b6db      395.5
-preset velvet keys / theremin            ec6195b3638029ac      814.3
-preset tin bell / sun stab               68af39f215eeb3a8      598.7
-preset ink brush / urchin bell           65768edecfcd9758      958.1
-preset ink reed / urchin bass            f00c2f450381f1db      533.7
-preset ink flute / brass stack           6f6765aebb5fd559      997.9
-preset ink erhu / organ stack            833d5d3ef374cd49        533
-preset ink whistle / crystal             fce49f53c9a82f8b       1158
-preset theremin / metal gear             132c47c4223e2d74       1049
-preset ink fuzz / chaos                  5a4dc7c1f107fb1c      459.1
-preset ink glitch / ink brush            6981417195948e13        481
-preset seance / ink reed                 f0b4ef25b5d89274      535.9
-preset crypt / ink flute                 ca028a328dd0df3d      773.4
-preset wraith / ink erhu                 fab054cb334daad2      434.9
-preset static / ink whistle              7c780410cb714857      856.2
-preset haunt choir / theremin            b8f19492f8afd9f9      546.2
-preset haunt bells / ink fuzz            34c195bbc20433f5      546.6
-preset haunt deep / ink glitch           263e7ee37b3af4bf       1282
-preset haunt void / seance               f421cc98104089b7      86.72
-preset nebula / crypt                    d40c82bef332cc2e      480.6
-preset orbit drift / wraith              7d751f956da0bb60      333.5
-preset pulsar / static                   51665d32ac56322f        879
-preset orbit comet / haunt choir         2cb512fb0f181c84      259.5
-preset quasar / haunt bells              43b292ac349552ab        742
-preset orbit radio / haunt deep          06b8d79b7fca14b7       1105
-preset orbit hole / haunt void           cfa6be1cd2250746      276.5
-env long amp R146                        4ef827a0ff4d7f43      227.8
-env long filter A146                     4c7ce27ecbce9e67        222
-lowcut 20 ft 0                           e0e20de55f2346df      172.3
-lowcut 20 ft 1                           9ff11cec94224397      747.1
-lowcut 20 ft 2                           0ab6d03c30f5b8e7      179.9
-lowcut 20 ft 3                           7b56d76aeda2bbd3      144.7
-lowcut 20 ft 4                           5a7522a8619d8ddb      90.79
-lowcut 20 ft 5                           527095203f95d267      178.4
-lowcut 20 ft 6                           c46685f89cdd9543      107.2
-lowcut 100 ft 0                          c5634b2c6473a54f       98.8
-lowcut 100 ft 1                          66a02e00dca921c3      740.9
-lowcut 100 ft 2                          d4fe55c9e885e1ef      98.95
-lowcut 100 ft 3                          9f70a4c62eb9730f      93.89
-lowcut 100 ft 4                          112f9c4b48a51c0f      91.06
-lowcut 100 ft 5                          20cc679255d8aee3      99.84
-lowcut 100 ft 6                          8278c175b255ca53      92.96
-lowcut 100 ft 0 character                94d4fd866abce36b        167
-retrig felt                              64e396648311bd7f      96.53
-retrig pm                                5d1fbe8134533583      289.1
-carry chord change                       c799e71858a7d3af       1774
-insert delay tail                        6c09e6fec9047f53      727.2
-insert tremolo 0                         3504b38a206c500b       1144
-insert tremolo 1                         fb73900e507bd660       1204
-insert autowah 0                         42ea1f6b6dc754ff       1275
-insert autowah 1                         31dbf8e2cfce4176       1275
-insert autowah 1 pan                     448eed893b73ed74       1240
-insert univibe 0                         324fa0ec7451df8b       1362
-insert univibe 1                         1940c40dcbe424b0       1177
-insert univibe 1 pan                     b00c5281cddb07c2       1143
-insert juno 0                            458e8a89612d37f1      889.3
-insert juno 1                            dfa19d2fdb1a72cb      878.1
-insert rat 0                             f673150e6d0a0b63       1109
-insert rat 1                             6e879206ebf63578      481.9
-insert rat 1 pan                         05f21a4f7b860b5a      479.9
-insert rumble 0                          815b8f56f7c0d9e9       1284
-insert rumble 1                          8e00b9f22dfbea79       1266
-insert gate 0                            7460c3ed05f6f6ff       1200
-insert gate 1                            f07ff9a39b928bef      932.6
-insert jet 0                             eeb35a89e42f6506       1623
-insert deep 0                            a7ec6fce130d91e5       1437
-insert jet sync 2                        02fbceb34b2e34ae       1576
-insert jet far                           91cee8ada625d79c       1632
-insert1 delay tail                       6c09e6fec9047f53      727.2
-insert1 reverb tail                      e31b5d20376f7e22      799.6
-insert1 chorus                           44e040a84358f516      653.6
-insert1 phaser jet                       018c59152de6000e       1559
-insert1 delay insert2 lofi               a1dfba27e832b5c1      568.2
-lfo ins1 tone fold                       0b53836bad6f58ef       1682
-lfo ins1 tone ring                       10a4adad4a778313       1061
-lfo ins2 k3 delay                        5ead7c13f2f1f00d      727.4
-lfo ins1 k3 delay                        5ead7c13f2f1f00d      727.4
-set-up moved                             06f6fd0e9b7c42fd       1076
-set-up locked hybrid                     6a9e12bfbb1f4f49      93.65
-set-up locked pm                         414449fcb1725365      284.2
-set-up locked pulse                      266f49c16035cefb       1279
-set-up locked lofi                       67f4de982188cf48      726.2
-set-up locked frames                     502964c98e284ece      464.6
-set-up locked vox                        6856f19d20ddf5d4      20.74
-set-up locked h1 tide                    c7d1fc5d42d5e51c      313.8
-set-up locked h1 pip                     3edb6080268afd26        399
-set-up shared lfo                        06fc7eca1ba9f14c       5030
-set-up thrown                            e7adb8d585be29e3       2969
-vp pm chord16                            2a9dac693c1081ff  1.553e+04
-vp pulse chord16                         cf9336b9fa2fcb63  1.187e+05
-vp pad7 chord16                          a9927fb523e4126b  1.321e+05
-vp pad7 restrike16                       85eabcf7de3812bb  2.437e+05
-vp pad spread                            8a80d1d2f931fa39  1.327e+05
-vp pad chord stab                        4c8b97c546dfd053  3.954e+05
-vp pad ring                              3c8667df66ecfd3b  2.243e+05
-vp pad supersaw                          c18d18ef6803bff0  4.319e+04
-vp pad noise                             b52ced4b489cf51f  1.344e+05
-vp pad ring osc 3                        ffcadb8e2b13bbbf  4.719e+05
-vp pm restrike16                         4349917fb2b6e53f  4.376e+04
-vp hybrid chord                          788e5ba5213472ce        668
-vp sends                                 3b349f3f34729ed9       2069
-vp steal                                 3ff14a3361ace88f       1746
-vp settle                                c4ad8d77073f32d4      922.8
+synth 2 0 0                              daa5115e710cd00c      46.98
+synth 2 0 1                              5fd997572463a850      48.53
+synth 2 0 2                              47487dddba633753      47.87
+synth 2 0 3                              e84aed21678ddb6b      46.85
+synth 2 0 4                              b6ca0e56e46a64cb       46.7
+synth 2 0 5                              ed5b1ec1fef62bc6      46.97
+synth 2 0 6                              0fffdf1f38201b80      48.12
+synth 2 0 7                              e04a345a71ffd852      46.88
+synth 2 1 0                              9ef56ae7318efc20      170.9
+synth 2 1 1                              a692889d9e9892fc      141.9
+synth 2 1 2                              028b6f672b055d34      183.5
+synth 2 1 3                              191048296dfaf7ac      140.6
+synth 2 1 4                              ffb22ef69542d71d      205.4
+synth 2 1 5                              205410ee97a07969      173.3
+synth 2 1 6                              105ef23896a946ac      93.48
+synth 2 1 7                              f549787ee5035284      133.3
+synth 2 2 0                              a99daabca28e9239     0.8246
+synth 2 2 1                              acb89a0d85840dd0      2.744
+synth 2 2 2                              93e8a83b2eb0b200      1.906
+synth 2 2 3                              ea95db44fc1b4852     0.6804
+synth 2 2 4                              79c16694b139de3e     0.5231
+synth 2 2 5                              0783779280281f37     0.8136
+synth 2 2 6                              6e7bc9382e8f0f17      2.109
+synth 2 2 7                              3e704fc9c1e7af63     0.7299
+synth 2 3 0                              06aea89ab8aa4a89      1.457
+synth 2 3 1                              9b3b0be69626b104      1.631
+synth 2 3 2                              fccff5cf8cbd3d6f      1.532
+synth 2 3 3                              d36a38c303cd74fd      1.456
+synth 2 3 4                              7d3542dc7c53abe8      1.453
+synth 2 3 5                              2eb88b71f4b8194c      1.457
+synth 2 3 6                              bc3f28da49c505ea      1.498
+synth 2 3 7                              d940d46270a7cef4      1.456
+synth 2 4 0                              795152aee1277775      90.78
+synth 2 4 1                              021bf5afc202d920      90.78
+synth 2 4 2                              ee59659dfba445c0      90.78
+synth 2 4 3                              61404b9d2bc28c30      90.79
+synth 2 4 4                              a7a5a779569e5d60       90.8
+synth 2 4 5                              acc866b2a596b6e6      90.78
+synth 2 4 6                              fe5b185ccda75f9e      90.78
+synth 2 4 7                              ed3fa17cf29c9ebd      90.78
+synth 2 5 0                              4731546f022dd3cf      91.57
+synth 2 5 1                              6a0a18622ff6e550      92.85
+synth 2 5 2                              c76e582c583ba41a      92.32
+synth 2 5 3                              4ecf1b63a36d969f      91.51
+synth 2 5 4                              6c0bdfa24f29180c      91.38
+synth 2 5 5                              bed8efd78431720c      91.56
+synth 2 5 6                              aa4e484b8d2a11e7       92.6
+synth 2 5 7                              097c3ca2ee25f672      91.47
+synth 2 6 0                              93e5faddacb181d4      91.08
+synth 2 6 1                              7f5572270b451c49      91.26
+synth 2 6 2                              2e4526becb05e6d0      91.17
+synth 2 6 3                              5bedec70d1f86d00      91.09
+synth 2 6 4                              c4b797e5f3fbc657      91.07
+synth 2 6 5                              a27a528c255078e8      91.08
+synth 2 6 6                              c7c6d957fe0ba086      91.29
+synth 2 6 7                              73d5b0018285df3f      91.07
+synth 3 0 0                              a7b71e1532cf2f70      795.4
+synth 3 0 1                              3a5a048aa47a2cff       2247
+synth 3 0 2                              cddf6b0cb5710801       2207
+synth 3 0 3                              e3c57ff869d31659      639.3
+synth 3 0 4                              a19142e83b161345      803.9
+synth 3 0 5                              fefe24095cc03099      786.7
+synth 3 0 6                              fcd9a6454bae789a      438.6
+synth 3 0 7                              4ff60af96819a47d      644.9
+synth 3 1 0                              5e1e24e5847ea2d9       4299
+synth 3 1 1                              41a79367f527b4be       1584
+synth 3 1 2                              5499e8ae8343a4c4       2234
+synth 3 1 3                              fb8c6f6a9d405160       3193
+synth 3 1 4                              23602ddc7eb138a5       2702
+synth 3 1 5                              b0f344ce96f94b94       4587
+synth 3 1 6                              02dbcc7541e4ac90      577.3
+synth 3 1 7                              505be95936c55079       1134
+synth 3 2 0                              a97e2477d06c494c      890.5
+synth 3 2 1                              e6edb085d9dbfb8c       2373
+synth 3 2 2                              a5bb0d6102c2f70e       2276
+synth 3 2 3                              913bd5b83a6c7ba6      685.2
+synth 3 2 4                              da5dff2053905d3d      851.6
+synth 3 2 5                              5bbbaa91e48e4513        872
+synth 3 2 6                              36aabcf125de73d9        322
+synth 3 2 7                              99d122260f045459      698.8
+synth 3 3 0                              ec13f725b762de95      648.3
+synth 3 3 1                              663d620875e3d05b       1126
+synth 3 3 2                              c59fbbabddcb3080       1126
+synth 3 3 3                              097e12661a0d1c37      543.9
+synth 3 3 4                              bd6d4d714a52d472      636.5
+synth 3 3 5                              afbb3b5ce4ddade4      638.3
+synth 3 3 6                              0430c99ac7f7e685      156.9
+synth 3 3 7                              9e51533242413dcf      496.5
+synth 3 4 0                              7462e91de82794af      434.7
+synth 3 4 1                              5ee810458138f65e      683.9
+synth 3 4 2                              bc8f142c61c97bc9      582.1
+synth 3 4 3                              0034d31773a56dee        432
+synth 3 4 4                              f052af853d60cf4f      432.7
+synth 3 4 5                              7e564ef7c9b8dc93      434.1
+synth 3 4 6                              f62fb6e01957ebd4      455.6
+synth 3 4 7                              43f5f5de6ba868fc        429
+synth 3 5 0                              068355da2786a00f      884.9
+synth 3 5 1                              5ccdc65667fd1c7f       2234
+synth 3 5 2                              e3ec70c0cc57775c       2421
+synth 3 5 3                              8fb1239a57655f63        769
+synth 3 5 4                              0dba28ac97a39c25      911.4
+synth 3 5 5                              ae50c3b3bbccbfa5      885.4
+synth 3 5 6                              65d770f45f2ecdd6      616.1
+synth 3 5 7                              4fa54592f0abe858      724.6
+synth 3 6 0                              ad548b849c1d111e      510.2
+synth 3 6 1                              f9886a1dc9212af3       1307
+synth 3 6 2                              45a3211008049995       1089
+synth 3 6 3                              f74638970ce6458d      474.7
+synth 3 6 4                              07afbe369eb578a8      527.4
+synth 3 6 5                              05d6b0b702a0bdd3      509.6
+synth 3 6 6                              753a9393de1e90db      522.8
+synth 3 6 7                              337c98ddbffc0426      477.5
+synth 4 0 0                              fcecab384918801c       1773
+synth 4 0 1                              7061bbcb8be90d8a       4495
+synth 4 0 2                              516c2ed448225b03       3182
+synth 4 0 3                              281a11bf23876978       1728
+synth 4 0 4                              e6252f8aaa0b1e56       2112
+synth 4 0 5                              db212f12a178d248       1684
+synth 4 0 6                              dce5639539b50ddc       1410
+synth 4 0 7                              ed70788b341d72a5       1731
+synth 4 1 0                              9a5bc4a2079ca9c8       5350
+synth 4 1 1                              cd29c9eb91c7d1d1       3052
+synth 4 1 2                              d3e0ddd4bd723c42       3268
+synth 4 1 3                              2b292e272d294bd4       4332
+synth 4 1 4                              3ca0a1cf190cddea       3550
+synth 4 1 5                              5a0d7b312b8e4dc8       5603
+synth 4 1 6                              339ddb648134bd90       1660
+synth 4 1 7                              c37718ca778912bc       2289
+synth 4 2 0                              45bb2bd97ca66994       1205
+synth 4 2 1                              54dfea95f327e1ff       3782
+synth 4 2 2                              2c9a092e0802c41d       2444
+synth 4 2 3                              181b23ddb10ef4c6       1146
+synth 4 2 4                              4f5bd34a7f3b0541       1497
+synth 4 2 5                              a7e3da2c39b31959       1103
+synth 4 2 6                              b90af10b9e080e21      659.9
+synth 4 2 7                              7df8d8181984811a       1151
+synth 4 3 0                              705bf62db71afc24      538.2
+synth 4 3 1                              909f3f854c18cb51       1128
+synth 4 3 2                              281de1d87b171763      965.2
+synth 4 3 3                              6ca572a2671ad1a5      503.6
+synth 4 3 4                              363257f3ddfd2d3b      453.9
+synth 4 3 5                              b5356a8e31c6d1a7      500.9
+synth 4 3 6                              6ca35a9080da7b62      152.5
+synth 4 3 7                              58347dde6a299bb5      489.7
+synth 4 4 0                              f1c6fb409a0ca40a       1366
+synth 4 4 1                              0709a93a05ee414f       1656
+synth 4 4 2                              eb645eb250a14177       1508
+synth 4 4 3                              07a39ff8d1de949d       1366
+synth 4 4 4                              944b12d57648a557       1365
+synth 4 4 5                              a3cd6e4570702bcf       1364
+synth 4 4 6                              05e92c450850c252       1393
+synth 4 4 7                              057a3c5cdca1dad5       1364
+synth 4 5 0                              7549a5538edc4725       2238
+synth 4 5 1                              00e2479d8832ff7d       5125
+synth 4 5 2                              36320f32c0c63ef2       3737
+synth 4 5 3                              211e5922d2454c91       2197
+synth 4 5 4                              8d171f4e4588ed89       2689
+synth 4 5 5                              f887d0c4760631b7       2166
+synth 4 5 6                              cc8542d5a9ebfc9c       2175
+synth 4 5 7                              c9244c95d9d53fe5       2198
+synth 4 6 0                              7e7ce97bd2dadc91       1586
+synth 4 6 1                              66c6d3ca4e9353ff       3041
+synth 4 6 2                              d33ac1f4f301ab3a       2373
+synth 4 6 3                              2074f772b95828ae       1570
+synth 4 6 4                              c57d017b59b299b5       1663
+synth 4 6 5                              a99dc2a80ba0ce22       1566
+synth 4 6 6                              f9aff231afc8da0a       1625
+synth 4 6 7                              6b0953dc818fbf51       1578
+synth 5 0 0                              b7f920bc0c0d86da       3603
+synth 5 0 1                              d788cf2f61f43305       6123
+synth 5 0 2                              0336f5fab37968fc       4105
+synth 5 0 3                              1c3d30b40c76215d       3538
+synth 5 0 4                              55b847500c9d5b97       2757
+synth 5 0 5                              e2a437b33e406b9d       3351
+synth 5 0 6                              be3449e146d2da89       1929
+synth 5 0 7                              2c4daf6e68a71450       3527
+synth 5 1 0                              457c6530dc9762ab       6847
+synth 5 1 1                              29e21860bc4d2af6       3515
+synth 5 1 2                              34bba192ada206f0       3311
+synth 5 1 3                              2503e57bc3cdff79       5657
+synth 5 1 4                              75d3d70c3e485a89       4500
+synth 5 1 5                              b0587fd8efad1348       7125
+synth 5 1 6                              529a40e5864784c3       2022
+synth 5 1 7                              8b0991b17c0443f4       2889
+synth 5 2 0                              8924971bc6a5cfdc       2542
+synth 5 2 1                              03b21769fabe3451       4643
+synth 5 2 2                              9a1fa8873306f8af       3016
+synth 5 2 3                              dd6b7cedd712953d       2459
+synth 5 2 4                              751a816db260d530       2400
+synth 5 2 5                              fa26aca1fa44bc66       2313
+synth 5 2 6                              5f75447d8648278d      902.8
+synth 5 2 7                              f7b740b937636837       2450
+synth 5 3 0                              55ba85968cdabe1e      560.7
+synth 5 3 1                              1ebec9bb2d771504       1185
+synth 5 3 2                              347e8f8157029e89       1116
+synth 5 3 3                              b844c260dca83db6      509.1
+synth 5 3 4                              961194a1276f9c3a      674.9
+synth 5 3 5                              855772cd4cb596e8      529.9
+synth 5 3 6                              df79e6d1618b6459      213.4
+synth 5 3 7                              07990b4397a49f75      483.6
+synth 5 4 0                              73eb28e7f3240aeb       1049
+synth 5 4 1                              24d7ed72487c8ba6       1378
+synth 5 4 2                              a6345edca8bf6d8b       1216
+synth 5 4 3                              f3ac080cbe295c1f       1047
+synth 5 4 4                              97633a19b2a7ae2c       1060
+synth 5 4 5                              267bd0bd7f53ef4f       1046
+synth 5 4 6                              0ecb9c62508750f3       1073
+synth 5 4 7                              20d823ad7a408f2d       1047
+synth 5 5 0                              a24c4b8178b6f57c       4042
+synth 5 5 1                              f1bf3cccab0acaf2       6943
+synth 5 5 2                              097a305ab83b2364       4906
+synth 5 5 3                              05152e409881e357       3988
+synth 5 5 4                              6eb23e5aa000a468       3135
+synth 5 5 5                              bd21be1eb551b1b7       3801
+synth 5 5 6                              760efd48b7b0f911       2509
+synth 5 5 7                              09deecf2bb7a3d8c       3989
+synth 5 6 0                              6855c9aa40cf85ce       1838
+synth 5 6 1                              376d8d22c3f900f2       4595
+synth 5 6 2                              076510ef056bad15       3646
+synth 5 6 3                              5fce0b51ef8a9a8d       1818
+synth 5 6 4                              dd01f14a8462149f       1568
+synth 5 6 5                              76d82b93998994ad       1778
+synth 5 6 6                              1f45bb2698fb72e0       2182
+synth 5 6 7                              8a631be0b51a7432       1825
+synth 6 0 0                              2ca0949a2f20c23e      77.71
+synth 6 0 1                              8b46963e6c186883      803.5
+synth 6 0 2                              667256dd42647c14      399.7
+synth 6 0 3                              a902fd5f94b2890a      77.64
+synth 6 0 4                              294752ed803126ed       60.4
+synth 6 0 5                              60f53fd94b24164c      71.87
+synth 6 0 6                              7c78aaa68eb2b8a9      168.1
+synth 6 0 7                              08b2a8042b7ee22e      76.91
+synth 6 1 0                              5b188d3761b99e9a       3206
+synth 6 1 1                              93b320766afc5a95      621.3
+synth 6 1 2                              5d4f8e7b3c7a26f8       1246
+synth 6 1 3                              69eeabec8ed44ec2       2445
+synth 6 1 4                              a79b5bbbbefe1a57       2233
+synth 6 1 5                              8b5afac712c04b16       3472
+synth 6 1 6                              373997854e4b3497      164.6
+synth 6 1 7                              70ad55ada2023c4a      427.6
+synth 6 2 0                              74493f1d408c404c      83.76
+synth 6 2 1                              bba17bb83d94a0bf      926.9
+synth 6 2 2                              c7414c23939ea049      492.6
+synth 6 2 3                              43c190dea1736a08      82.18
+synth 6 2 4                              b24ce9b6d8b9cad2      66.68
+synth 6 2 5                              d16abf7a24cfe826      75.83
+synth 6 2 6                              63d8d9a3b5787f8f      166.6
+synth 6 2 7                              721b9ae5f299f882      82.25
+synth 6 3 0                              badf180c9e4a6f2d      46.75
+synth 6 3 1                              ca7431130df4d7c7      410.8
+synth 6 3 2                              4a06383ffa44cea4      251.1
+synth 6 3 3                              b4a3058d18f56b13       45.2
+synth 6 3 4                              79a4a7d1949b2dfa      35.51
+synth 6 3 5                              9aba5c006d7f061a      42.47
+synth 6 3 6                              7ca46806d938c6c6      53.93
+synth 6 3 7                              daccb348b853722e      45.69
+synth 6 4 0                              98fda4ff88028757      36.06
+synth 6 4 1                              560723f185650aca      71.66
+synth 6 4 2                              f2458ec54df1602a      49.99
+synth 6 4 3                              cdfb0a4fb010dfa1      36.22
+synth 6 4 4                              e4de58edc37d819a      35.63
+synth 6 4 5                              7d0bef8691cba0b0      35.83
+synth 6 4 6                              976e3ad1453d8a44      42.65
+synth 6 4 7                              226f1d7d487aa5b1      36.06
+synth 6 5 0                              6b74d92907b64100       72.9
+synth 6 5 1                              63835dd96ba7b8c2      622.5
+synth 6 5 2                              dc65d46848f75a1c      303.7
+synth 6 5 3                              b451a6c8fdb4dad1      73.16
+synth 6 5 4                              7d86e4c189f23f22      58.19
+synth 6 5 5                              e73c98f3384acdf7      68.99
+synth 6 5 6                              36d4ba0fd3c4cbca      155.5
+synth 6 5 7                              87b58abd86ab7fec      72.53
+synth 6 6 0                              df531892414e0f30      46.72
+synth 6 6 1                              6c67e17f8282cf4b      237.6
+synth 6 6 2                              40b2b59ab508b7bc      123.5
+synth 6 6 3                              ec7974ab25431861      47.21
+synth 6 6 4                              a06c204fcc8bb630      41.31
+synth 6 6 5                              5b5aae24e6ae3bcf      45.41
+synth 6 6 6                              0d21a8ed78456fa6      76.53
+synth 6 6 7                              63b5d28c3ae13041      46.76
+synth 7 0 0                              43f5e6ae0dd06e00      473.2
+synth 7 0 1                              b9f41116faef0ad8       2195
+synth 7 0 2                              d0cbd09abd9bdb46       1393
+synth 7 0 3                              867dfb9d3930d4d0      457.9
+synth 7 0 4                              e74eaa3d0e9ea75c      428.8
+synth 7 0 5                              8b7874220e492eb2      454.7
+synth 7 0 6                              dc925630a2a754f7      569.1
+synth 7 0 7                              14400b4f505fdc6c      457.9
+synth 7 1 0                              5893887872de9fa1       4950
+synth 7 1 1                              d3df55ee1b5444a4       1617
+synth 7 1 2                              3fc2db95ec237130       1568
+synth 7 1 3                              e25fbcbbea864b19       3730
+synth 7 1 4                              b044efa06f741a8c       3027
+synth 7 1 5                              30b4efd7971361ab       5285
+synth 7 1 6                              aa0798e7b90a895e      670.6
+synth 7 1 7                              8d157cf1114f2cc7       1243
+synth 7 2 0                              ba942c165bf994ba      316.3
+synth 7 2 1                              64cf5ee83492660e       2118
+synth 7 2 2                              38f4767d932349ab       1358
+synth 7 2 3                              9624b1a2a1407b8d      293.4
+synth 7 2 4                              0c68aa6a8b6e7588      268.5
+synth 7 2 5                              af2b8aa7dab292b9      293.1
+synth 7 2 6                              56b47add187bce41      356.1
+synth 7 2 7                              1d3fd319340348b6      295.1
+synth 7 3 0                              591239dc59bd7b4d      168.1
+synth 7 3 1                              0661350ce4e0f3c8      848.7
+synth 7 3 2                              93e9f166b255bf30      687.5
+synth 7 3 3                              c594f4a0cfdd402f      153.6
+synth 7 3 4                              02d4a1a4e4de607a      134.2
+synth 7 3 5                              e00e5a3b46f35918      157.8
+synth 7 3 6                              14355f7a8a0daab1      112.8
+synth 7 3 7                              928a579c48968ded      150.9
+synth 7 4 0                              28fef5caa1be0933      453.1
+synth 7 4 1                              adb873d42b6cc75a      561.8
+synth 7 4 2                              3e0ac78d7d438e1f        502
+synth 7 4 3                              9c01245aa0440319      451.6
+synth 7 4 4                              f5509f64d886713e      453.8
+synth 7 4 5                              04a05f23181fce82      452.5
+synth 7 4 6                              6d35fbe1228da28d      471.5
+synth 7 4 7                              57e812ac07eb7e5d      452.3
+synth 7 5 0                              87fbf023a34c9c7e      634.2
+synth 7 5 1                              c5f0f4819b363501       2263
+synth 7 5 2                              cbe501c50ace6208       1428
+synth 7 5 3                              50de3b91459334c0      620.6
+synth 7 5 4                              78489d2a615be66d        593
+synth 7 5 5                              a47fa18afa2b7cc6      620.1
+synth 7 5 6                              6a1cd5a0a93e5788      802.4
+synth 7 5 7                              579d064c2135d96d        621
+synth 7 6 0                              1886e78c190f37c6      495.3
+synth 7 6 1                              52508eeddaafc75a       1084
+synth 7 6 2                              ff7bbd21bb798b61      755.6
+synth 7 6 3                              1af3a61ebcab8742      491.4
+synth 7 6 4                              788b04dba1f0d526      493.2
+synth 7 6 5                              a55990d1db558b95      491.5
+synth 7 6 6                              49baeaf120b05186      571.6
+synth 7 6 7                              9a981c688b666a30      491.7
+synth 8 0 0                              3350bed23199fcff      258.6
+synth 8 0 1                              f74c8294f8bcc801       1450
+synth 8 0 2                              beb63e3154959129      849.8
+synth 8 0 3                              58fc4080e10529c0      255.8
+synth 8 0 4                              c70d045f5163189d      258.2
+synth 8 0 5                              9026b72907c3a868      247.9
+synth 8 0 6                              7a54e5d3bf6b3918      346.7
+synth 8 0 7                              3d0f7f7e736b61f1        255
+synth 8 1 0                              6998bf12cdbfb278       7914
+synth 8 1 1                              d6878d413eb2082b       1308
+synth 8 1 2                              7a9267db8a5956fe       1236
+synth 8 1 3                              f05e17df07c0e7a1       6006
+synth 8 1 4                              a7c35f18b03bab01       4193
+synth 8 1 5                              26bcebdf53d37a30       8529
+synth 8 1 6                              b9858aeddc306b0e      568.7
+synth 8 1 7                              fe2518a019bf7101       1382
+synth 8 2 0                              1ab4a9c79f9cb91f      155.8
+synth 8 2 1                              b8f0209d7116b89c       1498
+synth 8 2 2                              1cd0dc0737b8e130      840.1
+synth 8 2 3                              5e4fd541b0de9866      154.7
+synth 8 2 4                              23388d4ff850d82c      135.4
+synth 8 2 5                              aaf201508aa8396f      141.8
+synth 8 2 6                              11dd1e28e2bc6721      254.6
+synth 8 2 7                              27f1e87cadf89b90      151.5
+synth 8 3 0                              9f71f7543b2f2844      13.15
+synth 8 3 1                              c45f459d3832c63d        128
+synth 8 3 2                              fd143a6f71d15d8e      77.71
+synth 8 3 3                              28441f45c4b216a7      11.72
+synth 8 3 4                              60745e4666b385fb      12.68
+synth 8 3 5                              195710776345ec0f      12.85
+synth 8 3 6                              ad9371f63a142c9e       25.7
+synth 8 3 7                              11aa68d625c93f21      10.54
+synth 8 4 0                              6fa8da8739ebd301      326.4
+synth 8 4 1                              064328b922f30292      335.9
+synth 8 4 2                              39ecec470c39ca97      331.2
+synth 8 4 3                              e2f0d7f0563cef6e      326.9
+synth 8 4 4                              953d758bada063bd        326
+synth 8 4 5                              d93dc294fc85b745      326.4
+synth 8 4 6                              8a9f06659853f8fb      328.8
+synth 8 4 7                              821fb571fae84c9d      326.3
+synth 8 5 0                              7ee875c04219bec9      385.1
+synth 8 5 1                              7f26aa110827f98d       1472
+synth 8 5 2                              a5ba7a8af529f7b4      913.3
+synth 8 5 3                              cad366c0aa00ac02      383.9
+synth 8 5 4                              7cc75c81513f0007      393.4
+synth 8 5 5                              8ad732c7967c4dbe      376.4
+synth 8 5 6                              345125c3972f5c6c      472.2
+synth 8 5 7                              09e2824d787a496a      382.1
+synth 8 6 0                              b3202b908d65b88a      316.9
+synth 8 6 1                              6a0cf8de7876d16b      536.1
+synth 8 6 2                              836cae5fbf6cecbf      400.5
+synth 8 6 3                              afce7904c6b99970        317
+synth 8 6 4                              54110c408903c84f      325.9
+synth 8 6 5                              9cddcfac31828691      316.4
+synth 8 6 6                              724bf9ad069a14ae      351.2
+synth 8 6 7                              6e8cfc5d89f61e6c      316.1
+preset grand / bass                      93e7e6f67f440d61      733.4
+preset ep200 / turbo night               b5cf2cdf10b72b4b       1001
+preset nylon / grand                     768b9b36da4bc470      391.1
+preset steel / nylon                     ebe4ab08d4d8116f      825.7
+preset bass / nylon                      998c58a45218e5f5      885.1
+preset harp / grand                      19de354c334977a1      472.6
+preset violin / pulse stab               8f5278ccb5996835      503.1
+preset cello / bass                      69fc4edd12a20e52      638.9
+preset flute / wide pad                  ddebeb6e07c4e349      364.2
+preset trumpet / supersaw                6f1cc52e507577d7      959.2
+preset e-piano / pulse bass              71f4c76428bb4c57       2085
+preset clav / grand                      617466b307349eca      498.6
+preset organ / nylon                     d2e17105de0ec55a       2026
+preset dusty keys / bass                 39372c8402311132      888.8
+preset digital / e-piano                 f3b502f97b5c8b67      378.1
+preset pm pluck / e-bass                 3e2e2ac2a7893d63      652.5
+preset bell / pulse brass                0ddddf2ed3f9caaf       2238
+preset mallet / pulse pluck              9a74858b0755bec7      630.5
+preset pm pad / bell                     1413f53b3583e1b3       1198
+preset pm brass / clav                   c8e594c3ad34cc27      891.4
+preset pm lead / mallet                  6da5cb4df2df5f5f      561.1
+preset e-bass / pulse lead               91febfe5d3db3703       1063
+preset reed / dusty keys                 cddc2ac9ce6952af       3219
+preset pulse lead / pm lead              bb62a7e1b8e5e457       1392
+preset supersaw / reed                   de5f6388e8809d3b       2685
+preset pulse pluck / pm lead             2fe05b94ad9e3437      552.2
+preset metal ring / pulse bass           9698c4bde404f606       2464
+preset wide pad / pm brass               93b20c8696acc061      549.7
+preset ensemble / pulse pluck            96d223c33f58b05a      739.5
+preset string box / wide pad             210ee48e7d93355e      660.5
+preset rave chord / supersaw             eda8441450857712       1410
+preset organ chord / pulse stab          e01660a6e1d243f5      978.6
+preset deep chord / metal ring           511ebde90f458266       1474
+preset glow chord / rubber               b567cecec8dea924       1705
+preset pulse brass / pm brass            8c2156df363486cb       3232
+preset pulse stab / reed                 1013416a95e35433       2589
+preset pulse bass / pm pad               0215cb1780d349cf       1441
+preset rubber / pulse lead               6123838486307ac7       1521
+preset squelch / pulse brass             abefebaf1ea5d29f       1809
+preset pulse ld / pulse lead             85f5a0c9103b27db       2288
+preset wave lead / wide pad              9d1040811e718ea1      574.8
+preset step lead / supersaw              b529097130275f03       2311
+preset saw lead / metal ring             34052b415703470d       1109
+preset stair wob / pulse ld              e36f74367626fa93       1544
+preset vox lead / wave bass              6fec1875ccc3e8b7      851.7
+preset sq 50 / arp 8bit                  f79181526a2aca63       3301
+preset soft keys / wave lead             1961e9b952777c31      941.6
+preset arp 8bit / pulse pluck            39051f046171d7d3       1473
+preset noise perc / pulse stab           e4a79dc743d22b39      419.7
+preset wave bass / pulse brass           d7132e07bee4541b       1672
+preset aah pad / snap lead               95125a21e3a5e5aa        345
+preset ooh choir / velvet keys           c35b0bd4c9531ddd      423.3
+preset monastery / tin bell              d9cdbf372153b7f6      606.2
+preset seraph / sour pair                c0dbff3e6592d74f      189.6
+preset bloom / seraph                    ea1f516acc88dafb      93.46
+preset pulse choir / vox keys            5f7b4aaffc902f36      379.7
+preset far choir / orbit drift           8bb7e6e7963e8157      82.75
+preset low swell / orbit hole            159a163016b9c03b      128.1
+preset vox keys / aah pad                d52ae21af457144c        515
+preset velvet vox / alto                 2cd806102f486eb5      674.9
+preset dew / ooh choir                   1f6bfb52759987cd      242.5
+preset vox brass / vox stab              d6c745a8b773c1eb      245.5
+preset vox stab / pocket stab            6cf9422a319e7110      113.6
+preset soul chop / monastery             68d7a27417b726a2      175.7
+preset hum lead / soft brass             c562db8d57542437        816
+preset alto / duck dive                  e3289273eab18bb5      669.9
+preset far aah / nebula                  dc5824ff5fdd1a2b        471
+preset low voice / pulsar                d9e80a6e114a95c7      296.3
+preset closed hum / orbit comet          fd71a248101066c9      154.8
+preset murmur / quasar                   c3aba76c68d35660      293.8
+preset light voice / orbit radio         f3ecbdfd84642058      62.72
+preset undertone / hum lead              33bf0b9b6152a8a5      536.7
+preset frames / wave lead                0745e58e148efd8b       1642
+preset glass keys / noise perc           1eaf779a0d39cdf6        378
+preset octave keys / sitar               9674c81f2b8c3914      423.8
+preset soft square / vowel pluck         a54f66ef1a0defc1        516
+preset digi pluck / growl                02b117b75aa73396       2481
+preset sitar / nasal lead                07152dbedd2fbc1d      449.8
+preset vowel pluck / digi pluck          85bf88576555896e      136.2
+preset bent pluck / chirp zap            ae41b4b18e5748c2      331.8
+preset shimmer / vowel pad               51ccf806e285c552      487.6
+preset prime bell / throat bass          f8606107f23e27fc       1672
+preset vowel pad / step lead             01269f40fc2f60d6       1550
+preset octave pad / vox lead             fef1fe25cb9d6b8b      597.8
+preset spiral pad / sq 50                201ee11fd2abd422       1640
+preset fib bloom / radio                 3703339b2daed8aa      166.8
+preset grain pad / fib bloom             5ee3525bfec5e977      100.7
+preset robot vox / chip lead             69a4e0d0288ff66a      850.9
+preset yow / prime bell                  2ac9b41d013d5012      449.3
+preset nasal brass / shimmer             43f83fb22a7c4b0b      407.7
+preset throat stab / octave pad          1b9c1a102a677320      135.1
+preset grit stab / fold punch            7050e42384adb7a7      638.9
+preset chip lead / frames                44e6eba43ece9a35       1161
+preset nasal lead / glass keys           a715d8dfc3aa6295      298.7
+preset wah lead / nasal brass            b6382a6913eefe59      413.9
+preset growl / saw lead                  2d4fae54b5f018bb       1988
+preset wobble / stair wob                1bb6f14c6f1fd83f        895
+preset throat bass / wobble              21c96a75865a703f       1542
+preset fold punch / throat stab          965859c5082aaa6d      329.6
+preset radio / spiral pad                f4d01a9b5adf67e9      609.3
+preset chirp zap / robot vox             82bd0d60a521f08b      399.1
+preset moon / wah lead                   6850ce8337e3bd28      816.6
+preset sun / octave keys                 43e1ad3439e54328      552.4
+preset storm / soft square               2bf982b7a52f2ce5      584.4
+preset comet / grit stab                 953030a4d904bff5      321.9
+preset abyss / grain pad                 4dbb909910bd484c       1065
+preset eclipse / knot bell               dcffeb8597610406      677.7
+preset aurora / glass                    b20934e9dd9d8efc      727.4
+preset sun stab / ink reed               278b28f200a29c88        249
+preset snap lead / ink whistle           4e566fa4829a9164      551.9
+preset sour pair / cut glass             69266065fbe228ed      174.2
+preset duck dive / pinwheel              f41eed5f5fe0d89f      258.5
+preset low strings / snap lead           68029f52464d8940      473.1
+preset pure / bent pluck                 16ef1e87856d21d2      655.5
+preset knot bell / moon                  907d0b0fa1eaa4db      652.3
+preset glass / sun                       e082aa259fee1dc1      612.3
+preset knot organ / storm                bf087108daa014d5      500.6
+preset gong / storm                      3770bb178558ca1c      569.1
+preset box / comet                       b04ef8a6d68a77be       1039
+preset chime / abyss                     54436946699eef93       1104
+preset void / pure                       5c425fbf459e5351       1099
+preset pinwheel / ink erhu               dba0130b9b6276f1      150.1
+preset pip pulse / knot organ            e57ab098407a5331      903.2
+preset pip stairs / gong                 5bcf32910259815c      770.1
+preset pip pwm / box                     3e737640b10d456c       1211
+preset pip triad / chime                 4391744dc6ad88fd      939.5
+preset pip wave / void                   cfe9def91c33ff4f       1028
+preset pip noise / eclipse               2d623ea62697aac7      730.5
+preset pocket stab / ink glitch          5b82f7517f2cb663      237.9
+preset lava molten / aurora              55e669e7830d9ffc      825.9
+preset lava square / pip pulse           94ae4d3b004bce81       1009
+preset lava growl / pip stairs           21b3587b5c9e6a6d       1128
+preset lava reed / pip pwm               8fdd1662f3d4eeb8       1322
+preset lava hollow / pip triad           d846b56cb1099110       1538
+preset lava shred / pip wave             d8bef5e9d5234003       1198
+preset lava quake / pip noise            84634934220ddc19       1643
+preset lava hoover / lava molten         77273728e2e7444b      982.5
+preset cruise / lava square              57d90b5b0b1309b1      877.7
+preset turbo keys / lava growl           0de868a49b0a46d7       1031
+preset turbo slap / lava reed            d89d8751f8e7ba2c       1272
+preset turbo mall / lava hollow          6554946d9b024c01      900.5
+preset turbo lead / lava shred           761f136dc21b33e1      801.7
+preset arcade / lava quake               3518d5d4b104afcc       1163
+preset turbo night / lava hoover         e7c84cb956e8003b      738.5
+preset soft brass / ink fuzz             66fe1c46ed7c2051      343.3
+preset handpan / cruise                  af3ec82113669e0d      958.4
+preset tongue drum / turbo keys          80af9c28d900fab5        914
+preset kalimba / turbo slap              e52e61ee9ce8cf4c       1147
+preset marimba / turbo mall              26990bc3137fd44a       1137
+preset koi drops / turbo lead            a8fbae8c3c6c6ac4      993.3
+preset gamelan / arcade                  13fd4e1237256b89      964.5
+preset koi bowl / turbo night            cad935429627a12c      634.3
+preset koi rain / handpan                1f0f860dd2df2697       1549
+preset urchin keys / tongue drum         afe1cd58d92f5e67       1432
+preset urchin bell / kalimba             e95bbc0a582971b3       1564
+preset urchin bass / marimba             a49847de48014951       2120
+preset brass stack / koi drops           a390fd7d611df178       1275
+preset organ stack / gamelan             20b73d3124b6b2fb       1067
+preset crystal / koi bowl                07d1922ac41a4fda       1089
+preset metal gear / koi rain             59ca178723eae5a3       1258
+preset chaos / urchin keys               5515df5716f67f24       1419
+preset cut glass / ink flute             1a95d2f531ece442      395.5
+preset velvet keys / theremin            4e4e129db7f64cb3      814.3
+preset tin bell / sun stab               46ddac95758d2a76      598.7
+preset ink brush / urchin bell           c6b27439d19f6d4a      958.1
+preset ink reed / urchin bass            c536208d653afac2      533.7
+preset ink flute / brass stack           41a250023da96d5e      997.9
+preset ink erhu / organ stack            c864e79d5dd2bb0f        533
+preset ink whistle / crystal             b79034af6558c1ad       1158
+preset theremin / metal gear             477c4c2ed801c4eb       1049
+preset ink fuzz / chaos                  5a11971f35dcc538      459.1
+preset ink glitch / ink brush            73a2651179b92bcf        481
+preset seance / ink reed                 28a845093f64dfa1      535.9
+preset crypt / ink flute                 4d4e58db22b64b92      773.4
+preset wraith / ink erhu                 0d7cfa756b947540      434.9
+preset static / ink whistle              648d7c0a34689559      856.2
+preset haunt choir / theremin            1da8710270eaede7      546.2
+preset haunt bells / ink fuzz            dfcd3e8379371490      546.6
+preset haunt deep / ink glitch           797b0149e7222b0d       1282
+preset haunt void / seance               e333571e578cec0c      86.72
+preset nebula / crypt                    62dcec4365450e6b      480.6
+preset orbit drift / wraith              f02db33a1f1d27a8      333.5
+preset pulsar / static                   18d462a094b7a57a        879
+preset orbit comet / haunt choir         e354fc419a16b6b6      259.5
+preset quasar / haunt bells              547ac4692a6a152f        742
+preset orbit radio / haunt deep          7250f1b7f5b3359c       1105
+preset orbit hole / haunt void           5295e46ef75da2d7      276.5
+env long amp R146                        d107bb7aaab718df      227.8
+env long filter A146                     e8b1a43d54c03d9b        222
+lowcut 20 ft 0                           0f7dc87ee3daeed7      172.3
+lowcut 20 ft 1                           38ad23516c3016b3      747.1
+lowcut 20 ft 2                           15df05f019285c67      179.9
+lowcut 20 ft 3                           a6f4b2b4425a90cf      144.7
+lowcut 20 ft 4                           95ab5ad885fe8b67      90.79
+lowcut 20 ft 5                           6b53728342bb9dcb      178.4
+lowcut 20 ft 6                           1a8250911832570b      107.2
+lowcut 100 ft 0                          211df9ae011a5c6f       98.8
+lowcut 100 ft 1                          e69835f19d468d7b      740.9
+lowcut 100 ft 2                          adcbbdb4bb4e5377      98.95
+lowcut 100 ft 3                          9e3479eeaa715727      93.89
+lowcut 100 ft 4                          5c642588bb3b4ed7      91.06
+lowcut 100 ft 5                          8e5432dbad04ae6b      99.84
+lowcut 100 ft 6                          35d7ef1d776bad43      92.96
+lowcut 100 ft 0 character                d8e2a44ffd080f1b        167
+retrig felt                              621af9b3586ab87b      96.53
+retrig pm                                76629898439bbeeb      289.1
+carry chord change                       0409177ff88d95b3       1774
+insert delay tail                        700ffe7c99873e16      727.2
+insert tremolo 0                         94614636b8300b1f       1144
+insert tremolo 1                         044d2de218a5314d       1204
+insert autowah 0                         2df77c329d0863f2       1275
+insert autowah 1                         21ae5fc75b09993f       1275
+insert autowah 1 pan                     91f71b8fe866c4af       1240
+insert univibe 0                         cb019e2996a3c88c       1362
+insert univibe 1                         0fe48caaaa422634       1177
+insert univibe 1 pan                     5d646b3ff57f106e       1143
+insert juno 0                            36d77a41b25ec19d      889.3
+insert juno 1                            8087295a1edb6a15      878.1
+insert rat 0                             d9db6b16bfbcb83b       1109
+insert rat 1                             f5fff99cc31e5e70      481.9
+insert rat 1 pan                         b76a34cade224ba0      479.9
+insert rumble 0                          36c6e5a6ec0af61f       1284
+insert rumble 1                          b49eca4a4a5f845a       1266
+insert gate 0                            9717000ad76ca356       1200
+insert gate 1                            a2e8572816a29d32      932.6
+insert jet 0                             7098fb3ab9fd4079       1623
+insert deep 0                            b17248ea40533341       1437
+insert jet sync 2                        4939a3d06aa026d5       1576
+insert jet far                           59d8eb3106e4b9de       1632
+insert1 delay tail                       700ffe7c99873e16      727.2
+insert1 reverb tail                      c152d8f607704717      799.6
+insert1 chorus                           2a369c0eb796fcbf      653.6
+insert1 phaser jet                       9735aab2565216be       1559
+insert1 delay insert2 lofi               910953a8c5c55397      568.2
+lfo ins1 tone fold                       eac24f04c7207407       1682
+lfo ins1 tone ring                       ccf447632717a7eb       1061
+lfo ins2 k3 delay                        a72277e84d9b8203      727.4
+lfo ins1 k3 delay                        a72277e84d9b8203      727.4
+set-up moved                             8fcd40fc1a1a0208       1076
+set-up locked hybrid                     652dccd3e3a9a59e      93.65
+set-up locked pm                         4295f946ddf8ecc1      284.2
+set-up locked pulse                      6348e51c1e593bed       1279
+set-up locked lofi                       c29833b4a5347820      726.2
+set-up locked frames                     781bb19cd2f0843a      464.6
+set-up locked vox                        d536315d27b0cd38      20.74
+set-up locked h1 tide                    aca2ffe0ff93077f      313.8
+set-up locked h1 pip                     9ff13ad9ef7601b1        399
+set-up shared lfo                        43aad53a048568f3       5030
+set-up thrown                            620f3ae5b6d0bd8e       2969
+vp pm chord16                            89d9d9d48523e0e7  1.553e+04
+vp pulse chord16                         90b7280ba7f7c5e3  1.187e+05
+vp pad7 chord16                          1dcc24212ca050af  1.321e+05
+vp pad7 restrike16                       351a51eb4e372a3f  2.437e+05
+vp pad spread                            a26b250793dbf27a  1.327e+05
+vp pad chord stab                        eb91982b9a695273  3.954e+05
+vp pad ring                              1699effc95d4f507  2.243e+05
+vp pad supersaw                          335ddd03c655fe52  4.319e+04
+vp pad noise                             15980e1e21d74d2b  1.344e+05
+vp pad ring osc 3                        9d62774a1260fa23  4.719e+05
+vp pm restrike16                         ea483ff328918817  4.376e+04
+vp hybrid chord                          4fa356f8e595d1fa        668
+vp sends                                 757a802413a448d8       2069
+vp steal                                 e6f8fa5c637ab33f       1746
+vp settle                                d263fb56549017d9      922.8
 drum kick 0                              1f0e782387c57b2e      196.5
 drum kick 1                              61a0d9da765b8b87      195.9
 drum kick 2                              ac9c648c85007a83      51.17
@@ -1132,52 +1139,59 @@ master filter mix hp 90 res 100          040650e1484f01a5       1653
 master filter drums lp 40 sends          ef8f09a755d7fa03       9842
 master filter melodic hp 90 quiet sends  4838fbc3803bbf75       6226
 master filter sweep                      d22645575c0c4bbb       1629
-menv hybrid cut                          147a93eecd2ab180      91.56
-menv hybrid knob                         cd16438287f6e801      96.63
-menv pm cut                              3e9a2753735b1cad      882.9
-menv pm knob                             045ae84170f0b0d9       1051
-menv pulse cut                           ee064d789ffb7e16       2496
-menv pulse knob                          9384fe60b831460d       1780
-menv lofi cut                            b763d8570e07fcb4       4635
-menv lofi knob                           1111147303286f7e       3424
-menv frames cut                          259f750099c420df      673.7
-menv frames knob                         68a043d73d32adca      686.9
-menv h1 cut                              7b49f06422226a04      391.9
-menv h1 knob                             61862e0bae6eff03      407.8
-menv hybrid pitch                        1d3f28e3d2ff70fd      91.59
-menv pm res                              1c8ac121ba845376      704.7
-menv pm fenv                             06e06b16fd6cd21c        817
-menv pm ktrk                             8174907a6e91aae7      838.7
-menv pm pan                              755ebca4f009320c      817.2
-menv pm lowcut                           3bcef4f40b623fd1      825.8
-menv both+lfo                            b733eb8dc8003b63      91.62
-menv lock target                         68db9bb40ffecae4      283.7
-menv lock attack                         b1b491b48ffc3cfc      334.2
-menv mono                                c20ffa38edf0e04c      207.4
-menv legato                              47c6ce4ccab330a3      202.3
-menv release                             d22ba04bfcd1492f      25.79
-menv pulse spread                        a3e80c96229552d8       1958
-menv hybrid width                        da25c25b1de9c1c6      91.59
-menv lock amount                         f1b7cfec1f937834      464.6
-menv lock target sustain                 eeef684a29270499      398.8
-menv locks beside                        e49b9010d4c50fe5      456.4
-menv slow                                1b6e4403c3ddd99c     0.6969
-lfo ext 2 low cut                        8603c6fa85895179      91.59
-lfo ext 2 stretch                        1d3f28e3d2ff70fd      91.59
-lfo ext 2 width                          2f71a745226b043e      91.59
-lfo ext 3 keyscale                       73b77fdea82f0481      818.9
-lfo ext 4 saw                            488fac850d673a1a       1885
-lfo ext 4 ring                           2fdf5885a33f9d39       2059
-lfo ext 5 crush                          288ce343c2f8d2de       2492
-lfo ext 7 scan env                       59b0f3263fe696f5      593.5
-lfo ext pulse saw+menv                   cbadc5168b8d4aac       1446
-lfo ext low cut let go                   ab6e399e9d74e06a     0.1676
-lfo ext width let go                     3f1e1f9bb37838f3     0.1723
-lfo ext low cut let go negative          a919f993f44eb769     0.1723
-lfo ext width let go negative            a919f993f44eb769     0.1723
-h1 locks koi kalimba sink                0f848de4b3413189       2157
-h1 locks koi rain sink ripple            9fbad758070fa514      584.1
-h1 locks tide glow halo                  40561c134613c581      410.5
-h1 locks knot                            6c01ff7afc6b91d1       1135
-h1 locks tide glow x1 to koi             e79637433bf20303      664.4
-felt ep200 rates juno                    34c0958598186c9b      553.5
+menv hybrid cut                          e5c6e7c114bf0e59      91.56
+menv hybrid knob                         2aa52c942e165441      96.63
+menv pm cut                              fdf7faee600d4d4f      882.9
+menv pm knob                             71a966ec316eaa40       1051
+menv pulse cut                           c087d6fee06a6e1b       2496
+menv pulse knob                          210808c84efb2224       1780
+menv lofi cut                            979ad98946fe4b55       4635
+menv lofi knob                           43b8a4a2d39067ce       3424
+menv frames cut                          8109845aed211c02      673.7
+menv frames knob                         1dfcf00f1d1e7e8f      686.9
+menv h1 cut                              49b68586223aabd5      391.9
+menv h1 knob                             9cfb4e7e58e63e1f      407.8
+menv hybrid pitch                        fb79895207321080      91.59
+menv pm res                              df0ffa18ce68ebf2      704.7
+menv pm fenv                             a7eb8fa283130474        817
+menv pm ktrk                             52081352c68bdcc4      838.7
+menv pm pan                              cded33014f9f4c29      817.2
+menv pm lowcut                           1a7a160704270d91      825.8
+menv both+lfo                            03a0f582a09da24a      91.62
+menv lock target                         4a433c34c6d86556      283.7
+menv lock attack                         b1e2ddac5d3df807      334.2
+menv mono                                41976e30a084b79d      207.4
+menv legato                              069a5a83ff6a28ed      202.3
+menv release                             9daa44838a8b2150      25.79
+menv pulse spread                        ce9c42dc013f0454       1958
+menv hybrid width                        7f926b48b5e1d404      91.59
+menv lock amount                         051a0270903ea8c5      464.6
+menv lock target sustain                 0a68bbbec086183b      398.8
+menv locks beside                        1a70760d8d432581      456.4
+menv slow                                315ad10b7f1069f5     0.6969
+vox air legato                           8c4df835e351622f      46.78
+vox restrike                             1fa4ecfd1a76430f      68.98
+vox body lfo                             1e66f99e9e16df0f      54.78
+vox body menv                            9517a1de0d1348d7      38.75
+vox soft close                           e7fce20f043bc93b      72.59
+vox body 200 lfo                         ca87f2a4bd229bc7      54.16
+vox body 200 menv                        2677ed128d168b0f      55.65
+lfo ext 2 low cut                        de067a7a9dca2019      91.59
+lfo ext 2 stretch                        fb79895207321080      91.59
+lfo ext 2 width                          c722cd2ae6ae07f3      91.59
+lfo ext 3 keyscale                       2958cda3c2190ed7      818.9
+lfo ext 4 saw                            362cc3f0928a6be2       1885
+lfo ext 4 ring                           08d629740cc915cd       2059
+lfo ext 5 crush                          68c64a10355d54a8       2492
+lfo ext 7 scan env                       87dd7900a093f911      593.5
+lfo ext pulse saw+menv                   ce9fa5839ec90a60       1446
+lfo ext low cut let go                   51706652eb5744ca     0.1676
+lfo ext width let go                     33e2b1b4d0400832     0.1723
+lfo ext low cut let go negative          68f31398c800dc11     0.1723
+lfo ext width let go negative            68f31398c800dc11     0.1723
+h1 locks koi kalimba sink                a85872a228b4522a       2157
+h1 locks koi rain sink ripple            d44122c2b72b1ed4      584.1
+h1 locks tide glow halo                  e9c19ebe827e96c3      410.5
+h1 locks knot                            8a439df998438cbe       1135
+h1 locks tide glow x1 to koi             037dda52408bea9c      664.4
+felt ep200 rates juno                    edb30767beec24b9      553.5

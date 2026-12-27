@@ -75,7 +75,8 @@ COLD = {
                      "rec_crc", "hyb_start", "hyb_tune", "hyb_tail_begin", "hyb_stage", "hyb_step",
                      "hyb_partial_hz", "hyb_corner", "hyb_one_pole", "hyb_zone_f0", "hyb_rate_np", "hyb_colour_at",
                      "hyb_restrike", "hyb_setup", "hyb_dstep", "hyb_exciter",
-                     "hyb_motion", "hyb_hold", "hyb_hgain", "hyb_pick_start"],   # (the set's parser at boot,
+                     "hyb_motion", "hyb_hold", "hyb_hgain", "hyb_pick_start",
+                     "hyb_slot_take", "hyb_slot_move"],   # (the set's parser at boot,
                                                  # a note's start and set-up, the tunes, a re-strike's loop; the
                                                  # per-sample voice stays hot, in RAM below)
     "dsp/bench.c": [],
@@ -113,9 +114,10 @@ COLD = {
     "dsp/h1/orbit.c": ["orbit_note", "orbit_seed", "orbit_clock", "orbit_block", "orbit_setup", "qm_exp2_fine"],  # (orbit_setup
                                                # calls no pass, as haunt_setup)
     "dsp/h1/pip.c": ["qm_exp2_fine", "pip_note", "pip_init", "pip_seed"],
-    "dsp/vox.c": ["vox_note", "vox_chunk", "vox_tone", "vox_vowel"],   # (VOX: a note's start, a chunk's control and what its knobs
-                                              # set, once a chunk at most; vox_run's loops and vox_poles, the three
-                                              # resonators' set-up every chunk, stay -O2)
+    "dsp/vox.c": ["vox_note", "vox_chunk", "vox_tone", "vox_vowel", "vox_poles", "vox_oct", "vox_gest", "vox_level",
+                  "vox_slot_take", "vox_slot_start", "vox_slot_make", "vox_slot_move"],   # (VOX: a note's start, a chunk's control and what its
+                  # knobs set, the resonators' set-up, a tail's cycle and turn: once a chunk at most; vox_run's and
+                  # vox_slot_run's loops stay -O2)
     "dsp/synth.c": ["tp_text_i", "tp_text_par", "tp_info_par", "tp_text", "char_picture",
                     "synth_note_off", "synth_duck_trigger", "synth_all_off",
                     "sound_default", "synth_init", "eknob_init", "synth_prepare",
@@ -126,7 +128,11 @@ COLD = {
                     "voice_steal", "menv_target_ok", "menv_target_par", "menv_targets", "menv_def", "menv_defaults", "lfo_target_at",
                     # (2026-12-23, the room for the LFO's target list: a note's start, once a note)
                     "synth_note_on", "find_voice", "find_taken", "voice_begin", "voice_take", "voice_request", "pend_put",
-                    "note_mono", "note_carried", "lfo_restart", "retrig_key", "h1_stroke", "vox_legato"],
+                    "note_mono", "note_carried", "lfo_restart", "retrig_key", "h1_stroke", "vox_legato",
+                    # (the tail pool, tail.h and pulse_tail.h: a note's hand-over and a slot's turn, once a chunk; what runs a
+                    # sample, tail_render's loops and the engines' runs, stays -O2)
+                    "tail_sweep", "tail_quiet", "tail_follow", "tail_flt_move", "tail_flt_take", "pulse_tail_take", "pulse_tail_move",
+                    "tail_par"],
     "seq/pattern.c": ["pattern_init", "patterns_init", "lane_alloc", "lane_clear", "lane_count", "lane_pool_set",
                       "step_clear_locks", "pattern_clear_locks", "step_set_notes", "step_toggle_note",
                       "kit_set", "kit_toggle", "kit_add", "pattern_woven", "weave_step",
@@ -193,7 +199,7 @@ RAM_SETS["dsp/synth.c"] = (RAM_SETS["dsp/synth.c"][0] + ["eng_run", "voice_rende
 # that buys nothing measurable goes. The flash's synth_render_trk is that call, both builds; the host's range form,
 # synth_render_on, is the host's alone)
 RAM_SETS["dsp/drumline.c"] = ([], [])        # (drumline_render in the flash since 2026-11-03: Bluetooth's room)
-RAM_FAR = {"dsp/synth.c": ["voice_chunk", "voice_steal", "scope_take", "tap_bus", "bus_out_any", "meng_note", "meng_run",
+RAM_FAR = {"dsp/synth.c": ["tail_render", "voice_chunk", "voice_steal", "scope_take", "tap_bus", "bus_out_any", "meng_note", "meng_run",
                               "bus_took", "bus_ranges",  # (the settled post's scope feed, and its ranges in a fault)
                               "was_take", "was_diff",   # (the scope's and the tap's snapshot of a group's pair: only
                                                         # while they read, data-centric render Task 16)
@@ -240,6 +246,11 @@ RAM_SETS["dsp/efx.c"] = (["wow_run", "slot_dry", "slot_hold_mix"], [])
 # 72.50 %, after the modulation went a piece at a time), 0.25 a KB: under the RAM rule's 0.5, so both run from the flash.
 # The whole first loop, 2,132 B, had bought 0.80: 0.38 a KB)
 RAM_SETS["dsp/synth.c"] = (RAM_SETS["dsp/synth.c"][0] + ["char_tape_whole"], RAM_SETS["dsp/synth.c"][1])
+# lush's still tank and its half-band pair (lush, lush S and shimmer, on inserts and sends): Halation whole on the FM-1, two pairs of
+# runs, the mean 0.8 points lower for 1,088 B (0.7 a KB), most of it in the sends; Long Exposure the same. A build that only shifted the
+# flash code gained nothing. The slowest block is the same
+RAM_SETS["dsp/fx.c"] = (RAM_SETS["dsp/fx.c"][0] + ["lu_pre", "lu_diffuse", "lu_wander", "lu_sway", "lu_half", "lu_taps", "hb_down", "hb_up"],
+                        RAM_SETS["dsp/fx.c"][1])
 RAM_UNITS = list(RAM_SETS)
 # what every block runs, whatever engine, preset or effect a song uses (docs/performance.md): in the SRAM
 # that was free, to take its lines out of the instruction cache both cores share. Each runs in 90 % or more of the
@@ -268,7 +279,7 @@ RAM_MORE = {
          "synth_voices_used", "synth_stretch_end", "synth_held", "synth_perf", "synth_tempo", "synth_glfo_now", "ins1_tails",
          "synth_prepare", "glfo_prepare", "h1_clocks", "synth_kit_set", "kk_move", "synth_kit_hears", "synth_voice_cost",
          "synth_note_on", "find_voice", "voice_take", "voice_begin"],
-        ["find_taken", "glfo_run", "h1_inst_check", "h1_track_clock", "hyb_tab_fill", "kit_tell", "lfo_restart", "h1_stroke", "mod_publish",
+        ["find_taken", "tail_sweep", "tail_end", "tail_quiet", "tail_render", "glfo_run", "h1_inst_check", "h1_track_clock", "hyb_tab_fill", "kit_tell", "lfo_restart", "h1_stroke", "mod_publish",
          "note_carried", "note_mono", "pulse_cost_of", "pulse_over", "scope_note", "sy_coef", "track_ins", "track_voice", "track_mod",
          "track_lfo", "voice_request"]),
     "dsp/fx.c": (["fx_set_keep", "fx_filter", "fx_delay_page", "fx_tempo", "fx_process_lag", "master_pump_db",

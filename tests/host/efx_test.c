@@ -30,7 +30,7 @@
 #include "efx_ins.h"                /* a row's kernel called directly (juno at mix 0) */
 #include "synth.h"                 /* the character's stage (char_bus) and its params: the slot's bus entries run it */
 #include "fastmath.h"
-#include "fixq.h"                  /* the track bus as the voices leave it: Q8.24 (qbus) */
+#include "fixq.h"                  /* the track bus as the voices leave it: Q9.23 (qbus) */
 #include "res_fixture.h"           /* plat_res over the region's payload: what synth.c's link asks for */
 #include "res_base.h"                           /* res_base(): the frames wavetables, from the region */
 
@@ -426,7 +426,7 @@ static void pool_mark_hook(void)
         efx_pool_reset();
 }
 
-/* a float as a track's bus carries it to the inserts: the voices' Q8.24 sum (app/dsp/fixq.h, FQ_TRK), rounded to
+/* a float as a track's bus carries it to the inserts: the voices' Q9.23 sum (app/dsp/fixq.h, FQ_TRK), rounded to
  * nearest even, then settled (synth_bus_out) -- the references' input, the same values the bus's stages get */
 static float qbus(float x) { return fq_float((uint32_t)fq_cvt(x * FQ_ONE(FQ_TRK)), FQ_TRK); }
 /* the bus pair loaded as the voices leave it: a frame's sample's integer bits in each cell (fq_put's conversion) */
@@ -872,6 +872,21 @@ static void delay_extras_test(void)
             same &= dx_out[i] == plain[i];
         check("WOBBLE 127: its repeats move (not the plain samples), finite, within 4 ms of the beat", !same &&
               pw >= 11025 - 180 && pw <= 11025 + 180 && efx_host_delay_x(s));
+    }
+    {   /* a project loaded over one whose delay smeared: the pool started over, so the room went with the run, and the ask
+         * is the new project's own (it was 2 blocks more, and a reverb behind it no longer fitted) */
+        int kept, fresh;
+        slot_ready(s, EF_DELAY, 83, (const uint8_t[4]){83, 56, 127, 127}, xs, 0);
+        efx_slot_extras(s, x0);
+        kept = efx_slot_need(s, 0);
+        efx_pool_reset();
+        fresh = efx_slot_need(s, 0);
+        efx_slot_alloc(s, 0);
+        check("SMEAR's room is asked for while the run has it, and not after a load's reset", kept == ns && fresh == n0 &&
+              ns > n0 && !efx_host_dsm(s) && efx_slot_need(s, 0) == n0);
+        while (efx_clear_step() > 0)
+            ;
+        dx_run(s, xw, -1, xw, 0);
     }
     {   /* turned back to 0: its glides come to rest and the delay is plain again */
         int b;
@@ -2162,8 +2177,8 @@ int main(void)
         pl[EP_TRACK(0, 1)] = t11;
         efx_place(pl, (int)(sizeof pl / sizeof pl[0]));
         check("within a track: Insert 1 claims before Insert 2", efx_slot_held(t10) && !efx_slot_held(t11));
-        /* a delay running on a run laid out with SMEAR's room, SMEAR off since, and the pool starts over: its ask is worked
-         * out while it still holds that run, so the new one is as wide */
+        /* a delay running on a run laid out with SMEAR's room, SMEAR off since, and the pool starts over (a load): the room
+         * went with the run, so its ask is what a slot new to the project asks */
         {
             const uint8_t xs[4] = {64, 127, 0, 90}, x0[4] = {64, 127, 0, 0};
             static float l[RN], r[RN];
@@ -2186,8 +2201,8 @@ int main(void)
             check("a running delay keeps its run when SMEAR goes off", efx_slot_run_ef(t10) == EF_DELAY && 66 - efx_free_blocks() == wide);
             efx_pool_reset();
             efx_place(pl, (int)(sizeof pl / sizeof pl[0]));
-            check("across a reset it is given a run as wide, SMEAR's room with it", 66 - efx_free_blocks() == wide &&
-                  wide > efx_slot_need(t11, EFXP_TRACK));
+            check("across a reset it is given its own ask, without SMEAR's room", 66 - efx_free_blocks() < wide &&
+                  66 - efx_free_blocks() == efx_slot_need(t11, EFXP_TRACK));
             efx_slot_free(t10);
         }
         /* the same runs after a load: the pool starts over, and the claims land where they did */
@@ -2332,7 +2347,7 @@ int main(void)
         for (b = 0; b < BL; b++) {
             float *q1 = synth_host_bus((synth_t *)(void *)smem, 0, 0);
             float *q2 = synth_host_bus((synth_t *)(void *)smem, 0, 1);
-            qbus_load(q1, rin + b * RN, RN);   /* (the bus pair holds the voices' Q8.24 sum) */
+            qbus_load(q1, rin + b * RN, RN);   /* (the bus pair holds the voices' Q9.23 sum) */
             qbus_load(q2, rin + b * RN, RN);
             memset(L, 0, sizeof L);
             memset(R, 0, sizeof R);
@@ -2364,7 +2379,7 @@ int main(void)
         for (b = 0; b < BL; b++) {
             float *q1 = synth_host_bus((synth_t *)(void *)smem, 0, 0);
             float *q2 = synth_host_bus((synth_t *)(void *)smem, 0, 1);
-            qbus_load(q1, rin + b * RN, RN);   /* (the bus pair holds the voices' Q8.24 sum) */
+            qbus_load(q1, rin + b * RN, RN);   /* (the bus pair holds the voices' Q9.23 sum) */
             qbus_load(q2, rin + b * RN, RN);
             memset(L, 0, sizeof L);
             memset(R, 0, sizeof R);

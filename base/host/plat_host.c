@@ -70,6 +70,8 @@
  *                                environment: the simulator starts with that flash
  *   fbdump FILE                  the screen's pixels raw (240 x 240 RGB565, high byte first) into FILE
  *   flash_fail 0|1               every store save fails (1) or works (0); expect store_tries counts the attempts
+ *   uptime MS                    the clock put at MS (32-bit: it wraps as the FM-1's), nothing run between: the app
+ *                                finds that long has passed
  *   clock N [MS]                 N MIDI clocks in (F8) over USB, MS apart (default 21: 119 bpm)
  *   usbh plug NAME [in|out|nomidi] | usbh unplug   (usb_host) a USB-MIDI device on the port while it is a host
  *                                (plat_usb_host): both ways, input or output only, or none; _ in NAME is a space (its
@@ -375,7 +377,7 @@ static void midi_counted(int port, int out, uint32_t pkt)
     if ((pkt >> 8 & 0xFFu) >= 0xF8u)             /* clock, start, stop, active sensing: not counted, no light */
         return;
     midi_n[port][out]++;
-    midi_t[port][out] = plat_ms() | 1u;
+    midi_t[port][out] = ms_stamp(plat_ms());
 }
 uint32_t plat_midi_count(int port, int out) { return port >= 0 && port < NPORTS ? midi_n[port][!!out] : 0; }
 static uint32_t ble_listening(void)            /* the Bluetooth links listening, as outs */
@@ -1485,6 +1487,7 @@ static int uac_full;                            /* plat_usb_audio_full: the rend
 void plat_usb_audio_full(int on) { uac_full = on != 0; }
 static int bta_full;                            /* plat_bt_audio_full: the Bluetooth feed at full level, MASTER after it */
 void plat_bt_audio_full(int on) { bta_full = on != 0; }
+const char *plat_flash_read(void) { return "EBh"; }
 static uint8_t usb_in_alt;                      /* the script's usb record / usb stop: the computer records or not */
 static void *usb_mem_p;                         /* plat_usb_audio_mem: what is lent now, and how many lends since the boot */
 static int usb_mem_lends;
@@ -2411,6 +2414,8 @@ static uint8_t web_down;                            /* the browser emulator's re
  * then the UI (sim_ms_end: a frame every 16 ms, else the input only) */
 static void sim_ms_begin(uint32_t ms)
 {
+    if (ms < now_ms)
+        audio_due_ms -= 4294967296.0;           /* (the clock wrapped: the renders' time with it) */
     now_ms = ms;
     ble_tick();
 #if FM1B_BT_AUDIO
@@ -2543,7 +2548,7 @@ static void run_ms(uint32_t ms)
             audio_due_ms += APP_BLOCK * 1000.0 / 44100.0;
             hds_halves++;
         }
-        if (now_ms >= ui_due) {
+        if ((int32_t)(now_ms - ui_due) >= 0) {
             ui_due = now_ms + 16;
             sim_ms_end(1);
         } else {
@@ -3402,6 +3407,10 @@ int main(int argc, char **argv)
             fclose(f);
         } else if (!strcmp(cmd, "flash_fail")) {
             store_fail = atoi(a);
+        } else if (!strcmp(cmd, "uptime")) {
+            now_ms = (uint32_t)strtoul(a, 0, 10);
+            ui_due = now_ms;
+            audio_due_ms = now_ms;
         } else if (!strcmp(cmd, "clock")) {           /* clock N [MS]: N MIDI clocks in (F8), MS apart (default 21) */
             int n = atoi(a), gap = b[0] ? atoi(b) : 21;
             for (; n > 0; n--) {

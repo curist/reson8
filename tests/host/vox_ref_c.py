@@ -57,12 +57,12 @@ def main(out):
              f"#define VOX_REF_T1 {cfloat(ref['window'][1])}",
              f"#define VOX_REF_NHARM {nh}",
              f"#define VOX_REF_FLOOR ({cfloat(ref['floor_dbc'])})",
-             "typedef struct { int vowel, body, air, midi; float f0, rms_db; float harm_db[VOX_REF_NHARM]; } vox_ref_case_t;",
+             "typedef struct { int vowel, body, air, soft, close, midi; float f0, rms_db; float harm_db[VOX_REF_NHARM]; } vox_ref_case_t;",
              "__attribute__((unused)) static const vox_ref_case_t VOX_REF[] = {"]
     for c in cases:
         hs = ", ".join(cfloat(v) for v in c["harm_db"])
         assert len(c["harm_db"]) == nh, (c, nh)
-        lines.append(f"    {{{int(c['vowel'])}, {int(c['body'])}, {int(c['air'])}, {int(c['midi'])}, "
+        lines.append(f"    {{{int(c['vowel'])}, {int(c['body'])}, {int(c['air'])}, {int(c['soft'])}, {int(c['close'])}, {int(c['midi'])}, "
                      f"{cfloat(c['f0'])}, {cfloat(c['rms_db'])}, {{{hs}}}}},")
     lines += ["};", f"#define VOX_REF_N {len(cases)}", ""]
 

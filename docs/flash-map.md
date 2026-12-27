@@ -8,8 +8,8 @@ The comment and constants in `app/app.h` are the source of this table; asserts i
 | Range | Sectors | What is there | Written by |
 |---|---:|---|---|
 | `0x00000..0x04000` | 4 | the bootloader and its settings | a bootloader install or a flash programmer |
-| `0x04000..0x9F000` | 155 | the application, encrypted; room for 630,716 B | an install |
-| `0x9F000..0xC9000` | 42 | the store: eight projects and the user presets | the application |
+| `0x04000..0xA3000` | 159 | the application, encrypted; room for 647,100 B | an install |
+| `0xA3000..0xC9000` | 38 | the store: eight projects and the user presets | the application |
 | `0xC9000..0xDC000` | 19 | resource region, run A: the hybrid's instruments, guitar picks | an install |
 | `0xDC000..0xDE000` | 2 | the panel's calibration | the calibration screen |
 | `0xDE000..0xE0000` | 2 | the user kits | the application |
@@ -25,7 +25,7 @@ The comment and constants in `app/app.h` are the source of this table; asserts i
 
 - `0xDC000` (calibration) and `0xFC000` (Bluetooth) are where every fm1-base firmware keeps them, so they survive a change of firmware.
 - `0xE7000..0xEA000` belongs to the radio, and `0xFF000` to the bootloader.
-- `0x9F000..0xDC000` is one stretch that the store and run A divide between them. That split is `app/app.h`'s choice.
+- `0xA3000..0xDC000` is one stretch that the store and run A divide between them. That split is `app/app.h`'s choice.
 
 ## The resource region
 
@@ -40,7 +40,15 @@ Without a valid region the application still starts: a few built-in presets and 
 ## What an install does
 
 It writes the application, then the resource region. If the application installed before ended lower in flash, it also clears
-`0x9F000..0xC9000`, so that old data can't be read as projects. **Back up first**; `make flash` does.
+`0xA3000..0xC9000`, so that old data can't be read as projects: the store is then empty until the backup is restored.
+**Back up first**; `make flash` does, and stops if this build's store has too few sectors for what the FM-1 holds.
+
+An older build whose store began at `0x9F000` and that reads container version 3 (`D6277299` and later), put back over this
+one, keeps the projects. Any older build needs a backup from its own time.
+
+**Finish an install that was cut off with the same package.** The loader already on the FM-1 does the writing, for its own
+map; another map's package is refused or leaves an incomplete application. After an install through the bootloader's MIDI mode
+over an older map, restore the backup before using the projects: that way doesn't clear the store.
 
 It doesn't touch the bootloader, the calibration, Bluetooth's settings or the user kits.
 

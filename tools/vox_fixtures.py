@@ -6,7 +6,8 @@ float twin (tools/vox_twin.py): the steady cases' first twenty harmonics (dB rel
 swell and velocity's EFFORT lift on (Task 5: the C and the twin both carry them now).
 
 The steady matrix: vowels u o a e i (VOWEL 0 32 64 96 127) x MIDI 45 57 69 81 x BODY 0 64 127, VIBRATO and HUMAN 0,
-AIR 0; then AIR 64 on "a" (vowel 64) over the same MIDI and BODY rows. Effort 64, velocity 100, seed 12345, one fresh
+AIR 0; then AIR 64 on "a" (vowel 64) over the same MIDI and BODY rows; then SOFT, CLOSE and BODY past 127, each alone and
+together (NEW). Effort 64, velocity 100, seed 12345, one fresh
 note held 1.0 s; the window is 0.5 .. 1.0 s at 44,100 Hz.
 
 The gesture traces, all rendered in the causal timing (the engine's; Task 5 never uses the score timing):
@@ -57,6 +58,8 @@ DT = CH / SAMPLE_RATE
 VOWELS = (("u", 0), ("o", 32), ("a", 64), ("e", 96), ("i", 127))
 MIDS = (45, 57, 69, 81)
 BODIES = (0, 64, 127)
+# (vowel, BODY, SOFT, CLOSE), each over MIDS
+NEW = ((64, 64, 127, 0), (26, 64, 0, 127), (44, 64, 64, 64), (64, 152, 0, 0), (64, 200, 0, 0), (96, 200, 60, 0), (32, 200, 127, 127))
 SYNTH_SEED = (0x2545F491 * 1 + 1) & 0xFFFFFFFF      # synth_init's voice 0 rng
 
 
@@ -101,8 +104,9 @@ def secs_for(nch):
     return nch * CH / SAMPLE_RATE
 
 
-def one(vowel, body, air, midi):
-    kn = dict(vowel=float(vowel), body=float(body), effort=64.0, vibrato=0.0, air=float(air), human=0.0)
+def one(vowel, body, air, midi, soft=0, close=0):
+    kn = dict(vowel=float(vowel), body=float(body), effort=64.0, vibrato=0.0, air=float(air), human=0.0,
+              soft=float(soft), close=float(close))
     notes = [(0.0, SECS, midi, VELOCITY, "fresh")]
     y = vt.render(notes, kn, SECS, seed=SEED, timing="causal")
     a, b = int(T0 * SAMPLE_RATE), int(T1 * SAMPLE_RATE)
@@ -111,7 +115,7 @@ def one(vowel, body, air, midi):
     amps = harmonic_amplitudes(y, f0)
     top = max(amps)
     db = [round(20.0 * np.log10(max(x, 1e-12) / top), 4) for x in amps]
-    return dict(vowel=vowel, body=body, air=air, midi=midi, f0=round(f0, 6),
+    return dict(vowel=vowel, body=body, air=air, soft=soft, close=close, midi=midi, f0=round(f0, 6),
                 rms_db=round(20.0 * np.log10(max(rms, 1e-12)), 4), harm_db=db)
 
 
@@ -254,6 +258,9 @@ def main(argv):
     for midi in MIDS:
         for body in BODIES:
             cases.append(one(64, body, 64, midi))
+    for vowel, body, soft, close in NEW:
+        for midi in MIDS:
+            cases.append(one(vowel, body, 0, midi, soft, close))
     ref = dict(
         generated_by="tools/vox_fixtures.py (tools/vox_twin.py, causal, swell=True, vel_effort=True)",
         seed=SEED,

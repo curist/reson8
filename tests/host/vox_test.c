@@ -44,6 +44,7 @@ static void knobs(float *kn, float air)          /* the bytes, 0..127 */
     kn[VOX_VIB_K] = 64.0f;
     kn[VOX_AIR_K] = air;
     kn[VOX_HUMAN_K] = 64.0f;
+    kn[VOX_SOFT_K] = kn[VOX_CLOSE_K] = 0.0f;
 }
 
 /* n frames, a chunk at every 64-frame boundary, each chunk's frames in calls of the lengths cut[] cycles through */
@@ -110,6 +111,8 @@ static void steady_cases(const int16_t *glot)
         knobs(kn, (float)cs->air);
         kn[VOX_VOWEL_K] = (float)cs->vowel;
         kn[VOX_BODY_K] = (float)cs->body;
+        kn[VOX_SOFT_K] = (float)cs->soft;
+        kn[VOX_CLOSE_K] = (float)cs->close;
         kn[VOX_VIB_K] = 0.0f;
         kn[VOX_HUMAN_K] = 0.0f;
         render_kn(y, NF, (float)hz, kn, glot, 0, 0);
@@ -152,8 +155,8 @@ static void steady_cases(const int16_t *glot)
                     bad_h++;
             }
         }
-        CHECK(fin, "steady case %d (vowel %d body %d air %d midi %d): non-finite or past the bound", c, cs->vowel,
-              cs->body, cs->air, cs->midi);
+        CHECK(fin, "steady case %d (vowel %d body %d air %d soft %d close %d midi %d): non-finite or past the bound",
+              c, cs->vowel, cs->body, cs->air, cs->soft, cs->close, cs->midi);
     }
     printf("vox_ref: %d steady cases: %d harmonic(s) past 0.5 dB (worst %.3f dB); %d RMS past 0.2 dB (worst %.3f dB)\n",
            VOX_REF_N, bad_h, worst_h, bad_r, worst_r);
@@ -176,8 +179,8 @@ static int formants_ok(const vox_t *z)
 {
     int k, ok = 1;
     for (k = 0; k < 3; k++) {
-        const float f = formant_hz(z->c1[k], z->c2[k]);
-        ok &= f >= 0.0f && f < 9922.0f && z->g[k] == z->g[k];
+        const float f = formant_hz(z->p.c1[k], z->p.c2[k]);
+        ok &= f >= 0.0f && f < 9922.0f && z->p.g[k] == z->p.g[k];
     }
     return ok;
 }
@@ -259,34 +262,34 @@ static void kinds(const int16_t *glot)
     }
     b = a;
     vox_note(&a, 7u, VOX_LEGATO, 77);
-    CHECK(a.crng == b.crng && a.nrng == b.nrng && a.t == b.t && a.vph == b.vph && a.vdl == b.vdl && a.vfd == b.vfd &&
-          a.vdr == b.vdr && a.ddr == b.ddr && a.jit == b.jit && a.wan == b.wan && a.shim == b.shim &&
-          a.y1[0] == b.y1[0] && a.tz == b.tz && a.last == b.last && a.half == b.half && a.vel == 77,
-          "a legato note reseeded or restarted the state (crng %u->%u, t %g->%g, vel %u)", b.crng, a.crng, (double)b.t,
-          (double)a.t, (unsigned)a.vel);
+    CHECK(a.m.crng == b.m.crng && a.nrng == b.nrng && a.m.t == b.m.t && a.m.vph == b.m.vph && a.m.vdl == b.m.vdl && a.m.vfd == b.m.vfd &&
+          a.m.vdr == b.m.vdr && a.m.ddr == b.m.ddr && a.m.jit == b.m.jit && a.m.wan == b.m.wan && a.m.shim == b.m.shim &&
+          a.y1[0] == b.y1[0] && a.tz == b.tz && a.last == b.last && a.half == b.half && a.f.vel == 77,
+          "a legato note reseeded or restarted the state (crng %u->%u, t %g->%g, vel %u)", b.m.crng, a.m.crng, (double)b.m.t,
+          (double)a.m.t, (unsigned)a.f.vel);
     /* dirty the gesture fields so the re-strike's reset is proved, then compare the kept state against b */
     a.rel = 1;
-    a.relt = 0.5f;
-    a.jit = a.wan = a.shim = a.vdr = a.ddr = 0.5f;
-    a.fw[0] = a.fw[1] = a.fw[2] = 0.5f;
+    a.m.relt = 0.5f;
+    a.m.jit = a.m.wan = a.m.shim = a.m.vdr = a.m.ddr = 0.5f;
+    a.m.fw[0] = a.m.fw[1] = a.m.fw[2] = 0.5f;
     vox_note(&a, 7u, VOX_RESTRIKE, 88);
     vox_note(&c, 7u, VOX_FRESH, 100);
     dip_ok = a.dlive == 0 && a.dnext == 0;               /* (no change active: the grid is not read) */
-    CHECK(a.crng == c.crng && a.nrng == c.nrng && a.t == 0.0f && a.vph == c.vph && a.vdl == c.vdl && a.vfd == c.vfd &&
-          a.sc == c.sc && a.sd == c.sd && a.vel == 88,
-          "a re-strike did not reseed the draws and restart the gestures as a fresh note does (crng %u vs %u)", a.crng,
-          c.crng);
-    CHECK(a.jit == 0.0f && a.wan == 0.0f && a.shim == 0.0f && a.vdr == 0.0f && a.ddr == 0.0f && a.fw[0] == 0.0f &&
-              a.fw[1] == 0.0f && a.fw[2] == 0.0f && a.relt == 0.0f && a.rel == 0 && a.dhead == 0 && a.dphase == 0 &&
+    CHECK(a.m.crng == c.m.crng && a.nrng == c.nrng && a.m.t == 0.0f && a.m.vph == c.m.vph && a.m.vdl == c.m.vdl && a.m.vfd == c.m.vfd &&
+          a.sc == c.sc && a.sd == c.sd && a.f.vel == 88,
+          "a re-strike did not reseed the draws and restart the gestures as a fresh note does (crng %u vs %u)", a.m.crng,
+          c.m.crng);
+    CHECK(a.m.jit == 0.0f && a.m.wan == 0.0f && a.m.shim == 0.0f && a.m.vdr == 0.0f && a.m.ddr == 0.0f && a.m.fw[0] == 0.0f &&
+              a.m.fw[1] == 0.0f && a.m.fw[2] == 0.0f && a.m.relt == 0.0f && a.rel == 0 && a.dhead == 0 && a.dphase == 0 &&
               dip_ok,
           "a re-strike kept a gesture or dip state (rel %u relt %g jit %g dhead %u dphase %u dip %d)",
-          (unsigned)a.rel, (double)a.relt, (double)a.jit, (unsigned)a.dhead, (unsigned)a.dphase, dip_ok);
+          (unsigned)a.rel, (double)a.m.relt, (double)a.m.jit, (unsigned)a.dhead, (unsigned)a.dphase, dip_ok);
     kept = a.ph == b.ph && a.inc == b.inc && a.ta == b.ta && a.tb == b.tb && a.sa == b.sa && a.sb == b.sb &&
-           a.xw == b.xw && a.gsrc == b.gsrc && a.tc == b.tc && a.tz == b.tz && a.last == b.last && a.half == b.half &&
+           a.xw == b.xw && a.gsrc == b.gsrc && a.f.tc == b.f.tc && a.tz == b.tz && a.last == b.last && a.half == b.half &&
            a.trk == b.trk && a.acc == b.acc && a.nacc == b.nacc && a.hx == b.hx && a.hy == b.hy && a.l1 == b.l1 &&
-           a.l2 == b.l2 && a.ev == b.ev && a.eb == b.eb && a.ee == b.ee && a.kinit == 1 && a.kinit == b.kinit;
+           a.l2 == b.l2 && a.f.ev == b.f.ev && a.f.eb == b.f.eb && a.f.ee == b.f.ee && a.kinit == 1 && a.kinit == b.kinit;
     for (i = 0; i < 3; i++)
-        kept = kept && a.g[i] == b.g[i] && a.c1[i] == b.c1[i] && a.c2[i] == b.c2[i] && a.y1[i] == b.y1[i] &&
+        kept = kept && a.p.g[i] == b.p.g[i] && a.p.c1[i] == b.p.c1[i] && a.p.c2[i] == b.p.c2[i] && a.y1[i] == b.y1[i] &&
                a.y2[i] == b.y2[i];
     CHECK(kept, "a re-strike did not keep the audio, filter, phase, table and knob-glide state");
 }
@@ -408,7 +411,7 @@ static void test_causal(const int16_t *glot)
         if (!(e <= 0.5))
             bad_c++;
         for (k = 0; k < 3; k++) {
-            const double ef = fabs((double)formant_hz(z.c1[k], z.c2[k]) - (double)wf[k][c]);
+            const double ef = fabs((double)formant_hz(z.p.c1[k], z.p.c2[k]) - (double)wf[k][c]);
             if (ef > worst_f)
                 worst_f = ef;
             if (!(ef <= 0.2))
@@ -657,13 +660,13 @@ static void test_glide_knobs(const int16_t *glot)
         vox_chunk(&z, glot, kn, hz);
         vox_run(&z, buf, CH);
         for (k = 0; k < 3; k++) {
-            const double ef = fabs((double)formant_hz(z.c1[k], z.c2[k]) - (double)wf[k][c]);
+            const double ef = fabs((double)formant_hz(z.p.c1[k], z.p.c2[k]) - (double)wf[k][c]);
             if (ef > worst)
                 worst = ef;
             if (!(ef <= 0.2))
                 bad++;
         }
-        f2[c] = (double)formant_hz(z.c1[1], z.c2[1]);
+        f2[c] = (double)formant_hz(z.p.c1[1], z.p.c2[1]);
     }
     for (c = 1; c < VOX_GLIDE_STEP; c++)
         if (fabs(f2[c] - f2[0]) > 1e-3)
@@ -682,13 +685,13 @@ static void test_glide_knobs(const int16_t *glot)
         vox_chunk(&z, glot, kn, (float)midi_hz(VOX_GLIDE_BODY_MIDI));
         vox_run(&z, buf, CH);
         for (k = 0; k < 3; k++) {
-            const double ef = fabs((double)formant_hz(z.c1[k], z.c2[k]) - (double)wf[k][c]);
+            const double ef = fabs((double)formant_hz(z.p.c1[k], z.p.c2[k]) - (double)wf[k][c]);
             if (ef > worst_b)
                 worst_b = ef;
             if (!(ef <= 0.2))
                 bad_b++;
         }
-        f2[c] = (double)formant_hz(z.c1[1], z.c2[1]);
+        f2[c] = (double)formant_hz(z.p.c1[1], z.p.c2[1]);
     }
     for (c = 1; c < VOX_GLIDE_BODY_STEP; c++)
         if (fabs(f2[c] - f2[0]) > 1e-3)
@@ -706,7 +709,7 @@ static void test_glide_knobs(const int16_t *glot)
     for (c = 0; c < VOX_GLIDE_EFFORT_N; c++) {
         kn[VOX_EFFORT_K] = c < VOX_GLIDE_EFFORT_STEP ? 0.0f : 127.0f;
         vox_chunk(&z, glot, kn, (float)midi_hz(VOX_GLIDE_EFFORT_MIDI));
-        tc[c] = (double)z.tc;
+        tc[c] = (double)z.f.tc;
         vox_run(&z, y + c * CH, CH);
     }
     {
@@ -803,6 +806,79 @@ static void test_glide_knobs(const int16_t *glot)
     }
     printf("vox_glide: F worst %.3f Hz (vowel), %.3f Hz (body); EFFORT RMS %.4f / %.4f dB; click ratio worst %.3f\n",
            worst, worst_b, rms_db, settled_db, worst_clk);
+}
+
+/* SOFT, CLOSE and BODY past 127: the formant table's own numbers at the ends (the twin's steady cases hold the sound), the
+ * way through 127 unbroken, every extreme finite and bounded, and a fast LFO or a lock no more than a fifth over the click
+ * ratio of the same voice standing still (a hum reads 6.1 held: its pulse is sharp against the little around it) */
+static void test_new_knobs(const int16_t *glot)
+{
+    static const float LIPS[3] = {264.0f, 1000.0f, 2250.0f}, BW[3] = {80.0f, 220.0f, 280.0f}, LV[3] = {0.72f, -0.16f, 0.16f};
+    static float y[VOX_GLIDE_N * CH], app[VOX_GLIDE_N];
+    vox_t z;
+    float kn[VOX_NK], pk = 0.0f, last = 0.0f, jump = 0.0f;
+    double worst = 0.0;
+    int k, b, c, i, w, fin = 1, ok = 1;
+    knobs(kn, 0.0f);
+    kn[VOX_CLOSE_K] = 127.0f;
+    vox_note(&z, 5u, VOX_FRESH, 100);
+    vox_chunk(&z, glot, kn, 110.0f);
+    for (k = 0; k < 3; k++)
+        ok &= fabs(pow(2.0, (double)z.f.fl0[k]) - (double)LIPS[k]) < 0.005 * (double)LIPS[k] && fabsf(z.f.bw0[k] - BW[k]) < 0.5f &&
+              fabsf(z.f.lv[k] - LV[k]) < 0.005f;
+    CHECK(ok, "vox_close: CLOSE 127 is not 264, 1000, 2250 Hz at .72 .16 .16");
+    for (b = 120; b <= 200; b++) {                   /* a step of BODY moves the scale by its slope and no level by more than 0.6 dB */
+        knobs(kn, 0.0f);
+        kn[VOX_BODY_K] = (float)b;
+        vox_note(&z, 5u, VOX_FRESH, 100);
+        vox_chunk(&z, glot, kn, 220.0f);
+        CHECK(fabsf(z.f.scale - (0.82f + 0.36f * (float)b / 127.0f)) < 1e-5f, "vox_body: the scale at %d is %.4f", b, (double)z.f.scale);
+        if (b > 120 && fabsf(20.0f * (float)log10((double)(z.f.lv[2] / last))) > jump)
+            jump = fabsf(20.0f * (float)log10((double)(z.f.lv[2] / last)));
+        last = z.f.lv[2];
+    }
+    CHECK(jump < 0.6f, "vox_body: a step past 127 moves F3's level %.2f dB", (double)jump);
+    for (b = 0; b < 3 * 3 * 3 * 5 * 12; b++) {       /* BODY 127 163 200, SOFT and CLOSE 0 64 127, five vowels, 110 Hz..1 kHz */
+        static const float B3[3] = {127.0f, 163.0f, 200.0f}, S3[3] = {0.0f, 64.0f, 127.0f};
+        knobs(kn, 0.0f);
+        kn[VOX_BODY_K] = B3[b % 3];
+        kn[VOX_SOFT_K] = S3[b / 3 % 3];
+        kn[VOX_CLOSE_K] = S3[b / 9 % 3];
+        kn[VOX_VOWEL_K] = (float)(b / 27 % 5) * 31.75f;
+        kn[VOX_EFFORT_K] = 127.0f;
+        vox_note(&z, 9u + (unsigned)b, VOX_FRESH, 127);
+        for (c = 0; c < 60; c++) {
+            vox_chunk(&z, glot, kn, 110.0f * (float)pow(2.0, (double)(b / 135) * 3.18 / 11.0));
+            vox_run(&z, y, CH);
+            for (i = 0; i < CH; i++) {
+                const float v = fabsf(y[i]);
+                fin &= v == v;
+                pk = v > pk ? v : pk;
+            }
+        }
+    }
+    CHECK(fin && pk < 1.1f, "vox_new: the extremes peak at %.3f (finite %d)", (double)pk, fin);
+    for (w = 0; w < 9; w++) {                        /* a 5 Hz LFO, a lock every 43 chunks and one a chunk, on each */
+        static const int KEY[3] = {VOX_SOFT_K, VOX_CLOSE_K, VOX_BODY_K};
+        const int key = KEY[w % 3];
+        const float lo = key == VOX_BODY_K ? 73.0f : 0.0f;   /* (BODY: a 127-step move through 127, to 200) */
+        double r, still = 0.0;
+        knobs(kn, 0.0f);
+        for (i = 0; i < 3; i++) {
+            for (c = 0; c < VOX_GLIDE_N; c++)
+                app[c] = lo + 63.5f * (float)i;
+            r = glide_click_run(glot, kn, key, app, VOX_GLIDE_N, 33u, y);
+            still = r > still ? r : still;
+        }
+        for (c = 0; c < VOX_GLIDE_N; c++)
+            app[c] = lo + (w < 3 ? 63.5f + 63.5f * (float)sin(2.0 * 3.141592653589793 * 5.0 * c * CH / 44100.0)
+                                 : (w < 6 ? c / 43 : c) % 2 ? 127.0f : 0.0f);
+        r = glide_click_run(glot, kn, key, app, VOX_GLIDE_N, 33u, y);
+        worst = r / still > worst ? r / still : worst;
+        CHECK(r > 0.0 && still > 0.0 && r <= 1.2 * still, "vox_new: knob %d pattern %d click ratio %.3f, %.3f standing still",
+              key, w / 3, r, still);
+    }
+    printf("vox_new: extremes peak %.3f, F3's largest step %.2f dB, click ratio worst %.2f of the still voice's\n", (double)pk, (double)jump, worst);
 }
 
 /* AIR 0 -> 64 -> 0 mid-note: the switches are click-free and the always-running tracker has the breath's level at
@@ -926,6 +1002,7 @@ int main(int argc, char **argv)
     test_swell(glot);
     test_velocity(glot);
     test_glide_knobs(glot);
+    test_new_knobs(glot);
     test_air_toggle(glot);
     for (air = 0; air < 2; air++)
         for (h = 0; h < 3; h++) {

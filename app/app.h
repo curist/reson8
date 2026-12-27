@@ -42,13 +42,13 @@
 
 /* the store, all in the data area: the panel calibration (the platform's, where every fm1-base firmware keeps it),
  * the user presets at 0xDE000, then NPROJ project slots of PROJ_NOBJ objects each (the settings, then the LZ chunks
- * of the patterns), two 4 KB sectors an object, from 0x9F000 up to 0xC9000. The map, in whole 4 KB sectors (the
+ * of the patterns), pooled, a 4 KB sector a copy, from 0xA3000 up to 0xC9000. The map, in whole 4 KB sectors (the
  * flash's own numbering; docs/superpowers/specs/2026-11-16-packaging-and-flash-design.md 7.1; the full map with its
  * contracts: docs/flash-map.md):
  *
  *   0x00000..0x04000   4   boot head (the bootloader's, unchanged)
- *   0x04000..0x9F000 155   the app area (fm1.toml app_end; was ..0x97000, and ..0x93000 to 2026-12)
- *   0x9F000..0xC9000  42   the store pool (APP_STORE_POOL_*: the eight projects' objects; was 0x97000 until N = 8)
+ *   0x04000..0xA3000 159   the app area (fm1.toml app_end; was ..0x9F000, before it ..0x97000 and ..0x93000)
+ *   0xA3000..0xC9000  38   the store pool (APP_STORE_POOL_*: the eight projects' objects; was 42 from 0x9F000)
  *   0xC9000..0xDC000  19   the hybrid's instruments' first run (APP_RES_BASE / APP_RES_SECTORS: the package's
  *                          resource region; run A; was 27 sectors at 0xC1000 until N = 8), then the
  *                          guitar picks (HBS_FAM_PICK)
@@ -66,7 +66,7 @@
  *
  * The region is two runs: A at APP_RES_BASE and B in USR (APP_RES2_BASE), each with its own commit record and read
  * through plat_res/plat_res_at (base/device/res.c); both records must check. fm1.toml's app_clear_end = 0xC9000
- * erases [app_end, clear) - the new pool - over a valid smaller installed head (spec §5); app.c checks both runs'
+ * erases [app_end, clear) - the new pool - over a valid smaller installed head (2026-12-26-flash-map-n12-design.md §3); app.c checks both runs'
  * own bounds, and nothing else of LOOM-8's is free in the data area */
 #define NPROJ 8                         /* project slots in flash (local fork: upstream 3; the pool below is what they share) */
 #define PROJ_NOSLOT 0xFFu                /* proj_slot of a new project when every slot is taken: SAVE TO gives it one */
@@ -79,19 +79,19 @@ enum { OBJ_PANEL, OBJ_PRESETS, OBJ_PROJ0, OBJ_UP0 = OBJ_PROJ0 + NPROJ * PROJ_NOB
 #define APP_STORE_MAP {[OBJ_PANEL] = 0xDC000u, [OBJ_PRESETS] = 0xDE000u, \
     [OBJ_BLE] = 0xFC000u}              /* OBJ_BLE: the radio's address and pairing, in Felucca's settings pair; the
                                         * projects' are pooled (below), so no entry (storage.c does not read them) */
-/* the projects' objects pooled (fm1-base storage.c, 2026-10-31): 42 sectors from 0x9F000 (was 0x97000 until N = 8)
+/* the projects' objects pooled (fm1-base storage.c, 2026-10-31): 38 sectors from 0xA3000 (was 42 from 0x9F000)
  * for the slots' objects (local fork: eight slots of seven; upstream: 20 sectors for three).
  * Three slots' 21 objects until 0.12 had a pair each
  * (42 sectors, to 0xC0FFF: the map above, kept for that), so a project of a few KB takes two sectors and the slots share
- * the room; eight of them always fit (MEMORY FULL past the room: project.c). The A/B pairs' copies move into the pool at
+ * the room; eight of up to four sectors fit (MEMORY FULL past the room: project.c). The A/B pairs' copies move into the pool at
  * the first boot (st_pool_boot). The pool takes the room the data area has below the instruments' region: the 909 cymbals'
  * resource region, 0xAF000..0xC0FFF (18 sectors), was the last free part and became the pool's on 2026-11-09, so the pool
  * ends exactly where the instruments' region starts and eight four-sector songs fit with room for their next saves
  * (tests/host/store8_test.c) */
 #define APP_STORE_POOL
-#define APP_STORE_POOL_BASE 0x9F000u
-#define APP_STORE_POOL_N 42u
-#define APP_STORE_POOL_OLD 42u
+#define APP_STORE_POOL_BASE 0xA3000u
+#define APP_STORE_POOL_N 38u
+#define APP_STORE_POOL_OLD 38u          /* (as N: past the pool's end is run A, no copy of ours to move in) */
 #define APP_STORE_POOL_OBJ0 OBJ_PROJ0
 #define APP_STORE_POOL_OBJN (NPROJ * PROJ_NOBJ + 2)   /* (and OBJ_UP0, OBJ_UP1) */
 /* up to 0.12 a save wrote every stream object past the packed stream as its format word alone (project.c st_flush:

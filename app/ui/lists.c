@@ -11,7 +11,7 @@ static void ask(const char *q, void (*yes)(void))
     ui.ask = 1;
     ui.ask_yes = yes;
     ui.ask_no = 0;
-    ui.msg_until = plat_ms();
+    ui.msg_until = 0;
 }
 /* The answer: yes runs the operation where the list still is (never closing it first: a refusal keeps the rows it was
  * picked from), then leaves the list as that result and the row it came from say. No only takes the question away: the

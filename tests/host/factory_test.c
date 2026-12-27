@@ -246,7 +246,7 @@ int main(int argc, char **argv)
         {"sour pair", 0, 5},
         {"duck dive", 0, 4},
     };
-    enum { H1_CHORDS = (int)(sizeof chords / sizeof chords[0]), FACTORY_COUNT = 132 + H1_CHORDS + 15 + 8 + 8 + 7 };
+    enum { H1_CHORDS = (int)(sizeof chords / sizeof chords[0]), FACTORY_COUNT = 132 + H1_CHORDS + 15 + 7 + 8 + 8 + 7 };
     /* NPRESETS, spelled with sizeof because this unit links no synth.c (synth.h declares them, the generated header
      * defines the table) */
     int n = (int)(sizeof PRESETS / sizeof PRESETS[0]);
@@ -255,7 +255,7 @@ int main(int argc, char **argv)
          * set's number, which is not its place */
         static const struct { const char *name; int engine, n; } first[] = {
             {"grand", EG_HYBRID, 10}, {"e-piano", EG_PM, 12}, {"reed", EG_PULSE, 17}, {"pulse ld", EG_LOFI, 11},
-            {"aah pad", EG_VOX, 15}, {"frames", EG_FRAMES, 29}, {"moon", EG_H1, 86}};
+            {"aah pad", EG_VOX, 22}, {"frames", EG_FRAMES, 29}, {"moon", EG_H1, 86}};
         static const struct { const char *name; int set; } hyb[] = {
             {"grand", 0}, {"ep200", 6}, {"nylon", 1}, {"steel", 8}, {"bass", 2}, {"harp", 7}, {"violin", 5}, {"cello", 9},
             {"flute", 3}, {"trumpet", 4}};
@@ -431,6 +431,29 @@ int main(int argc, char **argv)
                   p[14]->par[TP_LTYPE] == LT_WAVE && p[14]->par[TP_LSPEED] == 4);
         }
     }
+    {   /* VOX's softer and smaller voices: the bytes their listening rounds chose */
+        static const struct { const char *name; int role; uint8_t mode, e[4], x[4]; } soft[7] = {
+            {"far aah", RL_LEAD, VM_LEGATO, {65, 180, 96, 15}, {0, 35, 9, 4}},
+            {"far choir", RL_PAD, VM_POLY, {65, 180, 96, 15}, {0, 35, 9, 4}},
+            {"low voice", RL_LEAD, VM_LEGATO, {55, 29, 46, 31}, {0, 47, 58, 18}},
+            {"closed hum", RL_LEAD, VM_LEGATO, {26, 117, 39, 17}, {0, 40, 98, 94}},
+            {"murmur", RL_LEAD, VM_LEGATO, {44, 98, 37, 8}, {0, 16, 86, 58}},
+            {"light voice", RL_LEAD, VM_LEGATO, {50, 112, 64, 11}, {0, 24, 0, 0}},
+            {"low swell", RL_PAD, VM_POLY, {24, 128, 61, 8}, {0, 33, 61, 28}}};
+        int ok = n == FACTORY_COUNT, moves = 0;
+        for (k = 0; k < 7; k++) {
+            const preset_t *p = named(soft[k].name);
+            ok &= !strcmp(p->name, soft[k].name) && preset_role(p) == soft[k].role && p->par[TP_ENGINE] == EG_VOX &&
+                  p->par[TP_VMODE] == soft[k].mode && !memcmp(p->par + TP_E1, soft[k].e, 4) && !memcmp(p->par + TP_X1, soft[k].x, 4) &&
+                  p->par[TP_X1] == 0 && p->par[TP_SEND2] >= 49;
+            moves += p->par[TP_LTYPE] != LT_OFF;
+        }
+        check("VOX's seven softer voices: their knobs, no breath, a reverb send", ok);
+        check("the murmur's LFO alone moves one: a free sine on close, 33 and 85",
+              moves == 1 && named("murmur")->par[TP_LTYPE] == LT_WAVE && named("murmur")->par[TP_LDEST] == LD_SYNTH + LD_FREE &&
+              named("murmur")->par[TP_LX] == 7 && named("murmur")->par[TP_LX2] == 1 && named("murmur")->par[TP_LSPEED] == 33 &&
+              named("murmur")->par[TP_LAMT] == 85);
+    }
     {   /* tools/presets/strings.py and chord.py */
         static const struct { const char *name; int role, engine, x1, x2, oct; } added[] = {
             {"ensemble", RL_STRINGS, EG_PULSE, 0, 0, 2},                /* (X1, X2: osc 2 and 3, semitones + 25) */
@@ -455,8 +478,11 @@ int main(int argc, char **argv)
             {"violin", RL_STRINGS, RL_LEAD}, {"cello", RL_STRINGS, RL_LEAD}, {"trumpet", RL_BRASS, RL_LEAD},
             {"wide pad", RL_PAD, RL_STRINGS}, {"ensemble", RL_STRINGS, RL_PAD}, {"pulse stab", RL_STAB, RL_CHORD},
             {"noise perc", RL_PLUCK, RL_DRUM}, {"aah pad", RL_PAD, RL_VOICE}, {"ooh choir", RL_PAD, RL_VOICE},
-            {"monastery", RL_PAD, RL_VOICE}, {"seraph", RL_PAD, RL_VOICE}, {"hum lead", RL_LEAD, RL_VOICE},
-            {"alto", RL_LEAD, RL_VOICE}, {"sour pair", RL_LEAD, RL_STAB}, {"koi bowl", RL_PAD, RL_BELL},
+            {"monastery", RL_PAD, RL_VOICE}, {"seraph", RL_PAD, RL_VOICE}, {"far choir", RL_PAD, RL_VOICE}, {"low swell", RL_PAD, RL_VOICE},
+            {"hum lead", RL_LEAD, RL_VOICE},
+            {"alto", RL_LEAD, RL_VOICE}, {"far aah", RL_LEAD, RL_VOICE}, {"low voice", RL_LEAD, RL_VOICE},
+            {"closed hum", RL_LEAD, RL_VOICE}, {"murmur", RL_LEAD, RL_VOICE}, {"light voice", RL_LEAD, RL_VOICE},
+            {"sour pair", RL_LEAD, RL_STAB}, {"koi bowl", RL_PAD, RL_BELL},
             {"ink erhu", RL_LEAD, RL_STRINGS}, {"theremin", RL_PAD, RL_LEAD},
             {"orbit drift", RL_PAD, RL_STRINGS}};
         const int m = (int)(sizeof two / sizeof two[0]);
@@ -472,7 +498,7 @@ int main(int argc, char **argv)
                 printf("    second role %d: %s\n", at, p->name);
             at++;
         }
-        check("eighteen presets have a second role, each its own", ok && at == m);
+        check("twenty-five presets have a second role, each its own", ok && at == m);
     }
     {   /* the scan envelope: the twelve recipes from the fork's 2026-10-29 round carry an x= (TP_X1, the scan env at
          * the note's start), and no frames preset before them does -- the part of the engine no shipped sound had used

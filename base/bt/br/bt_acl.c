@@ -9,6 +9,7 @@
 #include "bt_sdps.c"                               /* our SDP server: the device reads our record (the AirPods do) */
 #include "bt_avrcp.c"                              /* the least AVRCP: the device's control channel, its volume set */
 #include "bt_avdtp.c"
+#include "../../include/ms_stamp.h"
 
 #ifndef BA_ATTR
 #define BA_ATTR IN_POOL                            /* (where the link's state lives: the pool, or RAM) */
@@ -678,7 +679,7 @@ static void ba_poll(void)
         return;
     if (bp_ssp.init && bp_ssp.st == BTP_AUTHED) {   /* ours done, its authentication of us awaited (bt_ssp.c) */
         if (!ba.auth_ms)
-            ba.auth_ms = fm1_ms | 1u;
+            ba.auth_ms = ms_stamp(fm1_ms);
         else if (fm1_ms - ba.auth_ms >= BA_AUTH_WAIT_MS) {
             con_puts("btpage: the device did not authenticate us: the encryption anyway\r\n");
             btp_i_encrypt(&bp_ssp);

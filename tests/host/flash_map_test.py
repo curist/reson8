@@ -39,7 +39,7 @@ VOX = BUILD / "gen" / "vox_glot.bin"                # the glottal table the buil
 VOX_LEN = VOX.stat().st_size if VOX.exists() else -1
 PICK = ROOT / "tools/hybrid/steel/pick.pcm"
 CAPACITY = 0x100000
-APP_HI = 0x9F000                       # the app area's end (app/fm1.toml app_end, N = 8)
+APP_HI = 0xA3000                       # the app area's end (app/fm1.toml app_end)
 APP_TABLE = 0x4000                     # app_dir_head's address: the app area's JLFS records (flash offset 0x4000)
 REGION = (0xC9000, 19 * 0x1000)        # app.h APP_RES_BASE / APP_RES_SECTORS
 REGION2 = (0xEA000, 18 * 0x1000)       # app.h APP_RES2_BASE / APP_RES2_SECTORS (USR, spec §3)
@@ -133,7 +133,7 @@ def records(flash):
 
 
 # the two descriptors the reset plan is built from: name, address, length, attribute (m-bootloader's meaning)
-VM = ("VM", 0x9F000, 0x2A000, 0x12)        # the store pool: 42 sectors of projects
+VM = ("VM", 0xA3000, 0x26000, 0x12)        # the store pool: 38 sectors of projects
 BTIF = ("BTIF", 0xDE000, 0x2000, 0x92)    # the presets
 
 
@@ -234,7 +234,7 @@ def main():
     check("the package carries flash.bin, ota.bin, res.bin (101) and run B's extra (102)",
           sorted(by_type) == [0, 100, fm1pkg_make.RES_TYPE, fm1pkg_make.XRES_TYPE])
     flash = by_type[0][4]
-    check("its flash image is the built app's, byte for byte (0x0..0x9F000: the app area and the boot head)",
+    check("its flash image is the built app's, byte for byte (0x0..0xA3000: the app area and the boot head)",
           flash == fm1pkg_make.flash_image(bin_path.read_bytes(), fm1pkg_make.KEY, APP_HI) and len(flash) == APP_HI)
 
     # ---- the app area's records: the region's descriptor, and no file in it
@@ -356,7 +356,7 @@ def main():
 
     # ---- the reset plan: its two descriptors by name first (an aggregate range would pass whatever carried them)
     vm, btif = reserved(regions)
-    check("the package declares VM = the store pool: 0x9F000 + 0x2A000 (42 sectors), attribute 0x12", vm == VM)
+    check("the package declares VM = the store pool: 0xA3000 + 0x26000 (38 sectors), attribute 0x12", vm == VM)
     check("the package declares BTIF = the presets: 0xDE000 + 0x2000 (2 sectors), attribute 0x92", btif == BTIF)
     swapped = [dict(r) for r in regions]                     # the check bites: a temporary copy, names swapped
     for r in swapped:
@@ -378,7 +378,7 @@ def main():
           not reserved_ok(before) and
           any(a < REGION[0] + REGION[1] and REGION[0] < b_ for a, b_ in wipe_plan(before, normal)))
     plan = wipe_plan(regions, app_files)
-    check("the wipe plan is the store pool and the presets", plan == [(0x9F000, 0xC9000), (0xDE000, 0xE0000)])
+    check("the wipe plan is the store pool and the presets", plan == [(0xA3000, 0xC9000), (0xDE000, 0xE0000)])
     check("the plan's two ranges are VM's and BTIF's own, in that order",
           vm is not None and btif is not None and
           plan == [(vm[1], vm[1] + vm[2]), (btif[1], btif[1] + btif[2])])

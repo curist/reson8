@@ -415,8 +415,8 @@ int main(void)
         check("int_post: with the scope on the track, the same bits", !memcmp(O[0], O[2], sizeof O[0]));
         synth_scope_track(a, -1);
         for (i = 0; i < 2; i++) {                /* (both sides at a full negative, which the level takes past
-                                                  * the limit, then at a quarter of full, within it) */
-            const uint32_t u = i ? 0x20000000u : 0x80000000u;
+                                                  * the limit, then at an eighth of full, within it) */
+            const uint32_t u = i ? 0x10000000u : 0x80000000u;
             for (d = 0; d < 2; d++)
                 for (j = 0; j < N; j++)
                     memcpy(&synth_host_bus(a, 1, d)[j], &u, 4);

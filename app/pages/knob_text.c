@@ -185,8 +185,12 @@ static void ktp(knob_t *k, int trk, int p)
             int m = p == TP_CUT && (mv.lp == TP_CUT || mv.gp == TP_CUT || mv.mp[0] == TP_CUT || mv.mp[1] == TP_CUT)
                         ? f_floor(mv.tick + 0.5f)    /* (the cutoff's tick is absolute: its own clamp order) */
                         : f_floor((p == mv.lp ? mv.loff : 0.0f) + (p == mv.gp ? mv.goff : 0.0f) + mv_menv(p) + 0.5f);
-            if (p == mv.lp || p == mv.gp || p == mv.mp[0] || p == mv.mp[1])
-                k->mod = 1 + clampi(m + (p == TP_CUT ? 0 : k->live >= 0 ? k->live : k->num), 0, k->max);
+            if (p == mv.lp || p == mv.gp || p == mv.mp[0] || p == mv.mp[1]) {
+                const int own = k->live >= 0 ? k->live : k->num;
+                const int top = k->max > 127 && p == TP_E2 && own <= 127 ? 127 : k->max;   /* (vox's body: the most it is
+                                                  * moved to while its own value is not past 127, synth.c ek_top) */
+                k->mod = 1 + clampi(m + (p == TP_CUT ? 0 : own), 0, top);
+            }
         }
     }
 }

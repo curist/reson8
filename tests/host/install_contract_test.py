@@ -158,13 +158,13 @@ def package_file(folder, a_bytes, b_bytes=None, name="reson8", product=PRODUCT, 
 
 
 RUNS = []      # the subprocesses make's device helper ran (a fake: no MIDI, no install)
-STORE = {}     # the backup the fake writes: {obj: payload}; empty, no file is written
+STORE = {}     # the backup the fake writes: {obj: payload}
 
 
 def fake_run(argv, **kw):
     """fm1_install.py --info, the backup and the install, as a successful run; the backup writes STORE's image"""
     RUNS.append(list(argv))
-    if "backup" in argv and STORE:
+    if "backup" in argv:
         Path(argv[argv.index("backup") + 1]).write_bytes(B.build(sorted(STORE.items()), magic=b"R8BK", version=3))
     return subprocess.CompletedProcess(argv, 0, stdout=IDENTITY if "--info" in argv else "")
 
@@ -498,6 +498,26 @@ def test_publishers(folder):
         pages.SRC = old_src
 
 
+def test_flash_store_too_big(folder):
+    """more saved objects than this build's pool has sectors: refused before installing, as the FM-1 would refuse the
+    restore once the install has erased the store; exactly as many go on, and the end says how to restore"""
+    data = payload()
+    pool = D.store_pool()
+    objs = {2 + i: b"x" for i in range(pool + 1)}
+    objs[1] = b"kits"                                  # (the user kits: not pooled, not counted)
+    objs[2 + pool + 1] = b""                           # (an empty object takes no sector)
+    STORE.update(objs)
+    try:
+        msg = flash(folder, region_file(folder, data), device(FakeLink(data)))
+        assert msg and "nothing installed" in msg and str(pool + 1) in msg and not installed(), (msg, RUNS)
+        del STORE[2]
+        out = io.StringIO()
+        assert flash(folder, region_file(folder, data), device(FakeLink(data)), out) is None
+        assert installed() and "fm1_backup.py restore" in out.getvalue(), out.getvalue()
+    finally:
+        STORE.clear()
+
+
 def main():
     (ROOT / "build/gen").mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="install_contract_", dir=ROOT / "build/gen") as folder:
@@ -517,6 +537,8 @@ def main():
         print("  ok   no res file: fail before installing, naming the file")
         test_flash_warns_newer_store(folder)
         print("  ok   a store of a newer container version (a project, the presets): warned before installing")
+        test_flash_store_too_big(folder)
+        print("  ok   more objects than the pool's sectors: refused before installing; as many: installed")
         test_two_run_strict(folder)
         print("  ok   two-run strict path: one RES_REQ over A+B, installer --no-resources")
         test_two_run_sidecars_required(folder)

@@ -110,13 +110,13 @@ preset 3 grand
 track 3
 spin K1 -9
 wait 60
-expect tag all_1/180
+expect tag all_1/187
 expect bandsees 3 orbit_hole|orbit
 expect bandsees 4 grand|hybrid
 expect bandsees 5 ep200|hybrid
 turn PRESET -1
 wait 60
-expect tag all_180/180
+expect tag all_187/187
 expect bandsees 4 orbit_hole|orbit
 expect bandsees 5 grand|hybrid
 
@@ -168,7 +168,7 @@ trkname 3 foo
 track 4
 track 3
 wait 60
-expect tag all_-/180
+expect tag all_-/187
 expect bandsees 1 quasar|orbit
 expect bandsees 3 orbit_hole|orbit
 expect bandsees 4 grand|hybrid
@@ -179,7 +179,7 @@ mainreset
 turn PRESET 1
 wait 60
 expect maindraws >0
-expect tag all_1/180
+expect tag all_1/187
 expect bandsees 4 grand|hybrid
 expect bandsees 5 ep200|hybrid
 
@@ -192,7 +192,7 @@ usersave 3 64
 track 4
 track 3
 wait 60
-expect tag all_182/182
+expect tag all_189/189
 expect bandsees 3 U1_grand|hybrid
 expect bandsees 4 U64_wwwwwwwwwww|urchin
 expect bandsees 5 grand|hybrid
@@ -224,7 +224,7 @@ mainreset
 sysexfile tests/fixtures/presetpack.syx
 wait 60
 expect maindraws >0
-expect tag all_181/185
+expect tag all_188/192
 
 # ---- a kit: the kits, with no engine; its octave is none. Of no kit's name it is found by its sounds, and lost with them;
 # while they move it is not looked for

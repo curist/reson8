@@ -225,6 +225,20 @@ static void t_table(void)
     add(&t, 0x40, 0x54, 1, 0, 0, 22500);
     n = listed(&t, idx);
     check("... and after 2 s unheard the oldest listed one gives its place", n == 8u && t.e[idx[7]].addr[0] == 0x54u);
+    /* a full table across the 32-bit clock's wrap: the oldest is the one heard longest ago, not the least stamp */
+    for (n = 0; n < 2u; n++) {                   /* 0: unconfirmed ones; 1: listed ones */
+        uint32_t left = 0;
+        ble_scan_clear(&t);
+        for (k = 0; k < BLE_SCAN_N; k++)         /* 4 before the wrap (the first the oldest), 4 after */
+            add(&t, 0x40, (uint8_t)(0x60 + k), (int)n, 0, 0, 0xFFFFF000u + k * 0x400u);
+        add(&t, 0x40, 0x70, 1, 0, 0, 0x2000u);
+        for (k = 0; k < BLE_SCAN_N; k++)
+            left += t.e[k].used && t.e[k].addr[0] == 0x60u;
+        for (k = 0; k < BLE_SCAN_N; k++)
+            left += 2u * (t.e[k].used && t.e[k].addr[0] == 0x70u);
+        check(n ? "full across the wrap: the listed one heard longest ago gives its place"
+                : "full across the wrap: the unconfirmed one heard longest ago gives its slot", left == 2u);
+    }
 }
 
 static void t_bars(void)

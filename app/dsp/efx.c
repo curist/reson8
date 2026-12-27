@@ -772,8 +772,10 @@ __attribute__((noinline)) int efx_slot_need(const efx_slot_t *s, int place)   /*
 {
     if (s->ef == EF_DELAY)                        /* (fx.c's own arithmetic: the fine is part of the ask, and the extras'
                                                    * rooms while they are on -- smear's too while the run it holds is laid
-                                                   * out for it, so a line never grows past what the layout gives) */
-        return need_blocks(dl_bytes(s->knob[0], s->xt[0], s->xt[2], s->xt[3] || (s->dsm && s->nb > 0), place));
+                                                   * out for it, so a line never grows past what the layout gives; a
+                                                   * run a load's reset took back has no room to keep) */
+        return need_blocks(dl_bytes(s->knob[0], s->xt[0], s->xt[2], s->xt[3] || (s->dsm && s->nb > 0 && s->gen == efx_gen),
+                                    place));
     return efx_need(s->ef, s->mode, place);
 }
 int efx_slot_voice(const efx_slot_t *s)
@@ -1059,8 +1061,7 @@ void efx_slot_alloc(efx_slot_t *s, int place)
     int need, at, w;
     if (s->run_ef != EF_OFF && (s->nb <= 0 || s->gen == efx_gen))
         return;                                   /* (a running effect keeps its run till it has faded: efx_slot_run) */
-    need = efx_slot_need(s, place);               /* (before the revoke: a delay's smear room is asked for while the run
-                                                   * it holds has it) */
+    need = efx_slot_need(s, place);
     if (s->run_ef != EF_OFF)
         slot_revoke(s);                           /* (the pool started over: the run is not the slot's any more -- the
                                                    * reset gave every mark away -- so it lets go here, in the claim
