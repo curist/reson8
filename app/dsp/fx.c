@@ -64,21 +64,21 @@ static void zero16(int16_t *b, int32_t n);
 #define FX_RESTS(is) (is)
 #endif
 
-const char *const FXT_NAME[NFXT] = {"chorus", "delay", "lofi", "phaser", "reverb"};
-const char *const RV_NAME[NRV] = {"plate", "PSX room", "PSX studio S", "PSX studio M", "PSX studio L",
+NAMES(FXT_NAME, NFXT, "chorus", "delay", "lofi", "phaser", "reverb");
+NAMES(RV_NAME, NRV, "plate", "PSX room", "PSX studio S", "PSX studio M", "PSX studio L",
                                   "PSX hall", "PSX half echo", "PSX space echo", "PSX chaos echo", "PSX one echo",
-                                  "lush", "shimmer", "lush S"};   /* the console's nine are the PlayStation's SPU presets:
+                                  "lush", "shimmer", "lush S");   /* the console's nine are the PlayStation's SPU presets:
                                                   * named for the machine that had them, since "hall" alone said
                                                   * nothing; shimmer and lush S upstream's (LOOM feebbd13, 1fb8d33b) */
 const uint8_t RV_ORDER[NRV] = {RV_LUSH_S, RV_ROOM, RV_STUDIO_S, RV_STUDIO_M, RV_STUDIO_L, RV_HALL, RV_HALF_ECHO,
                                RV_SPACE_ECHO, RV_CHAOS_ECHO, RV_ECHO_ONE, RV_LUSH, RV_SHIMMER, RV_PLATE};   /* (fx.h:
                                                   * LOOM e1bbf4ea's, efx.h RV_ORDER) */
-static const char *const FXT_KNOB[NFXT][4] = {
-    {"rate", "depth", "feedback", "width"}, {"time", "fine", "repeats", "tone"},
-    {"rate", "bits", "smooth", "width"},    {"freq", "depth", "rate", "feedback"},
-    {"size", "motion", "tone", "damp"},
+static const name_t FXT_KNOB[NFXT][4] = {
+    {NM(rate), NM(depth), NM(feedback), NM(width)}, {NM(time), NM(fine), NM(repeats), NM(tone)},
+    {NM(rate), NM(bits), NM(smooth), NM(width)},    {NM(frequency), NM(depth), NM(rate), NM(feedback)},
+    {NM(size), NM(motion), NM(tone), NM(damp)},
 };
-static const char *const SPU_KNOB[4] = {"size", "decay", "tone", "damp"};
+NAMES_H(SPU_KNOB, 4, "size", "decay", "tone", "damp");
 /* the defaults, 0..127 (what each gives: fx_derive's mappings) */
 const uint8_t FXT_DEFAULT[NFXT][4] = {
     {50, 86, 20, 127},                        /* chorus      0.33 Hz, +-5.5 ms, feedback 0.11, fully wide */
@@ -90,18 +90,18 @@ const uint8_t FXT_DEFAULT[NFXT][4] = {
 const uint8_t RV_SPU_DEFAULT[4] = {127, 64, 64, 0};   /* the console's sizes, its decay, flat, its own filter */
 const uint8_t RV_LUSH_DEFAULT[4] = {64, 64, 56, 48};  /* (fx.h) */
 
-const char *fx_pick_name(int pick)
+text_t fx_pick_name(int pick)
 {
     int t = fx_pick_type(pick);
-    return t == FXT_REVERB ? RV_NAME[fx_pick_mode(pick)] : FXT_NAME[t];
+    return t == FXT_REVERB ? nm_at(RV_NAME, (uint32_t)fx_pick_mode(pick)) : nm_at(FXT_NAME, (uint32_t)t);
 }
-const char *fx_knob_name(int pick, int k)
+text_t fx_knob_name(int pick, int k)
 {
     int t = fx_pick_type(pick);
     k &= 3;
     if (t == FXT_REVERB && fx_pick_mode(pick) == RV_SHIMMER && k == 3)
-        return "shimmer";                     /* (its fourth knob: the octaves fed back; its damping fixed) */
-    return t == FXT_REVERB && fx_pick_mode(pick) != RV_PLATE ? SPU_KNOB[k] : FXT_KNOB[t][k];
+        return T(shimmer);                    /* (its fourth knob: the octaves fed back; its damping fixed) */
+    return t == FXT_REVERB && fx_pick_mode(pick) != RV_PLATE ? nm_at(SPU_KNOB, (uint32_t)k) : TXT(FXT_KNOB[t][k]);
 }
 uint8_t fx_knob_def(int pick, int k)
 {
@@ -1492,10 +1492,10 @@ static __attribute__((noinline)) void wet_tone(const fxslot_t *f, float *lo, flo
     *hi = fm_flush(h);
 }
 
+static const float fx_none[SUB];              /* (a piece of silence: a send's combs, y comes in late; an empty dry pair) */
 static __attribute__((noinline)) void do_reverb(fxslot_t *f, const float *x, float *ol, float *orr, int m, int any,
                                                 int lag)
 {
-    static const float none[SUB];             /* (a send's combs: y comes in late) */
     float wv[4], dd[4], y[SUB], v[4][SUB], hp = f->rhp;
     int c, i;
     int16_t *b = f->rv;
@@ -1514,7 +1514,7 @@ static __attribute__((noinline)) void do_reverb(fxslot_t *f, const float *x, flo
                  f->cd[c]) / (float)m;
     for (c = 0; c < 4; b += RV_CAP[c++]) {
         const int32_t p = f->cpos[c];
-        rv_comb(f, c, b, dd[c], lag ? none : y, v[c], m);
+        rv_comb(f, c, b, dd[c], lag ? fx_none : y, v[c], m);
         if (lag)
             rv_late(b, RV_CAP[c], p, y, m, lag);
     }
@@ -2087,7 +2087,6 @@ void fx_process(fxslot_t *f, const float *in, float *out_l, float *out_r, uint32
 }
 /* the kernels on a source: a mono block (in) or, for a place that carries a dry pair, the pair's middle (l, r)
  * -- fx_process_lag and fx_process_bus; the wet is added into out_l / out_r */
-static const float fx_none[SUB];              /* (a piece of silence) */
 /* whether m samples hold a sound (a zero of either sign is none), four a turn */
 static inline int fx_heard(const float *x, int m)
 {
@@ -2180,10 +2179,10 @@ int fx_awake(const fxslot_t *f)
 /* ================================================================ master === */
 /* the master's knob names, short enough for the knob strip: percussion, melodic, compressor
  * and pump are perc, mel, comp, pump; then the out page's list */
-const char *const MS_NAME[NMS] = {"low", "mid", "high", "drive", "effect", "knob 1", "knob 2", "mix",
-                                  "drums", "melodic", "comp", "pump", "pump by", "release", "accent", "level",
-                                  "knob 3", "extra 1", "extra 2", "extra 3", "extra 4",
-                                  "drums", "melodic", "mix", "res"};
+const name_t MS_NAME[NMS] = {NM(low), NM(mid), NM(high), NM(drive), NM(effect), NM(knob_1), NM(knob_2), NM(mix),
+                                  NM(drums), NM(melodic), NM(comp), NM(pump), NM(pump_by), NM(release), NM(accent), NM(level),
+                                  NM(knob_3), NM(extra_1), NM(extra_2), NM(extra_3), NM(extra_4),
+                                  NM(drums), NM(melodic), NM(mix), NM(reso)};
 
 typedef struct { float b0, b1, b2, a1, a2; } biq_t;
 typedef struct { float x1, x2, y1, y2; } biqs_t;
@@ -3328,12 +3327,12 @@ void master_process_core(master_t *m, float *perc_l, float *perc_r, float *mel_l
 
 /* the riser (a song slot's RISE and TAIL, seq.c riser_plan; LOOM eedb878, engine.c's there): noise through a band-pass,
  * rising evenly in dB (-40 to 0) and in pitch (250 Hz to 12 kHz) to the slot's start, then its tail falling to silence
- * with the band closing; into the melodic bus (after its filter) and, rising with it, FX II. Its place in the rise or
+ * with the band closing; into the melodic bus (after its filter) and, rising with it, FX 2. Its place in the rise or
  * tail (at of len_six sixteenths, six samples a sixteenth) runs on by the samples and is held to the sequencer's
  * sixteenth; the band's coefficients every 16 samples. A tail only after a rise. In the RAM code (size_fns.py RAM_DSP):
  * from engine.c's -Os flash it cost 2.1 points on unit 1 (harbor, a riser throughout) */
 #define RS_LEVEL 0.35f                                    /* its top, into the melodic bus */
-#define RS_SEND 0.5f                                      /* into FX II at its top */
+#define RS_SEND 0.5f                                      /* into FX 2 at its top */
 void fx_riser(fx_riser_t *rs, int kind, uint32_t at, uint32_t len_six, float six, float *l, float *r, float *snd, uint32_t n)
 {
     uint32_t i, j;

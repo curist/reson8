@@ -9,14 +9,14 @@ static void mod_edited(void)                     /* a lane's values or kind, the
 }
 static void mod_set_shape(int l, int sh)         /* lane l (a pool index): its shape (LS_*) */
 {
-    static const char *const SAY[NLS] = {"STEP", "RAMP", "SLOW START", "SLOW END", "SMOOTH"};   /* (pages/mod_lanes.c LANE_SHAPE_NAME) */
+    NAMES_H(LANE_SHAPE_SAY, NLS, "STEP", "RAMP", "SLOW START", "SLOW END", "SMOOTH");   /* (pages/mod_lanes.c LANE_SHAPE_NAME) */
     char t[MOD_NAME];
     if (sh < 0 || sh >= NLS || lane_shape(&pats.lane[l]) == sh)
         return;
     undo_mod(lane_mod_pat(&pats.lane[l]), 1, UNDO_RUN_MS);   /* (ours, S22) */
     pats.lane[l].pat = (uint8_t)((pats.lane[l].pat & ~(LANE_GLIDE | LANE_SHAPE)) | lane_shape_bits(sh));
     mod_tgt_name(lane_mod_tgt(&pats.lane[l]), pats.lane[l].param, t);
-    say(SAY[sh], t);
+    say(nm_at(LANE_SHAPE_SAY, sh), t);
     mod_edited();
 }
 /* nudge one step st of MOD lane l by e (allocating its page lane if needed); 0 if pool full */
@@ -27,7 +27,7 @@ static int mod_step_nudge(int l, int st, int32_t e)
     const int j = mlpgw(l, st);
     int v;
     if (j < 0) {
-        say_no_bb(S_NO_LANE_LEFT, S_CLEAR_LOCKS_FIRST);
+        say_no(S_NO_LANE_LEFT, S_CLEAR_LOCKS_FIRST);
         return 0;
     }
     v = pats.lane[j].val[LV(st)] == LOCK_NONE ? mod_val(tg, p) : pats.lane[j].val[LV(st)];
@@ -86,7 +86,7 @@ static void mod_knob(int k, int32_t e)
             return;
         if (!(seq.rec && playing())) {           /* (setting a value, not playing the parameter) */
             if ((st = mod_tap_step(l)) < 0) {
-                say_no_bb(S_HOLD_A_STEP, S_OR_TAP_ONE_FIRST);
+                say_no(S_HOLD_A_STEP, S_OR_TAP_ONE_FIRST);
                 return;
             }
             undo_mod(pt, 1, UNDO_RUN_MS);        /* (ours, S22) */
@@ -142,7 +142,7 @@ static void mod_step_tap(int w)
     char a[16], t[32];
     lane_t *L;
     if (l < 0) {
-        say_no_bb(S_NO_LANE, S_PRESS_SEL_TO_ADD_ONE);
+        say_no(S_NO_LANE, S_PRESS_SEL_TO_ADD_ONE);
         return;
     }
     if (st >= md_len(&pats.mod[mod_pat_now()]))
@@ -151,21 +151,21 @@ static void mod_step_tap(int w)
     L = &pats.lane[l];
     ui.mod_tap = (uint16_t)(st + 1);              /* (KNOB 4 sets its value from here: mod_knob) */
     ui.mod_tap_l = (uint8_t)(l + 1);
-    num_s((uint32_t)st + 1u, bpe_cat(a, S_STEP_4));
+    num_s((uint32_t)st + 1u, s_cat(a, S_STEP_4));
     if (mval(l, st) != LOCK_NONE) {
         pats.lane[mlpg(l, st)].val[LV(st)] = LOCK_NONE;
-        say_sb(a, S_VALUE_CLEARED);
+        say(a, S_VALUE_CLEARED);
     } else {
         knob_t kv0;
         const int j = mlpgw(l, st);
         if (j < 0) {
-            say_no_bb(S_NO_LANE_LEFT, S_CLEAR_LOCKS_FIRST);
+            say_no(S_NO_LANE_LEFT, S_CLEAR_LOCKS_FIRST);
             return;
         }
         memset(&kv0, 0, sizeof kv0);
         pats.lane[j].val[LV(st)] = (uint8_t)mod_val(lane_mod_tgt(L), L->param);
         mod_knob_v(&kv0, lane_mod_tgt(L), L->param, pats.lane[j].val[LV(st)]);
-        s_cat(bpe_cat(s_cat(t, kv0.name ? kv0.name : ""), S_LIT), kv0.val);
+        s_cat(s_cat(s_cat(t, kv0.name ? kv0.name : TXT(NM_BLANK)), S_LIT), kv0.val);
         say(a, t);
     }
     mod_edited();
@@ -182,7 +182,7 @@ static void mod_clear_held(void)                 /* SEL with steps held: their v
                 pats.lane[mlpg(l, step_shown(i))].val[LV(step_shown(i))] = LOCK_NONE;
     ui.in.held_used = 1;
     mod_edited();
-    say_bb(S_CLEARED, S_STEP_VALUES);
+    say(S_CLEARED, S_STEP_VALUES);
 }
 /* REMOVE LANE and CLEAR LANE: the lane picked gone, or (wipe) its values, every page's. 0: none picked. (noinline: in
  * action_run it took that function's jump table past its two-byte entries, 250 B) */
@@ -198,7 +198,7 @@ static __attribute__((noinline)) int mod_lane_gone(int wipe)
     if (!wipe && ui.mod_lane)
         ui.mod_lane--;
     mod_edited();
-    say_bs(wipe ? S_CLEARED : S_REMOVED, t);
+    say(wipe ? S_CLEARED : S_REMOVED, t);
     return 1;
 }
 static int mod_row_lane(void)                    /* the SEL list's row picked: which of the pattern's lanes */
@@ -227,7 +227,7 @@ static int mod_retarget(int l, int tg, int p)
     }
     mod_edited();
     mod_tgt_name(tg, p, t);
-    say_bs(S_TARGET, t);
+    say(S_TARGET, t);
     return 1;
 }
 /* target tg's first knob on its pages [from, from + np) (of pl) a lane can take that no lane of the pattern has: its
@@ -290,11 +290,11 @@ static int mod_add(int tg, int p)
     char t[MOD_NAME];
     if (!had && mod_lanes(pats.lane, pt, ix) >= NMODL) {   /* (ours, S22: mod_lane_add's two refusals, before the
                                                   * stage: -2, then the pool's -1) */
-        say_no_bb(S_EIGHT_LANES, S_A_PATTERN_S_MOST);   /* (ours: upstream's "the most per pattern" is wider than our header) */
+        say_no(S_EIGHT_LANES, S_A_PATTERN_S_MOST);   /* (ours: upstream's "the most per pattern" is wider than our header) */
         return 0;
     }
     if (!had && lane_count(pats.lane) >= NLANE) {
-        say_no_bb(S_LANES_FULL, S_96_LOCKS_AND_LANES);   /* (ours: upstream's "... at most" is wider than our header) */
+        say_no(S_LANES_FULL, S_96_LOCKS_AND_LANES);   /* (ours: upstream's "... at most" is wider than our header) */
         return 0;
     }
     undo_mod(pt, 1, UNDO_RUN_MS);                /* (ours, S22) */
@@ -303,7 +303,7 @@ static int mod_add(int tg, int p)
         return 0;
     mod_select_lane(l);
     mod_tgt_name(tg, p, t);
-    say_bs(S_LANE_ADDED, t);
+    say(S_LANE_ADDED, t);
     mark_dirty();
     return 1;
 }
@@ -315,7 +315,7 @@ static int mod_learned(int tg, int p)            /* LEARN armed, a knob turned b
     ui.mod_learn = 0;
     if (!mod_target_ok(tg, p))
         return 0;
-    if (re ? l >= 0 && (mod_retarget(l, tg, p) || (say_no_bb(S_ALREADY_A_LANE, S_ON_THAT_KNOB), 0)) : mod_add(tg, p)) {   /* (back to the Lanes page, the lane picked) */
+    if (re ? l >= 0 && (mod_retarget(l, tg, p) || (say_no(S_ALREADY_A_LANE, S_ON_THAT_KNOB), 0)) : mod_add(tg, p)) {   /* (back to the Lanes page, the lane picked) */
         uint8_t keep = ui.mod_lane;
         track_select(AUX_MOD);
         if (ui.page != P_MOD)                    /* (ours, beside #54) the page it was turned on, which ALGORITHM past the

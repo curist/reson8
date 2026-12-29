@@ -7,8 +7,9 @@
  * whose body is the patterns, lanes, scenes and song (~64 KB, mostly empty steps) packed across the
  * slot's other six objects, the arena. Object 0's header carries the arena's raw length and CRC, so a
  * stream torn by a power cut between two objects, or one that does not unpack, is never loaded as
- * garbage: the arena objects' previous copies (storage.c keeps two) are tried instead, which give the
- * save before; only when no mix of copies checks out, the defaults. A save packs once to measure
+ * garbage. The store passes over arena objects whose save never reached object 0 (app.h
+ * APP_STORE_POOL_COMMIT), so a save cut off gives the save before; a stream that does not check out all the
+ * same is tried from the objects' previous copies; only when no mix of copies does, the defaults. A save packs once to measure
  * (nothing is written if it would not fit: "MEMORY FULL") and once to write, writes the arena first and
  * object 0 last — the commit point — and an object whose bytes did not change is not written again.
  *
@@ -17,9 +18,9 @@
  * not know are inline ones, and they survive a save (written: kept_sections, from the object the project came
  * from).
  *
- * Aux tracks keep their settings in the same par[] as the instruments: FX I / II: TP_ENGINE the effect (the catalog's
+ * Aux tracks keep their settings in the same par[] as the instruments: FX 1 / 2: TP_ENGINE the effect (the catalog's
  * id, efx.h EF_*) and TP_FXMODE its reverb mode (together fx.h's one pick, synth.h fx_pick_stored), TP_E1..E4 its four
- * knobs, TP_FENV its high-pass, TP_CUT its low-pass, TP_LEVEL the return, TP_SEND2 of FX I its feed into FX II; BRAIN:
+ * knobs, TP_FENV its high-pass, TP_CUT its low-pass, TP_LEVEL the return, TP_SEND2 of FX 1 its feed into FX 2; BRAIN:
  * TP_E1..E4 mode, key, scale, degree; PUNCH: TP_E1 latch; a track's Insert 2: TP_I2EF .. TP_I2X4 (the section CT_SLOT,
  * below).
  * Part of the unity build, after app.h and engine.h. */
@@ -29,7 +30,6 @@
 #include "dsp/drumline.h"
 #include "lz.c"
 #include "container.h"
-#include "pool_keep.h"
 
 settings_t proj CR_PROJ;
 __attribute__((aligned(4))) uint8_t proj_par[NALLTRK][NTP] PLAT_POOL;
@@ -168,53 +168,20 @@ static struct {
 
 /* ---- defaults ------------------------------------------------------------------------------- */
 
-#if FM1B_RES
-/* the factory presets (synth.h preset_at): the region's run B holds them all (tools/gen_presets.py --region,
- * gen_instruments.py --presets), taken only whole, this build's length and CRC (instruments.c instr_presets); without
- * them -- no region, a damaged one or another build's -- each engine's first is built in (presets_fallback.h), at its
- * own index, and every other index answers 0: PRESETS steps over the few there, a new project's band keeps the piano
- * where its preset is missing. presets_find runs on the main loop alone: at boot before the project loads, and again
- * in app_ui_init (a resource write ends there); no interrupt reads a preset */
-#include "presets_fallback.h"                       /* build/app/gen: NPRESETS_CORE, PRESETS_CORE_AT, PRESETS_CORE */
-static const preset_t *pres_tab;                    /* the region's, or 0: the built-in few */
-void presets_find(void)
-{
-    pres_tab = (const preset_t *)(const void *)instr_presets(PRESETS_LEN, PRESETS_CRC);
-}
-const preset_t *preset_at(int k)
-{
-    if (k < 0 || k >= NPRESETS)
-        return 0;
-    if (pres_tab)
-        return &pres_tab[k];
-    for (uint32_t i = 0; i < NPRESETS_CORE; i++)
-        if (PRESETS_CORE_AT[i] == k)
-            return &PRESETS_CORE[i];
-    return 0;
-}
-int preset_first(int engine)
-{
-    for (int i = 0; i < NPRESETS; i++)
-        if (preset_at(i) && preset_at(i)->par[TP_ENGINE] == engine)
-            return i;
-    return -1;
-}
-#endif
-
 static void apply_preset(trk_t *t, int k)
 {
-    const preset_t *pr = preset_at(k);           /* (0: none, or not in this build's set: the track keeps its sound) */
+    preset_t pr;
     int i;
-    if (!pr)
+    if (!preset_get(k, &pr))                     /* (none, or not in this build's set: the track keeps its sound) */
         return;
     for (i = 0; i < NTP_SOUND; i++)
-        t->par[i] = pr->par[i];
+        t->par[i] = pr.par[i];
     slot1_defaults(t->par);                      /* (Insert 1's six at its effect's defaults, as ui/sound.c load_preset) */
     t->par[TP_O2FINE] = 64;
     t->par[TP_HPF] = 0;                          /* a preset is the sound: no low cut (as ui/sound.c load_preset) */
     menv_defaults(t->par);                       /* and no mod envelopes */
-    for (i = 0; i < NAME_LEN - 1 && pr->name[i]; i++)
-        t->name[i] = pr->name[i];
+    for (i = 0; i < NAME_LEN - 1 && pr.name[i]; i++)
+        t->name[i] = pr.name[i];
     t->name[i] = 0;
 }
 
@@ -222,12 +189,12 @@ static int preset_named(int engine, const char *word)   /* the engine's first pr
 {
     int k, first = preset_first(engine);
     for (k = 0; k < NPRESETS; k++) {
-        const preset_t *pr = preset_at(k);
-        const char *n, *w;
+        char n[PRESET_NAME];
+        const char *w;
         int j;
-        if (!pr || pr->par[TP_ENGINE] != engine)
+        if (preset_eg(k) != engine)
             continue;
-        n = pr->name;
+        preset_text(k, n);
         for (j = 0; n[j]; j++) {
             int m = 0;
             for (w = word; w[m] && n[j + m]; m++) {
@@ -244,8 +211,10 @@ static int preset_named(int engine, const char *word)   /* the engine's first pr
     return first;
 }
 
-static void set_name(trk_t *t, const char *s)
+static void set_name(trk_t *t, text_in name)
 {
+    char u[TXT_MAX];
+    const char *s = txt(name, u);
     int i;
     for (i = 0; i < NAME_LEN - 1 && s[i]; i++)
         t->name[i] = s[i];
@@ -283,9 +252,9 @@ static void aux_defaults(void)
     set_name(&proj.trk[AUX_PUNCH], "throws");
     set_name(&proj.trk[AUX_FX1], "delay");
     set_name(&proj.trk[AUX_FX2], "reverb");
-    /* the notebook's default project: FX I a delay, FX II the lush S reverb (LOOM e1bbf4ea; lush until 2026-12-18), each
-     * with its printed defaults (fx.h FXT_DEFAULT, RV_LUSH_DEFAULT: lush S's the same four); the FX I track's second
-     * send feeds its return into FX II. The two bytes a project keeps: the catalog's id, and the reverb's mode (fx.h's
+    /* the notebook's default project: FX 1 a delay, FX 2 the lush S reverb (LOOM e1bbf4ea; lush until 2026-12-18), each
+     * with its printed defaults (fx.h FXT_DEFAULT, RV_LUSH_DEFAULT: lush S's the same four); the FX 1 track's second
+     * send feeds its return into FX 2. The two bytes a project keeps: the catalog's id, and the reverb's mode (fx.h's
      * one pick, split: efx_pick, fx_pick_stored) */
     proj.trk[AUX_FX1].par[TP_ENGINE] = EF_DELAY;
     proj.trk[AUX_FX2].par[TP_ENGINE] = EF_REVERB;
@@ -317,8 +286,8 @@ uint32_t project_random_sound(int t, int role, uint32_t r)
     if (!r)
         r = 0x9E3779B9u;
     for (int k = 0; k < NPRESETS; k++) {                 /* reservoir: one of the matching presets, evenly */
-        const preset_t *pr = preset_at(k);
-        if (!pr || !(role < 0 ? (int)(ROLES[t - 1] >> preset_role(pr) & 1u) : preset_has(pr, role)))
+        const int roles = preset_roles(k);
+        if (preset_eg(k) < 0 || !(role < 0 ? (int)(ROLES[t - 1] >> role_main(roles) & 1u) : role_has(roles, role)))
             continue;
         n++;
         r ^= r << 13, r ^= r >> 17, r ^= r << 5;
@@ -382,7 +351,9 @@ uint8_t project_master_def(int m)
                                      [MS_DFILT] = MS_FILT_OFF, [MS_MELF] = MS_FILT_OFF, [MS_MFILT] = MS_FILT_OFF, [MS_FRES] = 0};
     return m >= 0 && m < NMS ? DEF[m] : 0;
 }
-void project_defaults(void)
+/* a project with no band yet: the kit, seven pianos, the mix, the sends. What a load is laid over (a band's mix must not
+ * show through what a section lacks) and what a band goes on */
+void project_blank(void)
 {
     static const uint8_t ORDER[NTRK] = {EG_DRUMLINE, EG_HYBRID, EG_HYBRID, EG_HYBRID, EG_HYBRID, EG_HYBRID,
                                         EG_HYBRID, EG_HYBRID};
@@ -434,10 +405,11 @@ void project_defaults(void)
             apply_preset(tr, preset_first(ORDER[t]));
         }
         if (!tr->name[0])
-            set_name(tr, EG_NAME[ORDER[t]]);
+            set_name(tr, nm_at(EG_NAME, ORDER[t]));
         tr->par[TP_ENGINE] = ORDER[t];                    /* (a preset carries its engine; the kit keeps its own) */
         tr->par[TP_BRAIN] = t ? 1 : 0;                    /* the melodic tracks follow the brain from the start
                                                            * (the notebook: "several tracks are routed by default") */
+        tr->wv_plays = (ARP_STEPS - 1) << 4;              /* (the arp's STEPS) */
         tr->par[TP_CHAN] = 1;                             /* MIDI OUT on: track N's notes on channel N
                                                            * (with Setup's NOTES) */
     }
@@ -479,7 +451,7 @@ void kit_models_fix(uint8_t *p)
  * pan, play mode and the key's decay where they are not 64, one-shot and 127; upstream LOOM 779eb444) */
 #include "kits.h"
 #define NFKITS (1 + NGKITS)
-static const char *kit_name(int k) { return k == 0 ? "Loom" : GKIT_NAME[k - 1]; }
+static text_t kit_name(int k) { return k == 0 ? T(Loom) : nm_at(GKIT_NAME, k - 1); }
 void kit_factory_sound(int k, uint8_t *par)
 {
     sound_default(par, EG_DRUMLINE);
@@ -501,7 +473,7 @@ void kit_factory_sound(int k, uint8_t *par)
 }
 
 /* a new project's band (docs/superpowers/specs/2026-11-18-new-project-bands-design.md): T1 a factory kit, T2..T8
- * factory presets (T2 always the hybrid), each track's mix where the band sets it. tools/bands.py names them,
+ * factory presets, each track's mix where the band sets it. tools/bands.py names them,
  * tools/gen_bands.py resolves the names into PROJ_BANDS (build/gen/bands.h) and refuses a typo */
 typedef struct {
     const char *name;
@@ -520,12 +492,12 @@ int project_band_pick(uint32_t seed, int last)
     return b;
 }
 
-/* band b over a project just made by project_defaults: the kit as the SELECT list loads it (its sound, keys and drum
+/* band b over a project just made by project_blank: the kit as the SELECT list loads it (its sound, keys and drum
  * filter envelopes, its name; the track's mix, players and MIDI OUT stay), the presets with their own voice modes, then the band's mix */
 void project_band_apply(int b)
 {
     static const uint8_t MIXP[4] = {TP_LEVEL, TP_PAN, TP_SEND1, TP_SEND2};
-    const proj_band_t *pb = &PROJ_BANDS[(unsigned)b % NPROJ_BANDS];
+    const proj_band_t *pb = &PROJ_BANDS[(unsigned)b % NPROJ_BANDS_ALL];
     trk_t *kit = &proj.trk[0];
     uint8_t par[NTP];
     kit_factory_sound(pb->kit, par);
@@ -544,6 +516,14 @@ void project_band_apply(int b)
             if (v[k][t] != 0xFF)
                 proj.trk[t].par[MIXP[k]] = v[k][t];
     }
+}
+
+/* the project with nothing to load: the recipe's first band, RESON-8's own. An empty FM-1 starts on it, and a load that
+ * is refused leaves it */
+void project_defaults(void)
+{
+    project_blank();
+    project_band_apply(0);
 }
 
 static int settings_valid(settings_t *s)
@@ -590,7 +570,7 @@ static int settings_valid(settings_t *s)
 
 /* the top of an aux track's parameter p as its knob holds it, from 0: the conductor's Engine page (key, scale, link
  * off/T1-T8, SNAP), its Follow page (off/T1-T8) and the shared LFO's page (shape, target: their lists; rate and amount
- * the byte's), THROW's and WEAVE's latch; any other (an effect track's, FX I's and FX II's) 127, set_tp's byte. The
+ * the byte's), THROW's and WEAVE's latch; any other (an effect track's, FX 1's and FX 2's) 127, set_tp's byte. The
  * one table: the knobs' turns (ui/knobs.c aux_knob, glfo_knob, throws_knob), set_tp (every writer's own clamp, the host's
  * knob command and a slot page's values included) and lock_range both read it (tools/lint_lock_ranges.py) */
 static int aux_top(int t, int p)
@@ -618,30 +598,56 @@ static int aux_top(int t, int p)
         }
     return (t == AUX_PUNCH || t == AUX_WEAVE) && p == TP_E1 ? 1 : 127;
 }
-/* the range a lock on track t's parameter p is held to (the load, the lock editor, a paste): an instrument's from
- * tp_info_par (its engine, player and LFO type), an aux track's (the conductor, the throws, FX I, FX II, WEAVE) 0 to
- * its knob's top (aux_top). tp_info_par reads an instrument's par: an effect track's TP_ENGINE is a catalog id it takes
- * for an engine number, and it ranged FX I's delay time by the hybrid's set list; the conductor's key was held to
- * 0..127 where its knob stops at B (tools/lint_lock_ranges.py) */
+/* the range a lock on track t's parameter p is held to (the load, a paste, a MOD lane): an instrument's from tp_info_par,
+ * an aux track's (the conductor, the throws, FX 1, FX 2, WEAVE) 0 to its knob's top (aux_top). tp_info_par reads an
+ * instrument's par: an effect track's TP_ENGINE is a catalog id it takes for an engine number, and it ranged FX 1's
+ * delay time by the hybrid's set list; the conductor's key was held to 0..127 where its knob stops at B
+ * (tools/lint_lock_ranges.py). Where a parameter's range hangs on another a step can lock too, the step's own decides
+ * what the value means, not the track's (LOOM f062895f for the players): the widest of them holds a saved lock whatever
+ * the track is set to now, the lock editor offers the shown knob's own (ui/steps_rec.c lock_knob), and what plays or draws
+ * one past its own list reads it as none or as another of that list, never past its end. Those are a player's settings, the LFO's by its type and target, and a kit key's
+ * knobs by its model (tests/scenarios/lock_ranges.xy tries every parameter of every engine) */
+_Static_assert(NLT <= NPL, "lock_range's one loop tries every player and every LFO type");
 static void lock_range(int t, int p, int *lo, int *hi)
 {
-    const tp_info_t *in = t < NTRK ? tp_info_par(p, proj.trk[t].par) : 0;
+    const tp_info_t *in = t >= NTRK ? 0 : tp_dkey(p) >= 0 ? tp_info(p, EG_DRUMLINE)   /* (any model's: 0..127) */
+                                        : tp_info_par(p, proj.trk[t].par);
     *lo = in ? in->lo : 0;
     *hi = in ? in->hi : aux_top(t, p);
-    if (t < NTRK && ((p > TP_PLAYER && p <= TP_AP4) || p == TP_RUP)) {   /* a player's setting as a step's lock: the step's
-                                                  * own player decides what it means (seq.c s_pp), not the track's (LOOM
-                                                  * f062895f): the widest of the players' ranges holds a saved lock whatever
-                                                  * the track's player is now; the lock editor holds the step's own */
+    if (t < NTRK && ((p > TP_PLAYER && p <= TP_AP4) || p == TP_RUP || (p > TP_LTYPE && p <= TP_LX2))) {
         uint8_t pp[NTP];
         memcpy(pp, proj.trk[t].par, NTP);
-        for (int pl = 0; pl < NPL; pl++) {
-            pp[TP_PLAYER] = (uint8_t)pl;
+        for (int k = 0; k < NPL; k++) {          /* (the LFO's target too: a wobble's and a pump's 0..127 hold any) */
+            pp[TP_PLAYER] = pp[TP_LTYPE] = (uint8_t)k;
             in = tp_info_par(p, pp);
-            if (in->hi > *hi || !pl)
+            if (in->hi > *hi || !k)
                 *hi = in->hi;
-            if (in->lo < *lo || !pl)
+            if (in->lo < *lo || !k)
                 *lo = in->lo;
         }
+    }
+}
+
+/* a project saved before the arp had HITS (its STEPS never set: 0, on every track alike): TP_RUP was the random player's
+ * octaves up and an arp left it alone, so what is there of it for an arp, its knob's or a lane's on a step an arp plays,
+ * is cleared, or it would be HITS now. A step locked to random keeps its own */
+static void hits_from_old(void)
+{
+    if (proj.trk[0].wv_plays >> 4)
+        return;
+    for (lane_t *l = pats.lane; l < pats.lane + NLANE; l++) {
+        const int t = lane_is_mod(l) ? lane_mod_tgt(l) : l->trk;
+        if (l->used && l->param == TP_RUP && t < NTRK)
+            for (int st = 0; st < PAGE_STEPS; st++) {
+                const int v = lane_val(pats.lane, NLANE, l->trk, l->pat, TP_PLAYER, lane_page(l) * PAGE_STEPS + st);
+                if ((v == LOCK_NONE ? proj.trk[t].par[TP_PLAYER] : v) == PL_ARP)
+                    l->val[st] = LOCK_NONE;
+            }
+    }
+    for (int t = 0; t < NTRK; t++) {
+        proj.trk[t].wv_plays |= (ARP_STEPS - 1) << 4;
+        if (proj.trk[t].par[TP_PLAYER] == PL_ARP)
+            proj.trk[t].par[TP_RUP] = 0;
     }
 }
 
@@ -651,6 +657,7 @@ static void patterns_clamp(void)
 {
     uint32_t pg_seen[3] = {0, 0, 0};                  /* the pages named */
     int t, p, k;
+    hits_from_old();
     for (t = 0; t < NSEQT; t++)                       /* a page past the pool, or named twice: none */
         for (p = 0; p < NPATT; p++)
             for (k = 0; k < NQUART; k++) {
@@ -672,8 +679,8 @@ static void patterns_clamp(void)
                 tp_len_set(tp, 16);
             if (TP_SC(tp) >= NTS || tp->scale >> 6)   /* (the scale, and the direction in bits 4-5: pattern.h) */
                 tp->scale = (uint8_t)(TP_SC(tp) >= NTS ? TS_1 : TP_SC(tp)) | (uint8_t)(TP_DIR(tp) << 4);
-            tp->lstart = tp->lend = 0;                    /* (a loop of bars: the Bar page's, gone 2026-12-04; nothing
-                                                           * sets or clears one now, so none is kept) */
+            tp->lstart = tp->lend = 0;                    /* (LOOP BAR's: not kept, a project opens with its
+                                                           * patterns whole) */
             if (tp->groove < -99 || tp->groove > 99)      /* the track's groove amount */
                 tp->groove = 0;
             if (tp->nlen > 100)                           /* the note length, % of a step */
@@ -703,7 +710,7 @@ static void patterns_clamp(void)
                                     : l->param >= NTP || (tg >= NTRK && tg != AUX_FX1 && tg != AUX_FX2)) ||
                 (l->pat & ~(LANE_GLIDE | LANE_SHAPE | 7u)) ||
                 (lane_page(l) && mod_lane_find(pats.lane, lane_mod_pat(l), tg, l->param) < 0))
-                l->used = 0;                 /* (pages/mod_lanes.c mod_target_ok's master rule and its tracks: T1-T8, FX I/II;
+                l->used = 0;                 /* (pages/mod_lanes.c mod_target_ok's master rule and its tracks: T1-T8, FX 1/2;
                                               * a later page whose first is gone: no row reaches it, REMOVE LANE left it) */
             else {
                 if (tg == MODT_MST)                  /* the master's top; a track's as a lock on it (lock_range) */
@@ -795,6 +802,7 @@ static void patterns_clamp(void)
         if (pats.song.slot[k].rep > SONG_BARS)
             pats.song.slot[k].rep = SONG_BARS;
     }
+    song_ends(&pats.song);
 }
 
 /* ---- objects -------------------------------------------------------------------------------- */
@@ -841,8 +849,34 @@ static uint8_t store_held;
  * felucca-bsp's FL_ERR_*: 7 written but not read back, 8 the pool full, 9 a flash part not known), or the app's 13
  * (held by a backup), 12 (the settings do not pack). 0: no reason recorded (the screen says "flash error") */
 static int store_err;
-static pool_keep_t save_keep;                         /* the copies a save under way still needs (pool_keep.h) */
-int project_pool_keep(uint32_t obj) { return pool_kept(&save_keep, obj); }
+static uint8_t save_open;                             /* the slot + 1 project_write is writing, 0 none */
+int project_saving(uint32_t obj) { return APP_STORE_POOL_COMMIT(obj) == (uint32_t)OBJ_PROJ(save_open - 1, 0); }
+/* before anything of a slot's project is written: what a save of it that never reached object 0 left is erased (none, as a
+ * rule). drop: bit k, object k's current copy is such a leftover without a stamp (project_load found so). The store's
+ * room, -1 no pool, less: nothing may be written (store_err says why). Not while a backup streams. Reads into io_buf.
+ *
+ * Object 0 is read first. The store goes by it, so when it is not what was last read or written (its copy went bad, or
+ * that read was wrong), the patterns there may be a cut save's to the store: nothing of the slot is known any more, a save
+ * writes every object, and drop, which came from that read, erases nothing */
+static int store_begin(int slot, uint32_t drop)
+{
+    const uint32_t o = OBJ_PROJ(slot, 0);
+    int rc;
+    if (store_held)
+        return store_err = -13, -2;
+    if (stored_known[o]) {
+        rc = plat_store_load(o, io_buf, sizeof io_buf);
+        stored_known[o] = rc > 0 && hash_of(io_buf, (uint32_t)rc) == stored_hash[o];
+    }
+    if (!stored_known[o]) {
+        memset(stored_known + o, 0, PROJ_NOBJ);
+        drop = 0;
+    }
+    rc = plat_store_begin(o, drop);
+    if (rc < -1)
+        store_err = rc;
+    return rc;
+}
 int project_store_err(void) { return -store_err; }
 static int save_buf(uint32_t obj, const uint8_t *p, uint32_t n)
 {
@@ -853,7 +887,6 @@ static int save_buf(uint32_t obj, const uint8_t *p, uint32_t n)
     if (store_held)
         return store_err = -13, -2;
     rc = loom_store_save(obj, p, n);
-    pool_keep_note(&save_keep, obj, n, rc);
     if (rc)
         store_err = rc;
     slot_known = 0;
@@ -1401,7 +1434,7 @@ static void slot_objects(int slot)
  * when the section that holds the new meaning is absent -- here CT_SLOT, whose presence is what makes an object this
  * build's (settings_unpack undid a v1 image's stride, and set loading_v1 from the same one condition). A version 1
  * project is the effects list's predecessor, and two of its fields mean something else now:
- *   - FX I / FX II: TP_ENGINE held fx.h's pick, 0..NFXPICK-1 (chorus, delay, lofi, phaser, then the reverb's modes
+ *   - FX 1 / FX 2: TP_ENGINE held fx.h's pick, 0..NFXPICK-1 (chorus, delay, lofi, phaser, then the reverb's modes
  *     FXT_REVERB + RV_*), where it is the catalog's id now (efx.h EF_*) and the reverb's mode has TP_FXMODE of its own.
  *     So the byte is read as the pick it was and written as the two it is now (efx_ef_of_pick / efx_mode_of_pick); the
  *     mode is a reverb's own, 0 for the other four.
@@ -1501,7 +1534,7 @@ int project_load(int slot)
         slot = 0;
     proj_slot = (uint8_t)slot;
     slot_objects(slot);
-    project_defaults();
+    project_blank();
     packed_len = 0;
     loaded.valid = 0;
     loaded.have_src = 0;
@@ -1514,11 +1547,13 @@ int project_load(int slot)
     if (rc == CT_BAD_MAGIC || rc == CT_BAD_VERSION) {   /* another firmware's project, or one of a format this build
                                                          * does not read: not ours to load, and not ours to overwrite */
         WHY(load_why, rc == CT_BAD_MAGIC ? "another firmware's project" : "a newer project format");
+        project_defaults();
         return load_refused(rc == CT_BAD_VERSION && (io_buf[4] | io_buf[5] << 8) > (int)CT_VERSION ? -2 : -1);   /* (-2:
                                                          * a version past this build's, which the panel names; 0 is none) */
     }
     if (rc != CT_OK) {
         WHY(load_why, "its container");
+        project_defaults();
         return n > 0 ? load_refused(-3) : -1;         /* (nothing stored: an empty slot) */
     }
     loaded.have_src = 1;                              /* (its sections this build does not know: a save keeps them) */
@@ -1541,12 +1576,17 @@ int project_load(int slot)
         WHY(load_why, "its patterns: every copy is torn");
         uint32_t prev;
         int ok = load_stream(e->len, e->crc, 0) == 0, b;
-        for (b = 1; b <= NSTREAM && !ok; b++)         /* torn (a power cut mid-save) or broken: the previous copies,
-                                                       * fewest first (the newest save that checks out) */
+        for (b = 1; b <= NSTREAM && !ok; b++)         /* broken, or cut mid-save by a build whose copies carry no stamp
+                                                       * (storage.c passes over ours): the previous copies, fewest
+                                                       * first (the newest save that checks out) */
             for (prev = 1; prev < (1u << NSTREAM) && !ok; prev++) {
                 if (__builtin_popcount(prev) != b)
                     continue;
                 ok = load_stream(e->len, e->crc, prev) == 0;
+                if (ok)                               /* (the copies passed over go now, as LOOM c856ac2f: other saves could
+                                                       * take the good ones, a cut save write over them. Not under a backup,
+                                                       * nor when the erase fails: loaded all the same) */
+                    store_begin(slot, prev << 1);
             }
         if (!ok) {                                    /* nothing checks out: the defaults, not garbage */
             patterns_init(&pats);
@@ -1593,11 +1633,13 @@ int project_take_obj0(const uint8_t *b, uint32_t n)
     ct_head_t h;
     const ct_ent_t *e;
     take.state = 0;
-    project_defaults();
+    project_blank();
     packed_len = 0;
     take_noslot();                                    /* (the open project is gone from here: nothing may save it) */
-    if (ct_parse(b, n, CT_MAGIC_PROJ, &h) != CT_OK)
+    if (ct_parse(b, n, CT_MAGIC_PROJ, &h) != CT_OK) {
+        project_defaults();
         return 1;
+    }
     if (obj0_apply(&h, b, n))
         return 2;
     e = ct_find(&h, CT_PATT);
@@ -1714,8 +1756,9 @@ int project_save(int slot)
 #endif
 }
 /* the project as it is in proj and pats, into its slot (project_save takes the sequencer's live values first).
- * Order: the sections packed, the stream measured, the room checked (a refusal writes nothing), the arena, then
- * object 0 — the commit point — and only then the tail objects an older, longer save left */
+ * Order: the sections packed, the stream measured, a cut or failed save's leftovers erased, the room checked (a refusal
+ * writes nothing), the arena, then object 0 — the commit point: the arena's new objects are not there for a load before
+ * it — and only then the tail objects an older, longer save left */
 static int project_write(int slot)
 {
     ct_head_t h;
@@ -1729,7 +1772,9 @@ static int project_write(int slot)
         return -7;                                    /* would not fit: nothing written (MEMORY FULL) */
     {   /* the store's pool (app.h APP_STORE_POOL): room for every object it writes, else nothing written (MEMORY
          * FULL): the slots' projects share it */
-        int room = plat_store_room();
+        int room = store_begin(slot, 0);
+        if (room < -1)
+            return -1;
         if (room >= 0 && room < save_objects())
             return -7;
     }
@@ -1741,10 +1786,15 @@ static int project_write(int slot)
     h.arena_len = e->len;                             /* the same two values: object 0's header is the one source */
     h.arena_crc = e->crc;
     ct_write_head(proj_stage, CT_MAGIC_PROJ, &h);
-    if ((rc = save_stream()) != 0)
-        return rc < 0 ? -1 : rc;
-    if ((rc = save_buf(OBJ_PROJ(slot, 0), proj_stage, (uint32_t)n)) != 0)   /* object 0 last: the commit point */
-        return rc < 0 ? -1 : rc;
+    save_open = (uint8_t)(slot + 1);
+    if ((rc = save_stream()) == 0)
+        rc = save_buf(OBJ_PROJ(slot, 0), proj_stage, (uint32_t)n);   /* object 0 last: the commit point */
+    save_open = 0;
+    if (rc) {                                         /* (what it wrote is not there: the next save writes it again) */
+        for (int k = 0; k < NSTREAM; k++)
+            stored_known[stream_obj[k]] = 0;
+        return -1;
+    }
     if (stream_drop_tail())
         return -1;
     loaded.have_src = 1;                              /* (the destination holds the sections now: it is the source) */
@@ -1758,7 +1808,8 @@ static int project_write(int slot)
 }
 
 /* the slot emptied (LOOM 33d9ff05): object 0 first, the one that makes it a project, so one cut off by the power leaves
- * none but stale sectors, which the slot's next save reclaims. Not while a backup streams */
+ * none but stale sectors: free to any save, or reclaimed by the slot's next (copies without a stamp). Not while a backup
+ * streams */
 int project_delete(int slot)
 {
     if (slot < 0 || slot >= NPROJ || store_held)
@@ -1835,6 +1886,9 @@ int project_touch(int slot)                       /* (only the settings change: 
     h.arena_len = loaded.arena_len;
     h.arena_crc = loaded.arena_crc;
     ct_write_head(proj_stage, CT_MAGIC_PROJ, &h);
+    if (store_begin(slot, 0) < -1 || !stored_known[OBJ_PROJ(slot, 0)])   /* (or object 0's new seq would take a cut
+                                                       * save's patterns in; not the one loaded: its patterns may be gone) */
+        return -1;
     return save_buf(OBJ_PROJ(slot, 0), proj_stage, (uint32_t)n) < 0 ? -1 : 0;
 }
 
@@ -2295,7 +2349,7 @@ void (*proj_host_load_hook)(void);              /* (the host's: a call inside a 
  * (efx_tempo, efx_place). The set at once is what the interrupt sees if it drains before the queue's tempo reaches it;
  * the queued one is what beats a tempo that was already pending when the load arrived -- the queue is in order, so a
  * pending C_TEMPO (a knob turned before the load) is applied before the load's, and the load's before its C_ALLs. Both
- * are needed: without the set at once an early drain sizes the sends at the old tempo (a 180 -> 120 BPM load: FX I's
+ * are needed: without the set at once an early drain sizes the sends at the old tempo (a 180 -> 120 BPM load: FX 1's
  * 1/4D 23 blocks at 180 against 34 at 120), and without the queued one a pending 180 is applied after the load's 120
  * and wins before its C_ALLs (the review, rounds 3 and 4) */
 void project_apply(void)

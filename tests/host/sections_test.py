@@ -143,7 +143,7 @@ def run(script, name):
     return r.stdout, d
 
 
-BIG = 2715      # the largest unknown section a saved project has room for: PLAT_STORE_MAX 3,840 less the project's own
+BIG = 2701      # the largest unknown section a saved project has room for: PLAT_STORE_MAX 3,840 less the project's own
                 # (SETG, PATT's entry, CT_SLOT, CT_MIXR, CT_MSTX and the table; 3,000 was the number before CT_SLOT's 96 B, and
                 # 2,880 the one before CT_MIXR's 24 B body and 16 B table entry: 2,880 - 24 - 16 = 2,840; landing 5a's CT_MSTX
                 # is 5 B and a 16 B entry more, the container pads nothing: 2,840 - 5 - 16 = 2,819; landing 5b's four filter values are 4 B more in the same section: 2,815). Landing 7c's
@@ -157,13 +157,14 @@ BIG = 2715      # the largest unknown section a saved project has room for: PLAT
                 # preset save, which is the one that must fit (1,002 B at the parent's stride -> 1,035 B): 3,840 - 1,035
                 # - 16 - 24 - 16 = 2,749, the largest that saves, BIG 2,747 keeps 2 B. Insert 1's six (landing 3 of 90): six
                 # zeros a track at the end of par[], 32 B more packed on the one that must fit: 2,717 the largest that
-                # saves (measured), BIG 2,715 keeps 2 B
+                # saves (measured), BIG 2,715 kept 2 B. The arp's STEPS, 0xF0 on each track where a zero
+                # was: 13 B more packed, BIG 2,701
 
 
 def project_case(nobj, body_size):
     """a project's unknown inline section across a load, a PRESET save (which used to reuse object 0's stage buffer),
     and a save"""
-    _out, d = run("wait 300\nbpm 120\nwait 50\nprojsave 1\nwait 100\nstoresave %(d)s/store.bin\n",
+    _out, d = run("wait 300\nblank\nbpm 120\nwait 50\nprojsave 1\nwait 100\nstoresave %(d)s/store.bin\n",
                   "p0_%d" % body_size)
     objs = store_objs(d / "store.bin")
     before = parse(objs[OBJ_PROJ0])
@@ -413,7 +414,7 @@ def kit_fenv_case(nobj):
     fenv = lambda k: EXTREMES.get(k, (0, 127))
     setp = "".join("param 1 d%d.fattack %d\nparam 1 d%d.fdecay %d\n" % (k, a, k, dd) for k, (a, dd) in EXTREMES.items())
     defp = "".join("param 1 d%d.fattack 0\nparam 1 d%d.fdecay 127\n" % (k, k) for k in EXTREMES)
-    _out, d = run("wait 300\ntap EDIT\n" + setp + "projsave 1\nwait 100\nlisten\ntap SEL\nrow SAVE KIT\ntap SEL\nwait 40\n"
+    _out, d = run("wait 300\nblank\ntap EDIT\n" + setp + "projsave 1\nwait 100\nlisten\ntap SEL\nrow SAVE KIT\ntap SEL\nwait 40\n"
                   "said KIT SAVED\n" + defp + "tap SEL\nrow SAVE KIT\nturn ALGO 1\ntap SEL\nwait 40\nsaid KIT SAVED\n"
                   "dump %(d)s/all.txt all\nstoresave %(d)s/store.bin\n", "kf_a")
     objs = store_objs(d / "store.bin")
@@ -422,7 +423,7 @@ def kit_fenv_case(nobj):
     k1, k2 = kits[:KIT_LEN], kits[KIT_LEN:2 * KIT_LEN]
     expect = "".join("expect par1.d%d.fattack %d\nexpect par1.d%d.fdecay %d\n" % ((k,) + fenv(k)[:1] + (k,) + fenv(k)[1:])
                      for k in range(1, NDRUM + 1))
-    load_k1 = "wait 300\nstoreload %s\npresetsreload\ntap EDIT\nlisten\ntap SEL\nrow KIT\nturn ALGO -8\ntap SEL\nwait 40\n" \
+    load_k1 = "wait 300\nblank\nstoreload %s\npresetsreload\ntap EDIT\nlisten\ntap SEL\nrow KIT\nturn ALGO -8\ntap SEL\nwait 40\n" \
               "said K1\n"
     out, d2 = run(load_k1 % (d / "store.bin") + expect + "projsave 2\nwait 100\ndump %(d)s/two.txt all\n", "kf_a2")
     assert "FAIL" not in out, out[-900:]
@@ -633,7 +634,7 @@ def hole_engine_project_case(nobj):
     slots = {k: objs[OBJ_PROJ0 + 7 * (k - 1)] for k in (1, 2, 3)}
     assert all(slots.values()), "a slot the script saved is empty"
     tempo, tracks = setg_tracks(slots[1])
-    step = len(tracks) // 13                             # (seq/pattern.h: 8 tracks, conductor, throws, FX I, FX II, WEAVE)
+    step = len(tracks) // 13                             # (seq/pattern.h: 8 tracks, conductor, throws, FX 1, FX 2, WEAVE)
     assert len(tracks) % 13 == 0, "the tracks' length does not divide into 13 records: %d" % len(tracks)
     eng = lambda t: tracks[t * step]                      # a trk_t starts with its par[], the engine first
     assert tempo == 1110, tempo

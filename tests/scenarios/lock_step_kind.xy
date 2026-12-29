@@ -1,0 +1,118 @@
+# the lock editor's LFO pages and a kit key's follow what the step plays: its own lock of the LFO's type or the key's
+# model, as the Players pages follow its player (the names, the values, the ranges, which pages there are)
+wait 300
+projnew
+tap SEQ
+turn ALGO 1
+expect trk 2
+knob 2 engine hybrid
+knob 2 ltype off
+notes 2 1 1 1 100 60
+lock 2 1 1 ltype wave
+key w0 down
+wait 30
+tap LFO
+wait 60
+expect knobval 1 wave
+turn K2 20
+turn K3 20
+wait 60
+expect knobname 2 rate
+expect knobname 3 amount
+expect lock 2 1 1 lamt >64
+expect lock 2 1 1 lspeed >0
+turn K4 1
+wait 60
+expect knobname 4 target
+expect lock 2 1 1 ltype 1
+# its second page is there, with the wave's shapes
+turn SELECT 1
+wait 60
+expect lockpage LFO_2
+turn K2 2
+wait 60
+expect knobname 2 shape
+expect lock 2 1 1 lx2 >0
+key w0 up
+wait 60
+# a pump on a track whose LFO is a wave: KNOB 4 is its hold, a time; the source a track's name
+knob 2 ltype wave
+notes 2 1 3 1 100 60
+lock 2 1 3 ltype pump
+lock 2 1 3 lspeed 3
+key w2 down
+wait 30
+tap LFO
+wait 60
+expect knobname 2 source
+expect knobval 2 track_4
+turn K2 60
+turn K4 60
+wait 60
+expect knobname 4 hold
+expect lock 2 1 3 lspeed 11
+expect lock 2 1 3 ldest >7
+expect lock 2 1 3 lx 255
+key w2 up
+wait 60
+# a step's LFO off on a track that has one: the knobs it has not turn nothing
+notes 2 1 5 1 100 60
+lock 2 1 5 ltype off
+key w4 down
+wait 30
+tap LFO
+wait 60
+turn K2 5
+turn K3 5
+turn K4 5
+wait 60
+expect lock 2 1 5 lspeed 255
+expect lock 2 1 5 lamt 255
+expect lock 2 1 5 ldest 255
+expect lock 2 1 5 lx 255
+key w4 up
+wait 60
+# several steps held that differ: the first one's pages, as the Players pages
+knob 2 ltype off
+notes 2 1 9 1 100 60
+notes 2 1 10 1 100 60
+lock 2 1 9 ltype drift
+key w8 down
+key w9 down
+wait 30
+tap LFO
+wait 60
+expect lockpage LFO
+expect knobname 3 amount
+turn K3 9
+wait 60
+expect lock 2 1 9 lamt 9
+expect lock 2 1 10 lamt 9
+key w9 up
+key w8 up
+wait 60
+# a kit's key: a kick with a clang's lock has the clang's eight knobs, a model of three has no fourth
+knob 1 engine kit
+knob 1 d1.model kick
+hits 1 1 1 x...x...x
+lock 1 1 1 d1.model clang
+turn ALGO -1
+expect trk 1
+tapkey b0
+wait 60
+key w0 down
+wait 30
+tap EDIT
+wait 60
+turn SELECT 1
+wait 60
+expect lockpage Engine_2
+expect knobname 1 model
+turn K1 3
+turn K2 9
+wait 60
+expect lock 1 1 1 d1.k5 >0
+expect lock 1 1 1 d1.k5 <4
+expect lock 1 1 1 d1.k6 >0
+key w0 up
+wait 60

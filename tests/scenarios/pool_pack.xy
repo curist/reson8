@@ -1,0 +1,37 @@
+# an effect finds its memory while enough blocks are free in all, wherever they are (efx.c pool_pack): a plate, a chorus
+# and a plate on three tracks' Insert 2, then the plate off, so what is free is under the chorus and past the second plate. A
+# reverb longer than either part is held, and the two in between keep theirs, played through the move
+wait 300
+projnew
+wait 100
+expect poolfree 37
+knob 2 i2ef reverb
+param 2 i2mode 0
+wait 200
+expect poolfree 25                # (the plate: 12)
+knob 3 i2ef chorus
+wait 200
+expect poolfree 22
+knob 4 i2ef reverb
+param 4 i2mode 0
+wait 200
+expect poolfree 10                # (a plate again)
+expect slot 4 2 1
+tap PLAY
+wait 400
+knob 2 i2ef off
+wait 200
+expect poolfree 22                # (twelve in one part, ten in the other)
+knob 5 i2ef reverb
+param 5 i2mode 12
+wait 400
+expect poolfree 5                 # (lush S: 17)
+expect slot 5 2 1
+expect slot 3 2 1
+expect slot 4 2 1
+# and one that is longer than all that is left is refused still
+knob 6 i2ef reverb
+wait 200
+expect slot 6 2 0
+expect poolfree 5
+tap PLAY

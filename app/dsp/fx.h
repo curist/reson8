@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* LOOM-8 effects: the two send-effect tracks (fx I, fx II: one of chorus, delay, lofi, phaser, reverb each,
+/* LOOM-8 effects: the two send-effect tracks (fx 1, fx 2: one of chorus, delay, lofi, phaser, reverb each,
  * four knobs of its own; the reverb in one of thirteen modes: the plate, one of the PlayStation's SPU
  * reverbs) and the master section (3-band EQ with blend, compressor, limiter, group
  * levels).
@@ -8,10 +8,11 @@
  * the caller passes them in (their sizes are the memory plan's). Float, fastmath.h. */
 #pragma once
 #include <stdint.h>
+#include "../names.h"
 #include "divs.h"                         /* the delay's divisions: the list's first eleven (a time's name: DIV_NOTE, DIV_MARK) */
 
 enum { FXT_CHORUS, FXT_DELAY, FXT_LOFI, FXT_PHASER, FXT_REVERB, NFXT };
-extern const char *const FXT_NAME[NFXT];
+NAMES_EXT(FXT_NAME, NFXT);
 /* the reverb's modes: the plate (9W9's combs), then the SPU reverbs of the PlayStation (psx-spx's register
  * sets, as in schwung-psxverb): room, studio small / medium / large, hall, half echo, space echo, chaos echo
  * (almost endless), delay (one echo); then lush, Dattorro's plate at 22.05 kHz; shimmer, lush with its output an
@@ -22,7 +23,7 @@ enum { RV_PLATE, RV_ROOM, RV_STUDIO_S, RV_STUDIO_M, RV_STUDIO_L, RV_HALL, RV_HAL
 #define NSPU RV_ECHO_ONE                           /* the SPU modes: RV_ROOM .. RV_ECHO_ONE */
 static inline int rv_lush(int mode) { return mode == RV_LUSH || mode == RV_SHIMMER || mode == RV_LUSH_S; }   /* (shimmer
                                                                                 * and lush S are lush's kernel) */
-extern const char *const RV_NAME[NRV];         /* "plate", "PSX room", "PSX studio S", ... */
+NAMES_EXT(RV_NAME, NRV);         /* "plate", "PSX room", "PSX studio S", ... */
 /* the TYPE row's order (LOOM e1bbf4ea RV_ORDER: lush S first, the console's, lush, shimmer, the plate last): a page turns
  * through this, never the numbers, which are what a project saves */
 extern const uint8_t RV_ORDER[NRV];
@@ -31,8 +32,8 @@ extern const uint8_t RV_ORDER[NRV];
 #define NFXPICK (FXT_REVERB + NRV)
 static inline int fx_pick_type(int pick) { return pick < FXT_REVERB ? (pick < 0 ? 0 : pick) : FXT_REVERB; }
 static inline int fx_pick_mode(int pick) { return pick < FXT_REVERB ? 0 : pick - FXT_REVERB < NRV ? pick - FXT_REVERB : 0; }
-const char *fx_pick_name(int pick);            /* "chorus" .. "phaser", "plate" .. "PSX one echo" (the mode's) */
-const char *fx_knob_name(int pick, int k);     /* the four knobs' names (the plate's and the SPU modes' differ) */
+text_t fx_pick_name(int pick);            /* "chorus" .. "phaser", "plate" .. "PSX one echo" (the mode's) */
+text_t fx_knob_name(int pick, int k);     /* the four knobs' names (the plate's and the SPU modes' differ) */
 uint8_t fx_knob_def(int pick, int k);          /* their defaults (below: the plate's, the SPU modes', lush's) */
 /* the knobs and their defaults (stored 0..127), and what the defaults sound like:
  *   chorus      rate depth feedback width        50 86 20 127   0.33 Hz, +-5.5 ms, light feedback, the sides opposite
@@ -79,7 +80,7 @@ typedef struct fxslot fxslot_t;
 
 void fx_init(fxslot_t *f, int16_t *dly_l, int16_t *dly_r, int16_t *rv);   /* a slot gets the lines it may use;
                                                                             * a slot without a reverb line (0) has no
-                                                                            * reverb (fx I: the memory plan) */
+                                                                            * reverb (fx 1: the memory plan) */
 /* a slot whose memory is a run of one pool (efx.h's, efx_slot_t): the effects' lines at the run's head, dl int16 a side
  * (a delay: two lines and its smear) and rvn for the reverb; 0, 0, 0 for a slot with none (the character's seven, the
  * phaser: no line at all). One effect runs a slot, so the chorus's line (the lofi's) is the same head, at most CHO_N
@@ -206,7 +207,7 @@ enum { MS_EQ_LO, MS_EQ_MID, MS_EQ_HI, MS_CLIP, MS_CTYPE, MS_CAMT, MS_CTONE, MS_C
 #define MS_NKNOB 12                   /* the knobs' places (EQ low, mid, high, drive 0..3, Master FX's slot 4..7, out 8..11); MS_PUMP_BY.. the out page's list */
 enum { PB_KICK, PB_T1, PB_METRO = PB_T1 + 8, NPB };
 #define MS_PUMP_REL_DEF 60
-extern const char *const MS_NAME[NMS];
+extern const name_t MS_NAME[NMS];
 typedef struct master master_t;
 #define MASTER_BYTES 1136             /* (fx.c checks it: 1,132 B on the device; 1,136 on the host, whose slot pointer is 8 B) */
 /* the master filters (MS_DFILT, MS_MELF, MS_MFILT, MS_FRES; LOOM b41d5db, fdfddc0, ae0f33d): a 12 dB state-variable filter (Cytomic's) on the drums
@@ -278,7 +279,7 @@ float master_clip_depth(master_t *m);                       /* CLIP's meter, onc
 typedef struct { float p, ic1, ic2, gain; uint32_t rnd; uint8_t kind; } fx_riser_t;   /* the riser's state (kind: 0 none,
                                                                                     * 1 rising, 2 its tail) */
 void fx_riser(fx_riser_t *rs, int kind, uint32_t at, uint32_t len_six, float six, float *l, float *r, float *snd,
-              uint32_t n);                                 /* the riser added into l, r and FX II's send snd */
+              uint32_t n);                                 /* the riser added into l, r and FX 2's send snd */
 #ifdef PLAT_HOST
 extern const unsigned master_bytes;                         /* sizeof(master_t), for the host's record against MASTER_BYTES */
 extern int fx_host_stage;                                   /* the host's master taps (host.c LOOM_MST) */

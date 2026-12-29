@@ -2,16 +2,16 @@
 /* The pages' drawn.c: the frame's one copy of what the render writes, the alerts and the header. A part of pages.c, which says the order. */
 
 /* ---------------------------------------------------------- alerts --- */
-#define AL_X 28
+#define AL_X 27
 static void alert_box(int kind)
 {
     uint16_t fill = kind == AL_ASK ? K_REC : kind == AL_NO ? K_PANEL2 : K_PANEL;
     uint16_t edge = kind == AL_ASK ? K_TEXT : kind == AL_NO ? K_TEXT : K_DIM;
     uint16_t badge = kind == AL_ASK ? K_BG : kind == AL_NO ? K_TEXT : K_DIM;
     uint16_t mark = kind == AL_ASK ? K_REC : K_BG;
-    int32_t bx = 6, by = (HDR_H - 16) / 2;
-    cv_round(1, 1, 238, HDR_H - 2, 7, edge);
-    cv_round(2, 2, 236, HDR_H - 4, 6, fill);
+    int32_t bx = 5, by = (HDR_H - 16) / 2;
+    cv_round(0, 0, 240, HDR_H, 7, edge);
+    cv_round(1, 1, 238, HDR_H - 2, 6, fill);
     cv_round(bx, by, 16, 16, 8, badge);
     if (kind == AL_DONE) {
         for (int j = 0; j < 3; j++)
@@ -26,7 +26,7 @@ static void alert_box(int kind)
         for (int j = 0; j < 3; j++)
             cv_rect(bx + (f ? 13 - j : 2 + j) + o, by + 6 - j, 1, 2 * j + 1, mark);
     } else
-        text_c_b(bx + 8, cap_y(by, 16, &LFONT_B), &LFONT_B, kind == AL_ASK ? S_LIT_8 : kind == AL_NO ? S_LIT_9 : S_I, mark);
+        text_c(bx + 8, cap_y(by, 16, &FONT_B), &FONT_B, kind == AL_ASK ? S_LIT_8 : kind == AL_NO ? S_LIT_9 : S_I, mark);
 }
 static void tempo_text(char *t)                      /* "120.0" */
 {
@@ -147,7 +147,7 @@ static void pl_light(int trk)
     if (d)
         for (i = 0; i < 27; i++)
             pl_lit[i] = (uint8_t)(pl_lit[i] > d ? pl_lit[i] - d : 0u);
-    k = (int)drawn.pl.arp_note - (KEY_BASE + ui.oct * 12);
+    k = (int)drawn.pl.arp_note - 1 - (KEY_BASE + ui.oct * 12);
     if (drawn.pl.arp_note && k >= 0 && k < 27 &&     /* the note sounding now: its key goes full -- a new attack,
                                                        * whatever its pitch and however the phrase started */
         drawn.pl.arp_att != pl_att) {
@@ -261,17 +261,17 @@ static void draw_batt(int32_t x, int b)
             cv_rect(x + 2, 20 - i * 6, BATT_W - 4, 4, b <= 1 ? K_REC : K_TEXT);
         return;
     }
-    cv_round(x + 2, 3, 3, 2, 0, c);              /* the nub; all of it rows 3..17, by the tempo's digits (6..16) */
-    cv_round(x, 5, BATT_W, 13, 1, c);
-    ui_r(x + 1, 6, BATT_W - 2, HRC(11, 0, CK_BG));
+    cv_round(x + 2, 0, 3, 2, 0, c);              /* the nub; all of it rows 0..14, by the tempo's digits */
+    cv_round(x, 2, BATT_W, 13, 1, c);
+    ui_r(x + 1, 3, BATT_W - 2, HRC(11, 0, CK_BG));
     if (b == 4) {
-        cv_linef((float)x + 4.3f, 7.0f, (float)x + 1.7f, 12.0f, K_TEXT, 1.2f);   /* (about column x + 3, the middle) */
-        cv_linef((float)x + 1.7f, 12.0f, (float)x + 4.3f, 10.0f, K_TEXT, 1.2f);
-        cv_linef((float)x + 4.3f, 10.0f, (float)x + 1.5f, 16.0f, K_TEXT, 1.2f);
+        cv_linef((float)x + 4.3f, 4.0f, (float)x + 1.7f, 9.0f, K_TEXT, 1.2f);   /* (about column x + 3, the middle) */
+        cv_linef((float)x + 1.7f, 9.0f, (float)x + 4.3f, 7.0f, K_TEXT, 1.2f);
+        cv_linef((float)x + 4.3f, 7.0f, (float)x + 1.5f, 13.0f, K_TEXT, 1.2f);
         return;
     }
     for (int i = 0; i < b && i < 3; i++)
-        cv_rect(x + 2, 14 - i * 3, BATT_W - 4, 2, b <= 1 ? K_REC : K_TEXT);
+        cv_rect(x + 2, 11 - i * 3, BATT_W - 4, 2, b <= 1 ? K_REC : K_TEXT);
 }
 #ifdef PLAT_HOST
 static int msg_too_wide;                         /* hints and messages that did not fit (the host fails on them) */
@@ -292,23 +292,23 @@ static int step_held(void)
 {
     return steps_page(ui.page) && ui.in.held && is_seqt(sel_trk()) && !ui.in.edpg && ui.in.ed != ED_TRICK && !rec_settings();
 }
-static const char *page_title(void)
+static text_t page_title(void)
 {
-    static char t[12];
+    static char t[16];
     if (!step_held()) {
         if (ui.page != P_SONG || proj_slot >= NPROJ)        /* (no slot: "Song" as it was) */
             return page_name_of(ui.page, sel_trk());
         char *e = s_cat(t, page_name_of(ui.page, sel_trk()));   /* the Song page names the open project's slot */
         *e++ = ' ';
         num_s((uint32_t)proj_slot + 1u, e);
-        return t;
+        return PLAIN(t);
     }
     const int n = __builtin_popcount(ui.in.held);
     if (n > 1)
-        bpe_cat(num_s((uint32_t)n, t), S_STEPS);
+        s_cat(num_s((uint32_t)n, t), S_STEPS);
     else
-        num_s((uint32_t)step_shown(ui.in.held_first) + 1u, bpe_cat(t, S_STEP_2));
-    return t;
+        num_s((uint32_t)step_shown(ui.in.held_first) + 1u, s_cat(t, S_STEP_2));
+    return PLAIN(t);
 }
 
 /* Keep the header out of ui_frame for flash size (SYNC, 2026-12-14). */
@@ -343,24 +343,24 @@ static __attribute__((noinline)) void draw_header(void)
     if (pk >= 0) {                                   /* (first: a pairing waits only so long) */
         int32_t x;
         alert_box(AL_INFO);
-        x = ui_tb(AL_X, 4, S_PIN, FSPEC(FT_B, AL_L, CK_TEXT));
+        x = ui_t(AL_X, 0, S_PIN, FCAP(FT_B, AL_L, CK_TEXT, HDR_H));
         for (int i = 5, v = pk; i >= 0; i--, v /= 10)
             t[i] = (char)('0' + v % 10);
         t[6] = 0;
-        ui_t(x + 8, 4, t, FSPEC(FT_B, AL_L, CK_TEXT));
+        ui_t(x + 8, 0, t, FCAP(FT_B, AL_L, CK_TEXT, HDR_H));
     } else if (ask) {
         alert_box(AL_ASK);
-        if (text_w(&FONT_B, ui.ask_q) <= 206)
-            ui_t(AL_X, 4, ui.ask_q, FSPEC(FT_B, AL_L, CK_BG));   /* (the ground on red: the text's ink is 2.6:1 there) */
-        else if (text_w(&FONT_S, ui.ask_q) <= 208)
-            ui_t(AL_X, 5, ui.ask_q, FSPEC(FT_S, AL_L, CK_BG));
+        if (text_w(&FONT_B, ui.ask_q) <= 236 - AL_X)
+            ui_t(AL_X, 0, ui.ask_q, FCAP(FT_B, AL_L, CK_BG, HDR_H));   /* (the ground on red: the text's ink is 2.6:1 there) */
+        else if (text_w(&FONT_S, ui.ask_q) <= 236 - AL_X)
+            ui_t(AL_X, 0, ui.ask_q, FCAP(FT_S, AL_L, CK_BG, HDR_H));
         else
-            ui_tf(AL_X, 5, ui.ask_q, FWCAP(FT_XS, 232 - AL_X, CK_BG, 0));
+            ui_tf(AL_X, 0, ui.ask_q, FWCAP(FT_XS, 236 - AL_X, CK_BG, HDR_H));
     } else if (cnt && playing()) {
-        int32_t x = ui_tb(8, 4, S_COUNT_IN_2, FSPEC(FT_B, AL_L, CK_TEXT));
+        int32_t x = ui_t(1, 0, S_COUNT_IN_2, FCAP(FT_B, AL_L, CK_TEXT, HDR_H));
         num_s((uint32_t)cnt, t);
-        ui_t(x + 8, 4, t, FSPEC(FT_B, AL_L, CK_REC));
-        ui_r(222, 8, 9, HRC(9, 4, CK_REC));
+        ui_t(x + 8, 0, t, FCAP(FT_B, AL_L, CK_REC, HDR_H));
+        ui_r(231, HDR_H / 2 - 4, 9, HRC(9, 4, CK_REC));
     } else if (msg) {
         int no = ui.msg_no;
 #if defined(PLAT_HOST) && !defined(PLAT_WEB)
@@ -370,13 +370,10 @@ static __attribute__((noinline)) void draw_header(void)
 #endif
         int32_t x;
         alert_box(no ? AL_NO : ui.msg_kind);
-        {   /* (large type: a long first part a size down, the second after it as room allows) */
-            const felucca_font_t *mf = LARGE && text_w(&FONT_B, ui.msg[0]) > 140 ? &LFONT_B : &FONT_B;
-            x = cv_text(AL_X, LARGE ? cap_y(0, HDR_H, mf) : 4, mf, ui.msg[0], K_TEXT);
-        }
+        x = cv_text(AL_X, cap_y(0, HDR_H, &FONT_B), &FONT_B, ui.msg[0], K_TEXT);
         {   /* the second part smaller when it does not fit (cut only past the smallest) */
             const uint16_t c2 = no ? K_TEXT : K_DIM;   /* (a refusal's box is the lighter panel) */
-            int32_t room = 232 - (x + 8);
+            int32_t room = 236 - (x + 8);
             const felucca_font_t *f = text_w(&FONT_B, ui.msg[1]) <= room ? &FONT_B
                                     : text_w(&FONT_S, ui.msg[1]) <= room ? &FONT_S
                                     : !LARGE || text_w(&FONT_XS, ui.msg[1]) <= room ? &FONT_XS
@@ -402,30 +399,32 @@ static __attribute__((noinline)) void draw_header(void)
             } else {
                 if (LARGE)                           /* (the normal header's check: ui/say.c say_as) */
                     hdr_cut(f, ui.msg[1], room);
-                text_fit(x + 8, LARGE ? cap_y(0, HDR_H, f) : f == &FONT_XS ? 6 : 4, f, ui.msg[1], room, c2);
+                text_fit(x + 8, cap_y(0, HDR_H, f), f, ui.msg[1], room, c2);
             }
         }
     } else if (seq.rec_wait && playing()) {      /* recording on the first note: waiting for it */
-        ui_tb(8, 4, S_PLAY_A_NOTE, FSPEC(FT_B, AL_L, CK_TEXT));
-        ui_r(222, 8, 9, HRC(9, 4, CK_REC));
+        ui_t(1, 0, S_PLAY_A_NOTE, FCAP(FT_B, AL_L, CK_TEXT, HDR_H));
+        ui_r(231, HDR_H / 2 - 4, 9, HRC(9, 4, CK_REC));
     } else {
-        int32_t r = 232, x = 8, py = LARGE ? 3 : 4, ph = LARGE ? 24 : 17;   /* (large type: taller pills, 30 px) */
-        const char *bn = BTN_LABEL[PAGE_BTN[page_group(ui.page)].btn];
-        const char *pn = lst.open ? list_title() : page_title();
+        /* Inset the first mark into the gap after it so the track and page names keep their columns. */
+        const int32_t left = 2, py = 1, ph = HDR_H - 3;
+        int32_t r = 240, x = 0;
+        const text_t bn = nm_at(BTN_LABEL, PAGE_BTN[page_group(ui.page)].btn);
+        const text_t pn = lst.open ? list_title() : page_title();
         int32_t w = text_w(&FONT_XS, bn) + 6;
         if (((ui.page >= P_STEPS && ui.page <= P_PLAYERS3) || ui.page == P_WEAVE || ui.page == P_MOD ||
              ui.page == P_NOFX) &&
             (ui.page != P_THROWS || sel_trk() == AUX_PUNCH) && !fx_page(ui.page)) {   /* a track's page (the MOD track's:
-                                                      * its own pill; FX I and II: GLO's, named by their title) */
+                                                      * its own pill; FX 1 and 2: GLO's, named by their title) */
             int pt = ui.page == P_MOD ? AUX_BRAIN : page_trk(ui.page);
             const char *tn = ui.page == P_MOD ? "MOD" : TRACK_NAME[pt];
             int32_t tw = text_w(&FONT_XS, tn) + 10;
-            ui_r(x, py, 5, HRC(ph, 2, CK_PANEL));      /* the meter's well, then its level from the foot */
+            ui_r(left, py, 5, HRC(ph, 2, CK_PANEL));  /* the meter's well, then its level from the foot */
             if (mh)
-                cv_round(x, py + ph - mh * ph / HM_H, 5, mh * ph / HM_H, 2, trk_ink(pt));
-            x += 9;
+                cv_round(left, py + ph - mh * ph / HM_H, 5, mh * ph / HM_H, 2, trk_ink(pt));
+            x = 9;
             cv_round(x, py, tw, ph, ph / 2, trk_ink(pt));
-            ui_t(x + 5, cap_y(py, ph, &FONT_XS) - 1, tn, FSPEC(FT_XS, AL_L, CK_BG));
+            ui_t(x + 5, py, tn, FCAP(FT_XS, AL_L, CK_BG, ph));
             x += tw + 5;
         }
         if (LARGE)
@@ -434,35 +433,33 @@ static __attribute__((noinline)) void draw_header(void)
             char tt[12];
             int32_t room;
             if (ext)
-                bpe_cat(tt, S_EXT);
+                s_cat(tt, S_EXT);
             else
                 tempo_text(tt);
             room = r - (plat_battery() >= 0 ? BATT_W + 5 : 0) - text_w(&FONT_S, tt) - 8 - x;
-            if (!LARGE || w + 6 + text_w(&LFONT_B, pn) <= room) {
-                ui_r(x, py, w, HRC(ph, 3, CK_DIM));
-                ui_r(x + 1, py + 1, w - 2, HRC(ph - 2, 2, CK_BG));
-                ui_t(x + (LARGE ? 5 : 3), cap_y(py, ph, &FONT_XS) - 1, bn, FSPEC(FT_XS, AL_L, CK_DIM));
+            if (!LARGE || w + 6 + text_w(&FONT_B, pn) <= room) {
+                int32_t bx = x ? x : left;
+                ui_fr(bx, py, w, HFR(ph, 3, CK_DIM, CK_BG));
+                ui_t(bx + (LARGE ? 5 : 3), py, bn, FCAP(FT_XS, AL_L, CK_DIM, ph));
                 x += w + 6;
             }
         }
-        {   /* the page's name (large type: a size down when it would meet the tempo, the battery) */
+        {   /* the page's name (large type: cut when it would meet the tempo, the battery) */
             const felucca_font_t *nf = &FONT_B;
             if (LARGE) {
                 char tt[12];
                 if (ext)
-                    bpe_cat(tt, S_EXT);
+                    s_cat(tt, S_EXT);
                 else
                     tempo_text(tt);
                 int32_t room = r - (plat_battery() >= 0 ? BATT_W + 5 : 0) - text_w(&FONT_S, tt) - 8 - x - (rec ? 16 : 0);
-                if (text_w(nf, pn) > room)
-                    nf = &LFONT_B;
-                if (text_w(nf, pn) > room) {         /* (still too long: as far as it goes) */
-                    x = text_fit(x, cap_y(0, HDR_H, nf), nf, pn, room, K_TEXT);
+                if (text_w(nf, pn) > room) {         /* (too long: as far as it goes) */
+                    x = text_fit(x, cap_y(py, ph, nf), nf, pn, room, K_TEXT);
                     nf = 0;
                 }
             }
             if (nf)
-                x = cv_text(x, LARGE ? cap_y(0, HDR_H, nf) : 4, nf, pn, K_TEXT);   /* (pn: page_name_of) */
+                x = cv_text(x, cap_y(py, ph, nf), nf, pn, K_TEXT);   /* (pn: page_name_of) */
         }
         if (plat_battery() >= 0) {               /* the battery at the right, by the tempo */
             r -= BATT_W;
@@ -470,27 +467,27 @@ static __attribute__((noinline)) void draw_header(void)
             r -= 5;
         }
         if (ext)
-            bpe_cat(t, S_EXT);
+            s_cat(t, S_EXT);
         else
             tempo_text(t);
         r -= text_w(&FONT_S, t);
-        ui_t(r, LARGE ? cap_y(0, HDR_H, &FONT_S) : 4, t, FSPEC(FT_S, AL_L, CK_TEXT));
+        ui_t(r, py, t, FCAP(FT_S, AL_L, CK_TEXT, ph));
         r -= 6;
         if (rec) {                                   /* (before the scene: the scene gives way) */
             r -= 10;
-            ui_r(r, HDR_H / 2 - 4, 9, HRC(9, 4, CK_REC));
+            ui_r(r, py + ph / 2 - 4, 9, HRC(9, 4, CK_REC));
             r -= 6;
         }
-        num_s((uint32_t)cur_scene() + 1u, bpe_cat(t, S_S));   /* the scene playing, on every page */
+        num_s((uint32_t)cur_scene() + 1u, s_cat(t, S_S));   /* the scene playing, on every page */
         if (r - text_w(&FONT_S, t) >= x + 6) {
             r -= text_w(&FONT_S, t);
-            ui_t(r, LARGE ? cap_y(0, HDR_H, &FONT_S) : 4, t, FSPEC(FT_S, AL_L, CK_DIM));
+            ui_t(r, py, t, FCAP(FT_S, AL_L, CK_DIM, ph));
             r -= 6;
         }
         if (ui.dirty && LARGE && r - 8 >= x + 4)    /* large type: unsaved, a dot */
-            ui_r(r - 7, HDR_H / 2 - 3, 7, HRC(7, 3, CK_DIM));
+            ui_r(r - 7, py + ph / 2 - 3, 7, HRC(7, 3, CK_DIM));
         else if (ui.dirty && r - text_w(&FONT_XS, "unsaved") >= x + 6)   /* (where it fits: a long name before it) */
-            ui_tb(r - text_w(&FONT_XS, "unsaved"), 5, S_UNSAVED, FSPEC(FT_XS, AL_L, CK_DIM));
+            ui_t(r, py, S_UNSAVED, FCAP(FT_XS, AL_R, CK_DIM, ph));
     }
     cv_blit(0, 0);
 }

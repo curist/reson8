@@ -32,9 +32,9 @@ wait 400
 expect tempo 98
 tap HOME
 tap SEL
-rowval PROJ 1 = 91 bpm, 1 scene
-rowval PROJ 8 (OPEN) = 98 bpm, 1 scene
-row PROJ 1
+rowval PROJECT 1 = 91 bpm, 1 scene
+rowval PROJECT 8 = open, 98 bpm, 1 scene
+row PROJECT 1
 wait 50
 shot list_eight.png
 tap SEL
@@ -42,49 +42,49 @@ wait 400
 expect tempo 91
 tap HOME
 tap SEL
-row PROJ 2
+row PROJECT 2
 wait 50
 tap SEL
 wait 400
 expect tempo 92
 tap HOME
 tap SEL
-row PROJ 3
+row PROJECT 3
 wait 50
 tap SEL
 wait 400
 expect tempo 93
 tap HOME
 tap SEL
-row PROJ 4
+row PROJECT 4
 wait 50
 tap SEL
 wait 400
 expect tempo 94
 tap HOME
 tap SEL
-row PROJ 5
+row PROJECT 5
 wait 50
 tap SEL
 wait 400
 expect tempo 95
 tap HOME
 tap SEL
-row PROJ 6
+row PROJECT 6
 wait 50
 tap SEL
 wait 400
 expect tempo 96
 tap HOME
 tap SEL
-row PROJ 7
+row PROJECT 7
 wait 50
 tap SEL
 wait 400
 expect tempo 97
 tap HOME
 tap SEL
-row PROJ 8
+row PROJECT 8
 wait 50
 tap SEL
 wait 400
@@ -92,7 +92,7 @@ expect tempo 98
 # slot 3's song at a new tempo, saved to slot 8 with SAVE held + white key 8
 tap HOME
 tap SEL
-row PROJ 3
+row PROJECT 3
 wait 50
 tap SEL
 wait 400

@@ -31,7 +31,7 @@ The chip runs at 320 MHz with two cores. Audio is 44.1 kHz in blocks of 256 fram
    renders from it. Values whose inputs did not change are kept.
 3. **Render.** Both cores take voices from one queue. A voice writes only its own state and adds into its core's sums.
 4. **Join.** The sums are integers (`fixq.h`), so the result is the same whichever core rendered a voice.
-5. **Effects and master.** Tracks go through their inserts and sends; then FX I, FX II and the master.
+5. **Effects and master.** Tracks go through their inserts and sends; then FX 1, FX 2 and the master.
 
 Control values move every 64 samples (`SY_CHUNK`), and a moving filter every 16. Both are independent of the block's cuts: a block rendered as 100 + 156 frames
 equals one of 256.
@@ -99,12 +99,15 @@ A project saves the number, so a number never changes meaning without a converte
 engine then goes through the same envelopes, filter, character and sends.
 
 The factory presets, the hybrid's instruments and the wavetables are in flash outside the application, in the *resource region*
-([flash map](flash-map.md)). An install writes them with the firmware.
+([flash map](flash-map.md)). An install writes them with the firmware. The presets are packed, each sound as what differs from its
+engine's or h1 instrument's common one (`pack` in `tools/gen_presets.py`); `presets.c` copies one out when it is asked for.
 
 ## The effects
 
-One list (`efx.h`) serves every place an effect can go: a track's two inserts, FX I and II, and the master's slot. An effect is saved by number,
-and new ones are added at the end. The delay and reverb lines share one pool of memory. A send at rest on silence is skipped.
+One list (`efx.h`) serves every place an effect can go: a track's two inserts, FX 1 and 2, and the master's slot. An effect is saved by number,
+and new ones are added at the end. The delay and reverb lines share one pool of memory
+in 2 KB blocks. An effect needs its blocks in a row; when enough are free but scattered, the effects in between are moved together at the start
+of a block and play on unchanged (`pool_pack` in `efx.c`). So an effect is refused only when too few blocks are free in all. A send at rest on silence is skipped.
 
 ## The screen
 
@@ -126,9 +129,16 @@ Mutes, picking a pattern, the tempo and settings, and saving or loading are not 
 ## Audio over Bluetooth and USB
 
 - **Bluetooth.** The audio clock really runs at 44,117.6 Hz, and a Bluetooth stream at 44,100. Sending every frame would fill the headphones'
-  buffer until they skip, so the chip's own sample-rate converter sends 2,499 frames for every 2,500 (`base/bt/br/bt_rate_hw.c`).
-- **USB.** Ten channels to the computer: the master on 1 and 2, tracks 1 to 8 on 3 to 10.
-- The two share one block of RAM, so only one runs at a time (AUDIO TO).
+  buffer until they skip, so the chip's own sample-rate converter sends 2,499 frames for every 2,500
+  (`base/bt/br/bt_rate_hw.c`).
+- **USB.** Ten channels to the computer: the master on 1 and 2, tracks 1 to 8 on 3 to 10, at 44.1 kHz. Or, with USB AUDIO at stereo, a plain
+  two-channel input, the master alone at 44.1 or 48 kHz as the host asks: another device to the computer (`bcdDevice` and the serial number's last
+  digit differ), so changing between them leaves USB for about a second. At 48 kHz the same converter makes 160 frames of every 147
+  (`base/bsp/chip/uac_two.h`); at 44.1 it isn't used.
+- **The converter** does one job at a time, and a running job can't be stopped. `fm1_srcs.c` starts and collects them, a stream each for Bluetooth and
+  USB, and knows whose job is out. The other stream makes silence until that job is done, then drops it.
+- Bluetooth and USB share one block of RAM, so only one runs at a time (AUDIO TO). The converter writes in that block for USB, so the block changes
+  hands only once its last job is over.
 
 ## Clock and voltages
 

@@ -1,7 +1,7 @@
 # Bluetooth (app/bt.c): SETTINGS in GLO's SEL list (SETTINGS landed here in 6dd5e90a; LOOM 8965f3a1): AUDIO TO (FM-1,
 # BT, USB) and AUDIO DEVICE, BT MIDI (on or off) and MIDI DEVICE. SEL opens a child or completes a row, and a completed
-# row goes up one list: choosing a device returns to BLUETOOTH on its DEVICE row, and BT MIDI (a setting) is left by SEL
-# without being toggled. The audio list with the simulator's stand-in ("Speaker": found half a second into a scan,
+# row goes up one list: choosing a device returns to BLUETOOTH on its DEVICE row; BT MIDI is on or off, a switch SEL
+# flips. The audio list with the simulator's stand-in ("Speaker": found half a second into a scan,
 # streaming 0.3 s after a connect), FORGET asked first; the MIDI devices' list with fm1-base's stand-in ("BLE MIDI"); a
 # computer's link refusing devices; BT MIDI off (no advertising, MIDI DEVICE refused) and AUDIO TO on Bluetooth, both
 # kept over a restart; a pairing's code in the header. AUDIO TO's own arbiter and rows: audioto.xy, audioto_setup.xy.
@@ -32,7 +32,7 @@ expect listrow.MIDI DEVICE 1
 expect listrow.BT MIDI 1
 expect listrow.AUDIO TO 0              # (BLUETOOTH's list, not SETTINGS')
 expect listrow.Settings 0
-# ---- BT MIDI: ALGORITHM sets it, SEL leaves the list and the setting as it is
+# ---- BT MIDI: a switch: ALGORITHM sets it, SEL flips it both ways and the list stays; HOME goes back
 row BT MIDI
 wait 100
 rowval BT MIDI = on
@@ -42,6 +42,16 @@ rowval BT MIDI = off
 shot bt_setup_midi_off.png
 expect ble 0
 tap SEL
+wait 1200
+said BT MIDI on, switch
+expect ble 2
+expect listsel BT_MIDI
+tap SEL
+wait 200
+said BT MIDI off, switch
+expect ble 0
+expect listsel BT_MIDI
+tap HOME
 wait 100
 expect listopen 1
 expect listsel Bluetooth
@@ -146,7 +156,7 @@ wait 100
 rowval MIDI DEVICE = choose
 tap SEL
 wait 200
-said MIDI devices list
+said MIDI Devices list
 expect listopen 1
 tap SEL
 wait 100
@@ -221,13 +231,11 @@ tap SEL                               # (yes: the last remembered device goes)
 wait 200
 said FORGOTTEN
 expect listopen 1
-expect listsel AUDIO_DEVICE
-# reopened: no FORGET row (nothing is remembered), and Speaker can be found again as new
-row AUDIO DEVICE
-tap SEL
-wait 300
+# the devices' list stays, without the device (no FORGET row: nothing is remembered), and Speaker is found again as new
 expect listrow.FORGET 0
 expect listrow.LOOK_AGAIN 1
+wait 800
+rowval Speaker = new
 tap HOME
 wait 100
 expect listopen 1

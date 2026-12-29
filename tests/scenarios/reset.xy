@@ -3,13 +3,14 @@
 # project's. Not Arrange (KNOB 1 the tempo's tenths), not a held step, and a reset while recording writes no lock.
 # HOME tapped, HOME + SELECT keep what they did.
 wait 300
+blank
 spin ALGO 1
 expect trk 2
 listen
-# a track's parameter: Amp env's attack, undone with GLO + OCT-
+# a track's parameter: Amp Env's attack, undone with GLO + OCT-
 forget
 tap ENV
-expect page Amp_env
+expect page Amp_Env
 knob 2 a 90
 wait 1100                 # (a second apart: its own undo stage, UNDO_RUN_MS)
 press HOME
@@ -51,10 +52,10 @@ spin K1 1
 release HOME
 expect par2.camt 64
 said amount
-# FX I: the delay's time, the effect's own default (fx.h: 83)
+# FX 1: the delay's time, the effect's own default (fx.h: 83)
 tap GLO
 turn SELECT 1
-expect page FX_I
+expect page FX_1
 knob 11 e1 20
 press HOME
 spin K1 1
@@ -67,17 +68,17 @@ press HOME
 spin K4 1
 release HOME
 expect par11.level 100
-# FX II: the same
+# FX 2: the same
 turn SELECT 1
-expect page FX_II
+expect page FX_2
 knob 12 level 70
 press HOME
 spin K4 1
 release HOME
 expect par12.level 100
 turn SELECT -1
-expect page FX_I
-# the master: EQ low, then Master out's comp, a new project's values
+expect page FX_1
+# the master: EQ low, then Master Out's comp, a new project's values
 turn SELECT 2
 expect page Master_EQ
 mst lo 10
@@ -86,7 +87,7 @@ spin K1 -1
 release HOME
 expect mst.lo 64
 turn SELECT 3
-expect page Master_out
+expect page Master_Out
 mst comp 90
 press HOME
 spin K3 1
@@ -128,7 +129,7 @@ expect sel 0
 # recording: a knob turned writes its lane, a reset writes none
 forget
 tap ENV
-expect page Amp_env
+expect page Amp_Env
 press REC
 tap PLAY
 release REC

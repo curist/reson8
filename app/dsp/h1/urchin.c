@@ -313,10 +313,11 @@ static void urchin_render(h1_voice_t *v, const void *par, const h1_blk_t *b, f32
 static const uint8_t URCHIN_HIDX[H1_NALGO] = {0, 1, 2, 3, 4, 5, 6, 7};
 static const f32 URCHIN_GAIN[H1_NALGO] = {1.000f, 1.122f, 0.891f, 1.122f, 1.413f, 1.189f, 1.189f, 1.000f, 0.000f};
 
+NAMES_H(URCHIN_ALGO, 8, "keys", "bell", "bass", "brass", "organ", "glass", "metal", "chaos");
 const h1_inst_t h1_urchin = {
-    "urchin",
-    {"ratio", "depth", "fuzz", "tail"},
-    {"keys", "bell", "bass", "brass", "organ", "glass", "metal", "chaos"},
+    NM(urchin),
+    {NM(ratio), NM(depth), NM(fuzz), NM(tail)},
+    URCHIN_ALGO, 0,
     8, {20, 45, 8, 45}, URCHIN_HIDX,
     0.26f, URCHIN_GAIN,
     sizeof(urchin_par_t), -1, -1, -1,

@@ -18,6 +18,7 @@
  *   brainkey N on|off            a key on the BRAIN track (MIDI note N)
  *   bpm N                        the project's tempo (a decimal allowed: 0.1 BPM steps)
  *   projnew                      a new project (Setup's NEW PROJECT)
+ *   blank                        the open project without a band: the kit and seven pianos, nothing unsaved
  *   bandnew NAME|K               a new project as that band (tools/bands.py: its name, or K from 0); expect band: the last
  *                                drawn, expect bandpick: 1 when the draw never repeats and reaches every band
  *   projsave SLOT [NAME]         the project saved into slot SLOT (1..8), named NAME ('_' for a space) if given
@@ -25,6 +26,7 @@
  *   expect heldnotes T N1 N2 ..  the pitches track T's voices hold, or a MIDI track's notes on out
  *   expect ledkey K LEVEL        key K (0..26): 0 off, 1 the glow or the quarter, 2 full
  *   expect playleds, playhi      Players: the keys lit full, and the bright keys drawn, are the pitches held
+ *   expect label NAME SHOWN     a knob's name as the screen has it: a capital on each word ('_' for a space)
  *   expect playline TEXT         Players: the line over the keyboard, exactly (it fits its 216 px)
  *   storesave FILE, storeload FILE   the simulated flash's store to a file, and back (an old build's projects)
  *   dump OUT [open|N|all]        (local fork) the store as text: the open project, slot N, or all and the user presets
@@ -36,6 +38,8 @@
  *   poison T, blow T             track T's highest-index sounding voice faults: its filter state NaN, or its dry gains
  *                                x 2^20 (finite, past the track bus's contribution limit) until its next note
  *                                (synth.h synth_host_poison / synth_host_blow; expect heals, fqtrips, postheal)
+ *   ccburst N S D1 D2            N CCs (119 on channel 11, which sets nothing), then the message S D1 D2 (0x8A ..), all into
+ *                                the engine between two frames ("midi" lets 2 ms pass after each message)
  *   passkey N                    a Bluetooth pairing waits for code N (the header shows it; -1 none)
  *   expect WHAT VALUE            besides fm1-base's: playing, scene, mute (the tracks' bits), songpos, chloop, used (the scenes' bits), voices, drumhits (the kit's hits),
  *                                sounding (the selected track's lowest note on, as MIDI out has it; 0 none),
@@ -50,7 +54,7 @@
  *                                codec's full scale, rounded up, over the blocks from the second after the last
  *                                heal's to now: -999 silence, 999 no heal yet),
  *                                guard, overrun (the guard's longest run of over-budget blocks since the last read, reset
- *                                by the read: the margin), trims (release tails the guard trimmed), cores, recarmed (step record armed), recstrip (its 16 cells in the tag's place), oct (the keyboard's octave, -4..4), listrow.NAME (the open list's rows of that name), listsel (the row picked
+ *                                by the read: the margin), trims (release tails the guard trimmed), tails (notes ringing on in the tail pool), songcut (in a song slot's cut), cores, recarmed (step record armed), recstrip (its 16 cells in the tag's place), oct (the keyboard's octave, -4..4), listrow.NAME (the open list's rows of that name), listsel (the row picked
  *                                in the open list, '_' for a space), dirty, dirtywarn (local fork: saved changes no undo stage
  *                                recorded, ui/say.c mark_dirty_at), quant (the selected pattern's record
  *                                quantise), msg TEXT (the message on screen now, both parts, '_' for a space; an expired one
@@ -104,6 +108,13 @@
  * LOOM_THEME=N: the screenshots in theme N (ui.c). The layout audit (gfx_loom.c): its findings fail the run.
  * LOOM_PEAKS=FILE: at the exit, the largest contribution into each integer sink kind (dsp/fixq.c fq_peaks_dump;
  * tools/headroom.py reads it). */
+/* a text to print or compare: plain as it is, a packed one in one of sixteen buffers, so several fit one line */
+static const char *str(text_in t)
+{
+    static char b[16][TXT_MAX];
+    static uint32_t n;
+    return txt(t, b[n++ & 15u]);
+}
 #include <time.h>
 #include "dsp/efx_ins.h"                        /* efx_ins_host_sides: the "inssides" count */
 #include "dsp/fixq.h"                           /* fq_peaks_dump: LOOM_PEAKS */
@@ -1054,6 +1065,15 @@ int app_expect(const char *what, int *got)
         *got = seq.brain_scale;
     else if (!strcmp(what, "conddeg"))              /* the conductor's degree, signed (conddeg sets it) */
         *got = (int8_t)seq.brain_deg;
+    else if (!strcmp(what, "lfocyc") || !strcmp(what, "lfocyc0"))   /* the LFO page's curve: cycles gone by since the last ask,
+                                                     * x10 (lfocyc0: counted from now, always 0) */
+    {
+        static float was;
+        *got = what[6] ? 0 : (int)((lfo_scroll - was) * 10.0f + 0.5f);
+        was = lfo_scroll;
+    }
+    else if (!strncmp(what, "mixbar", 6))           /* mixbarT: track T's meter on the Mix page, its height in pixels */
+        *got = (int)mix_y(mix_db[(hnumpre(what + 6) - 1) & 7]);
     else if (!strcmp(what, "sounding")) {           /* the selected track's lowest note on, as MIDI out has it (0: none) */
         const int trk = sel_trk();
         *got = 0;
@@ -1084,9 +1104,9 @@ int app_expect(const char *what, int *got)
         *got = epar[t][p];
     } else if (!strcmp(what, "sendnotes"))            /* Setup's NOTES: MIDI notes out */
         *got = seq.send_notes;
-    else if (!strcmp(what, "bigface"))              /* the big faces' letters are the region's (0: missing, the bold face
-                                                     * drawn for both: gfx_loom.c loom_bigface) */
-        *got = &FONT_L == &LFONT_L && &FONT_M == &LFONT_M;
+    else if (!strcmp(what, "bigface"))              /* the bold and big faces are the region's (0: missing, S drawn for
+                                                     * all three: gfx_loom.c loom_bigface) */
+        *got = &FONT_L == &LFONT_L && &FONT_M == &LFONT_M && &FONT_B == &LFONT_B;
     else if (!strcmp(what, "modview"))              /* MOD VIEW shows on this track (Setup's on, the load under its
                                                      * guard, an engine with voices of its own) */
         *got = mod_shows();
@@ -1098,7 +1118,7 @@ int app_expect(const char *what, int *got)
                                                      * own cutoff puts it (draw_filter's x arithmetic): 0 when it is the
                                                      * voice's, 9999 no voice */
         float c = eng_host_voice_cut(sel_trk());
-        *got = c < 0.0f ? 9999 : mv_fc - (16 + 10 + (int32_t)(c * (float)(208 - 20) * (1.0f / 127.0f)));
+        *got = c < 0.0f ? 9999 : mv_fc - (10 + (int32_t)(c * (float)(FILT_W - 20) * (1.0f / 127.0f)));
     } else if (!strcmp(what, "envdot"))               /* the Envelope page's dot: its x as last drawn, -1 none */
         *got = mv_dot;
     else if (!strcmp(what, "pictable"))             /* the wavetable picture's table: the one it keyed and drew, -1 none
@@ -1223,8 +1243,7 @@ int app_expect(const char *what, int *got)
         const char *nm = what + 8;
         *got = 0;
         for (int r = 0; r < lst.n; r++) {
-            char rb[BPE_STR_MAX + 1];
-            const char *q = row_name(r, rb);
+            const char *q = str(lst.row[r].name);
             int i = 0;
             while (q && q[i] && nm[i] && q[i] == (nm[i] == '_' ? ' ' : nm[i]))
                 i++;
@@ -1277,6 +1296,8 @@ int app_expect(const char *what, int *got)
         *got = seq.cl_on ? seq.cl_lead : 0;
     else if (!strcmp(what, "rise"))                 /* the riser now: 0 none, 1 rising, 2 its tail */
         *got = seq.rise_kind;
+    else if (!strcmp(what, "songcut"))              /* in the cut at a slot's end */
+        *got = seq.cut;
     else if (!strcmp(what, "chleft"))               /* (its bar lines to come before it jumps back) */
         *got = seq.cl_left;
     else if (!strcmp(what, "used"))                 /* the scenes that exist: bit s-1 for scene s */
@@ -1294,10 +1315,15 @@ int app_expect(const char *what, int *got)
         *got = seq.player[hnumpre(what + 3) - 1].nheld;   /* arpT: the notes track T's arp holds (0: none, it stopped) */
     else if (!strncmp(what, "arpkeys", 7) && isnum(what + 7) && hnumpre(what + 7) >= 1 && hnumpre(what + 7) <= NTRK)
         *got = (proj.trk[hnumpre(what + 7) - 1].wv_plays & 8u) != 0;   /* arpkeysT: track T's arp KEYS, 1 chords (ours) */
+    else if (!strncmp(what, "arpsteps", 8) && isnum(what + 8) && hnumpre(what + 8) >= 1 && hnumpre(what + 8) <= NTRK)
+        *got = arp_steps(hnumpre(what + 8) - 1);   /* arpstepsT: track T's arp STEPS (its hits: parT.rup) */
     else if (!strncmp(what, "group", 5) && isnum(what + 5) && hnumpre(what + 5) >= 1 && hnumpre(what + 5) <= NTRK)
         *got = proj.trk[hnumpre(what + 5) - 1].wv_plays >> 1 & 3;   /* groupT: track T's group, 0 engine's / 1 drums / 2 melodic (ours) */
     else if (!strcmp(what, "voices"))
         *got = eng_voices;
+    else if (!strcmp(what, "tails"))                /* the released notes ringing on in the tail pool's slots */
+        for (int i = *got = 0; i < TAIL_N; i++)
+            *got += synth_host_tail_note(SY, i) >= 0;
     else if (!strcmp(what, "tkmiss"))               /* key presses the tick played but the main loop routed elsewhere */
         *got = (int)tk_miss;
     else if (!strcmp(what, "tkfast"))               /* key presses whose note the tick played at once */
@@ -1361,7 +1387,11 @@ int app_expect(const char *what, int *got)
         *got = ui_asking();
     else if (!strcmp(what, "mem"))                  /* the last save's share of a project slot, % */
         *got = project_mem_pct();
-    else if (!strcmp(what, "tempo"))
+    else if (!strcmp(what, "loopf") || !strcmp(what, "loope")) {   /* the steps the track picked loops, 1-based */
+        int f, e;
+        pat_loop(tpat(sel_trk()), &f, &e);
+        *got = what[4] == 'f' ? f + 1 : e;
+    } else if (!strcmp(what, "tempo"))
         *got = (int)(seq_tempo(&seq) + 0.5f);
     else if (!strcmp(what, "tempo10"))              /* the project's own tempo, tenths (an external clock's aside) */
         *got = proj.tempo_x10;
@@ -1666,7 +1696,7 @@ static int expect_more(const char *what, const char *a, const char *b, const cha
         char tag[80];
         if (!strcmp(what, "tag"))
             page_tag(tag);
-        const char *p = !strcmp(what, "tag") ? tag : !strcmp(what, "title") ? page_title() : ui_page_name();
+        const char *p = !strcmp(what, "tag") ? tag : !strcmp(what, "title") ? str(page_title()) : str(ui_page_name());
         int bad = 0, i;
         for (i = 0; !bad && (p[i] || a[i]); i++)    /* (stops at the first difference: neither read past its end) */
             bad = p[i] != (a[i] == '_' ? ' ' : a[i]);
@@ -1704,7 +1734,7 @@ static int expect_more(const char *what, const char *a, const char *b, const cha
         host_fails += bad;
     } else if (!strcmp(what, "lockpage")) {        /* expect lockpage NAME ('_' for a space): the lock editor's page (a
                                                      * step held; "-": none) (LOOM f0d4e8d) */
-        const char *p = ui.in.edpg ? page_name_of(ui.in.edpg - 1, sel_trk()) : "-";
+        const char *p = ui.in.edpg ? str(page_name_of(ui.in.edpg - 1, sel_trk())) : "-";
         int bad = 0, i;
         for (i = 0; !bad && (p[i] || a[i]); i++)
             bad = p[i] != (a[i] == '_' ? ' ' : a[i]);
@@ -1712,8 +1742,7 @@ static int expect_more(const char *what, const char *a, const char *b, const cha
         host_fails += bad;
     } else if (!strcmp(what, "listsel")) {         /* expect listsel NAME ('_' for a space): the row picked in the open
                                                      * list (none: nothing) */
-        char rn[BPE_STR_MAX + 1];
-        const char *p = lst.open && lst.n && lst.sel < lst.n ? row_name(lst.sel, rn) : "";
+        const char *p = lst.open && lst.n && lst.sel < lst.n ? str(lst.row[lst.sel].name) : "";
         int bad = 0, i;
         for (i = 0; !bad && (p[i] || a[i]); i++)
             bad = p[i] != (a[i] == '_' ? ' ' : a[i]);
@@ -1731,7 +1760,7 @@ static int expect_more(const char *what, const char *a, const char *b, const cha
         printf("%s msg \"%s\"%s%s\n", bad ? "FAIL" : "  ok", t, bad ? ", expected " : "", bad ? a : "");
         host_fails += bad;
     } else if (!strcmp(what, "envcap")) {           /* (ours) expect envcap TEXT ('_' for a space): the caption an Envelope or
-                                                     * Mod env page drew last */
+                                                     * Mod Env page drew last */
         int i, bad = 0;
         for (i = 0; !bad && (env_cap[i] || a[i]); i++)
             bad = env_cap[i] != (a[i] == '_' ? ' ' : a[i]);
@@ -2003,6 +2032,17 @@ static int expect_more(const char *what, const char *a, const char *b, const cha
         }
         printf("%s playhi\n", play_hi == want ? "  ok" : "FAIL");
         host_fails += play_hi != want;
+    } else if (!strcmp(what, "label")) {           /* expect label NAME SHOWN: a knob's name as the screen has it
+                                                     * ('_' for a space in both) */
+        char in[LABEL_MAX], nm[LABEL_MAX];
+        snprintf(in, sizeof in, "%s", a);
+        for (char *c = in; *c; c++)
+            *c = *c == '_' ? ' ' : *c;
+        label(in, nm);
+        for (char *c = nm; *c; c++)
+            *c = *c == ' ' ? '_' : *c;
+        printf("%s label %s: %s\n", strcmp(nm, b) ? "FAIL" : "  ok", a, nm);
+        host_fails += strcmp(nm, b) != 0;
     } else if (!strcmp(what, "playline")) {        /* expect playline TEXT: the formatted Players line */
         const char *want = strstr(plat_host_line, "playline");
         size_t n;
@@ -2129,14 +2169,18 @@ static int expect_more(const char *what, const char *a, const char *b, const cha
             host_fails++;
         } else
             printf("  ok slotmode %s %s: %d\n", pl, wh, got);
-    } else if (!strcmp(what, "lock")) {            /* expect lock T PAT S PARAM V: a lane's value on a step */
+    } else if (!strcmp(what, "lock")) {            /* expect lock T PAT S PARAM V: a lane's value on a step (V, >V, <V) */
         char t[16] = {0}, pt[16] = {0}, st[16] = {0}, pn[24] = {0}, v[16] = {0};
         int ln, got;
         sscanf(plat_host_line, "%*s %*s %15s %15s %15s %23s %15s", t, pt, st, pn, v);
         ln = hnum(st) >= 1 && hnum(st) <= PAT_STEPS ? lane_find(pats.lane, hnum(t) - 1, hnum(pt) - 1, param_of(pn),
                                                                   hnum(st) - 1) : -1;
         got = ln >= 0 ? pats.lane[ln].val[LV(hnum(st) - 1)] : -1;
-        if (got != hnum(v)) {
+        if (v[0] == '<' || v[0] == '>') {
+            char lb[72];
+            snprintf(lb, sizeof lb, "lock %s %s %s %s", t, pt, st, pn);
+            host_fails += expect_val(lb, got, v);
+        } else if (got != hnum(v)) {
             printf("FAIL expect lock %s %s %s %s = %s, got %d\n", t, pt, st, pn, v, got);
             host_fails++;
         } else
@@ -2190,7 +2234,7 @@ static int expect_more(const char *what, const char *a, const char *b, const cha
             return 1;
         }
         page_knobs(k);
-        const char *got = k[hnum(kt) - 1].name ? k[hnum(kt) - 1].name : "";
+        const char *got = k[hnum(kt) - 1].name ? str(k[hnum(kt) - 1].name) : "";
         for (i = 0; !bad && (got[i] || kv[i]); i++)
             bad = got[i] != (kv[i] == '_' ? ' ' : kv[i]);
         printf("%s knobname %s \"%s\"%s%s\n", bad ? "FAIL" : "  ok", kt, got, bad ? ", expected " : "", bad ? kv : "");
@@ -2219,7 +2263,7 @@ static int expect_more(const char *what, const char *a, const char *b, const cha
             kit_label(i, nm);
             snprintf(got, sizeof got, "%s|-", nm);
         } else
-            snprintf(got, sizeof got, "%s|%s", preset_name(i, nm), band_eng_name(i));
+            snprintf(got, sizeof got, "%s|%s", preset_name(i, nm), str(band_eng_name(i)));
         for (i = 0; !bad && (got[i] || want[i]); i++)
             bad = got[i] != (want[i] == '_' ? ' ' : want[i]);
         printf("%s %s %s \"%s\"%s%s\n", bad ? "FAIL" : "  ok", what, kt, got, bad ? ", expected " : "", bad ? want : "");
@@ -2244,9 +2288,8 @@ static int expect_more(const char *what, const char *a, const char *b, const cha
     } else if (!strcmp(what, "slotwhy")) {          /* expect slotwhy TEXT ('_' for a space; `-`: none): the slot page's
                                                      * reason line, "not playing: ...", as draw_slot_pg writes it */
         char want[40] = {0};
-        const uint16_t wo = slot_page(ui.page) ? slot_why(ui.page) : BPE_NULL;
-        char wb[BPE_STR_MAX + 1];
-        const char *w = wo != BPE_NULL ? bpe_str(wo, wb) : 0;
+        const text_t wo = slot_page(ui.page) ? slot_why(ui.page) : 0;
+        const char *w = wo ? str(wo) : 0;
         int bad = 0, i;
         sscanf(plat_host_line, "%*s %*s %39s", want);
         if (!w)
@@ -2355,7 +2398,7 @@ static int expect_more(const char *what, const char *a, const char *b, const cha
  *   chance T PAT S PCT|A:B [SOUND]   the step's condition; SOUND (a kit, 1..11): that sound's own
  *   nudge T PAT S TICKS          -12..12 (24 a step)
  *   lock T PAT S PARAM VALUE     a parameter lock on the step (PARAM / VALUE as knob); T 11 or 12 an effect track's
- *                                lane (FX I, FX II: no steps, nothing on the panel writes one; a store can hold it)
+ *                                lane (FX 1, FX 2: no steps, nothing on the panel writes one; a store can hold it)
  *   pagefill N                   step pages until N are in use (a test hook, as lanefill's: the pool at its full;
  *                                the patterns it fills are 256 steps long, so none is a page past a length)
  *   pastesteal N                 N pages taken after a paste's preflight, before its pages are reserved (a test
@@ -2363,6 +2406,8 @@ static int expect_more(const char *what, const char *a, const char *b, const cha
  *   lanefill N                   locks on free tracks, patterns and parameters until N lanes are in use: the pool at
  *                                its full, for a refusal's fixture (a test hook; a script's own locks are kept; a step's
  *                                own lanes count)
+ *   lockranges                   on every engine, tracks and locked steps drawn at random: lock_range holds each value a
+ *                                step's own knobs can have, and names the parameters it would cut (a test hook)
  *   rawlane TRK PAT PARAM V..    a lane's bytes as they are, unchecked (numbers as C writes them: 0x41); rawmodpat
  *                                PAT LEN SCALE, rawscenemod S V a MOD pattern's, a scene's MOD byte the same way;
  *                                rawscenepat S T V (ours) scene S's pattern byte for track T (1..10) the same way;
@@ -2451,8 +2496,7 @@ static int host_row_find_at(const char *nm, size_t l, int ci, int pick, int dept
     list_build();
     for (int pass = 0; pass < 2; pass++)             /* (a row in use first: PASTE is in two sections, one dimmed) */
         for (int r = 0; r < lst.n; r++) {
-            char rb[BPE_STR_MAX + 1];
-            const char *rn = row_name(r, rb);
+            const char *rn = str(lst.row[r].name);
             if ((pick && !list_pickable(r)) || (!pass && lst.row[r].off))
                 continue;
             if (ci ? ieq(rn, want) : strlen(rn) == l && !strncmp(rn, nm, l))
@@ -2512,7 +2556,7 @@ static int param_of(const char *s)                 /* a TP_* name, dK.NAME (drum
             return k;
     if (ieq(s, "fine"))                             /* knit's osc 2 fine (TP_O2FINE, after the kit's) */
         return TP_O2FINE;
-    if (ieq(s, "rup"))                              /* the random player's octaves up (TP_RUP; p4 its octaves down) */
+    if (ieq(s, "rup"))                              /* the random player's octaves up, the arp's hits (TP_RUP; p4 random's octaves down) */
         return TP_RUP;
     if (ieq(s, "hpf"))                              /* upstream LOOM's name for the low cut (TP_HPF; ours: lowcut) */
         return TP_HPF;
@@ -2530,7 +2574,7 @@ static int name_at(const tp_info_t *in, const char *s)   /* the position the lis
     if (!in || in->kind != PK_NAMES || !in->names)
         return -1;
     for (int k = in->lo; k <= in->hi; k++)
-        if (in->names[k] && ieq(s, in->names[k]))
+        if (str(nm_at(in->names, k)) && ieq(s, str(nm_at(in->names, k))))
             return k;
     return -1;
 }
@@ -2539,7 +2583,7 @@ static int all_dashes(const tp_info_t *in)   /* the list names nothing: "-" at e
     if (!in || in->kind != PK_NAMES || !in->names || in->lo > in->hi)
         return 0;
     for (int k = in->lo; k <= in->hi; k++)
-        if (!in->names[k] || strcmp(in->names[k], "-"))
+        if (!str(nm_at(in->names, k)) || strcmp(str(nm_at(in->names, k)), "-"))
             return 0;
     return 1;
 }
@@ -2549,7 +2593,7 @@ static int all_dashes(const tp_info_t *in)   /* the list names nothing: "-" at e
 static int fx_named(const char *s)
 {
     for (int k = 0; k < NFXPICK; k++) {
-        const char *nm = fx_pick_name(k);
+        const char *nm = str(fx_pick_name(k));
         if (ieq(s, nm) || (!strncmp(nm, "PSX ", 4) && ieq(s, nm + 4)))
             return k;
     }
@@ -2581,8 +2625,8 @@ static int value_of(int t, int p, const char *s)   /* a number, a name of the va
         if (in && in->kind == PK_NAMES && in->names && !all_dashes(in)) {
             printf(" or one of:");
             for (k = in->lo; k <= in->hi; k++)
-                if (in->names[k] && strcmp(in->names[k], "-"))
-                    printf(" %s", in->names[k]);
+                if (str(nm_at(in->names, k)) && strcmp(str(nm_at(in->names, k)), "-"))
+                    printf(" %s", str(nm_at(in->names, k)));
         }
         printf("\n");
         host_die("no value", s);
@@ -2967,7 +3011,7 @@ static int mst_value(int k, const char *v)
         return ieq(v, "on");
     if (k == MS_CTYPE)                               /* Master FX's effect, by its catalog name (EF_NAME) */
         for (int e = 0; e < NEF; e++)
-            if (ieq(v, EF_NAME[e]))
+            if (ieq(v, str(nm_at(EF_NAME, e))))
                 return e;
     if (!(v[0] >= '0' && v[0] <= '9'))
         host_die("not a master value", v);
@@ -2994,6 +3038,10 @@ static void host_env(void)                          /* LOOM_SOLO, LOOM_MST (once
     if ((e = getenv("LOOM_C2_DEFER")) && (*e == '1' || *e == '2'))   /* the second core's job held to its wait
                                                                       * (plat_cpu2_run); 2: a post's job then fails */
         cpu2_defer = *e - '0';
+#ifndef PLAT_WEB
+    if ((e = getenv("LOOM_LONGNAMES")) && *e == '1')   /* (longnames 1, over a script that does not say it) */
+        names_long = 1;
+#endif
     if ((e = getenv("LOOM_SOLO")) && *e) {
         char b[128], *p;
         uint16_t m = 0;
@@ -3062,6 +3110,62 @@ static void mod_target(const char *tw, const char *pw, int *tgt, int *param)
 static const char *const SC[NTS] = {"h", "1", "2", "3", "4", "5", "6", "8", "16"};   /* pat's scales (sixteenths a step) */
 static const char *const TN[NSC] = {"none", "pulse", "hold", "multiply", "velocity", "rampup", "rampdown", "random",
                                     "porta", "bend", "tonality", "jump", "skiplock", "skiptrick", "skip", "flam"};
+/* lockranges: a parameter's range can hang on another (the player's, the LFO's type and target, a kit key's model, the
+ * engine's set), and a step can lock that one: lock_range asks the track, so what it holds a lock to has to take in every
+ * range the step's own locks can give it. Drawn at random per engine: a track's sound, then a step's locks over it (each
+ * within lock_range; none on what takes no lock, no_lock and the engine), and each parameter's range there. Each one's
+ * ends are printed as the pages print them too, for the sanitizers (make test-san). The parameters cut: their count */
+static int lock_ranges_check(void)
+{
+    static uint8_t cut[NTP];
+    uint8_t *par = proj.trk[0].par, keep[NTP], st[NTP];
+    uint32_t r = 2463534242u;
+    int bad = 0;
+    memset(cut, 0, sizeof cut);
+    memcpy(keep, par, NTP);
+    for (int n = 0; n < NENGINE * 2000; n++) {
+        const int e = n % NENGINE;
+        int lo, hi;
+        if (!eg_valid(e))
+            continue;
+        memset(par, 0, NTP);
+        par[TP_ENGINE] = (uint8_t)e;
+        for (int pass = 0; pass < 2; pass++) {
+            memcpy(st, par, NTP);
+            for (int q = 0; q < NTP; q++) {
+                if (q == TP_ENGINE || (pass && no_lock(par, q)))
+                    continue;
+                r ^= r << 13, r ^= r >> 17, r ^= r << 5;
+                if (pass)
+                    lock_range(0, q, &lo, &hi);
+                else
+                    lo = tp_info_par(q, st)->lo, hi = tp_info_par(q, st)->hi;
+                st[q] = (uint8_t)(lo + (int)(r % (uint32_t)(hi - lo + 1)));
+            }
+            if (!pass)
+                memcpy(par, st, NTP);
+        }
+        for (int q = 0; q < NTP; q++) {
+            char num[16], unit[6];
+            const tp_info_t *in = tp_info_par(q, st);
+            const int slo = in->lo, shi = in->hi;
+            if (q == TP_ENGINE || no_lock(par, q) || (tp_dkey(q) >= 0 && e != EG_DRUMLINE))   /* (a key's: a kit's) */
+                continue;
+            lock_range(0, q, &lo, &hi);
+            tp_text_par(q, lo, st, num, unit);
+            tp_text_par(q, hi, st, num, unit);
+            if ((slo < lo || shi > hi) && !cut[q]) {
+                char k[24];
+                dump_key(q, k);
+                cut[q] = 1;
+                bad++;
+                printf("FAIL lockranges: %s on %s: a step's %d..%d, held to %d..%d\n", k, str(nm_at(EG_NAME, e)), slo, shi, lo, hi);
+            }
+        }
+    }
+    memcpy(par, keep, NTP);
+    return bad;
+}
 /* the names the score language takes, a line each, "<kind> <name>" (the name the rest of the line), in the tables' own
  * order: songkit reads them to check a score before the host runs it. The tables are the ones the commands read, so a
  * name added there shows here. knob and param: what `knob` / `param` take for a parameter (kit keys' under kitknob,
@@ -3071,7 +3175,8 @@ static const char *const TN[NSC] = {"none", "pulse", "hold", "multiply", "veloci
 /* the values a knob takes by name, "value <knob> <name>": every list tp_info_par / tp_info give a knob (the lists change
  * with the engine, the player, the LFO's type and destination and a kit key's model, so each is walked), a name once;
  * "-" (a knob's inert list) is no name. A kit key's are written d.NAME (dK.NAME for key K). The master's words last */
-static const char *nv_p[1024], *nv_n[1024];
+static const char *nv_p[1024];
+static char nv_n[1024][24];
 static int nv_k;
 static void nv_add(const char *pn, const char *nm)
 {
@@ -3083,14 +3188,16 @@ static void nv_add(const char *pn, const char *nm)
     if (nv_k >= 1024)                              /* (a listing that stopped silently would hide the words past it) */
         host_die("names: more than 1024 values", nm);
     nv_p[nv_k] = pn;
-    nv_n[nv_k++] = nm;
+    if (s_len(nm) >= sizeof nv_n[0])
+        host_die("names: a value past 23 characters", nm);
+    strcpy(nv_n[nv_k++], nm);
     printf("value %s %s\n", pn, nm);
 }
 static void nv_info(const char *pn, const tp_info_t *in)
 {
     if (in && in->kind == PK_NAMES && in->names)
         for (int k = in->lo; k <= in->hi; k++)
-            nv_add(pn, in->names[k]);
+            nv_add(pn, str(nm_at(in->names, k)));
 }
 static void names_values(void)
 {
@@ -3162,41 +3269,43 @@ static void names_list(void)
         printf("mst %s\n", MN[k]);
     for (int k = 0; k < NENGINE; k++)
         if (eg_valid(k))
-            printf("engine %d %s\n", k, EG_NAME[k]);         /* (the id a numeric engine knob or a raw param writes) */
+            printf("engine %d %s\n", k, str(nm_at(EG_NAME, k)));         /* (the id a numeric engine knob or a raw param writes) */
     names_values();
     for (int k = 0; k < NEF; k++)
-        printf("effect %s\n", EF_NAME[k]);
+        printf("effect %s\n", str(nm_at(EF_NAME, k)));
     in = tp_info(TP_CTYPE, 0);
     for (int k = in->lo; in->kind == PK_NAMES && k <= in->hi; k++)
-        printf("insert %s\n", in->names[k]);
+        printf("insert %s\n", str(nm_at(in->names, k)));
     in = tp_info(TP_I2EF, 0);
     for (int k = in->lo; in->kind == PK_NAMES && k <= in->hi; k++)
-        printf("insert2 %s\n", in->names[k]);
+        printf("insert2 %s\n", str(nm_at(in->names, k)));
     for (int k = 0; k < NEF; k++)                   /* (the effects that run on a synth track's voices: its Insert 2 does
                                                      * not offer them, pages/slots.c slot_offers, and runs them as off) */
         if (EFX[k].voice)
-            printf("voicefx %s\n", EF_NAME[k]);
+            printf("voicefx %s\n", str(nm_at(EF_NAME, k)));
     for (int k = 0; k < NEF; k++)
-        printf("master %s\n", EF_NAME[k]);
+        printf("master %s\n", str(nm_at(EF_NAME, k)));
     for (int k = 0; k < NFXPICK; k++)
-        printf("fx %s\n", fx_pick_name(k));
+        printf("fx %s\n", str(fx_pick_name(k)));
     for (int k = 0; k < NGROOVE; k++)
-        printf("groove %s\n", GR_NAME[k]);
+        printf("groove %s\n", str(nm_at(GR_NAME, k)));
     for (int k = 0; k < NSC; k++)
         printf("trick %s\n", TN[k]);
     for (int k = 0; k < NTS; k++)
         printf("padscale %s\n", SC[k]);
     for (int k = 0; k < NBS; k++)
-        printf("condscale %s\n", BS_NAME[k]);
+        printf("condscale %s\n", str(nm_at(BS_NAME, k)));
     in = tp_info(TP_BRAIN, 0);
     for (int k = in->lo; in->kind == PK_NAMES && k <= in->hi; k++)
-        printf("condmode %s\n", in->names[k]);
+        printf("condmode %s\n", str(nm_at(in->names, k)));
     for (int k = 0; k < NPUNCH; k++)
-        printf("throw %s\n", PUNCH_NAME[k]);
-    for (int k = 0; k < NPRESETS; k++)
-        if (preset_at(k))
-            printf("preset %s\n", preset_at(k)->name);
-    for (int k = 0; k < NPROJ_BANDS; k++)
+        printf("throw %s\n", str(nm_at(PUNCH_NAME, k)));
+    for (int k = 0; k < NPRESETS; k++) {
+        char nm[PRESET_NAME];
+        if (preset_eg(k) >= 0)
+            printf("preset %s\n", preset_text(k, nm));
+    }
+    for (int k = 0; k < NPROJ_BANDS_ALL; k++)
         printf("band %s\n", PROJ_BANDS[k].name);
     printf("mixer mix\nmixer mixk\nmixer solo\n");
     printf("scene scenedef\nscene scenemute\nscene sceneweave\nscene kmute\nscene condscale\nscene conddeg\n"
@@ -3224,6 +3333,14 @@ static int song_cmd(const char *cmd)
         names_list();
         return 1;
     }
+#ifndef PLAT_WEB
+    if (!strcmp(cmd, "texts")) {                    /* texts: every packed string as it was written, cut at every length */
+        const int texts = texts_audit();
+        printf("%d packed texts read back\n", texts);
+        host_fails += !texts;
+        return 1;
+    }
+#endif
     if (!strcmp(cmd, "paramno")) {                  /* paramno NAME...: the host's own number for each parameter,
                                                      * "pn NAME N" a line (param_of: synth.h's TP_*, a kit key's
                                                      * dK.NAME, fine rup hpf, the names appended past the low cut).
@@ -3257,9 +3374,8 @@ static int song_cmd(const char *cmd)
         list_build();
         for (uint32_t i = 0; i < lst.n; i++) {
             int k = lst.row[i].kind, set = k == LK_PICK && pick_sets(lst.row[i].id);
-            char rb[BPE_STR_MAX + 1];
-            printf("LIST\t%s\t%s\t%s\t%s\n", page_name_of(ui.page, sel_trk()), KIND[k % 6],
-                   k == LK_PICK ? (set ? "setting" : "choice") : "", row_name((int)i, rb));
+            printf("LIST\t%s\t%s\t%s\t%s\n", str(page_name_of(ui.page, sel_trk())), KIND[k % 6],
+                   k == LK_PICK ? (set ? "setting" : "choice") : "", str(lst.row[(int)i].name));
         }
     } else if (!strcmp(cmd, "large")) {             /* large 0|1: large type (Setup > SEL > LARGE TYPE) off or on */
         large_type_set(n > 1 && hnum(w[1]) != 0);
@@ -3326,11 +3442,12 @@ static int song_cmd(const char *cmd)
                list_rows_painted, list_pixels);
     } else if (!strcmp(cmd, "preset")) {            /* preset T NAME [ENGINE] (NAME: _ for spaces) */
         int pick = -1;
+        char pn[PRESET_NAME];
         t = hnum(w[1]) - 1;
         if (n < 3 || t < 0 || t >= NTRK)
             host_die("preset T NAME", "");
         for (k = 0; k < NPRESETS && pick < 0; k++)
-            if (preset_at(k) && ieq(w[2], preset_at(k)->name))
+            if (preset_eg(k) >= 0 && ieq(w[2], preset_text(k, pn)))
                 pick = k;
         for (k = 0; k < NPRESETS && pick < 0; k++) {
             char nm[32];
@@ -3338,19 +3455,19 @@ static int song_cmd(const char *cmd)
             for (char *q = nm; *q; q++)
                 if (*q == '_')
                     *q = ' ';
-            if (preset_at(k) && strstr(preset_at(k)->name, nm))
+            if (preset_eg(k) >= 0 && strstr(preset_text(k, pn), nm))
                 pick = k;
         }
         if (pick < 0 && n > 3) {
             for (k = 0; k < NENGINE; k++)
-                if (ieq(w[3], EG_NAME[k]))
+                if (ieq(w[3], str(nm_at(EG_NAME, k))))
                     pick = preset_first(k);
             if (pick >= 0)
-                printf("demo: no preset \"%s\": %s's first, \"%s\"\n", w[2], w[3], preset_at(pick)->name);
+                printf("demo: no preset \"%s\": %s's first, \"%s\"\n", w[2], w[3], preset_text(pick, pn));
         }
         if (pick < 0)
             host_die("no preset", w[2]);
-        load_preset(t, preset_at(pick));
+        load_preset(t, pick);
         run_ms(1);
     } else if (!strcmp(cmd, "pat")) {               /* pat T PAT LEN [SCALE [NLEN [GROOVE [SHAPE]]]] */
         tpat_t *tp = pat_or_die(w[1], w[2]);
@@ -3393,7 +3510,7 @@ static int song_cmd(const char *cmd)
             step_val_put(t, pt, LANE_EUC, EU_NOTE, v);
         }
     } else if (!strcmp(cmd, "dlen")) {             /* dlen T PAT SOUND N: a kit sound's own length on pattern PAT,
-                                                     * 1..DLEN_MAX steps, 0 the pattern's (PAT): Steps' DRM LEN, as
+                                                     * 1..DLEN_MAX steps, 0 the pattern's (PAT): Steps' DRUM LEN, as
                                                      * ui.c writes it (pattern.h LANE_DLEN) */
         t = hnum(w[1]) - 1;
         const int pt = hnum(w[2]) - 1, snd = n > 3 ? hnum(w[3]) - 1 : -1, v = n > 4 ? hnum(w[4]) : -1;
@@ -3402,7 +3519,7 @@ static int song_cmd(const char *cmd)
         if (!step_val_put(t, pt, LANE_DLEN, snd, v ? v : LOCK_NONE))
             host_die("dlen: no lane", w[1]);
     } else if (!strcmp(cmd, "pdir")) {             /* pdir T PAT forward|reverse|pingpong|random: the pattern's play direction (Steps'
-                                                     * KNOB 4, PLAY DIR; pattern.h DIR_*, the scale byte's bits 4-5) */
+                                                     * KNOB 4, DIRECTION; pattern.h DIR_*, the scale byte's bits 4-5) */
         static const char *const DN[NDIR] = {"forward", "reverse", "pingpong", "random"}   /* (pages/state.c DIR_NAME, the dump's) */;
         tpat_t *tp = pat_or_die(w[1], w[2]);
         for (k = 0; k < NDIR && (n < 4 || strcmp(w[3], DN[k])); k++)
@@ -3592,6 +3709,11 @@ static int song_cmd(const char *cmd)
         if (l < 0)
             host_die("the lanes are full", "");
         pats.lane[l].val[LV(s)] = (uint8_t)value_of(t, p, w[5]);
+    } else if (!strcmp(cmd, "lockranges")) {       /* lockranges: no step's range is outside lock_range's */
+        const int bad = lock_ranges_check();
+        host_fails += bad;
+        if (!bad)
+            printf("  ok lockranges\n");
     } else if (!strcmp(cmd, "lanefill")) {         /* lanefill N: locks until N lanes are in use (a test hook: the pool at
                                                      * its full, which only 96 turns can reach and no script should spell
                                                      * out; a step's own lanes count). Only a (track, pattern, parameter)
@@ -3862,7 +3984,7 @@ static int song_cmd(const char *cmd)
         run_ms(1);
     } else if (!strcmp(cmd, "condscale")) {         /* condscale NAME|N: the conductor's scale (major minor ..; the
                                                      * BRAIN track's e3; scenedef stores it; expect condscale) */
-        for (k = 0; n > 1 && k < NBS && !ieq(w[1], BS_NAME[k]); k++)
+        for (k = 0; n > 1 && k < NBS && !ieq(w[1], str(nm_at(BS_NAME, k))); k++)
             ;
         if (n > 1 && k == NBS && isnum(w[1]))
             k = hnum(w[1]) < 0 ? NBS : hnum(w[1]);
@@ -3953,7 +4075,7 @@ static int song_cmd(const char *cmd)
             slot_tail_set(&pats.song.slot[pats.song.len], 0);
             pats.song.slot[pats.song.len++].rep = (uint8_t)r;
         }
-    } else if (!strcmp(cmd, "riser")) {             /* riser SLOT RISE TAIL: a riser into song slot SLOT (from 1): RISE
+    } else if (!strcmp(cmd, "riser")) {             /* riser SLOT RISE TAIL: a riser at the end of song slot SLOT (from 1): RISE
                                                      * 0 off, 1, 2, 4 (bars); TAIL cut, beat, bar, 2bars */
         static const char *const TN[NTAIL] = {"cut", "beat", "bar", "2bars"};
         int k = n > 1 ? hnum(w[1]) - 1 : -1, b = n > 2 ? hnum(w[2]) : -1, tl = -1;
@@ -3964,6 +4086,13 @@ static int song_cmd(const char *cmd)
             host_die("riser SLOT 0|1|2|4 [cut|beat|bar|2bars]", "");
         pats.song.slot[k].rise = (uint8_t)(b == 4 ? 3 : b);
         slot_tail_set(&pats.song.slot[k], tl < 0 ? 0 : tl);
+    } else if (!strcmp(cmd, "songcut")) {           /* songcut SLOT 0..3: the cut at the end of song slot SLOT (from 1): off, 1, 2 beats, a bar */
+        int k = n > 2 ? hnum(w[1]) - 1 : -1;
+        if (k < 0 || k >= pats.song.len || pats.song.slot[k].rise || hnum(w[2]) < 0 || hnum(w[2]) >= NCUT)
+            host_die("songcut SLOT 0..3 (a slot without a riser)", "");
+        slot_tail_set(&pats.song.slot[k], hnum(w[2]));
+    } else if (!strcmp(cmd, "songold")) {           /* the song as before SONG_ENDS (song_ends): a slot's riser leads into it; turned at the load */
+        pats.song.ends = 0;
     } else if (!strcmp(cmd, "songloop"))
         pats.song.loop = (uint8_t)(hnum(w[1]) != 0);
     else if (!strcmp(cmd, "meter") && n > 1 && strchr(w[1], '/')) {   /* meter N/D: the time signature's byte as the
@@ -3991,7 +4120,7 @@ static int song_cmd(const char *cmd)
         mst_override();
         run_ms(1);
     } else if (!strcmp(cmd, "groove")) {
-        for (k = 0; k < NGROOVE && !ieq(w[1], GR_NAME[k]); k++)
+        for (k = 0; k < NGROOVE && !ieq(w[1], str(nm_at(GR_NAME, k))); k++)
             ;
         if (k == NGROOVE)
             host_die("no groove", w[1]);
@@ -4010,9 +4139,19 @@ static int song_cmd(const char *cmd)
             host_die("no sounding voice on that track", n > 1 ? w[1] : "");
         (!strcmp(cmd, "poison") ? synth_host_poison : synth_host_blow)(SY, vi);
         run_ms(1);
+    } else if (!strcmp(cmd, "ccburst")) {           /* ccburst N S D1 D2 */
+        if (n < 5)
+            host_die("ccburst N S D1 D2", "");
+        for (k = 0; k < hnum(w[1]); k++)
+            midi_in(0xBu | (0xB0u | CH_MASTER) << 8 | 119u << 16 | (uint32_t)(k & 127) << 24);
+        {
+            const uint32_t s = (uint32_t)hnumx(w[2]);
+            midi_in(s >> 4 | s << 8 | (uint32_t)hnumx(w[3]) << 16 | (uint32_t)hnumx(w[4]) << 24);
+        }
+        run_ms(1);
     } else if (!strcmp(cmd, "throw")) {             /* throw NAME on|off perc|mel [T]: HOME + its key */
         int fx;
-        for (k = 0; k < NPUNCH && !ieq(w[1], PUNCH_NAME[k]); k++)
+        for (k = 0; k < NPUNCH && !ieq(w[1], str(nm_at(PUNCH_NAME, k))); k++)
             ;
         if (k == NPUNCH || n < 4)
             host_die("throw NAME on|off perc|mel [T]", w[1]);
@@ -4048,7 +4187,7 @@ static int song_cmd(const char *cmd)
         static const uint8_t ROW[3] = {EF_AUTOWAH, EF_UNIVIBE, EF_RAT};
         for (int i = 0; i < 3; i++) {
             const uint32_t(*c)[2] = efx_ins_host_sides[ROW[i]];
-            printf("inssides %s once %u %u twice %u %u\n", EFX[ROW[i]].name, (unsigned)c[0][0], (unsigned)c[0][1],
+            printf("inssides %s once %u %u twice %u %u\n", str(TXT(EFX[ROW[i]].name)), (unsigned)c[0][0], (unsigned)c[0][1],
                    (unsigned)c[1][0], (unsigned)c[1][1]);
         }
         memset(efx_ins_host_sides, 0, sizeof efx_ins_host_sides);
@@ -4071,7 +4210,7 @@ static int song_cmd(const char *cmd)
     return 1;
 }
 
-int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, const char *d)
+static int host_cmd(const char *cmd, const char *a, const char *b, const char *c, const char *d)
 {
     if (song_cmd(cmd))
         return 1;
@@ -4297,14 +4436,21 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         memset(ui.pg_last, 0, G_GLO);
     else if (!strcmp(cmd, "projnew"))              /* as Setup's NEW PROJECT */
         do_new_proj();
+    else if (!strcmp(cmd, "blank")) {              /* seven pianos and the kit, no band: what a scenario that sets up its
+                                                     * own tracks starts from, so the recipe's bands cannot move it */
+        project_blank();
+        after_load();
+        ui.dirty = 0;
+        band_last = -1;
+    }
     else if (!strcmp(cmd, "bandnew")) {            /* bandnew NAME|K: a new project as that band (tools/bands.py's
                                                      * name, or its place from 0: a test pins a name, so a reorder of
                                                      * the recipe cannot move it) */
         int b = isnum(a) ? hnum(a) : -1;
-        for (int k = 0; b < 0 && k < NPROJ_BANDS; k++)
+        for (int k = 0; b < 0 && k < NPROJ_BANDS_ALL; k++)
             if (!strcmp(a, PROJ_BANDS[k].name))
                 b = k;
-        if (b < 0 || b >= NPROJ_BANDS)
+        if (b < 0 || b >= NPROJ_BANDS_ALL)
             host_die("no band", a);
         new_proj_band(b);
     }
@@ -4446,6 +4592,25 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         return 0;
     return 1;
 }
+int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, const char *d)
+{
+#ifdef PLAT_WEB
+    return host_cmd(cmd, a, b, c, d);
+#else
+    host_env();
+    if (!strcmp(cmd, "longnames")) {                /* longnames 0|1: every table of names gives its longest (names_long):
+                                                     * to the screens and the reader, not to a command's own look-ups */
+        names_long = hnum(a) != 0;
+        return 1;
+    }
+    const uint8_t was = names_long;
+    if (strcmp(cmd, "speakdump"))
+        names_long = 0;
+    const int r = host_cmd(cmd, a, b, c, d);
+    names_long = was;
+    return r;
+#endif
+}
 
 void app_speak_dump(void) { speak_dump(); }
 void app_host_reboot(void)                       /* what RAM forgets (the flash keeps the rest) */
@@ -4481,6 +4646,10 @@ int app_host_fails(void)
 #ifdef GFX_AUDIT
     if (ga_findings)                                /* the layout audit (gfx_loom.c): labels must not clip, touch or overlap */
         printf("LAYOUT: %u findings\n", (unsigned)ga_findings);
+#ifndef PLAT_WEB
+    if (names_long)                                 /* (a table's longest name where another belongs: no layout to judge) */
+        return host_fails;
+#endif
     return host_fails + (ga_findings != 0);
 #else
     return host_fails;
@@ -4490,7 +4659,7 @@ int app_host_fails(void)
 static const char *gfx_audit_where(void)          /* the layout audit's "where": the page and the track */
 {
     static char w[64];
-    snprintf(w, sizeof w, "%s, track %d", ui_page_name(), (int)proj.trk_sel + 1);
+    snprintf(w, sizeof w, "%s, track %d", str(ui_page_name()), (int)proj.trk_sel + 1);
     return w;
 }
 #endif

@@ -449,6 +449,40 @@ typedef struct {                                 /* a stretch's numbers, as upst
 typedef struct {                                 /* and its coefficients */
     float g[4], ko, kt, kh, ka, wet, rel, prel, dbt, gd;
 } rb_k_t;
+/* a tick, once in 32 frames: the network's step, out of line, so the frames' loops hold none of its numbers. sum the
+ * input's 32 frames, h2 its peak, pk the track's; the last two ticks and the quiet counts are v's own */
+static __attribute__((noinline)) void rb_tick(rb_t *v, const rb_k_t *k, int16_t *m, float sum, float h2, float pk)
+{
+    const float *g = k->g, pr = fm_maxf(pk, 1e-4f);   /* (the lines hold the high-passed track over its own peak: full
+                                                  * scale at any level; out again at the track's) */
+    float w = sum * (1.0f / 32.0f) / fm_maxf(h2, 1e-4f), r[4], q0, q1, q2, q3;
+    int q;
+    v->qi = fm_fabsf(sum) * (1.0f / 32.0f) >= 1e-5f ? RB_IN_HOLD : v->qi > 32u ? v->qi - 32u : 0u;   /* (the
+                                                  * input's hold: from the top while heard, then down a tick at a time) */
+    for (q = 0; q < 2; q++) {                    /* the diffusers */
+        int16_t *ap = m + RB_AA[q];
+        const int pq = m[RB_P + q];
+        const float vv = (float)ap[pq] * (1.0f / 8192.0f), yy = vv - 0.6f * w;
+        ap[pq] = (int16_t)fm_clampf((w + 0.6f * yy) * 8192.0f, -32767.0f, 32767.0f);
+        m[RB_P + q] = (int16_t)(pq + 1 < RB_AL[q] ? pq + 1 : 0);
+        w = yy;
+    }
+    for (q = 0; q < 4; q++)
+        r[q] = (float)m[RB_L[q] + m[RB_P + 2 + q]] * (1.0f / 8192.0f);
+    v->qn = fm_fabsf(r[0]) + fm_fabsf(r[1]) + fm_fabsf(r[2]) + fm_fabsf(r[3]) >= 1e-3f ? RB_NET_HOLD
+            : v->qn > 0u ? v->qn - 1u : 0u;      /* (the network's hold) */
+    q0 = r[0] + r[1], q1 = r[0] - r[1], q2 = r[2] + r[3], q3 = r[2] - r[3];
+    {
+        const float hv[4] = {0.5f * (q0 + q2), 0.5f * (q1 + q3), 0.5f * (q0 - q2), 0.5f * (q1 - q3)};
+        for (q = 0; q < 4; q++) {
+            const int pq = m[RB_P + 2 + q];
+            m[RB_L[q] + pq] = (int16_t)fm_clampf((w + g[q] * hv[q]) * 8192.0f, -32767.0f, 32767.0f);
+            m[RB_P + 2 + q] = (int16_t)(pq + 1 < RB_LEN[q] ? pq + 1 : 0);
+        }
+    }
+    v->y0 = v->y1;
+    v->y1 = (r[0] + r[1] + r[2] + r[3]) * pr;
+}
 /* frames i .. n of upstream's loop, its numbers held in locals for the piece. fast (a constant: two loops, each with
  * only its own work): the duck and the gate left out, until a hit -- that frame runs whole and the piece ends after it
  * (the stretch's rest is the whole loop's). Returns the frame it reached */
@@ -459,9 +493,8 @@ static inline __attribute__((always_inline)) int rb_piece(rb_t *v, const rb_k_t 
     float o1 = v->o1, o2 = v->o2, o3 = v->o3, o4 = v->o4, tm = v->tm, env = v->env, pk = v->pk, hb = v->hb;
     float ph = v->ph, gt = v->gt, gs = v->gs;
     int cnt = v->cnt, armed = v->armed, own = v->own;
-    uint32_t qi = v->qi, qn = v->qn;
     const float ko = k->ko, kt = k->kt, kh = k->kh, ka = k->ka, wet = k->wet, rel = k->rel, prel = k->prel;
-    const float dbt = k->dbt, gd = k->gd, g[4] = {k->g[0], k->g[1], k->g[2], k->g[3]};
+    const float dbt = k->dbt, gd = k->gd;
     for (; i < n; i++) {
         const float x = in ? in[i] : 0.5f * (bl[i] + br[i]), ax = fm_fabsf(x);
         float u, y;
@@ -490,36 +523,9 @@ static inline __attribute__((always_inline)) int rb_piece(rb_t *v, const rb_k_t 
         a += ka * (u - a);
         b += ka * (a - b);
         sum += b;
-        if (++cnt == 32) {                       /* a tick */
-            const float pr = fm_maxf(pk, 1e-4f); /* (the lines hold the high-passed track over its own peak: full
-                                                  * scale at any level; out again at the track's) */
-            float w = sum * (1.0f / 32.0f) / fm_maxf(h2, 1e-4f), r[4], q0, q1, q2, q3;
-            int q;
-            qi = fm_fabsf(sum) * (1.0f / 32.0f) >= 1e-5f ? RB_IN_HOLD : qi > 32u ? qi - 32u : 0u;   /* (the input's
-                                                  * hold: from the top while heard, then down a tick at a time) */
-            for (q = 0; q < 2; q++) {            /* the diffusers */
-                int16_t *ap = m + RB_AA[q];
-                const int pq = m[RB_P + q];
-                const float vv = (float)ap[pq] * (1.0f / 8192.0f), yy = vv - 0.6f * w;
-                ap[pq] = (int16_t)fm_clampf((w + 0.6f * yy) * 8192.0f, -32767.0f, 32767.0f);
-                m[RB_P + q] = (int16_t)(pq + 1 < RB_AL[q] ? pq + 1 : 0);
-                w = yy;
-            }
-            for (q = 0; q < 4; q++)
-                r[q] = (float)m[RB_L[q] + m[RB_P + 2 + q]] * (1.0f / 8192.0f);
-            qn = fm_fabsf(r[0]) + fm_fabsf(r[1]) + fm_fabsf(r[2]) + fm_fabsf(r[3]) >= 1e-3f ? RB_NET_HOLD
-                 : qn > 0u ? qn - 1u : 0u;      /* (the network's hold) */
-            q0 = r[0] + r[1], q1 = r[0] - r[1], q2 = r[2] + r[3], q3 = r[2] - r[3];
-            {
-                const float hv[4] = {0.5f * (q0 + q2), 0.5f * (q1 + q3), 0.5f * (q0 - q2), 0.5f * (q1 - q3)};
-                for (q = 0; q < 4; q++) {
-                    const int pq = m[RB_P + 2 + q];
-                    m[RB_L[q] + pq] = (int16_t)fm_clampf((w + g[q] * hv[q]) * 8192.0f, -32767.0f, 32767.0f);
-                    m[RB_P + 2 + q] = (int16_t)(pq + 1 < RB_LEN[q] ? pq + 1 : 0);
-                }
-            }
-            y0 = y1;
-            y1 = (r[0] + r[1] + r[2] + r[3]) * pr;
+        if (++cnt == 32) {
+            rb_tick(v, k, m, sum, h2, pk);
+            y0 = v->y0, y1 = v->y1;
             sum = 0.0f, cnt = 0;
         }
         y = y0 + (y1 - y0) * (float)cnt * (1.0f / 32.0f);
@@ -546,11 +552,10 @@ static inline __attribute__((always_inline)) int rb_piece(rb_t *v, const rb_k_t 
             break;
         }
     }
-    v->sum = sum, v->h1 = h1, v->h2 = h2, v->a = a, v->b = b, v->y0 = y0, v->y1 = y1;
+    v->sum = sum, v->h1 = h1, v->h2 = h2, v->a = a, v->b = b;
     v->o1 = o1, v->o2 = o2, v->o3 = o3, v->o4 = o4, v->tm = tm, v->env = env, v->pk = pk, v->hb = hb;
     v->ph = ph, v->gt = gt, v->gs = gs;
     v->cnt = cnt, v->armed = armed, v->own = own;
-    v->qi = qi, v->qn = qn;
     return i;
 }
 static void rumble(efx_ins_st_t *st, int16_t *m, const float *kn, int mix, float bpm, const float *in, float *bl,
@@ -612,9 +617,9 @@ static const uint8_t GT_PAT[EFX_NGATE][8] = {
     {0x0C, 0xC0, 0x00, 0x0C, 0xC0, 0xC0, 0x00, 0x0C}, {0x60, 0xCC, 0x60, 0xCC, 0x60, 0xCC, 0x60, 0xCC},
     {0x00, 0x00, 0xCC, 0xCC, 0x00, 0x00, 0xCC, 0xCC}, {0x0C, 0x0C, 0x0C, 0x00, 0x0C, 0x0C, 0x0C, 0x00},
     {0x61, 0xCA, 0x61, 0xCA, 0x61, 0xCA, 0x61, 0xCA}, {0xAC, 0x16, 0xAC, 0x16, 0xAC, 0x16, 0xAC, 0x16}};
-const char *const EFX_GATE_N[EFX_NGATE] = {"all", "trance", "chord", "hard", "offbeat", "odd 16s", "2 on 2", "3-3-2",
+NAMES(EFX_GATE_N, EFX_NGATE, "all", "trance", "chord", "hard", "offbeat", "odd 16s", "2 on 2", "3-3-2",
                                            "3-3-3-4", "dotted", "half", "quarter", "gallop", "gallop 2", "stutter",
-                                           "build", "ghosts", "accent", "sync", "pump", "back", "skip", "ramp", "fall"};
+                                           "build", "ghosts", "accent", "sync", "pump", "back", "skip", "ramp", "fall");
 /* vary: the open steps give way in an order of the pattern's own, the downbeat last, each to half and then to nothing.
  * A pattern past the list is pattern 0 (efx_list_name names it so) */
 void efx_gate_levels(int pat, int vary, uint8_t lv[16])
@@ -744,41 +749,57 @@ static inline void jet_taps(const jet_type_t *ty, float sc, float dep, float *pc
         cn = lim - a;
     *pcp = cp, *pcn = cn, *pa = a;
 }
-/* jet's samples (jet, below): the line, the states, and the call's numbers -- the taps' centres and swing and the loop's
- * gain, with ramp their steps a frame. ramp is a constant at each call site (always_inline: jet calls it with 0 and
- * with 1), so the loop at rest has upstream's shape: no per-sample test or step, the four numbers loop constants, read
- * and never written (the device build, 2026-12-18: 215 instructions a sample's loop to upstream's 211, where one ramp
- * tested each sample took 228). The ramp's loop is a copy of its own. dp (deep) is a constant too, so each style has
- * its two loops, the type's numbers in the code and no style test a sample (same-sound round, 2026-12-18: at rest
- * jet's loop 168 -> 161 instructions a sample with 26 -> 19 stack loads, deep's 151 -> 145 with 21 -> 13; flash
- * +1.3 KB) */
-static inline __attribute__((always_inline)) void jet_run(const int ramp, const int dp, efx_ins_st_t *st,
-                                                          int16_t *ln, uint32_t ph, uint32_t inc, float cp, float cn,
-                                                          float a, float lam, float dcp, float dcn, float da, float dl,
-                                                          float *bl, float *br, uint32_t n)
+/* jet's samples (jet, below), JET_N frames at a time through b, a loop for each part of the work, so that each holds its
+ * numbers in registers: one loop of it all kept eighteen to forty-five of them on the stack. First the sweep
+ * (jet_sweep): the two taps' places and the pair's middle, b's three. Then the line (jet_line): its loop, its write and
+ * the taps, crossed into the two sides, b's first two. Then a side's filters (jet_side), onto the side. The line stays
+ * one loop: a tap may read what the last sample wrote, or a slot the next one writes. JET_N is the stack's: b is 384
+ * bytes, and twice that puts CPU1's stack past its margin */
+#define JET_N 32
+typedef struct {                                 /* the taps' centres and swing, the loop's gain, and what each moves by */
+    float cp, cn, a, lam, dcp, dcn, da, dl;      /* a frame: 0 but in a ramp (jet, below) */
+    int ramp;
+} jet_at_t;
+/* ramp a constant at both calls: at rest no step is added to the places */
+static inline __attribute__((always_inline)) uint32_t jet_sweep(const int ramp, float (*restrict b)[3],
+                                                                jet_at_t *restrict v, uint32_t ph, uint32_t inc,
+                                                                const float *restrict bl, const float *restrict br,
+                                                                int m)
 {
-    const jet_type_t *ty = &JET_TYPE[dp];         /* (dp a constant too: the type's numbers are the code's) */
-    float *z = st->z;
-    const int32_t msk = EFX_INS_N - 1;
-    const float g = ty->wg, rr = ty->r;
-    const float adv = ty->adv, la = ty->llp, lb = 0.5f * (1.0f - la), ia = ty->ihp, ib = 0.5f * (1.0f + ia);
-    const float ha = ty->whp, hb = 0.5f * (1.0f + ha), wa = ty->wlp, wb = 0.5f * (1.0f - wa);
-    const int early = adv > 0.0f, hp_on = ha > -1.0f;
-    /* (every number and state a local through the loop: on the FM-1 a load or a store costs as much as a multiply,
-     * and the states through z cost jet 11 points of load) */
-    float fe, ix, iy, lx, ly, hlx, hly, hrx, hry, llx, lly, lrx, lry;
-    int32_t w = (int32_t)z[0] & msk;                  /* (in the line: the write's index needs no mask of its own) */
-    fe = z[2], ix = z[3], iy = z[4], lx = z[5], ly = z[6], hlx = z[7], hly = z[8], hrx = z[9], hry = z[10];
-    llx = z[11], lly = z[12], lrx = z[13], lry = z[14];
-    for (uint32_t i = 0; i < n; i++) {
+    const float dcp = v->dcp, dcn = v->dcn, da = v->da;
+    float cp = v->cp, cn = v->cn, a = v->a;
+    for (; m > 0; m--, b++) {
         const float p = (float)ph * (1.0f / 4294967296.0f);
         const float tri = p < 0.25f ? 4.0f * p : p < 0.75f ? 2.0f - 4.0f * p : 4.0f * p - 4.0f;
-        float P, N, fb, u, vp, vn, yl, yr, t;
-        if (ramp)                                     /* (a step's ramp: never at rest, where the loop is upstream's) */
-            cp += dcp, cn += dcn, a += da, lam += dl;
-        P = cp + a * tri, N = cn - a * tri;
+        if (ramp)
+            cp += dcp, cn += dcn, a += da;
+        (*b)[0] = cp + a * tri, (*b)[1] = cn - a * tri;
+        (*b)[2] = 0.5f * (*bl++ + *br++);
         ph += inc;
-        if (early)
+    }
+    v->cp = cp, v->cn = cn, v->a = a;
+    return ph;
+}
+static __attribute__((noinline)) uint32_t jet_places(float (*b)[3], jet_at_t *v, uint32_t ph, uint32_t inc,
+                                                     const float *bl, const float *br, int m)
+{
+    return v->ramp ? jet_sweep(1, b, v, ph, inc, bl, br, m) : jet_sweep(0, b, v, ph, inc, bl, br, m);
+}
+/* dp (deep) a constant at both calls: a style's own loop, the type's numbers in the code and no style test a sample. The
+ * gain's step is added at rest too, a 0 */
+static inline __attribute__((always_inline)) void jet_line(const int dp, float *restrict z, int16_t *ln,
+                                                           float (*restrict b)[3], jet_at_t *restrict v, int m)
+{
+    const jet_type_t *ty = &JET_TYPE[dp];
+    const int32_t msk = EFX_INS_N - 1;
+    const float rr = ty->r, adv = ty->adv, la = ty->llp, lb = 0.5f * (1.0f - la), ia = ty->ihp, ib = 0.5f * (1.0f + ia);
+    const float dl = v->dl;
+    float lam = v->lam, fe = z[2], ix = z[3], iy = z[4], lx = z[5], ly = z[6];
+    int32_t w = (int32_t)z[0] & msk;                  /* (in the line: the write's index needs no mask of its own) */
+    for (; m > 0; m--, b++) {
+        const float P = (*b)[0], N = (*b)[1];
+        float fb, u, vp, vn, t;
+        if (dp)
             fb = fe;                                  /* (deep: read sooner, after the last write) */
         else {
             const float d = N - 1.0f;
@@ -786,16 +807,16 @@ static inline __attribute__((always_inline)) void jet_run(const int ramp, const 
             fb = jet_rd(ln, msk, w - 1 - k, d - (float)k);
         }
         t = lb * (fb + lx) + la * ly, lx = fb, ly = t;   /* (the loop's low-pass) */
-        fb = t * lam;
-        t = 0.5f * (bl[i] + br[i]) + fb;
+        lam += dl;
+        t = (*b)[2] + t * lam;
         u = ib * (t - ix) + ia * iy, ix = t, iy = u;  /* (the line's input high-pass) */
         ln[w] = jet_f16(u);
-        if (early) {
+        if (dp) {
             const float d = fm_maxf(N - 1.0f - adv, 0.0f);
             const int32_t k = (int32_t)d;
             fe = jet_rd(ln, msk, w - k, d - (float)k);
         }
-        if (!early && N >= 1.0f)                      /* (jet's N tap is its loop's, read again: N - 1 is exact from 1 up,
+        if (!dp && N >= 1.0f)                         /* (jet's N tap is its loop's, read again: N - 1 is exact from 1 up,
                                                        * so the same two slots -- neither the one just written, as N is
                                                        * within the line -- and the same fraction. lx holds it) */
             vn = lx;
@@ -803,20 +824,55 @@ static inline __attribute__((always_inline)) void jet_run(const int ramp, const 
             vn = jet_tap(ln, msk, w, N);
         vp = jet_tap(ln, msk, w, P);
         w = (w + 1) & msk;
-        yl = vp - rr * vn, yr = vn - rr * vp;
-        if (hp_on) {
-            t = hb * (yl - hlx) + ha * hly, hlx = yl, hly = t, yl = t;
-            t = hb * (yr - hrx) + ha * hry, hrx = yr, hry = t, yr = t;
-        }
-        t = wb * (yl + llx) + wa * lly, llx = yl, lly = t, yl = t;
-        t = wb * (yr + lrx) + wa * lry, lrx = yr, lry = t, yr = t;
-        bl[i] += g * yl;
-        br[i] += g * yr;
+        (*b)[0] = vp - rr * vn, (*b)[1] = vn - rr * vp;
     }
-    z[2] = fm_flush(fe), z[3] = fm_flush(ix), z[4] = fm_flush(iy), z[5] = fm_flush(lx), z[6] = fm_flush(ly);
-    z[7] = fm_flush(hlx), z[8] = fm_flush(hly), z[9] = fm_flush(hrx), z[10] = fm_flush(hry);
-    z[11] = fm_flush(llx), z[12] = fm_flush(lly), z[13] = fm_flush(lrx), z[14] = fm_flush(lry);
-    z[0] = (float)w;
+    v->lam = lam;
+    z[0] = (float)w, z[2] = fe, z[3] = ix, z[4] = iy, z[5] = lx, z[6] = ly;
+}
+static __attribute__((noinline)) void jet_line1(float *z, int16_t *ln, float (*b)[3], jet_at_t *v, int m)
+{
+    jet_line(0, z, ln, b, v, m);
+}
+static __attribute__((noinline)) void jet_line2(float *z, int16_t *ln, float (*b)[3], jet_at_t *v, int m)
+{
+    jet_line(1, z, ln, b, v, m);
+}
+/* one side's wet, a place of b's three, through its high-pass (jet's; deep has none) and its low-pass, onto the side.
+ * zh, zl: the two filters' last in and out */
+static __attribute__((noinline)) void jet_side(const jet_type_t *ty, float *restrict zh, float *restrict zl,
+                                               const float *restrict y, float *restrict x, int m)
+{
+    const float ha = ty->whp, hb = 0.5f * (1.0f + ha), wa = ty->wlp, wb = 0.5f * (1.0f - wa), g = ty->wg;
+    float hx = zh[0], hy = zh[1], lx = zl[0], ly = zl[1];
+    if (ha > -1.0f)
+        for (; m > 0; m--, y += 3) {
+            const float in = *y;
+            hy = hb * (in - hx) + ha * hy, hx = in;
+            ly = wb * (hy + lx) + wa * ly, lx = hy;
+            *x++ += g * ly;
+        }
+    else
+        for (; m > 0; m--, y += 3) {
+            const float in = *y;
+            ly = wb * (in + lx) + wa * ly, lx = in;
+            *x++ += g * ly;
+        }
+    zh[0] = hx, zh[1] = hy, zl[0] = lx, zl[1] = ly;
+}
+static void jet_run(int dp, efx_ins_st_t *st, int16_t *ln, uint32_t ph, uint32_t inc, jet_at_t *v, float *bl,
+                    float *br, int n)
+{
+    const jet_type_t *ty = &JET_TYPE[dp];
+    float *z = st->z, b[JET_N][3];
+    for (int m; n > 0; n -= m, bl += m, br += m) {
+        m = n < JET_N ? n : JET_N;
+        ph = jet_places(b, v, ph, inc, bl, br, m);
+        (dp ? jet_line2 : jet_line1)(z, ln, b, v, m);
+        jet_side(ty, z + 7, z + 11, &b[0][0], bl, m);
+        jet_side(ty, z + 9, z + 13, &b[0][1], br, m);
+    }
+    for (int i = 2; i < 15; i++)
+        z[i] = fm_flush(z[i]);
     st->quiet = ph;
 }
 /* style 1 jet, 2 deep, on the pair (bl, br: n frames, the wet added) with its line (ln: EFX_INS_N int16, the run's one
@@ -842,25 +898,25 @@ static inline __attribute__((always_inline)) void jet_run(const int ramp, const 
  *    gliding through the runner's 32-frame pieces stepped the taps' read by up to ~160 samples a piece, and a
  *    FEEDBACK byte (an extra: never glided) stepped the loop's gain: +20.3 dB on slew_test's freq row, +11.3 depth,
  *    +5.2 feedback (+23.6, +14.0, +7.9 on a send). At rest (the same numbers as the last call's) no ramp runs: the
- *    loop is upstream's, bit for bit (efx_ins_match's EXACT), and its own copy (jet_run's ramp 0). A fresh start
+ *    samples are upstream's, bit for bit (efx_ins_match's EXACT), jet_sweep's ramp 0. A fresh start
  *    (z[1] 0: the union zeroed; sc is never 0) starts at its numbers. SYNC's jump is the runner's: a SYNC change is a
  *    mode change (efx.c phaser_mode), faded */
 static __attribute__((noinline)) void jet(int style, efx_ins_st_t *st, int16_t *ln, const float *kn, int fbk, int sync,
-                                          float bpm, float six, float *bl, float *br, int nn)
+                                          float bpm, float six, float *bl, float *br, int n)
 {
     float *z = st->z;
-    const uint32_t n = (uint32_t)nn;
     const int dp = style == 2;
     const jet_type_t *ty = &JET_TYPE[dp];
     const float sc = fm_exp2f((50.0f - kn[0]) * (1.0f / 40.0f));   /* lint_qm: a comb's taps in its loop (5.2) */
     const float dep = kn[1] * (1.0f / 90.0f);
-    float cp, cn, a;
+    jet_at_t v = {0};
     const float lam1 = fm_clampf(ty->lam * (float)fbk * (1.0f / 80.0f), -0.97f, 0.97f);
     const int ramp = z[1] != 0.0f && (z[1] != sc || z[15] != dep || st->ph != lam1) && n > 0;
     const float hz = sync ? 0.0f : 0.03f * fm_exp2f(kn[2] * (8.06f / 127.0f));   /* lint_qm: a phasor's set-up (5.2) */
     uint32_t inc = (uint32_t)(hz * (4294967296.0f * INV_SR)), ph;   /* (synced, the bars set it below: the Hz unread,
                                                        * so not worked out) */
-    jet_taps(ty, sc, dep, &cp, &cn, &a);
+    jet_taps(ty, sc, dep, &v.cp, &v.cn, &v.a);
+    v.lam = lam1;
     ph = st->quiet;                                   /* (the sweep's place: 2^32 a turn) */
     if (sync) {                                       /* (bars a sweep: the song's place, sixteenths) */
         const float bars = (float)(1 << (sync - 1)) * 16.0f;
@@ -872,22 +928,13 @@ static __attribute__((noinline)) void jet(int style, efx_ins_st_t *st, int16_t *
     if (ramp) {                                       /* (from the last call's numbers to this one's, a frame at a time;
                                                        * every point on the way is within the line: the bounds are linear,
                                                        * and both ends meet them) */
-        float cp0, cn0, a0, dcp, dcn, da;
-        const float r = 1.0f / (float)n, lam0 = st->ph, dl = (lam1 - lam0) * r;
-        jet_taps(ty, z[1], z[15], &cp0, &cn0, &a0);
-        z[1] = sc, z[15] = dep, st->ph = lam1;        /* (this call's: the next call's start) */
-        dcp = (cp - cp0) * r, dcn = (cn - cn0) * r, da = (a - a0) * r;
-        if (dp)                                       /* (deep's loops and jet's each their own: jet_run) */
-            jet_run(1, 1, st, ln, ph, inc, cp0, cn0, a0, lam0, dcp, dcn, da, dl, bl, br, n);
-        else
-            jet_run(1, 0, st, ln, ph, inc, cp0, cn0, a0, lam0, dcp, dcn, da, dl, bl, br, n);
-    } else {
-        z[1] = sc, z[15] = dep, st->ph = lam1;
-        if (dp)
-            jet_run(0, 1, st, ln, ph, inc, cp, cn, a, lam1, 0.0f, 0.0f, 0.0f, 0.0f, bl, br, n);
-        else
-            jet_run(0, 0, st, ln, ph, inc, cp, cn, a, lam1, 0.0f, 0.0f, 0.0f, 0.0f, bl, br, n);
+        const float cp = v.cp, cn = v.cn, a = v.a, r = 1.0f / (float)n;
+        jet_taps(ty, z[1], z[15], &v.cp, &v.cn, &v.a);
+        v.lam = st->ph;
+        v.dcp = (cp - v.cp) * r, v.dcn = (cn - v.cn) * r, v.da = (a - v.a) * r, v.dl = (lam1 - v.lam) * r, v.ramp = 1;
     }
+    z[1] = sc, z[15] = dep, st->ph = lam1;            /* (this call's: the next call's start) */
+    jet_run(dp, st, ln, ph, inc, &v, bl, br, n);
 }
 
 void efx_ins_run(int ef, int mode, efx_ins_st_t *st, int16_t *mem, int nb, const float kn[3], const uint8_t xt[4],

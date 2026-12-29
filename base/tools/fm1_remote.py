@@ -97,7 +97,7 @@ BTA_OP = {"on": 1, "off": 2, "scan": 3, "status": 4, "found": 5, "pick": 6, "con
           "forget": 10, "reboot": 32}   # (reboot: a bt_log build only, a restart with the link not let go; ours,
                                         # off upstream's numbers: 11..13 are FM1B_BT_STATS's and the buffer's)
 LD = [0x7D, 0x4C, 0x44]                    # Bluetooth MIDI devices, own stack (device/bt_own_central.c dev_frame)
-DEV_OP = {"scan": 1, "stop": 2, "found": 3, "connect": 4, "disconnect": 5, "status": 6}
+DEV_OP = {"scan": 1, "stop": 2, "found": 3, "connect": 4, "disconnect": 5, "status": 6, "services": 7, "write": 8, "want": 9}
 
 
 LH = [0x7D, 0x4C, 0x48]                    # the crash history in flash (device/crashlog.c cl_request)
@@ -439,7 +439,14 @@ class FM1:
                 op = DEV_OP.get(a)
                 if op is None:
                     raise SystemExit(f"dev {a!r}: " + ", ".join(DEV_OP))
-                data, used = ([int(b)], 3) if a == "connect" else ([], 2)
+                if a == "connect":
+                    data, used = [int(b)], 3
+                elif a == "write":              # hex bytes, sent as nibbles
+                    data, used = [x for c in bytes.fromhex(b) for x in (c >> 4, c & 15)], 3
+                elif a == "want":              # a 16-bit UUID, as 4 hex nibbles
+                    data, used = [int(c, 16) for c in b.rjust(4, "0")], 3
+                else:
+                    data, used = [], 2
                 self.sysex(LD + [op] + data)
                 for f in self.frames(LD, 3.0, until=lambda f: f[:1] == b"\x11"):
                     if f[:1] == b"\x10":

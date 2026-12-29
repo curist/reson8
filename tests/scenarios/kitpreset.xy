@@ -1,16 +1,17 @@
 # PRESETS on a kit track, as on another engine (one rule): its sound pages load the next kit
 # (the factory kits, then the user's saved ones; "KIT 2/11 Nylon"), Steps picks the pattern and with SEQ held the next
 # kit, a held step its sounds still; the black keys pick the key. It picked the key on some sound pages and said NO
-# PRESETS on the rest (LFO, Filter env, Mod env, Engine 2), as upstream LOOM's did until 156ef246: its list was XY-1's. From a kit of
+# PRESETS on the rest (LFO, Filter Env, Mod Env, Engine 2), as upstream LOOM's did until 156ef246: its list was XY-1's. From a kit of
 # no kit's name it starts at the kit its sounds are (here Loom: LOOM 156ef246), else the first (or, turned back,
 # the last); the track's mix stays, as KIT's (kits.xy)
 wait 300
+blank
 listen
 expect trk 1
 tap EDIT
 expect page Engine
 param 1 level 90
-expect hint PRESET_next_kit|BLACK_choose_sound|WHITE_set_its_steps
+expect hint PRESETS_next_kit|BLACK_choose_sound|WHITE_set_its_steps
 turn PRESET 1
 wait 40
 said KIT 2/11 Nylon
@@ -39,13 +40,13 @@ said KIT 12/12 K1 Velvet
 turn PRESET 1
 wait 40
 said KIT 1/12 Loom
-# every sound page: Engine 2, LFO, LFO 2, Filter env, Sends
+# every sound page: Engine 2, LFO, LFO 2, Filter Env, Sends
 turn SELECT 1
 turn PRESET 1
 wait 40
 said KIT 2/12 Nylon
 tap LFO
-expect hint PRESET_next_kit|BLACK_choose_sound|WHITE_set_its_steps
+expect hint PRESETS_next_kit|BLACK_choose_sound|WHITE_set_its_steps
 turn PRESET 1
 wait 40
 said KIT 3/12
@@ -55,7 +56,7 @@ wait 40
 said KIT 4/12
 tap ENV
 turn SELECT 2
-expect hint PRESET_next_kit|BLACK_choose_sound|WHITE_set_its_steps
+expect hint PRESETS_next_kit|BLACK_choose_sound|WHITE_set_its_steps
 turn PRESET 1
 wait 40
 said KIT 5/12

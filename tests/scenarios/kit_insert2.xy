@@ -40,7 +40,7 @@ spin K4 -20                       # (K4 its mix)
 expect par1.i2mix 107
 wait 40
 shot kit_insert2.png
-# the list: FX II's lush (33 blocks) and FX I's delay (12) hold 45 of the pool's 66; the reverb on the kit's Insert 2
+# the list: FX 2's lush (33 blocks) and FX 1's delay (12) hold 45 of the pool's 66; the reverb on the kit's Insert 2
 # fits at its plate, but its TYPE turned down from the plate (the row's last: RV_ORDER, LOOM e1bbf4ea) asks shimmer's,
 # lush's and the SPU modes' 33, more than is left: each is refused, naming the mode it met first, and the turn lands on
 # lush S (17), the row's first
@@ -55,7 +55,7 @@ turn ALGO -10
 wait 60
 said NO MEMORY shimmer
 expect par1.i2mode 12
-tap SEL
+tap HOME
 wait 40
 knob 1 i2ef phaser
 wait 40

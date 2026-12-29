@@ -17,8 +17,13 @@ A project is a *container*: a header, a table of sections, and the sections, eac
 
 The user presets are two objects of 32 (`PRES`), and the user kits one (`KITS`).
 
-A save writes the patterns first and the header last, and the store keeps the previous copy of each object. If the power goes in
-between, the earlier save loads; only [two cuts in a row](open-work.md#known-problems) can lose its patterns. A project too big for its slot is not written, and the screen says so.
+A save writes the patterns first and the header last. Each patterns copy carries, in its store header, the header object's sequence number at the
+time it was written; until a newer header object is there, the store passes over it. So if the power goes or a write fails in between, the
+earlier save loads, in any slot and however often that happens. What was left is free room, and the next save of the slot erases it. A project too
+big for its slot is not written, and the screen says so.
+
+Copies from an older build, or from a restore, carry no such number and always count. If an older build's save was cut off, the load finds the save
+before it among the previous copies and erases the newer ones there and then.
 
 ## Changing it
 
@@ -26,7 +31,10 @@ between, the earlier save loads; only [two cuts in a row](open-work.md#known-pro
   kept when it saves the project again.
 - **A new track parameter goes at the end** of the track's parameters. The length says which older build saved the project, and the missing
   values get their defaults. An unknown length is refused.
-- **`PATT` is told apart by its length** too. Older known lengths are converted on load; any other is refused.
+- **`PATT` is told apart by its length** too. Older known lengths are converted on load; any other is refused. The song's
+  `ends` byte tells how its risers are stored (`song_ends`): 0, in older saves, is a riser into its slot.
+  The arp's STEPS (`wv_plays`, high four bits) tell whose TP_RUP it is: 0, in older saves, means the random player's octaves
+  up alone, so what an arp has there is cleared (`hits_from_old`). This firmware always writes them, 1 to 15.
 - **A changed meaning needs a converter** (`project_upgrade`).
 - **The version changes only when a section can't carry both meanings.** It is 3. Versions 1 and 2 load and are converted, and are written as
   3 at the next save. A higher version is refused.

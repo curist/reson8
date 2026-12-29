@@ -3,6 +3,7 @@
 # over 1.5 s: nothing set 18.3; the kit's Insert 2 tape (no wow: +2.9, a track's slot, LOAD_INS_TAPE) 21.2; the master's tape
 # alone (its wow line: +5.4, LOAD_INS_TAPE_WOW) 23.7. The guard sees no load (load 0)
 wait 300
+blank
 load 0
 hits 1 1 1 x.x.x.x.x.x.x.x.
 hits 1 1 2 xxxxxxxxxxxxxxxx

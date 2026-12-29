@@ -1,0 +1,166 @@
+# an LFO's target is a pair, its module and the control in it: a paste onto a track whose LFO aims elsewhere brings what
+# the copied step played, both of the pair (the one the step had from its track is locked there), or neither where that
+# target is none there; and never half of it onto a target of the step's own. A locked type brings what hangs on it
+wait 300
+projnew
+tap SEQ
+turn ALGO 1
+expect trk 2
+# T2: a wave at the engine's second knob; T3 the same engine, aimed at the filter's resonance; T4 another engine
+knob 2 engine hybrid
+knob 2 ltype wave
+knob 2 ldest 0
+knob 2 lx 1
+knob 3 engine hybrid
+knob 3 ltype wave
+knob 3 ldest 2
+knob 3 lx 2
+knob 4 engine pulse
+knob 4 ltype wave
+knob 4 ldest 2
+knob 4 lx 1
+# step 1 the module alone (the envelope: its decay), step 2 the control alone (the engine's first knob), step 3 the pair
+# (the cutoff, free), step 4 a pump's type and settings, step 5 no LFO lock
+notes 2 1 1 1 100 60
+lock 2 1 1 ldest 1
+notes 2 1 2 1 100 62
+lock 2 1 2 lx 0
+notes 2 1 3 1 100 64
+lock 2 1 3 ldest 6
+lock 2 1 3 lx 0
+notes 2 1 4 1 100 65
+lock 2 1 4 ltype pump
+lock 2 1 4 lspeed 9
+lock 2 1 4 ldest 60
+lock 2 1 4 lx 90
+notes 2 1 5 1 100 67
+lock 2 1 5 cut 30
+# the pattern onto T3
+tap SEL
+row COPY PATTERN
+tap SEL
+wait 30
+turn ALGO 1
+expect trk 3
+tap SEL
+row PASTE
+tap SEL
+wait 30
+expect lock 3 1 1 ldest 1
+expect lock 3 1 1 lx 1
+expect lock 3 1 2 ldest 0
+expect lock 3 1 2 lx 0
+expect lock 3 1 3 ldest 6
+expect lock 3 1 3 lx 0
+expect lock 3 1 4 ltype 4
+expect lock 3 1 4 lspeed 9
+expect lock 3 1 4 ldest 60
+expect lock 3 1 4 lx 90
+expect lock 3 1 5 ldest 255
+expect lock 3 1 5 lx 255
+expect lock 3 1 5 cut 30
+# onto T4: the engine's first knob is none of its, so neither
+turn ALGO 1
+expect trk 4
+tap SEL
+row PASTE
+tap SEL
+wait 30
+expect lock 4 1 1 ldest 1
+expect lock 4 1 2 ldest 255
+expect lock 4 1 2 lx 255
+expect lock 4 1 3 ldest 6
+expect lock 4 1 3 lx 0
+expect lock 4 1 4 ltype 4
+expect lock 4 1 4 lspeed 9
+expect lock 4 1 4 ldest 60
+expect lock 4 1 4 lx 90
+# T5's LFO is off: a pump comes whole, a target without its type stays behind
+knob 5 engine hybrid
+knob 5 ltype off
+turn ALGO 1
+expect trk 5
+tap SEL
+row PASTE
+tap SEL
+wait 30
+expect lock 5 1 4 ltype 4
+expect lock 5 1 4 lspeed 9
+expect lock 5 1 4 ldest 60
+expect lock 5 1 4 lx 90
+expect lock 5 1 3 ldest 255
+expect lock 5 1 3 lx 255
+expect lock 5 1 2 lx 255
+expect lock 5 1 5 cut 30
+# a tap of the copied step (its own way in): the control alone brings its module
+turn ALGO -3
+expect trk 2
+key w1 down
+wait 800
+expect head *|S2:_D4
+key w1 up
+wait 30
+turn ALGO 1
+expect trk 3
+tapkey w8
+wait 30
+expect lock 3 1 9 ldest 0
+expect lock 3 1 9 lx 0
+# PASTE STEP adds to what is there: a step with a target lock of its own keeps its own, both; one with none takes both
+notes 3 1 11 1 100 60
+lock 3 1 11 lx 3
+notes 3 1 12 1 100 60
+key w10 down
+tap SEL
+row PASTE STEP
+tap SEL
+key w10 up
+wait 40
+expect lock 3 1 11 lx 3
+expect lock 3 1 11 ldest 255
+key w11 down
+tap SEL
+row PASTE STEP
+tap SEL
+key w11 up
+wait 40
+expect lock 3 1 12 ldest 0
+expect lock 3 1 12 lx 0
+# a wave's type locked over a pump, its target the track's bytes: onto a pump's track the target comes with it
+knob 6 engine hybrid
+knob 6 ltype pump
+knob 6 ldest 54
+knob 6 lx 76
+notes 2 1 7 1 100 60
+lock 2 1 7 ltype wave
+turn ALGO -1
+expect trk 2
+key w6 down
+wait 800
+key w6 up
+wait 30
+turn ALGO 4
+expect trk 6
+tapkey w0
+wait 30
+expect lock 6 1 1 ltype 1
+expect lock 6 1 1 ldest 0
+expect lock 6 1 1 lx 1
+# and a player's settings come with its locked type
+knob 7 engine hybrid
+knob 7 player strum
+notes 2 1 8 1 100 60
+lock 2 1 8 player random
+lock 2 1 8 p1 100
+turn ALGO -4
+expect trk 2
+key w7 down
+wait 800
+key w7 up
+wait 30
+turn ALGO 5
+expect trk 7
+tapkey w0
+wait 30
+expect lock 7 1 1 player 4
+expect lock 7 1 1 p1 100

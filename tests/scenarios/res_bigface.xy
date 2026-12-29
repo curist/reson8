@@ -1,6 +1,6 @@
-# the big faces' letters in the region's run B (gen_instruments.py --font, the directory's HBS_FAM_FONT entry; upstream
+# the bold and big faces in the region's run B (gen_instruments.py --font, the directory's HBS_FAM_FONT entry; upstream
 # LOOM 4dbbc8f1's res.xy): there at boot, missing under "res 0" (an FM-1 updated without its region: the titles, the
-# readouts and the knobs' values in the bold face, the same places; the layout audit fails a text drawn with a face
+# readouts and the knobs' values in the small face, the same places; the layout audit fails a text drawn with a face
 # whose glyphs are missing), there again under "res 1" -- each toggle runs app_ui_init, which finds them again (app.c
 # res_load), with no reboot
 wait 300
@@ -21,7 +21,7 @@ tap ENV
 wait 50
 tap HOME
 wait 50
-# the splash without them: the name flat in the bold face, whole, and still so once the strings are pulled (the
+# the splash without them: the name flat in the small face, whole, and still so once the strings are pulled (the
 # gradient's ink box is the biggest face's)
 splash 18918
 expect splash 1

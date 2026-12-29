@@ -49,6 +49,11 @@
  * firmware's own stems, say); 2 keeps the stereo master and today's descriptors. FELUCCA_UAC_24=1 adds 24-bit: alt
  * setting 2 of the input stream (alt 1 stays 16-bit), the host picks either. uac_capturing says whether the host takes
  * the input this render (the caller skips its stems otherwise). Neither changes anything when left at its default.
+ * FELUCCA_UAC_2CH=1 (with FELUCCA_UAC_CH 4..10 and FELUCCA_UAC_MEM, without FELUCCA_UAC_CAPTURE) lets the firmware present
+ * the input as the plain stereo one instead, the master at 44.1 or 48 kHz as the host asks: usb_uac_stereo(1), the main loop
+ * or before usb_start (for the hosts that take no other: phones). At 48 kHz the chip's converter makes the rate
+ * (uac_two.h; the caller sees to it that no one else uses it meanwhile: fm1_srcs.h), at 44.1 the samples go as they are.
+ * Off (the default), nothing changes.
  * FELUCCA_UAC_HOST_CLOCK=1 puts the input on the computer's clock: uac_tap resamples the I2S's frames to the USB
  * frames' 44.1 kHz (a 16-tap fractional-delay filter, uac_hc_fir.h), its ratio steered by the ring's fill, and every
  * packet is the plain 44.1 pattern; the endpoint is synchronous. Off (the default), nothing changes (below).
@@ -227,11 +232,22 @@
 #else
 #define UA_MC 0
 #endif
-#if UA_MC && (FELUCCA_UAC_24 || FELUCCA_UAC_HOST_CLOCK)
-#error "FELUCCA_UAC_24 and FELUCCA_UAC_HOST_CLOCK with more than 2 channels: FELUCCA_UAC_CAPTURE 1"
+#ifndef FELUCCA_UAC_2CH
+#define FELUCCA_UAC_2CH 0
 #endif
 #ifndef FELUCCA_UAC_MEM
 #define FELUCCA_UAC_MEM 0
+#endif
+#if FELUCCA_UAC_2CH
+#if !UA_MC || !FELUCCA_UAC_MEM || FELUCCA_CDC || FELUCCA_NCM || FELUCCA_UAC_SPLIT
+#error "FELUCCA_UAC_2CH: with FELUCCA_UAC_CH 4..10 (FELUCCA_UAC_CAPTURE 0) and FELUCCA_UAC_MEM, without FELUCCA_CDC, FELUCCA_NCM and FELUCCA_UAC_SPLIT"
+#endif
+#undef FELUCCA_UAC_48K
+#define FELUCCA_UAC_48K 1        /* (the stereo input's: uac_rate_set) */
+#include "fm1_srcs.h"            /* the chip's converter: 44.1 kHz to 48 (fm1_srcs.c in the build too) */
+#endif
+#if UA_MC && (FELUCCA_UAC_24 || FELUCCA_UAC_HOST_CLOCK)
+#error "FELUCCA_UAC_24 and FELUCCA_UAC_HOST_CLOCK with more than 2 channels: FELUCCA_UAC_CAPTURE 1"
 #endif
 /* With none of the options that change the input (more than 2 channels, FELUCCA_UAC_CAPTURE, 24-bit, the computer's clock,
  * a lent ring) the
@@ -377,8 +393,13 @@ static struct {
 #define UA_DEEP48 (UA_DEEP ? UA_REND48 : 0u)
 #define UA_PRIME48 (113u + UA_DEEP48)
 #define UA_HI48 (139u + UA_DEEP48)
-#define UA_MAXF 49u              /* frames in the largest packet: 48 + 1 */
-_Static_assert(UA_HI48 + UA_REND48 + UA_MAXF < UA_N, "the ring holds the band, a render and a packet (48 kHz)");
+#define UA_MAXF48 49u            /* frames in the largest packet: 48 + 1 */
+#if FELUCCA_UAC_2CH
+#define UA_MAXF 46u              /* (all the channels: 44.1 kHz) */
+#else
+#define UA_MAXF UA_MAXF48
+#endif
+_Static_assert(UA_HI48 + UA_REND48 + UA_MAXF48 < UA_N, "the ring holds the band, a render and a packet (48 kHz)");
 #else
 #define UA_MAXF 46u              /* frames in the largest packet */
 #endif
@@ -453,6 +474,26 @@ static int16_t ua_ring_s[UA_N][UAC_NCH] FELUCCA_UAC_RING_ATTR __attribute__((ali
 #define ua_mem ua_ring_s
 #endif
 #define UA_MC_RING() int16_t (*const ua_ring)[UAC_NCH] = (int16_t (*)[UAC_NCH])ua_mem
+#if FELUCCA_UAC_2CH
+/* the input presented as the plain stereo one (usb_uac_stereo): the master alone goes out, at either rate. The lent block
+ * then holds, in the ten channels' place, a ring of the packets' frames (a word: L, then R) and what the converter
+ * reads and writes at 48 kHz (uac_two.h). A job writes its frames where the ring goes on, in a row: past the ring's end
+ * into UA_SRC_ROOM, and those are copied to its start when the job is over. The ring is twice as long as the ten channels'
+ * (a multiple of UA_N, so the same indices serve), though no more is ever kept in it than uac_two.h's bound */
+static volatile uint8_t uac_two;
+#define UA2_N (2u * UA_N)
+#define UA_SRC_ROOM (UA_REND48 + 9u)                    /* a job's output: a half's frames at 48 kHz and a few over */
+#define UA_SRC_Q 4u                                     /* halves waiting for the converter (renders that come together) */
+struct ua_two_mem {
+    uint32_t ring[UA2_N + UA_SRC_ROOM];
+    uint32_t in[UA_SRC_Q][HALF_FRAMES];
+    uint16_t hist[FM1_SRC_HIST];
+};
+_Static_assert(UA_WRAP % UA2_N == 0u, "the stereo ring's index runs modulo UA_WRAP too");
+#define UA_NOUT (uac_two ? 2u : UAC_NCH)
+#else
+#define UA_NOUT UAC_NCH
+#endif
 static volatile uint32_t ua_w, ua_r;
 static uint32_t ep4tx[(UAC_MAXP + 3u) / 4u] __attribute__((aligned(4)));
 static int16_t ua_last[UAC_NCH];                        /* the last frame sent, repeated on an underrun */
@@ -619,8 +660,15 @@ static uint8_t uo_fb[4] __attribute__((aligned(4)));
 #if FELUCCA_UAC_MEM
 /* the rings' block (FELUCCA_UAC_MEM): the input's ring, then the output's; uac_mem_bytes its size (a multiple of 4).
  * uac_mem(p), the main loop with the interrupts off: lent (p: that many bytes, 4-aligned, zeroed) or taken back (0;
- * the app frees it only after its audio's next two blocks). Either way both streams prime again from silence */
+ * the app frees it only after its audio's next two blocks, and with FELUCCA_UAC_2CH once uac_mem_busy is 0 too: the
+ * converter writes in it until its job is over, whatever the stream does). Either way both streams prime again from silence */
+#if FELUCCA_UAC_2CH
+#define UAC_MEM_CH ((uint32_t)sizeof(ua_smp_t) * UA_N * UA_CH)
+#define UAC_MEM_TWO (((uint32_t)sizeof(struct ua_two_mem) + 7u) & ~7u)
+#define UAC_MEM_IN (UAC_MEM_CH > UAC_MEM_TWO ? UAC_MEM_CH : UAC_MEM_TWO)
+#else
 #define UAC_MEM_IN ((uint32_t)sizeof(ua_smp_t) * UA_N * UA_CH)
+#endif
 #if FELUCCA_UAC_OUT
 #define UAC_MEM_OUT ((uint32_t)sizeof(uo_frm_t) * UO_N)
 #else
@@ -634,7 +682,7 @@ static void uac_mem(void *p)
     uac.ovr_pend = 0;
     RING_PUBLISH();
 #if UA_MC
-    _Static_assert(UAC_MEM_IN == sizeof(int16_t) * UA_N * UAC_NCH, "the 10-channel ring: UA_N frames of UAC_NCH int16s");
+    _Static_assert(UAC_MEM_IN >= sizeof(int16_t) * UA_N * UAC_NCH, "the 10-channel ring: UA_N frames of UAC_NCH int16s");
     ua_mem = (int16_t *)p;                              /* (ua_smp_t is int16_t here) */
 #else
     ua_mem = (ua_smp_t *)p;
@@ -646,8 +694,14 @@ static void uac_mem(void *p)
     uo_mem = p ? (uo_frm_t *)((uint8_t *)p + UAC_MEM_IN) : 0;
 #endif
 }
+#if FELUCCA_UAC_2CH
+static struct fm1_srcs ua_srcs;              /* the stereo input's stream through the converter (uac_two.h) */
+static uint32_t uac_mem_busy(void) { return fm1_srcs_job == &ua_srcs; }
+#else
+static __attribute__((unused)) uint32_t uac_mem_busy(void) { return 0u; }
 #endif
-#if FELUCCA_UAC_48K
+#endif
+#if FELUCCA_UAC_48K && !FELUCCA_UAC_2CH
 #include "uac_fir.h"
 /* the resampler's input history: the last 32 frames, written twice so a window of UAC_FIR_N never wraps */
 #define RS_H 32u
@@ -900,12 +954,18 @@ static uint32_t midi_out_room(void)                  /* free slots in the out ri
 
 #define D_CFG(len, nif) 9, 2, (len) & 0xFF, (len) >> 8, (nif), 1, 0, 0x80, 50
 #define D_IAD(first, n, cls, sub, proto) 8, 0x0B, (first), (n), (cls), (sub), (proto), 0
+/* what the descriptors say of the input: its channels, its largest packet, 48 kHz, more than the stereo input (redefined
+ * for FELUCCA_UAC_2CH's second set) */
+#define UD_CH UA_CH
+#define UD_MAXP UAC_MAXP16
+#define UD_48K (FELUCCA_UAC_48K && !UA_MC)
+#define UD_MC UA_MC
 /* the input's format, type I: UA_CH channels, sub bytes a sample, bits of them; the rates */
-#if FELUCCA_UAC_48K
-#define D_FMT(sub, bits) 14, 0x24, 2, 1, UA_CH, (sub), (bits), 2, 0x44, 0xAC, 0x00, 0x80, 0xBB, 0x00,   /* 44100, 48000 */
+#if FELUCCA_UAC_48K && !UA_MC
+#define D_FMT(sub, bits) 14, 0x24, 2, 1, UD_CH, (sub), (bits), 2, 0x44, 0xAC, 0x00, 0x80, 0xBB, 0x00,   /* 44100, 48000 */
 #define FMT_LEN 14
 #elif FELUCCA_UAC
-#define D_FMT(sub, bits) 11, 0x24, 2, 1, UA_CH, (sub), (bits), 1, UAC_RATE & 0xFF, (UAC_RATE >> 8) & 0xFF, UAC_RATE >> 16,
+#define D_FMT(sub, bits) 11, 0x24, 2, 1, UD_CH, (sub), (bits), 1, UAC_RATE & 0xFF, (UAC_RATE >> 8) & 0xFF, UAC_RATE >> 16,
 #define FMT_LEN 11
 #else
 #define FMT_LEN 0
@@ -987,9 +1047,9 @@ _Static_assert(UA_STR_CH + FELUCCA_UAC_CH <= USB_STR_SERIAL, "the channel names'
 #define FELUCCA_UAC_OUT_NAME "Felucca Out"
 #endif
 #endif
-#define D_IT_LINE 12, 0x24, 2, 1, 0x03, 0x06, 0, UA_CH, UA_CHCFG & 0xFF, UA_CHCFG >> 8, UA_STR_CH, 0,
+#define D_IT_LINE 12, 0x24, 2, 1, 0x03, 0x06, 0, UD_CH, UA_CHCFG & 0xFF, UA_CHCFG >> 8, UA_STR_CH, 0,
 #else
-#define D_IT_LINE 12, 0x24, 2, 1, 0x03, 0x06, 0, UA_CH, UA_CHCFG & 0xFF, UA_CHCFG >> 8, 0, 0,
+#define D_IT_LINE 12, 0x24, 2, 1, 0x03, 0x06, 0, UD_CH, UA_CHCFG & 0xFF, UA_CHCFG >> 8, 0, 0,
 #endif
 #if FELUCCA_UAC
 #if FELUCCA_UAC_OUT
@@ -1054,7 +1114,7 @@ _Static_assert(UA_STR_CH + FELUCCA_UAC_CH <= USB_STR_SERIAL, "the channel names'
     9, 4, (s), 1, 1, 1, 2, 0, 0,                           /* alt 1: the stream */                      \
     7, 0x24, 1, 2, 1, 0x01, 0x00,                          /* AS general: terminal 2, delay 1, PCM */   \
     D_FMT(2, 16)                                           /* type I: UA_CH ch, 16 bit, the rates */    \
-    9, 5, 0x84, UA_EP_ATTR, UAC_MAXP16 & 0xFF, UAC_MAXP16 >> 8, 1, 0, 0,   /* EP4 IN isochronous, 1 ms */ \
+    9, 5, 0x84, UA_EP_ATTR, UD_MAXP & 0xFF, UD_MAXP >> 8, 1, 0, 0,   /* EP4 IN isochronous, 1 ms */ \
     7, 0x25, 1, 0x01, 0, 0, 0,                             /* CS endpoint: sampling frequency control */ \
     D_AS24(s)
 #if FELUCCA_UAC_24
@@ -1132,7 +1192,7 @@ _Static_assert(UA_STR_CH + FELUCCA_UAC_CH <= USB_STR_SERIAL, "the channel names'
     7, 5, 0x03, 2, 64, 0, 0,                               /* EP3 OUT bulk */                           \
     7, 5, 0x83, 2, 64, 0, 0,                               /* EP3 IN bulk */
 #define CDC_LEN 66                                         /* with its IAD */
-#define BCD_LO(cdc) (0x10 * (FELUCCA_UAC + FELUCCA_UAC_48K) + 0x20 * UA_MC + 0x40 * FELUCCA_UAC_OUT + 0x08 * (FELUCCA_UAC_AS_FIRST || FELUCCA_UAC_SPLIT) + \
+#define BCD_LO(cdc) (0x10 * (FELUCCA_UAC + UD_48K) + 0x20 * UD_MC + 0x40 * FELUCCA_UAC_OUT + 0x08 * (FELUCCA_UAC_AS_FIRST || FELUCCA_UAC_SPLIT) + \
                      0x80 * (FELUCCA_UAC_MIDI_LAST == 1) + 0x04 * FELUCCA_UAC_OUT_FEEDBACK + 0x02 * FELUCCA_UAC_SPLIT + \
                      ((cdc) ? 0x01 + 2 * FELUCCA_USB_LAYOUT : 0))
 #define BCD_HI (0x03 + (FELUCCA_UAC_MIDI_LAST == 2) + 2 * FELUCCA_UAC_IAD + 0x08 * FELUCCA_UAC_OUT_24 + 0x10 * UA_CAPCODE + \
@@ -1158,6 +1218,30 @@ static const uint8_t DEV_DESC_PLAIN[18] = {D_DEV(0x0110, 0, 0, 0, 0)};
 static const uint8_t CFG_DESC_PLAIN[] = {D_CFG(CFG_LEN_PLAIN, AUD_NIF), D_AUDIO(0)};
 #endif
 typedef char cfg_plain_len_ok[sizeof CFG_DESC_PLAIN == CFG_LEN_PLAIN ? 1 : -1];
+#if FELUCCA_UAC_2CH
+/* the stereo input's (usb_uac_stereo): byte for byte those of a FELUCCA_UAC_CH 2, FELUCCA_UAC_48K 1 build, its bcdDevice
+ * too (3.A0 with FELUCCA_UAC_MIDI_LAST, the ten channels' 3.B0: a host that keeps what it read tells the two apart) */
+#undef UD_CH
+#undef UD_MAXP
+#undef UD_48K
+#undef UD_MC
+#undef D_FMT
+#undef FMT_LEN
+#define UD_CH 2u
+#define UD_MAXP (UA_MAXF48 * 4u)
+#define UD_48K 1
+#define UD_MC 0
+#define D_FMT(sub, bits) 14, 0x24, 2, 1, 2, (sub), (bits), 2, 0x44, 0xAC, 0x00, 0x80, 0xBB, 0x00,   /* 44100, 48000 */
+#define FMT_LEN 14
+#if FELUCCA_UAC_IAD
+static const uint8_t DEV_DESC_TWO[18] = {D_DEV(0x0200, 0xEF, 0x02, 0x01, 0)};
+static const uint8_t CFG_DESC_TWO[] = {D_CFG(CFG_LEN_PLAIN, AUD_NIF), D_IAD(0, AUD_FN_NIF, 1, 1, 0), D_AUDIO(0)};
+#else
+static const uint8_t DEV_DESC_TWO[18] = {D_DEV(0x0110, 0, 0, 0, 0)};
+static const uint8_t CFG_DESC_TWO[] = {D_CFG(CFG_LEN_PLAIN, AUD_NIF), D_AUDIO(0)};
+#endif
+typedef char cfg_two_len_ok[sizeof CFG_DESC_TWO == CFG_LEN_PLAIN ? 1 : -1];
+#endif
 #if FELUCCA_CDC
 #define CFG_LEN (9 + 8 + AUD_LEN + CDC_LEN)
 #define USB_NIF (AUD_NIF + 2)
@@ -1367,7 +1451,11 @@ static int get_desc(uint32_t wvalue, const uint8_t **d, uint16_t *l)
             return 1;
         }
 #endif
+#if FELUCCA_UAC_2CH
+        *d = uac_two ? DEV_DESC_TWO : DEV_DESC_PLAIN;
+#else
         *d = USB_CDC_ON ? DEV_DESC : DEV_DESC_PLAIN;
+#endif
         *l = 18;
         return 1;
     case 2:
@@ -1375,6 +1463,13 @@ static int get_desc(uint32_t wvalue, const uint8_t **d, uint16_t *l)
         if (usb_ncm_on) {
             *d = CFG_DESC_NCM;
             *l = (uint16_t)sizeof CFG_DESC_NCM;
+            return 1;
+        }
+#endif
+#if FELUCCA_UAC_2CH
+        if (uac_two) {
+            *d = CFG_DESC_TWO;
+            *l = (uint16_t)sizeof CFG_DESC_TWO;
             return 1;
         }
 #endif
@@ -1590,6 +1685,10 @@ static void uac_stream(uint32_t alt)                    /* SET_INTERFACE, config
  * stream: silence packets until the next render primes the ring at the new rate. */
 static void uac_rate_set(uint32_t hz)
 {
+#if FELUCCA_UAC_2CH
+    if (!uac_two)                                       /* (all the channels: 44.1 kHz only) */
+        hz = UAC_RATE;
+#endif
     uint8_t r48 = FELUCCA_UAC_48K && hz >= (UAC_RATE + 48000u) / 2u;
     if (r48 == uac.r48)
         return;
@@ -2073,7 +2172,11 @@ static void ep0_service(void)
         if (s[4] != 0x84u || s[3] != 1u)
             goto stall;
 #if FELUCCA_UAC_48K
+#if FELUCCA_UAC_2CH
+        if ((s[1] == 0x83u && uac_two) || (s[1] == 0x81u && uac.r48)) {
+#else
         if (s[1] == 0x83u || (s[1] == 0x81u && uac.r48)) {
+#endif
             e0_send(RATE48, 3, wlength);
             return;
         }
@@ -2803,6 +2906,42 @@ static __attribute__((unused)) void usb_msc_switch(uint32_t on)
 }
 #endif
 
+#if FELUCCA_UAC_2CH
+/* present the audio input as the plain stereo one (on: the master, 44.1 or 48 kHz as the host asks) or with all its
+ * channels (off): main loop, or before usb_start. As usb_msc_switch: a change while attached drops off the bus, and
+ * usb_retry attaches again within a second with the other descriptors; the notes the computer held are let go
+ * (midi_usb_lost: their ends may never come). As a disk or a host it changes nothing: call it again when the FM-1 is
+ * itself again */
+static __attribute__((unused)) void usb_uac_stereo(uint32_t on)
+{
+    on = on != 0;
+    if (on == uac_two)
+        return;
+#if FELUCCA_MSC
+    if (usb_msc_on)
+        return;
+#endif
+#if FELUCCA_USB_HOST
+    if (uh.on)
+        return;
+#endif
+    if (usb.config)
+        midi_usb_lost = 1;
+    if (usb.up) {
+        usb.up = 0;                                     /* usb_poll (TIMER5) stops before the SIE goes */
+        RING_PUBLISH();
+        fm1_usb_off();
+    }
+    usb.config = 0;
+    uac_stream(0);                                      /* (nothing fed or sent from here: the block means the other
+                                                         * layout once uac_two says so. A job of the converter's runs on
+                                                         * in it, and the next stream waits for its end) */
+    uac_rate_set(UAC_RATE);                             /* (as a bus reset: the ten channels take no other) */
+    RING_PUBLISH();
+    uac_two = (uint8_t)on;
+}
+#endif
+
 #if FELUCCA_UAC
 /* ---- the audio input: audio.c produces (render start, then each block), TIMER5 consumes ---- */
 #if FELUCCA_UAC_HOST_CLOCK
@@ -2850,6 +2989,10 @@ static void uac_hc_steer(uint32_t fill)
 #endif
 
 #if UA_MC
+#if FELUCCA_UAC_2CH
+static void uac_two_start(void);                        /* (the stereo input's: uac_two.h) */
+static void uac_two_tap(const int32_t *out, uint32_t n);
+#endif
 static inline __attribute__((always_inline)) void ua_clear_app(int16_t (*const ua_ring)[UAC_NCH], uint32_t w, uint32_t n)
 {                                                       /* the app's channels of n frames from w: silence */
     uint32_t i, c, k = w % UA_N;
@@ -2863,6 +3006,12 @@ static __attribute__((noinline)) void uac_render_start(void)   /* audio ISR, bef
 {
     uint32_t fill, r;
     UA_MC_RING();
+#if FELUCCA_UAC_2CH
+    if (uac_two) {
+        uac_two_start();
+        return;
+    }
+#endif
     uac.feed = uac.alt && usb.config && uac.flowing && ua_ring != 0;   /* (no ring lent yet: not fed) */
     if (!uac.feed) {
         uac.go = 0;
@@ -2871,6 +3020,12 @@ static __attribute__((noinline)) void uac_render_start(void)   /* audio ISR, bef
     r = ua_r;
     if (!uac.go) {                                      /* (re)start: silence ahead, then this render */
         uint32_t i, c;
+#if FELUCCA_UAC_2CH
+        if (fm1_srcs_job == &ua_srcs) {                 /* (the stereo input's last job still writes in the block) */
+            uac.feed = 0;
+            return;
+        }
+#endif
         for (i = 0; i < UA_PRIME; i++)
             for (c = 0; c < UAC_NCH; c++)
                 ua_ring[(r + i) % UA_N][c] = 0;      /* (once a stream) */
@@ -2899,7 +3054,11 @@ static int16_t *uac_ch_frame(uint32_t off, uint32_t *run)
 {
     uint32_t s;
     UA_MC_RING();
+#if FELUCCA_UAC_2CH
+    if (!uac.feed || !ua_ring || uac_two) {             /* (stereo: the master alone) */
+#else
     if (!uac.feed || !ua_ring) {
+#endif
         *run = 0;
         return 0;
     }
@@ -2996,7 +3155,7 @@ static inline int32_t uac_in24(int32_t v) { return v > 8388607 ? 8388607 : v < -
 #define UA_SMP(v) uac_in16(v)
 #endif
 
-#if FELUCCA_UAC_48K
+#if FELUCCA_UAC_48K && !FELUCCA_UAC_2CH
 /* one tap into a sum, out of line and in registers only (written for docs/CPU.md's crash beside 16-bit loads: JieLi's
  * clang at 360 MHz on one unit, not seen on another with pi32v2 LLVM at 320 MHz) */
 static __attribute__((noinline)) int64_t uac_mac48(int64_t a, int32_t t, int32_t x)
@@ -3226,6 +3385,12 @@ static __attribute__((noinline)) void uac_tap(const int32_t *out, uint32_t n)   
     UA_MC_RING();
     if (!uac.feed || !ua_ring)
         return;
+#if FELUCCA_UAC_2CH
+    if (uac_two) {
+        uac_two_tap(out, n);
+        return;
+    }
+#endif
     for (i = 0, k = w % UA_N; i < n; i++, k = k + 1u == UA_N ? 0u : k + 1u) {   /* the master on 1 and 2 (the room:
                                                                                * uac_render_start) */
 #if FELUCCA_UAC_TONE
@@ -3411,8 +3576,13 @@ static uint32_t uac_size(void)
         uac.pend = 0;
         uac.since = 0;
     }
+#if FELUCCA_UAC_2CH
+    if (n > (uac.r48 ? UA_MAXF48 : UA_MAXF))
+        n = uac.r48 ? UA_MAXF48 : UA_MAXF;
+#else
     if (n > UA_MAXF)
         n = UA_MAXF;
+#endif
     uac.due -= (int32_t)n;
     return n;
 }
@@ -3925,9 +4095,17 @@ static __attribute__((unused)) int uac_play_take(int32_t *lr, uint32_t n) { retu
 #endif
 #endif
 
+#if FELUCCA_UAC_2CH
+#include "uac_two.h"
+#endif
+
 static void uac_service(void)
 {
     uint32_t csr, n;
+#if FELUCCA_UAC_2CH
+    if (uac_two || fm1_srcs_job == &ua_srcs)            /* (whatever the port does: a job out is collected or dropped) */
+        uac_src_poll();
+#endif
 #if FELUCCA_UAC_OUT
     if (usb.up && usb.config && uo.alt)
         uo_service();
@@ -3962,8 +4140,13 @@ static void uac_service(void)
     uac.queued = 1;
     uac.wait = 0;
 #if UA_MC || UA_IN_PLAIN
+#if FELUCCA_UAC_2CH
+    n = uac_two ? uac_two_packet(ep4tx) : uac_packet(ep4tx);
+    fm1_usb_ep4_send(ep4tx, n * 2u * UA_NOUT);
+#else
     n = uac_packet(ep4tx);
     fm1_usb_ep4_send(ep4tx, n * 2u * UAC_NCH);
+#endif
 #else
     n = uac_packet((uint8_t *)ep4tx, uac.alt == 2u);
     fm1_usb_ep4_send(ep4tx, n * UA_CH * (uac.alt == 2u ? 3u : 2u));

@@ -28,7 +28,7 @@ expect page Song
 # a load row from Song stays on Song
 tap SEL
 wait 100
-row PROJ 2 (OPEN)
+row PROJECT 2
 tap SEL
 wait 200
 expect listopen 0
@@ -39,15 +39,15 @@ track 3
 projsave 2
 track 14
 projsave 3
-# T1's kit has a Kit filter page; loading slot 2 (T3 hybrid) leaves it for ENV's first page
+# T1's kit has a Kit Filter page; loading slot 2 (T3 hybrid) leaves it for ENV's first page
 track 1
 tap ENV
-expect page Amp_env
+expect page Amp_Env
 turn SELECT 3
-expect page Kit_filter
+expect page Kit_Filter
 projload 2
 wait 100
-expect page Amp_env
+expect page Amp_Env
 # Lanes, loading a project that is not MOD's: back to the page it was reached from (Steps)
 track 14
 tap SEQ

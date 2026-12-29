@@ -3,10 +3,10 @@
 set -eu
 cd "$(dirname "$0")/.."
 : "${WORKSPACE:=$(cd .. && pwd)}"
-dest=${PI32V2_LLVM:-$PWD/build/pi32v2-llvm-23.1.8-5}
+dest=${PI32V2_LLVM:-$PWD/build/pi32v2-llvm-23.1.8-6}
 if [ ! -x "$dest/bin/clang" ]; then
-    for candidate in "$WORKSPACE/.jieli-image/pi32v2-llvm-23.1.8-5" \
-        "$WORKSPACE/fm1-loom/build/pi32v2-llvm-23.1.8-5"; do
+    for candidate in "$WORKSPACE/.jieli-image/pi32v2-llvm-23.1.8-6" \
+        "$WORKSPACE/fm1-loom/build/pi32v2-llvm-23.1.8-6"; do
         if [ -x "$candidate/bin/clang" ]; then
             if [ -e "$dest" ] || [ -L "$dest" ]; then
                 echo "setup: invalid toolchain at $dest; set PI32V2_LLVM explicitly" >&2

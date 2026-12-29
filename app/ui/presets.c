@@ -45,7 +45,7 @@ static void band_next(int d)                     /* Band: the list's sound d on,
     }
     at = band_at(&n);
     if (!n) {
-        say_no_bb(S_NO_PRESETS, is_midi(trk) ? S_ON_A_MIDI_TRACK : BPE_NULL);
+        say_no(S_NO_PRESETS, is_midi(trk) ? S_ON_A_MIDI_TRACK : 0);
         return;
     }
     for (left = n, from = at; left; left--) {    /* (a user preset the flash does not give back: past it. The one it
@@ -98,7 +98,7 @@ static int held_sounds(int trk, int d)           /* a kit's steps selected: thei
     while (!(m >> n & 1u));
     dsound_show(n);
     ui.in.held_used = 1;
-    say_bs(S_SOUND, DL_SOUND_NAME[ui.in.dsound]);
+    say(S_SOUND, TXT(DL_SOUND_NAME[ui.in.dsound]));
     return 1;
 }
 static void steps_preset(int d)                  /* Steps and Bar */
@@ -121,12 +121,12 @@ static void mod_preset(int d)                    /* the MOD page: the lane picke
 {
     const int l = mod_lane_now();
     if (l < 0)
-        say_no_bb(S_NO_LANE, mod_none() ? S_TURN_KNOB_1_FOR_A_PATTERN : S_PRESS_SEL_TO_ADD_ONE);
+        say_no(S_NO_LANE, mod_none() ? S_TURN_KNOB_1_FOR_A_PATTERN : S_PRESS_SEL_TO_ADD_ONE);
     else
         mod_set_shape(l, (lane_shape(&pats.lane[l]) + (d < 0 ? NLS - 1 : 1)) % NLS);
 }
 static void no_knob(int k, int32_t e) { (void)k; (void)e; }   /* (Debug: readings only, nothing to turn) */
-static void filter_preset(int d)                 /* the filter type (a kit: the key's; Kit filter: the bus on / off) */
+static void filter_preset(int d)                 /* the filter type (a kit: the key's; Kit Filter: the bus on / off) */
 {
     int trk = sel_trk();
     if (!is_aux(trk)) {
@@ -134,11 +134,11 @@ static void filter_preset(int d)                 /* the filter type (a kit: the 
         int q = ftype_param(trk, ui.page), n = tp_info_par(q, par)->hi + 1;
         if (is_drum(trk) && q == TP_FTYPE) {
             set_tp(trk, TP_FTYPE, par[TP_FTYPE] == FT_DYNAMIC ? FT_LP24 : FT_DYNAMIC);
-            say_bb(S_KIT_FILTER, par[TP_FTYPE] == FT_DYNAMIC ? S_ON : S_OFF);
+            say(S_KIT_FILTER, par[TP_FTYPE] == FT_DYNAMIC ? S_ON : S_OFF);
             return;
         }
         set_tp(trk, q, (par[q] + d + n) % n);
-        say_bs(S_FILTER, tp_info_par(q, par)->names[par[q] % n]);
+        say(S_FILTER, nm_at(tp_info_par(q, par)->names, par[q] % n));
     }
 }
 static void presets(int32_t e)

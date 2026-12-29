@@ -14,7 +14,7 @@ one; the chord arrives on it with no attack.
                      and E5: the riff on the and of every beat, the bends
   T5  aurora (h1)    carry, scale 16 (a step a bar), porta 54; a slow filter LFO that a carry never restarts
   T6  squelch        mono legato, porta 0: sixteenths in the riff's gaps, slides by the glide trick
-  FX I a dark dotted-eighth delay; FX II the plate
+  FX 1 a dark dotted-eighth delay; FX 2 the plate
 
   intro 1-8    the pad alone, carried, drifting (a lock of 127: tau 2 s, it never settles); the shaker from bar 5;
                bar 8's pickup is the first bend
@@ -50,8 +50,8 @@ pad = song.track(5, "aurora", "the tide: carry, a step a bar", vmode="carry", po
                  send2=56)
 acid = song.track(6, "squelch", "the acid: legato, slides by the glide trick", params={"oct": 2}, porta=0,
                   cut=58, level=104, pan=58, send1=22, send2=10)
-song.track(FX1, None, "FX I: the dotted-eighth delay", fx=Slot("delay", 110, 58, 46, mix=84))
-song.track(FX2, None, "FX II: the plate", fx=Slot("plate", 92, 70, 40, mix=84))
+song.track(FX1, None, "FX 1: the dotted-eighth delay", fx=Slot("delay", 110, 58, 46, mix=84))
+song.track(FX2, None, "FX 2: the plate", fx=Slot("plate", 92, 70, 40, mix=84))
 
 # ---- the harmony ----------------------------------------------------------------------------------------------------
 MAIN = ["Am", "F", "Dm", "Em"] * 2                                  # intro, verse; the return is its first four

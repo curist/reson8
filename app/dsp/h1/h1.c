@@ -5,8 +5,8 @@
 
 const h1_inst_t *const H1_INST[H1_NINST] = {&h1_tide, &h1_knot, &h1_pip, &h1_lava, &h1_turbo, &h1_koi, &h1_urchin,
                                             &h1_ink, &h1_haunt, &h1_orbit};
-const char *const H1_INST_N[H1_NINST] = {"tide", "knot", "pip", "lava", "turbo", "koi", "urchin", "ink", "haunt",
-                                        "orbit"};
+NAMES(H1_INST_N, H1_NINST, "tide", "knot", "pip", "lava", "turbo", "koi", "urchin", "ink", "haunt",
+                                        "orbit");
 
 void h1_init(void)
 {

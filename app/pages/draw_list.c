@@ -20,21 +20,30 @@ static void glyph_enter(int32_t x, int32_t y, uint16_t c)
     cv_rect(x + 1, y + 4, 1, 4, c);
     cv_rect(x, y + 5, 1, 2, c);
 }
-static void glyph_menu(int32_t x, int32_t y, uint16_t c)   /* a submenu: a chevron, 6 by 11 */
+static void glyph_menu(int32_t x, int32_t y, uint16_t c)   /* a list to open: an arrow, 12 by 9 */
 {
-    for (int j = 0; j < 6; j++) {
-        cv_rect(x + j, y + j, 2, 1, c);
-        cv_rect(x + j, y + 10 - j, 2, 1, c);
+    cv_rect(x, y + 4, 11, 2, c);
+    for (int j = 0; j < 4; j++)
+        cv_rect(x + 8 + j, y + 1 + j, 1, 8 - 2 * j, c);
+}
+static void glyph_pick(int32_t x, int32_t y, uint16_t c)   /* ALGORITHM's: a triangle each way, 12 by 7 */
+{
+    for (int j = 0; j < 4; j++) {
+        cv_rect(x + 3 - j, y + j, 1, 7 - 2 * j, c);
+        cv_rect(x + 8 + j, y + j, 1, 7 - 2 * j, c);
     }
 }
-static void glyph_pick(int32_t x, int32_t y, uint16_t c)
+static void glyph_switch(int32_t x, int32_t y, int on, int c, int b)   /* on or off: 14 by 9, filled with its knob to the
+                                                  * right, or an outline with it to the left */
 {
-    for (int j = 0; j < 4; j++)
-        cv_rect(x + j, y + j, 1, 9 - 2 * j, c);
+    ui_r(x, y, 14, HRC(9, 4, c));
+    if (!on)
+        ui_r(x + 1, y + 1, 12, HRC(7, 3, b));
+    ui_r(x + (on ? 7 : 2), y + 2, 5, HRC(5, 2, on ? b : c));
 }
 #define LIST_Y HDR_H
 #define LIST_H (FOOT_Y - LIST_Y)
-#define LIST_VIS (LARGE ? LIST_H : LIST_SHOWN * LIST_RH)
+#define LIST_VIS (LIST_H - 1)                        /* (the rows start 1 px down) */
 static int list_rh(int i) { return lst.row[i].kind == LK_HEAD ? LIST_HH : LIST_RH; }
 static int list_span(int a, int b)                /* rows a..b's height */
 {
@@ -71,54 +80,55 @@ static void list_paint_row(int i)
                                                   * with no memory where the slot is, a row not usable now: dimmed, and
                                                   * SEL refuses it) */
     uint16_t fg = on ? K_BG : no ? K_DIM : K_TEXT;
-    char rbuf[BPE_STR_MAX + 1];
-    const char *rname = row_name(i, rbuf);
+    const text_t rname = lst.row[i].name;
     if (k == LK_HEAD) {                          /* a section's name: small, a rule after it */
-        int32_t e = ui_t(10, cap_y(y, LIST_HH, &FONT_XS) - 1, rname, FSPEC(FT_XS, AL_L, CK_DIM));
-        if (e + 6 < 226)
-            ui_r(e + 6, y + LIST_HH / 2, 226 - (e + 6), HRC(1, 0, CK_FAINT));
+        int32_t e = ui_t(4, cap_y(y, LIST_HH, &FONT_XS) - 1, rname, FSPEC(FT_XS, AL_L, CK_DIM));
+        if (e + 6 < 232)
+            ui_r(e + 6, y + LIST_HH / 2, 232 - (e + 6), HRC(1, 0, CK_FAINT));
         return;
     }
     if (k == LK_NOTE) {
-        ui_t(14, ty, rname, FSPEC(FT_S, AL_L, CK_DIM));
+        ui_t(8, ty, rname, FSPEC(FT_S, AL_L, CK_DIM));
         return;
     }
-    cv_round(6, y, 222, LIST_RH - 1, 5, on ? K_TEXT : K_PANEL);
+    cv_round(0, y, 232, LIST_RH - 1, 5, on ? K_TEXT : K_PANEL);
     {   /* every row alike: its name regular, in capitals; its value bold; at the right ↵ where SEL carries it out
-         * (an action, a choice), ▸ where ALGORITHM changes it at once and SEL only leaves (a setting, a knob) */
+         * (an action, a choice), a triangle each way where ALGORITHM changes it at once and SEL does nothing (a
+         * setting, a knob), a switch where it is on or off and SEL flips it, an arrow where SEL opens a list */
         char nm[24];
-        uint32_t j;
         int now = k == LK_KNOB || (k == LK_PICK && pick_sets(lst.row[i].id));
+        const int32_t gy = y + (LIST_RH - 1 - 9) / 2;
         int32_t ne, room, w;
-        for (j = 0; rname[j] && j < sizeof nm - 1u; j++)
-            nm[j] = (char)(rname[j] >= 'a' && rname[j] <= 'z' ? rname[j] - 32 : rname[j]);
-        nm[j] = 0;
-        ne = cv_text(14, ty, &FONT_S, nm, fg);
-        room = 202 - (ne + 6);
+        s_cat_n(nm, rname, sizeof nm);
+        upcase(nm);
+        ne = cv_text(8, ty, &FONT_S, nm, fg);
+        room = 208 - (ne + 6);
         if (*v && room > 8) {                    /* (too long bold: regular, then 15 px, then cut) */
             const felucca_font_t *vf = text_w(&FONT_B, v) <= room ? &FONT_B : text_w(&FONT_S, v) <= room ? &FONT_S
                                      : text_w(&LFONT_S, v) <= room ? &LFONT_S : &LFONT_XS;
             w = text_w(vf, v);
-            text_fit(202 - (w < room ? w : room), vf != &FONT_B && vf != &FONT_S ? cap_y(y, LIST_RH - 1, vf) - 1
+            text_fit(208 - (w < room ? w : room), vf != &FONT_B && vf != &FONT_S ? cap_y(y, LIST_RH - 1, vf) - 1
                                                   : ty - (LARGE && vf == &FONT_B),   /* (large: its descenders clear) */
                      vf, v, room, fg);
         }
         if (no)
             ;
-        else if (k == LK_MENU)
-            glyph_menu(212, ty + 2, fg);
+        else if (row_opens(i))
+            glyph_menu(214, gy, fg);
+        else if (lst.row[i].two)
+            glyph_switch(214, gy, lst.row[i].two == 2, on ? CK_BG : CK_TEXT, on ? CK_TEXT : CK_PANEL);
         else if (now)
-            glyph_pick(213, ty + 3, fg);
+            glyph_pick(214, gy + 1, fg);
         else
-            glyph_enter(208, ty + 3, fg);
+            glyph_enter(214, gy, fg);
     }
 }
 /* The scrollbar crosses row boundaries; every changed rectangle repaints its own slice. */
 static void list_paint_scroll(int32_t y, int32_t all, int32_t by, int32_t bh)
 {
     if (all > LIST_VIS) {
-        ui_r(232, 1 - y, 4, HRC(LIST_VIS - 2, 2, CK_PANEL));
-        ui_r(232, 1 + by - y, 4, HRC(bh, 2, CK_FAINT));
+        ui_r(236, 1 - y, 4, HRC(LIST_VIS - 2, 2, CK_PANEL));
+        ui_r(236, 1 + by - y, 4, HRC(bh, 2, CK_FAINT));
     }
 }
 #ifdef PLAT_HOST
@@ -187,8 +197,7 @@ static void draw_list(void)
         geometry = hash_u(geometry, lst.row[i].kind);
         rh[i] = hash_u(2166136261u, lst.row[i].kind | (uint32_t)lst.row[i].id << 4 |
                       (uint32_t)(i == lst.sel) << 16 | (uint32_t)lst.row[i].off << 17);
-        { char rb[BPE_STR_MAX + 1];
-            rh[i] = hash_s(hash_s(rh[i], row_name(i, rb)), lst.row[i].val); }
+        rh[i] = hash_s(hash_s(rh[i], lst.row[i].name), lst.row[i].val);
     }
     h = geometry;
     for (uint32_t i = 0; i < lst.n; i++)

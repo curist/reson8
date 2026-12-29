@@ -268,6 +268,12 @@ else
     # 2.66 (its feedback: -82 dBFS), juno's chorus 0.75, the quantisers 5.86)
     # (2026-12-26, supersaw's, aah pad's and monastery's releases longer, for the tail pool: the 8 cases that play one of the
     # three moved)
+    # (a delay that starts again on the run it kept has it cleared: "set-up locked pm", "... lofi" and "... vox" moved, the
+    # three whose delay is locked to a longer line and let go within its fade, which played the old line's echoes again.
+    # With that clear left out no case moved)
+    # (the pulse's stack as a climb and its jumps: the 23 cases that play one moved -- the fifteen presets' of two oscillators or
+    # more or of one with a saw, "set-up locked pulse", "vp pad ..." and "vp pad7 ..." and two "lfo ext" saws -- by 0.06 of a
+    # 16-bit LSB at most (tools/bits_bound.py), and no other case)
     [ -f "$REF" ] || { echo "dsp_hash: no reference ($REF: tests/host/dsp_hash.sh save)"; exit 1; }
     awk 'NR == FNR { k = $0; sub(/[ \t]+[^ \t]+[ \t]+[^ \t]+$/, "", k); ref[k] = $0; next }
          { k = $0; sub(/[ \t]+[^ \t]+[ \t]+[^ \t]+$/, "", k); seen[k] = 1; if (!(k in ref)) new++; else if (ref[k] != $0) { print "> " $0; bad++ } }

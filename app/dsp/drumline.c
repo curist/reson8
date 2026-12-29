@@ -52,32 +52,32 @@
 #define NRESO 2                       /* strings: string sounds past two steal the older's line */
 _Static_assert((RESO_LEN & (RESO_LEN - 1)) == 0, "a string's line wraps by a mask");
 
-const char *const DM_NAME[NDM] = {"kick", "snare", "hat", "clap", "shaker", "tambourine", "string",
+NAMES(DM_NAME, NDM, "kick", "snare", "hat", "clap", "shaker", "tambourine", "string",
                                   "conga", "tom", "fm", "-", "x kick", "x snare", "x hat", "x clap", "x tom",
-                                  "x rim", "x fm", "x noise", "clang", "sophie"};
-const char *const DM_KNOB[NDM][4] = {
-    [DM_KICK] = {"pitch", "length", "punch", "tone"},    [DM_SNARE] = {"pitch", "length", "wires", "punch"},
-    [DM_HIHAT] = {"pitch", "length", "metal", "focus"},  [DM_CLAP] = {"tone", "length", "spread", "tail"},
-    [DM_SHAKER] = {"color", "length", "swell", "return"}, [DM_TAMB] = {"tone", "length", "jingle", "hiss"},
-    [DM_RESO] = {"pitch", "length", "bright", "pluck"},  [DM_CONGA] = {"pitch", "length", "slide", "drive"},
-    [DM_TOM] = {"pitch", "length", "sweep", "rate"},     [DM_FM] = {"pitch", "length", "mod", "feedback"},
-    [DM_SAMPLE] = {"-", "-", "-", "-"},        /* 10, the sample model: a hole (drumline.h dm_ok) */
-    [DM_XKICK] = {"pitch", "length", "tone", "sweep"},   [DM_XSNARE] = {"pitch", "length", "tone", "snap"},
-    [DM_XHAT] = {"pitch", "length", "tone", "res"},      [DM_XCLAP] = {"tone", "length", "drive"},
-    [DM_XTOM] = {"pitch", "length", "tone", "sweep"},    [DM_XRIM] = {"pitch", "length", "tone", "sweep"},
-    [DM_XFM] = {"pitch", "length", "ratio", "mod decay"}, [DM_XNOISE] = {"tone", "length", "drive"},
-    [DM_CLANG] = {"pitch", "length", "color", "metal"},   [DM_SOPHIE] = {"pitch", "length", "color", "metal"},
+                                  "x rim", "x fm", "x noise", "clang", "sophie");
+const name_t DM_KNOB[NDM][4] = {
+    [DM_KICK] = {NM(pitch), NM(length), NM(punch), NM(tone)},    [DM_SNARE] = {NM(pitch), NM(length), NM(wires), NM(punch)},
+    [DM_HIHAT] = {NM(pitch), NM(length), NM(metal), NM(focus)},  [DM_CLAP] = {NM(tone), NM(length), NM(spread), NM(tail)},
+    [DM_SHAKER] = {NM(color), NM(length), NM(swell), NM(return)}, [DM_TAMB] = {NM(tone), NM(length), NM(jingle), NM(hiss)},
+    [DM_RESO] = {NM(pitch), NM(length), NM(bright), NM(pluck)},  [DM_CONGA] = {NM(pitch), NM(length), NM(slide), NM(drive)},
+    [DM_TOM] = {NM(pitch), NM(length), NM(sweep), NM(rate)},     [DM_FM] = {NM(pitch), NM(length), NM(mod), NM(feedback)},
+    [DM_SAMPLE] = {NM_NONE, NM_NONE, NM_NONE, NM_NONE},        /* 10, the sample model: a hole (drumline.h dm_ok) */
+    [DM_XKICK] = {NM(pitch), NM(length), NM(tone), NM(sweep)},   [DM_XSNARE] = {NM(pitch), NM(length), NM(tone), NM(snap)},
+    [DM_XHAT] = {NM(pitch), NM(length), NM(tone), NM(reso)},      [DM_XCLAP] = {NM(tone), NM(length), NM(drive)},
+    [DM_XTOM] = {NM(pitch), NM(length), NM(tone), NM(sweep)},    [DM_XRIM] = {NM(pitch), NM(length), NM(tone), NM(sweep)},
+    [DM_XFM] = {NM(pitch), NM(length), NM(ratio), NM(mod_decay)}, [DM_XNOISE] = {NM(tone), NM(length), NM(drive)},
+    [DM_CLANG] = {NM(pitch), NM(length), NM(color), NM(metal)},   [DM_SOPHIE] = {NM(pitch), NM(length), NM(color), NM(metal)},
 };
 /* knobs 5..8 (a model with more than four) */
-const char *const DM_KNOB2[NDM][4] = {
-    [DM_XKICK] = {"click", "harm", "drive"},   [DM_XSNARE] = {"wire", "body", "drive"},
-    [DM_XHAT] = {"noise", "metal", "drive"},
-    [DM_XTOM] = {"noise", "fm", "drive"},      [DM_XRIM] = {"noise", "drive"},
-    [DM_XFM] = {"click", "index", "drive"},
-    [DM_CLANG] = {"model", "sweep", "feedback", "fold"}, [DM_SOPHIE] = {"model", "feedback", "sweep", "crush"},
+const name_t DM_KNOB2[NDM][4] = {
+    [DM_XKICK] = {NM(click), NM(harmonics), NM(drive)},   [DM_XSNARE] = {NM(wire), NM(body), NM(drive)},
+    [DM_XHAT] = {NM(noise), NM(metal), NM(drive)},
+    [DM_XTOM] = {NM(noise), NM(fm), NM(drive)},      [DM_XRIM] = {NM(noise), NM(drive)},
+    [DM_XFM] = {NM(click), NM(index), NM(drive)},
+    [DM_CLANG] = {NM(model), NM(sweep), NM(feedback), NM(fold)}, [DM_SOPHIE] = {NM(model), NM(feedback), NM(sweep), NM(crush)},
 };
-const char *const SPH_MODEL_N[7] = {"fuse", "stack", "split", "shard", "pipe", "boom", "kick"};
-const char *const CLANG_MODEL_N[4] = {"fuse", "boom", "pipe", "shard"};
+NAMES(SPH_MODEL_N, 7, "fuse", "stack", "split", "shard", "pipe", "boom", "kick");
+NAMES(CLANG_MODEL_N, 4, "fuse", "boom", "pipe", "shard");
 /* the knobs each model shows (4, up to 8); 10, the sample model's hole, none */
 const uint8_t DM_NKNOB[] = {4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0, 7, 7, 7, 3, 7, 6, 7, 3, 8, 8};
 _Static_assert(sizeof DM_NKNOB == NDM, "a knob count for each model");
@@ -111,15 +111,15 @@ const uint8_t DM_DEFAULT2[NDM][4] = {
     [DM_CLANG] = {0, 64, 40, 0},
     [DM_SOPHIE] = {3, 23, 82, 38},                  /* shard, feedback 18, sweep 28, crush 30 */
 };
-const char *const PM_NAME[NPM] = {"one-shot", "gated", "loop", "choke 1", "choke 2", "choke 3"};
-const char *const DL_SOUND_NAME[DL_NSOUND] = {"kick", "snare", "hat", "open", "clap", "ltom", "htom", "conga",
-                                              "shaker", "string", "fm"};
+NAMES(PM_NAME, NPM, "one-shot", "gated", "loop", "choke 1", "choke 2", "choke 3");
+const name_t DL_SOUND_NAME[DL_NSOUND] = {NM(kick), NM(snare), NM(hat), NM(open), NM(clap), NM(ltom), NM(htom), NM(conga),
+                                              NM(shaker), NM(string), NM(fm)};
 /* the default kit up the eleven black keys: kick, snare, closed hat, open hat (the same model with a long
  * length, choke group 1 with the closed), clap, low tom, high tom, conga, shaker, string, fm. The
  * tambourine has no key of its own: turn any key's model knob to it.
  * DP_MODEL, DP_K1..K4, DP_RANDOM, DP_PAN, DP_VOLUME (76 = 0 dB), DP_MODE, then the key's envelope and filter,
  * neutral (KEYN: attack 0, hold 0, decay off, lag 0; cutoff open, no resonance, no envelope, no drive, off), then
- * its sends to FX I and FX II (a little room on the clap and the fm key; the rest dry) */
+ * its sends to FX 1 and FX 2 (a little room on the clap and the fm key; the rest dry) */
 #define VOL0 76
 #define KEYN 0, 0, 127, 0, 127, 0, 64, 0, DF_OFF
 const uint8_t DL_DEFAULT_KIT[DL_NSOUND][DP_N] = {
@@ -483,11 +483,26 @@ static inline float xnoise(uint32_t *r)
     *r = *r * 1664525u + 1013904223u;
     return (float)*r * (1.0f / 2147483648.0f) - 1.0f;
 }
+/* a note's Hz, and a model's: its lowest, up by its tone's octaves and the key's semitones */
+static float note_hz(float note) { return 440.0f * qm_exp2_fine((note - 69.0f) * (1.0f / 12.0f)); }
+static float tone_hz(float low, float oct, float semi) { return low * qm_exp2_fine(oct + semi * (1.0f / 12.0f)); }
 /* a layer: level, then -100 dB (drums.js: 0.00001) len seconds after the hit, from the rise's end (att seconds) */
 static void x_layer(float *e, float *k, float level, float len, float att, float floor)
 {
     *e = level;
     *k = level > 0.0f ? 1.0f + qm_expm1(qm_log2(floor / level) * QM_LN2 / (fm_maxf(len - att, 0.002f) * SR)) : 0.0f;
+}
+/* a layer with drums.js's own rise (1 ms) and its end (-100 dB) */
+static void x_layer_db(float *e, float *k, float level, float len) { x_layer(e, k, level, len, 0.001f, 1e-5f); }
+/* a model's length: at the kit's (lsc), a short step's at most 60 ms, a long one's four times */
+static float x_len(float len, float lsc, int flags)
+{
+    len *= lsc;
+    if (flags & HF_SHORT)
+        len = fm_minf(len, 0.06f);
+    if (flags & HF_LONG)
+        len *= 4.0f;
+    return len;
 }
 /* an oscillator's glide: from f0 to f1 Hz over t seconds (exponentialRampToValueAtTime), then f1 */
 static void x_glide(float *inc, float *m, int32_t *n, float f0, float f1, float t)
@@ -516,7 +531,7 @@ static void x_start(dvoice_t *v, int model, float pitch, float decay, float tone
                     float drive, float lsc, int flags)
 {
     float hz = model == DM_XCLAP || model == DM_XNOISE ? 0.0f     /* (the clap and the noise read no pitch) */
-               : 440.0f * qm_exp2_fine((pitch - 69.0f) * (1.0f / 12.0f)), d = decay * 0.01f, len, a;
+               : note_hz(pitch), d = decay * 0.01f, len, a;
     uint32_t r0 = v->rng;
     int i;
     v->env = 1.0f;                                    /* the gate: 1 until a choke */
@@ -525,30 +540,29 @@ static void x_start(dvoice_t *v, int model, float pitch, float decay, float tone
                  ? XA_DRUM : XA_SIMPLE;
     v->rng = 785u;                                    /* drums.js's noise, from its start */
     a = 1.0f + drive * (model <= DM_XHAT || model == DM_XFM ? 0.055f : 0.1f);
-#define XLEN(l) do { len = (l) * lsc; if (flags & HF_SHORT) len = fm_minf(len, 0.06f); if (flags & HF_LONG) len *= 4.0f; } while (0)
     switch (model) {
     case DM_XKICK:                                    /* a sine gliding down from bend x the note, a short triangle
                                                        * an octave up (the beater), a burst of high-passed noise */
-        XLEN(0.08f + d * d * 2.0f);
+        len = x_len(0.08f + d * d * 2.0f, lsc, flags);
         x_glide(&v->inc, &v->xm1, &v->xn1, hz * (1.0f + sweep / 9.0f), hz, 0.008f + (100.0f - tone) / 1800.0f);
-        x_layer(&v->env2, &v->k2, 0.9f, len, 0.001f, 1e-5f);
+        x_layer_db(&v->env2, &v->k2, 0.9f, len);
         x_glide(&v->xinc2, &v->xm2, &v->xn2, 2.0f * hz * (1.0f + sweep / 18.0f), 2.0f * hz, 0.015f);
-        x_layer(&v->xe[0], &v->xk[0], fm * 0.01f * 0.3f, 0.015f + d * 0.09f, 0.001f, 1e-5f);
-        x_layer(&v->xe[1], &v->xk[1], nz * 0.01f * 0.6f, 0.003f + tone / 5000.0f, 0.001f, 1e-5f);
+        x_layer_db(&v->xe[0], &v->xk[0], fm * 0.01f * 0.3f, 0.015f + d * 0.09f);
+        x_layer_db(&v->xe[1], &v->xk[1], nz * 0.01f * 0.6f, 0.003f + tone / 5000.0f);
         xsvf_set(&v->xf[0], 600.0f + tone * 60.0f, XQ_DB0);             /* the body */
         xsvf_set(&v->xf[1], 1800.0f + tone * 50.0f, XQ_DB07);           /* the click */
         break;
     case DM_XSNARE: {                                 /* a triangle and a sine through a low-pass, the wires (band-
                                                        * passed noise) and a high-passed snap */
         float mix = nz * 0.01f, bl = 0.8f * (1.0f - mix * 0.8f);
-        XLEN(0.055f + d * d * 1.1f);
+        len = x_len(0.055f + d * d * 1.1f, lsc, flags);
         x_glide(&v->inc, &v->xm1, &v->xn1, hz * (1.0f + sweep / 85.0f), hz, 0.014f);
-        x_layer(&v->env2, &v->k2, bl, len * 0.52f, 0.001f, 1e-5f);
+        x_layer_db(&v->env2, &v->k2, bl, len * 0.52f);
         x_glide(&v->xinc2, &v->xm2, &v->xn2, hz * (1.48f + fm / 240.0f) * (1.0f + sweep / 130.0f),
                 hz * (1.48f + fm / 240.0f), 0.009f);
-        x_layer(&v->xe[0], &v->xk[0], bl * 0.55f, len * 0.32f, 0.001f, 1e-5f);
-        x_layer(&v->xe[1], &v->xk[1], mix * 0.9f, len, 0.001f, 1e-5f);
-        x_layer(&v->xe[2], &v->xk[2], 0.03f + sweep / 900.0f, 0.009f, 0.001f, 1e-5f);
+        x_layer_db(&v->xe[0], &v->xk[0], bl * 0.55f, len * 0.32f);
+        x_layer_db(&v->xe[1], &v->xk[1], mix * 0.9f, len);
+        x_layer_db(&v->xe[2], &v->xk[2], 0.03f + sweep / 900.0f, 0.009f);
         xsvf_set(&v->xf[0], 1300.0f + tone * 65.0f, XQ_DB0);
         xsvf_set(&v->xf[1], 1100.0f * qm_exp2(tone / 32.0f), 0.45f + fm / 180.0f);
         xsvf_set(&v->xf[2], 4200.0f, XQ_DB07);
@@ -557,13 +571,13 @@ static void x_start(dvoice_t *v, int model, float pitch, float decay, float tone
     case DM_XHAT: {                                   /* six squares (the 808's ratios) through a high-pass and a
                                                        * band, and high-passed noise */
         float f0 = 150.0f + hz * 0.28f, spread = fm * 0.01f;
-        XLEN(0.018f + d * d * 1.55f);
+        len = x_len(0.018f + d * d * 1.55f, lsc, flags);
         for (i = 0; i < 6; i++) {
             v->hp[i] = 0;                             /* (Web Audio's oscillators start together, at phase 0) */
             v->hi[i] = (uint32_t)(fm_minf(f0 * (XHAT_R[i] + spread * (float)i * 0.071f), 0.45f * SR) * (4294967296.0f / SR));
         }
-        x_layer(&v->env2, &v->k2, 0.16f, len, 0.001f, 1e-5f);
-        x_layer(&v->he, &v->hk, nz * 0.01f * 0.23f, len * 0.8f, 0.001f, 1e-5f);
+        x_layer_db(&v->env2, &v->k2, 0.16f, len);
+        x_layer_db(&v->he, &v->hk, nz * 0.01f * 0.23f, len * 0.8f);
         xsvf_set(&v->hf[0], 1800.0f + tone * 65.0f, XQ_DB0);
         xsvf_set(&v->hf[1], fm_minf(0.42f * SR, 6500.0f + tone * 38.0f), 0.6f + sweep / 70.0f);
         xsvf_set(&v->hf[2], 4000.0f + tone * 40.0f, XQ_DB07);
@@ -575,23 +589,23 @@ static void x_start(dvoice_t *v, int model, float pitch, float decay, float tone
     case DM_XFM: {                                    /* 2-op FM (the depth in Hz, falling on its own: MOD DECAY),
                                                        * a little high-passed noise */
         float ratio = 0.25f * qm_exp2(tone / 20.0f), idx = hz * fm * fm * 0.0001f * 12.0f;
-        XLEN(0.04f + d * d * 2.0f);
+        len = x_len(0.04f + d * d * 2.0f, lsc, flags);
         v->inc = fm_minf(hz, 0.45f * SR) / SR;
         v->xn1 = 0;
-        x_layer(&v->env2, &v->k2, 0.78f, len, 0.001f, 1e-5f);
+        x_layer_db(&v->env2, &v->k2, 0.78f, len);
         v->xph2 = 0.0f;
         v->xinc2 = fm_minf(hz * ratio, 0.45f * SR) / SR;
         v->xn2 = 0;
         /* the depth from the hit (no rise), in turns a sample */
         x_layer(&v->xe[0], &v->xk[0], idx / SR, 0.008f + sweep * sweep * 0.0001f * len * 1.2f, 0.0f, 1e-5f / SR);
-        x_layer(&v->xe[1], &v->xk[1], nz * 0.01f * 0.15f, 0.012f, 0.001f, 1e-5f);
+        x_layer_db(&v->xe[1], &v->xk[1], nz * 0.01f * 0.15f, 0.012f);
         xsvf_set(&v->xf[0], 14000.0f, XQ_DB0);
         xsvf_set(&v->xf[1], 2500.0f, XQ_DB07);
         break;
     }
     default: {                                        /* audio.js's voice: clap, tom, rim, noise */
         float glide;
-        XLEN(0.025f + d * d * 1.8f);
+        len = x_len(0.025f + d * d * 1.8f, lsc, flags);
         glide = 0.008f + len * 0.16f;
         v->rng = r0 * 0x9E3779B9u + 1u;               /* (Math.random: the voice's generator, on) */
         /* the voice's envelope, after the shaper: from its LEVEL (58 on these tracks of its kit) x 0.42 to an absolute
@@ -614,7 +628,6 @@ static void x_start(dvoice_t *v, int model, float pitch, float decay, float tone
         break;
     }
     }
-#undef XLEN
     v->xsa = a;
     v->xsn = 1.0f / tanh_r(a);
     v->xdc[0] = v->xdc[1] = 0.0f;
@@ -639,7 +652,7 @@ static void sophie_start(dvoice_t *v, float note, float dec, const float *kn, co
 {
     int model = k2[0] % NSPH, kick = model == SPH_KICK;
     float color = kn[0], metal = kn[1], crush = (float)k2[3] * (1.0f / 127.0f);
-    float hz = fm_clampf(440.0f * qm_exp2_fine((note - 69.0f) * (1.0f / 12.0f)), 20.0f, 10000.0f);
+    float hz = fm_clampf(note_hz(note), 20.0f, 10000.0f);
     float sweep = fm_clampf(((float)k2[2] - 64.0f) * (100.0f / 63.0f), -100.0f, 100.0f), r;
     if (kick)
         model = SPH_FUSE;
@@ -832,7 +845,7 @@ static __attribute__((noinline)) void sophie_render(dvoice_t *v, float *t, int m
  * second page) */
 static void clang_start(dvoice_t *v, float note, const float *kn, const uint8_t *k2, int vel)
 {
-    float hz = 440.0f * qm_exp2_fine((note - 69.0f) * (1.0f / 12.0f));
+    float hz = note_hz(note);
     v->dp.phase_inc = (uint16_t)fm_clampf(hz * (65536.0f / SR), 8.0f, 24576.0f);   /* (digitakt.c's units) */
     v->dp.color = (uint8_t)(kn[0] * 127.0f + 0.5f);
     v->dp.metal = (uint8_t)(kn[1] * 127.0f + 0.5f);
@@ -845,6 +858,21 @@ static void clang_start(dvoice_t *v, float note, const float *kn, const uint8_t 
     ds_voice_init(&v->ds);
 }
 
+/* a pitch drop: from 1 + a times the pitch, -60 dB of the way in t seconds */
+static void drop_set(dvoice_t *v, float a, float t)
+{
+    v->pda = a;
+    v->pd = 1.0f;
+    v->pdk = dec_k(t);
+}
+/* the six partials of the hat and the tambourine, each from a place of its own */
+static void partials_set(dvoice_t *v, const float *hz, float ratio, uint32_t from)
+{
+    for (uint32_t i = 0; i < 6; i++) {
+        v->mi[i] = (uint32_t)(hz[i] * ratio * (4294967296.0f / SR));
+        v->mp[i] = v->rng * (i * 0x3C6EF372u + from);
+    }
+}
 /* the hit itself, on a voice already chosen: with_lag = the envelope's delay applies (not on a loop's
  * restart) */
 static void start(drumline_t *d, dvoice_t *v, int sound, int vel, int pitch_semi, int flags, int with_lag)
@@ -896,7 +924,7 @@ static void start(drumline_t *d, dvoice_t *v, int sound, int vel, int pitch_semi
     k3 = knob(kp[2], rnd, &v->rng);
     k4 = knob(kp[3], rnd, &v->rng);
     dec = 0.0f;
-    if (!DM_ISX(model)) {                             /* (the x models' lengths are x_start's, XLEN, and it sets env, k,
+    if (!DM_ISX(model)) {                             /* (the x models' lengths are x_start's, x_len, and it sets env, k,
                                                        * env2 and k2 on every branch: no pow and no exp for them here) */
         dec = sp->dec_lo * qm_pow(sp->dec_hi / sp->dec_lo, k2) * lscale;
         if (flags & HF_SHORT)
@@ -941,10 +969,8 @@ static void start(drumline_t *d, dvoice_t *v, int sound, int vel, int pitch_semi
                                                        * body's low-pass and the click's band (the beater: noise
                                                        * band-passed after the low-pass, so a dark kick still
                                                        * has its attack) */
-        hz = 16.0f * qm_exp2_fine(k1 * 2.5f + semi * (1.0f / 12.0f));
-        v->pda = 1.0f + 5.0f * k3;
-        v->pd = 1.0f;
-        v->pdk = dec_k(0.025f + 0.03f * k3);
+        hz = tone_hz(16.0f, k1 * 2.5f, semi);
+        drop_set(v, 1.0f + 5.0f * k3, 0.025f + 0.03f * k3);
         v->k2 = dec_k(0.004f);                        /* the click: a 4 ms noise burst */
         v->a = 1.0f + 2.0f * k3;                      /* drive */
         v->b = 1.0f * k3;                             /* click level */
@@ -954,11 +980,9 @@ static void start(drumline_t *d, dvoice_t *v, int sound, int vel, int pitch_semi
         break;
     case DM_SNARE:                                    /* two sines (1 : 1.58) over band-passed noise: wires =
                                                        * the wires' share, punch = the drop and the drive */
-        hz = 90.0f * qm_exp2_fine(k1 * 1.8f + semi * (1.0f / 12.0f));
+        hz = tone_hz(90.0f, k1 * 1.8f, semi);
         v->inc2 = hz * 1.58f / SR;
-        v->pda = 0.2f + 1.0f * k4;
-        v->pd = 1.0f;
-        v->pdk = dec_k(0.012f);
+        drop_set(v, 0.2f + 1.0f * k4, 0.012f);
         v->k2 = dec_k(dec * 0.5f);                    /* the body falls faster than the wires */
         v->a = (1.0f - 0.6f * k3) * (1.0f + 1.5f * k4);   /* body drive */
         v->b = 0.15f + 1.1f * k3;                     /* the wires */
@@ -968,10 +992,7 @@ static void start(drumline_t *d, dvoice_t *v, int sound, int vel, int pitch_semi
                                                        * ring-mod (right); focus: the high-passed shimmer (left)
                                                        * to a bandpass focus (right) */
         float ratio = qm_exp2_fine((k1 - 0.73f) * 2.0f + semi * (1.0f / 12.0f));
-        for (i = 0; i < 6; i++) {
-            v->mi[i] = (uint32_t)(METAL_HZ[i] * ratio * (4294967296.0f / SR));
-            v->mp[i] = v->rng * (uint32_t)(i * 0x3C6EF372u);
-        }
+        partials_set(v, METAL_HZ, ratio, 0u);
         v->pdk = lp_c(3000.0f * qm_sqrt(ratio));    /* the high-passes' coefficient (no pitch drop here) */
         v->k2 = dec_k(0.003f);                        /* a touch of click at the start */
         v->a = k3;
@@ -982,7 +1003,7 @@ static void start(drumline_t *d, dvoice_t *v, int sound, int vel, int pitch_semi
     }
     case DM_CLAP:                                     /* four bursts, spread = their spacing and their
                                                        * length, then a tail (its level and its band) */
-        hz = 400.0f * qm_exp2_fine(k1 * 2.3f + semi * (1.0f / 12.0f));
+        hz = tone_hz(400.0f, k1 * 2.3f, semi);
         v->k2 = dec_k(0.005f + 0.015f * k3);
         v->cnt = (int32_t)((0.005f + 0.012f * k3) * SR);
         v->a = (float)v->cnt;
@@ -993,7 +1014,7 @@ static void start(drumline_t *d, dvoice_t *v, int sound, int vel, int pitch_semi
     case DM_SHAKER:                                   /* differenced noise (no lows) through a broad band high
                                                        * up (color 3.2 .. 9.7 kHz), a short fade-in (swell),
                                                        * then a softer second grain (return = how soon) */
-        hz = 3200.0f * qm_exp2_fine(k1 * 1.6f + semi * (1.0f / 12.0f));
+        hz = tone_hz(3200.0f, k1 * 1.6f, semi);
         v->k2 = dec_k(0.0005f + 0.0145f * k3);        /* the swell: 0.5 .. 15 ms */
         v->cnt = (int32_t)((0.008f + 0.06f * (1.0f - k4)) * SR);   /* the grain back: 8 .. 68 ms */
         v->bursts = 1;
@@ -1004,10 +1025,7 @@ static void start(drumline_t *d, dvoice_t *v, int sound, int vel, int pitch_semi
                                                        * ring, their share) and a high-passed noise (hiss = its share and
                                                        * its ring-out); tone = brightness */
         float ratio = qm_exp2_fine((k1 - 0.73f) * 0.8f + semi * (1.0f / 12.0f));
-        for (i = 0; i < 6; i++) {
-            v->mi[i] = (uint32_t)(JINGLE_HZ[i] * ratio * (4294967296.0f / SR));
-            v->mp[i] = v->rng * (uint32_t)(i * 0x3C6EF372u + 0x9E3779B9u);
-        }
+        partials_set(v, JINGLE_HZ, ratio, 0x9E3779B9u);
         v->c1 = lp_c(2500.0f * qm_exp2(1.5f * k1));
         v->k2 = dec_k(fm_maxf(0.01f, dec * (0.15f + 0.85f * k3)));   /* the partials */
         v->k = dec_k(fm_maxf(0.01f, dec * (0.1f + 0.9f * k4)));      /* the noise */
@@ -1019,7 +1037,7 @@ static void start(drumline_t *d, dvoice_t *v, int sound, int vel, int pitch_semi
                                                        * the loop's damping, pluck = the burst's length,
                                                        * level and brightness */
         float len;
-        hz = 60.0f * qm_exp2_fine(k1 * 4.0f + semi * (1.0f / 12.0f));
+        hz = tone_hz(60.0f, k1 * 4.0f, semi);
         len = SR / hz;
         if (len > (float)(RESO_LEN - 2))
             len = (float)(RESO_LEN - 2);
@@ -1039,11 +1057,9 @@ static void start(drumline_t *d, dvoice_t *v, int sound, int vel, int pitch_semi
     }
     case DM_CONGA:                                    /* a pitch slide (slide: how far and how fast) with a
                                                        * second partial, through a soft clip (drive) */
-        hz = 90.0f * qm_exp2_fine(k1 * 1.8f + semi * (1.0f / 12.0f));
+        hz = tone_hz(90.0f, k1 * 1.8f, semi);
         v->inc2 = hz * 2.4f / SR;
-        v->pda = 0.1f + 1.4f * k3;
-        v->pd = 1.0f;
-        v->pdk = dec_k(0.004f + 0.02f * k3);
+        drop_set(v, 0.1f + 1.4f * k3, 0.004f + 0.02f * k3);
         v->k2 = dec_k(dec * 0.35f);
         v->a = 1.0f + 7.0f * k4;                      /* drive */
         v->b = 0.25f + 0.5f * k3;                     /* the partial's share */
@@ -1051,10 +1067,8 @@ static void start(drumline_t *d, dvoice_t *v, int sound, int vel, int pitch_semi
         break;
     case DM_TOM:                                      /* a sine sweeping down (sweep = how far, rate = how
                                                        * fast: the syndrum), a little filtered noise */
-        hz = 50.0f * qm_exp2_fine(k1 * 2.5f + semi * (1.0f / 12.0f));
-        v->pda = 3.0f * k3;
-        v->pd = 1.0f;
-        v->pdk = dec_k(0.5f * qm_exp2(-4.6f * k4));
+        hz = tone_hz(50.0f, k1 * 2.5f, semi);
+        drop_set(v, 3.0f * k3, 0.5f * qm_exp2(-4.6f * k4));
         v->k2 = dec_k(0.03f);
         v->c1 = lp_c(1500.0f);
         break;

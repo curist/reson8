@@ -1,5 +1,5 @@
-# Insert 2 (the one effects list's slot page, Task 9): the track's own bus stage, on the page Insert 1, Insert 2, FX I,
-# FX II and the master share. Its knobs turn and lock, PRESETS steps the catalog to the next effect the pool would give
+# Insert 2 (the one effects list's slot page, Task 9): the track's own bus stage, on the page Insert 1, Insert 2, FX 1,
+# FX 2 and the master share. Its knobs turn and lock, PRESETS steps the catalog to the next effect the pool would give
 # the place, the list offers only what would fit (the engine's own efx_fit), a pick the pool refuses says NO MEMORY and
 # leaves the slot as it was, and the header keeps its own name (no segment of the tag dropped).
 wait 300
@@ -64,8 +64,8 @@ expect listrow.drive 1
 expect listrow.reverb 1
 expect listrow.DAMP 0
 tap HOME
-# the reverb's first extra is its type (the slot's mode, which a track keeps in its own byte). FX II's lush holds 33
-# blocks: off, so the track's slot may take the SPU modes beside FX I's delay
+# the reverb's first extra is its type (the slot's mode, which a track keeps in its own byte). FX 2's lush holds 33
+# blocks: off, so the track's slot may take the SPU modes beside FX 1's delay
 param 12 engine 0
 wait 100
 turn PRESET 1
@@ -82,18 +82,18 @@ row TYPE
 turn ALGO 7
 wait 60
 expect par2.i2mode 7              # (PSX space echo: the longest name the page and the header carry)
-tap SEL                           # (the list shut: a list up draws no tag, and the check would read a stale one)
+tap HOME                           # (the list shut: a list up draws no tag, and the check would read a stale one)
 wait 60
 expect listopen 0
 expect tagdrop 0                  # (0533455: the header keeps the effect's name at PSX space echo's length)
 shot insert2_space_echo.png
 tap HOME
-# a pool nearly full: FX II back at its lush and the master's tape (33 + 12 + 1 blocks of the 66), and T2 to T7's
+# a pool nearly full: FX 2 back at its lush and the master's tape (33 + 12 + 1 blocks of the 66), and T2 to T7's
 # Insert 2 each a chorus (3): two blocks are left for T8's own Insert 2
-knob 2 i2ef chorus                # (T2's Insert 2 gives its reverb's 33 blocks back first: FX II asks for them)
+knob 2 i2ef chorus                # (T2's Insert 2 gives its reverb's 33 blocks back first: FX 2 asks for them)
 knob 3 i2ef chorus                # (T2 to T7: six choruses, three blocks each)
 wait 200
-knob 12 engine lush               # (FX II's reverb, at its lush: 33 blocks)
+knob 12 engine lush               # (FX 2's reverb, at its lush: 33 blocks)
 knob 4 i2ef chorus
 knob 5 i2ef chorus
 knob 6 i2ef chorus

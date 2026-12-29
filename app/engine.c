@@ -81,7 +81,7 @@ static uint8_t dl_mem[NDL][DRUMLINE_BYTES] PLAT_SPARE __attribute__((aligned(8))
 static uint8_t dl_slot[NTRK];                              /* the unit a drum track owns, 0xFF none */
 static uint8_t dl_owner[NDL];                              /* the track owning each unit, 0xFF free */
 static uint8_t mst_mem[MASTER_BYTES] __attribute__((aligned(8)));
-/* the effects list's places that are not a track's (efx.h): the FX I and FX II sends' slots and the master's. A track's
+/* the effects list's places that are not a track's (efx.h): the FX 1 and FX 2 sends' slots and the master's. A track's
  * two live in the synth's memory (synth_slot). The master's slot is Master FX's (set from MS_CTYPE .. MS_CMIX and
  * MS_CK3 .. MS_CX4), bound to the master (master_slot) and run by master_process on its pair through the one runner */
 static uint8_t fx_slot_mem[2][EFX_SLOT_BYTES] POOL __attribute__((aligned(8)));
@@ -167,6 +167,11 @@ int eng_slot_has(int place, int which)
     const efx_slot_t *s = eng_slot_at(eng_place_of(place, which));
     return s ? efx_slot_held(s) : 0;
 }
+int eng_slot_time(int place, int which, int v)
+{
+    const efx_slot_t *s = eng_slot_at(eng_place_of(place, which));
+    return s ? efx_slot_time(s, v) : -1;
+}
 #ifdef PLAT_HOST
 int eng_host_slot_mode(int place, int which)
 {
@@ -215,7 +220,7 @@ void engine_pool_poll(void)
         ;
 }
 /* the delay and the reverb lines are the pool's now (efx.h: efx_need, efx_pool_set): a slot keeps only its states, at
- * the head of the run it holds. FX I is no longer the only place with a delay, nor FX II the only one with a reverb */
+ * the head of the run it holds. FX 1 is no longer the only place with a delay, nor FX 2 the only one with a reverb */
 
 /* the engine's parameter copy (drumlines, FX read it; locks override it) and the project's
  * contiguous array (app.h proj_par: the synth and the sequencer read that one) */
@@ -261,8 +266,8 @@ static void send_setup(int k)
                                                * A named extra of its effect is the track's own byte (ppar), never a MOD
                                                * lane's value in epar: a lane left there by the gate plays no style,
                                                * spec §3, as synth.c ins_own_extras for a track's Insert 2) */
-        xt[1] = (efx_extra_name(ef, 1, 0) ? ppar[AUX_FX1 + k] : p)[TP_I2X2];
-        xt[2] = (efx_extra_name(ef, 2, 0) ? ppar[AUX_FX1 + k] : p)[TP_I2X3];
+        xt[1] = (efx_extra_named(ef, 1) ? ppar[AUX_FX1 + k] : p)[TP_I2X2];
+        xt[2] = (efx_extra_named(ef, 2) ? ppar[AUX_FX1 + k] : p)[TP_I2X3];
     }
     efx_slot_set(s, ef, mode, knob);
     efx_slot_extras(s, xt);
@@ -290,14 +295,14 @@ static void mst_slot_set(void)
     /* (a named extra of its effect, the phaser's STYLE and SYNC, is the hand's byte: a lane on it, left by the gate's
      * SMOOTH and SWING, plays no style at a step -- spec §3, as a track's Insert 2 and a send) */
     const uint8_t xt[4] = {(uint8_t)master_get(MST, MS_CX1),
-                           efx_extra_name(ty, 1, 0) ? mst_own_x[0] : (uint8_t)master_get(MST, MS_CX2),
-                           efx_extra_name(ty, 2, 0) ? mst_own_x[1] : (uint8_t)master_get(MST, MS_CX3),
+                           efx_extra_named(ty, 1) ? mst_own_x[0] : (uint8_t)master_get(MST, MS_CX2),
+                           efx_extra_named(ty, 2) ? mst_own_x[1] : (uint8_t)master_get(MST, MS_CX3),
                            (uint8_t)master_get(MST, MS_CX4)};
     efx_slot_set(MSTS, ef, ef == EF_REVERB ? xt[0] : 0, knob);
     efx_slot_extras(MSTS, xt);
 }
 /* what lifts a quiet signal after the voices, told to the synth (synth_lift) at the next stretch's set-up once a setting it
- * comes from moved (lift_due): the master's effect and levels, a send's effect, FX I's send into FX II. Every writer of
+ * comes from moved (lift_due): the master's effect and levels, a send's effect, FX 1's send into FX 2. Every writer of
  * those marks it: a knob, a load, a CC, a scene's or a step's lock, a MOD lane */
 static uint8_t lift_due = 1;
 static __attribute__((noinline)) void lift_tell(void)
@@ -309,24 +314,25 @@ static __attribute__((noinline)) void lift_tell(void)
     for (k = 0; k < 2; k++)
         if (efx_lifts(epar[AUX_FX1 + k][TP_ENGINE], epar[AUX_FX1 + k][TP_E1]))
             w |= SL_FX1 << k;
-    if ((w & SL_FX2) && epar[AUX_FX1][TP_SEND2])       /* (FX I goes on into FX II) */
+    if ((w & SL_FX2) && epar[AUX_FX1][TP_SEND2])       /* (FX 1 goes on into FX 2) */
         w |= SL_FX1;
     synth_lift(SY, w);
 }
 static uint32_t metro_left;                       /* the metronome's click: samples left, phase, rate */
 static float metro_ph, metro_inc;
 static int16_t bend_c[NTRK];                      /* the bend component's cents, per track */
-/* MIDI for the main loop (midicc.c): every CC, Program Change and the master channel's note-ons, and every track's
- * notes for the track on the screen (midicc.c key_midi), raw USB-MIDI
- * packets; the interrupt writes, the main loop reads (engine_cc_take); full, the newest is dropped. 64 is about
- * 17 ms of a busy controller's CCs between two UI frames (longer during a flash write) */
+/* MIDI for the main loop (midicc.c): every CC, Program Change, the master channel's notes, and every track's
+ * notes for the track on the screen (midicc.c key_midi), raw USB-MIDI packets; the interrupt writes, the main loop
+ * reads (engine_cc_take); full, the newest is dropped, a CC 16 places sooner than a note. 64 is about 17 ms of a busy
+ * controller's CCs between two UI frames (longer during a flash write) */
 #define CCQ 64u
 static volatile uint32_t ccq[CCQ];
 static volatile uint8_t ccq_w, ccq_r;
 static void ccq_put(uint32_t pkt)
 {
     uint8_t w = ccq_w;
-    if ((uint8_t)(w - ccq_r) >= CCQ)
+    if ((uint8_t)(w - ccq_r) >= ((pkt >> 12 & 15u) == 0xBu ? CCQ - 16u : CCQ))   /* (CCs leave room for notes: an off
+                                                     * lost would hold its throw) */
         return;
     ccq[w % CCQ] = pkt;
     ccq_w = (uint8_t)(w + 1u);
@@ -855,14 +861,10 @@ __attribute__((noinline)) static void add_glide_q(float *dst, const float *src, 
  * a quarter cosine; the near side stays at 1 */
 static void pan_gains(int pan, float *gl, float *gr)
 {
-    float x = ((float)(pan < 0 ? 0 : pan > 127 ? 127 : pan) - 64.0f) / 63.0f;   /* -1 .. 1 */
-    if (x < 0.0f) {
-        *gl = 1.0f;
-        *gr = qm_cos_turns(-x * 0.25f);
-    } else {
-        *gr = 1.0f;
-        *gl = qm_cos_turns(x * 0.25f);
-    }
+    const float x = tp_pan_pos((float)(pan < 0 ? 0 : pan > 127 ? 127 : pan) - 64.0f);   /* -1 .. 1 */
+    const float far = fm_maxf(qm_cos_turns(fm_fabsf(x) * 0.25f), 0.0f);
+    *gl = x > 0.0f ? far : 1.0f;
+    *gr = x < 0.0f ? far : 1.0f;
 }
 enum { GL_L, GL_R, GL_SEND, GL_N };
 static glide_t trk_glide[NTRK][GL_N];             /* the drum tracks' level and pan (the synth has its own) */
@@ -1749,7 +1751,7 @@ volatile uint8_t eng_midi_trk;                      /* the unset channels' track
                                                     * CHANNELS ignore) (the main loop's inst_trk(), set once a
                                                     * frame before cc_in_drain): the keys' instrument, not trk_sel */
 int engine_ch_tracks(int ch)                        /* the tracks a channel plays (bit t): those set to it; else none
-                                                    * on FX I's, FX II's and the master's (9, 10, 11); else the one
+                                                    * on FX 1's, FX 2's and the master's (9, 10, 11); else the one
                                                     * playing (T1 until the first UI frame). The interrupt's and the
                                                     * main loop's (midicc.c) */
 {
@@ -1799,8 +1801,9 @@ static void midi_in(uint32_t pkt)
         ty = 0x80;
     if (ty == 0x90 || ty == 0x80) {
         int m = engine_ch_tracks(ch);
-        if (!m && ch == CH_MASTER) {                /* the master's channel: notes pick scenes (midicc.c) */
-            if (ty == 0x90)
+        if (!m && ch == CH_MASTER) {                /* the master's channel: notes pick scenes, and hold throws (these
+                                                     * need their offs) (midicc.c) */
+            if (ty == 0x90 || d1 >= CC_THROW0)
                 ccq_put(pkt);
         } else {                                    /* played and recorded on every track on the channel, not sent
                                                      * back out (seq_key_midi) */
@@ -2073,7 +2076,7 @@ __attribute__((noinline)) static void zero4(float *l, float *r, float *a, float 
 /* the second core's job: the voices it takes (ws_take1k, below) into its own buffers; arg: the frames, bit 8 not
  * timed (the cycle counter is the first core's). Nothing here is mixed: the first core does that afterwards, in one
  * core's order. The synth wants every voice rendered each stretch after its prepare (synth.h), sounding or not */
-/* the effects a block behind: the sends of each block (both cores' voices and the drums, FX I's return into FX II's
+/* the effects a block behind: the sends of each block (both cores' voices and the drums, FX 1's return into FX 2's
  * send included) gathered into snd_acc, and the next block's job runs the chorus, the delay and the reverb (fx_lags)
  * on them, in EFX_PIECE pieces, into fx_ret, which that block's stretches mix in, at their place, as they would have
  * their own returns. The job is whole at the block's start only on one core or in a single-stretch block; on two cores
@@ -2620,7 +2623,7 @@ static int ws_take0k(int32_t *top)                         /* the first core's n
 }
 /* (rated-320) the effects' returns, when both run a block behind (ready in fx_ret from the block's start): into the
  * second core's half before it takes voices (core2_job: the queue evens the cores out after), not after the join;
- * here on the first, into its own sinks, if the second did not (one core, or it failed). Their meters, FX I into FX
+ * here on the first, into its own sinks, if the second did not (one core, or it failed). Their meters, FX 1 into FX
  * II's send there too. Integer adds (spec 1.4): the group's sum is the same whichever core added them */
 static uint8_t ws_ret;                                    /* this stretch's returns go in before the voices (ret_into) */
 static volatile uint8_t ws_ret_done;                      /* (the second core did them) */
@@ -2644,7 +2647,7 @@ static void ret_into(uint32_t n, uint32_t at, int core)                /* into t
             add_glide_q(dl, rl, &ret_glide[k][0], n, core);
         if (snd || ret_glide[k][1].cur != ret_glide[k][1].tgt)
             add_glide_q(dr, rr, &ret_glide[k][1], n, core);
-        if (snd && k == 0 && epar[AUX_FX1][TP_SEND2]) {          /* FX I into FX II: the FX I track's second send, a sends
+        if (snd && k == 0 && epar[AUX_FX1][TP_SEND2]) {          /* FX 1 into FX 2: the FX 1 track's second send, a sends
                                                            * contribution (FQ_SND) */
             const float sd = (float)epar[AUX_FX1][TP_SEND2] * (1.0f / 127.0f) * 0.5f * FQ_ONE(FQ_SND);
             fq_rng_t q = {0, 0};
@@ -3710,7 +3713,7 @@ static void render_sub(uint32_t n, uint32_t at, int last)
         add_in(s1, dsn1, n);                              /* the drums' sends, their own always: after both filters */
         add_in(s2, dsn2, n);
     }
-    if (seq.rise_kind || rs.kind || rs.gain != 0.0f)     /* the riser: after the melodic filter, into FX II */
+    if (seq.rise_kind || rs.kind || rs.gain != 0.0f)     /* the riser: after the melodic filter, into FX 2 */
         DSP_FAR(fx_riser)(&rs, seq.playing ? seq.rise_kind : 0, seq.rise_at, seq.rise_len,
                           44100.0f * 15.0f / seq_tempo(&seq), mel_l, mel_r, s2, n);
     for (t = 0; t < NTRK; t++)                            /* the synth's meters, into the common ones */
@@ -3721,8 +3724,8 @@ static void render_sub(uint32_t n, uint32_t at, int last)
         }
     PROF_ADD(PR_MIX, pt);
     {
-        for (k = 0; k < 2 && !ws_ret; k++) {              /* (timed apart: FX I, FX II; ws_ret: done, ret_into) */
-            PROF_T(pf);                         /* FX I, then FX II (which hears FX I's return) */
+        for (k = 0; k < 2 && !ws_ret; k++) {              /* (timed apart: FX 1, FX 2; ws_ret: done, ret_into) */
+            PROF_T(pf);                         /* FX 1, then FX 2 (which hears FX 1's return) */
             float g = HOST_ON(8 + k) ? tp_level_gain(epar[AUX_FX1 + k][TP_LEVEL]) : 0.0f;
             float *rl = tl, *rr = tr;
             if (fx_lag_on[k]) {                           /* run a block behind (fx_ensure): its return for this stretch */
@@ -3740,7 +3743,7 @@ static void render_sub(uint32_t n, uint32_t at, int last)
             add_glide(mel_l, rl, &ret_glide[k][0], n);
             add_glide(mel_r, rr, &ret_glide[k][1], n);
             meter(AUX_FX1 + k, rl, rr, g, g, n);
-            if (k == 0 && epar[AUX_FX1][TP_SEND2]) {      /* FX I into FX II: the FX I track's second send */
+            if (k == 0 && epar[AUX_FX1][TP_SEND2]) {      /* FX 1 into FX 2: the FX 1 track's second send */
                 float s = (float)epar[AUX_FX1][TP_SEND2] * (1.0f / 127.0f) * 0.5f;
                 uint32_t i;
                 for (i = 0; i < n; i++)

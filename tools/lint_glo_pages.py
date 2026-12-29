@@ -4,7 +4,7 @@
 firmware's, the pages app/pages/'s GLP turns through (its P_* entries named by PAGE_NAME, in the page enum's order).
 Why: GLO's Tempo page left the firmware (e12c171a, tap tempo on Arrange) and two such lists kept it, so
 tools/measure_load.sh counted its turns to Debug one page off and could not reach the load readout on the unit
-(2026-11-25, the h1 landing's measurement). Then FX I and FX II joined GLO (the effects list, 2026-11-29) through GLP,
+(2026-11-25, the h1 landing's measurement). Then FX 1 and FX 2 joined GLO (the effects list, 2026-11-29) through GLP,
 not through the enum's order, and this rule, which read PAGE_NAME from "Mix" on, passed both stale lists: measure_load
 could not find Debug on unit 1 (2026-12-02, the bus meter's A/B). A tool with such a list goes in TOOLS.
     tools/lint_glo_pages.py"""
@@ -22,7 +22,7 @@ TOOLS = ["tools/measure_load.sh", "tools/demos/device_load.py"]
 
 def firmware():
     src = csrc.unit(R / "app/pages/pages.c")
-    m = re.search(r"PAGE_NAME\[NPAGES\]\s*=\s*\{(.*?)\};", src, re.S)
+    m = re.search(r"NAMES_H\(PAGE_NAME, NPAGES,(.*?)\);", src, re.S)
     names = re.findall(r'"([^"]*)"', m.group(1))
     e = re.search(r"enum\s*\{\s*(P_ARRANGE\b.*?)\bNPAGES\s*\}", src, re.S)
     enum = re.findall(r"\bP_\w+", e.group(1))

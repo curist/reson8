@@ -155,7 +155,7 @@ expect knobtext 4 -
 turn K3 7
 wait 100
 expect snap 1
-# a kit track with "-": its black key held + KNOB 2 (DRM LEN) writes no length
+# a kit track with "-": its black key held + KNOB 2 (DRUM LEN) writes no length
 scenedef 1 - - 1 1 1 1 1 1 1 1
 track 1
 tap SEQ

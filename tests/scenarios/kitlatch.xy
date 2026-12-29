@@ -12,18 +12,18 @@ wait 350
 expect editor 1
 expect held 0
 expect sel 32
-expect page Amp_env
+expect page Amp_Env
 expect hint KNOBS_lock|SELECT_page|SEL+KNOB_clear|HOME_done
 expect note 1 1 6 0
 expect keys .....#.......... -#---------
-said step 6, snare, Amp env
+said step 6, snare, Amp Env
 tapkey w7
 expect sel 128
 expect note 1 1 8 0
 turn SELECT 1
 expect page Filter
 tap ENV
-expect page Amp_env
+expect page Amp_Env
 tap LFO
 expect page LFO
 expect sel 128

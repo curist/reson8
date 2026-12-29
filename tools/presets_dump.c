@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* The factory presets' bytes as the region carries them (tools/gen_presets.py --region): the generated table, compiled
+/* The factory presets' bytes, which tools/gen_presets.py --region packs for the region: the generated table, compiled
  * against synth.h's own TP_* and EG_* numbers, written as preset_t's bytes (its name, its sound, its role: chars and
  * bytes only, so no padding and the same on any host). Built and run by the generator, never by the firmware.
  *   presets_dump OUT.bin */

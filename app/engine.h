@@ -21,7 +21,7 @@ uint32_t engine_lookahead_most(void);            /* the most calls a block queue
 uint32_t engine_lookahead_lost(void);            /* calls that found the queue full */
 #endif                      /* the sequencer (its pattern pointer is the project's) */
 /* the profiler's stages (samples.c SB_PROF, tools/perf_read.py), in plat_cycles() units: the sequencer and the queue,
- * the synth's voices on the first core and the second core's job (timed where it ran), the drum tracks, FX I, FX II
+ * the synth's voices on the first core and the second core's job (timed where it ran), the drum tracks, FX 1, FX 2
  * (with the returns), the master, the first core waiting for the second, a stretch's set-up (the buffers, the
  * performance state, the synth's prepare, the split), the halves' sum and meters, the output's conversion, the whole
  * render; PR_SUBS counts the stretches; PR_NOTE: the notes, hits and locks the sequencer sends (inside PR_SEQ). eng_prof_worst: the stages of the slowest block since eng_prof_reset was set. PR_BTA (local fork): the Bluetooth
@@ -149,26 +149,29 @@ void engine_scene(int scene, int when);                  /* a scene: now (seq_se
  * type is not dynamic), and sets perf_t.hp for the synth's sake. */
 #define PUNCH_HP 90
 
-/* MIDI's channels (from 0): each track on its own (TP_CHAN, tp_midi_ch: T1 on 0 ... T8 on 7 unless set); FX I and
- * FX II on 8 and 9, the master and the scenes on 10, while no track is set to them; any other channel no track is
+/* MIDI's channels (from 0): each track on its own (TP_CHAN, tp_midi_ch: T1 on 0 ... T8 on 7 unless set); FX 1 and
+ * FX 2 on 8 and 9, the master and the scenes on 10, while no track is set to them; any other channel no track is
  * set to plays the track playing (eng_midi_trk, the main loop's inst_trk()), or nothing with Setup's OTHER CHANNELS
  * on ignore (eng_midi_trk 0xFF) */
 enum { CH_FX1 = NTRK, CH_FX2, CH_MASTER };
+#define CC_THROW0 72                  /* CH_MASTER: notes 72-83 hold the drums' throws, 84-95 the melodic tracks' */
 
 /* the effects list's places, as the host and the pages name them (efx.h's places are the pool's claim order: the sends
- * first): a track 0..NTRK-1 with `which` 0 for Insert 1 and 1 for Insert 2, then FX I, FX II and the master (which 0).
+ * first): a track 0..NTRK-1 with `which` 0 for Insert 1 and 1 for Insert 2, then FX 1, FX 2 and the master (which 0).
  * eng_slot_has is the host's view of a place's memory (`expect slot`, the page's NO MEMORY), eng_slot_fits the page's
  * question about an effect it does not hold yet, and eng_slot_place the pool's claim over every place, in the design's
  * order (the sends, the master, then the tracks, Insert 1 then 2) */
 enum { ENGP_FX1 = NTRK, ENGP_FX2, ENGP_MSTR };
 void eng_slot_place(void);
 int eng_slot_has(int place, int which);
+int eng_slot_time(int place, int which, int v);         /* what the place's delay plays for its page's time v while the
+                                                         * pool has no room for it (efx.h efx_slot_time); -1: v */
 #ifdef PLAT_HOST
 int eng_host_slot_mode(int place, int which);           /* (host only) the mode the place's slot is told: `expect slotmode`
                                                          * (a phaser's style + 3 x SYNC, efx.h efx_ph_style; -1 no place) */
 #endif
 /* would effect ef, in mode md, find its memory in place's slot (place, which)? The page's list, its PRESETS and its
- * NO MEMORY ask this, and it is the engine's own question -- efx_slot_fits, the efx_fit efx_slot_alloc makes -- so a
+ * NO MEMORY ask this, and it is the engine's own question -- efx_slot_fits, the free blocks efx_place holds an ask against -- so a
  * row offered and the claim that follows cannot disagree */
 int eng_slot_fits(int place, int which, int ef, int mode);
 /* the main loop's slice of the pool: memory newly given a place is stale, and it is zeroed here, a slice a call, never
@@ -184,7 +187,7 @@ extern volatile uint8_t eng_step[NSEQT];                 /* playheads */
 float engine_duck_now(int trk);                           /* a track's pump: how far it ducks now, 0..1 (LFO page) */
 float engine_glfo_now(void);                             /* the shared LFO's value now, -1..1 (GLO's LFO page) */
 int engine_cc_take(uint32_t *pkt);                       /* the main loop: the next CC / Program Change / master-channel
-                                                          * note-on from MIDI in (a USB-MIDI packet), 0 none */
+                                                          * note from MIDI in (a USB-MIDI packet), 0 none */
 extern volatile uint16_t eng_peak[NALLTRK];              /* meters after the faders, Q14 (to +6 dB): the loudest
                                                           * since the UI took it (and set it to 0) */
 extern volatile uint8_t eng_kit_silent;   /* bit t: track t is a kit with no drum unit (three at once, engine.c NDL) */
@@ -224,7 +227,7 @@ extern volatile uint16_t eng_heals;                      /* faults caught in the
                                                           * states cleared */
 extern volatile uint32_t eng_heal_cyc;                   /* the slowest heal since the start (plat_cycles) */
 extern volatile uint32_t eng_punch_drum, eng_punch_mel;  /* the FX in effect */
-extern volatile float eng_pump_db;                       /* the master's pump: its duck now, dB (the Master out page) */
+extern volatile float eng_pump_db;                       /* the master's pump: its duck now, dB (the Master Out page) */
 extern volatile float eng_clip;                          /* the master's CLIP: how deep into its knee now, 0..1 (Master EQ) */
 extern volatile uint8_t eng_scene_now, eng_scene_cue;
 #define SCOPE_N 256u

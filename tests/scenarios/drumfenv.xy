@@ -1,4 +1,4 @@
-# a drum's own filter envelope (ENV's Filter env on a kit): attack, decay, its reach; "as amp" until it has a decay; the
+# a drum's own filter envelope (ENV's Filter Env on a kit): attack, decay, its reach; "as amp" until it has a decay; the
 # pages' names; kept over a save, a restart, a kit saved and loaded, a drum pasted (and the paste undone), a held step's
 # lock; the black keys show each drum's own (upstream LOOM 3e210782's, the kit, the paste and the lock ours)
 wait 300
@@ -12,7 +12,7 @@ listen
 forget
 tap ENV
 wait 300
-expect page Amp_env
+expect page Amp_Env
 shot fenv_amp.png
 turn SELECT 1
 wait 300
@@ -26,9 +26,9 @@ wait 1600
 shot fenv_filter.png
 turn SELECT 1
 wait 300
-expect page Filter_env
+expect page Filter_Env
 said decay as amp
-expect hint PRESET_next_kit|BLACK_choose_sound|WHITE_set_its_steps
+expect hint PRESETS_next_kit|BLACK_choose_sound|WHITE_set_its_steps
 wait 1600
 shot fenv_flat.png
 spin K2 -50
@@ -41,12 +41,12 @@ expect par1.d2.fattack 30
 shot fenv_attack.png
 turn SELECT 1
 wait 300
-expect page Kit_filter
+expect page Kit_Filter
 wait 1600
 shot fenv_kit.png
 turn SELECT 1
 wait 300
-expect page Amp_env
+expect page Amp_Env
 projsave 1
 reboot
 wait 500
@@ -62,7 +62,7 @@ tap ENV
 wait 200
 turn SELECT 2
 wait 2000
-expect page Filter_env
+expect page Filter_Env
 shot fenv_reload.png
 # SAVE KIT keeps the drums' filter envelopes: K1 loaded on T3, a kit too, brings drum 2's
 forget
@@ -107,11 +107,11 @@ tap OCT-
 release GLO
 expect par1.d5.fdecay 127
 expect par1.d5.fattack 0
-# a held step on Filter env: K2 locks drum 2's decay on it
+# a held step on Filter Env: K2 locks drum 2's decay on it
 forget
 tap ENV
 turn SELECT 2
-expect page Filter_env
+expect page Filter_Env
 tapkey b1
 key w5 down
 wait 100
@@ -126,7 +126,7 @@ param 1 d3.fattack 0
 param 1 d3.fdecay 127
 tapkey b2
 wait 100
-expect page Filter_env
+expect page Filter_Env
 expect knobtext 2 as_amp
 tapkey b1
 wait 100

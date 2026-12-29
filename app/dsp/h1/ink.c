@@ -240,10 +240,11 @@ static const uint8_t INK_HIDX[H1_NALGO] = {0, 1, 2, 3, 4, 5, 6, 7};
 static const f32 INK_GAIN[H1_NALGO] = {1.122f, 0.750f, 1.000f, 1.000f, 1.000f, 1.000f, 1.000f, 0.841f, 0.0f};
 static const f32 INK_LAST[] = {60.0f};           /* (h1's file-scope ink_last: a fresh track's stroke starts here) */
 
+NAMES_H(INK_ALGO, 8, "brush", "reed", "flute", "erhu", "whistle", "theremin", "fuzz", "glitch");
 const h1_inst_t h1_ink = {
-    "ink",
-    {"slide", "shake", "press", "dry"},
-    {"brush", "reed", "flute", "erhu", "whistle", "theremin", "fuzz", "glitch"},
+    NM(ink),
+    {NM(slide), NM(shake), NM(press), NM(dry)},
+    INK_ALGO, 0,
     8, {35, 30, 50, 10}, INK_HIDX,
     0.28f, INK_GAIN,
     sizeof(ink_par_t), 2, -1, -1,                /* PRESS the track's cutoff, at INK's own span */

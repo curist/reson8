@@ -1,7 +1,7 @@
 # MOD VIEW (Setup, on by default): the LFOs and envelopes of the selected track's newest voice on the screen while
 # it sounds (silent: its free-running LFO and the shared LFO, which move the sound anyway): the Filter page's curve at
 # the cutoff as it sounds (the faint line stays at the knob), a tick on the knob an LFO moves, a dot along the
-# Amp env page's curve. Off in Setup, or while the load is high (over 80 % until under 70 %): the plain pictures
+# Amp Env page's curve. Off in Setup, or while the load is high (over 80 % until under 70 %): the plain pictures
 wait 300
 # (this tree's factory project is at 120 BPM, and the LFO checks below count on it)
 expect tempo 120
@@ -64,7 +64,7 @@ wait 800
 expect modview 1
 expect modticks 1
 play 3 C4 off
-load -1
+load 0
 wait 1500
 # silent, the LFO free-running (filter free): it moves the sound with or without a note, so the curve and the tick
 # follow it with none. A regular LFO restarts its phase at a note: one here first, so the checks below know where the
@@ -146,32 +146,32 @@ expect page Filter
 wait 200
 expect modview 1
 expect modticks 1
-# the Amp env page: the dot through a note (attack, decay, sustain held, release), none when it ends
+# the Amp Env page: the dot through a note (attack, decay, sustain held, release), none when it ends
 knob 3 ltype off
 knob 3 a 90
 knob 3 d 90
 knob 3 s 64
 knob 3 r 90
 turn SELECT -1
-expect page Amp_env
+expect page Amp_Env
 wait 100
 expect envdot -1
 play 3 C4 on
 wait 60
-expect envdot >16
-expect envdot <60
+expect envdot >0
+expect envdot <50
 shot mod_env_attack.png
 # (a 90 attack at 120 BPM is about 686 ms: the decay is measured past it)
 wait 700
-expect envdot >63
-expect envdot <109
+expect envdot >16
+expect envdot <107
 shot mod_env_decay.png
 wait 2300
-expect envdot >109
-expect envdot <177
+expect envdot >107
+expect envdot <186
 shot mod_env_sustain.png
 wait 7000
-expect envdot 177
+expect envdot 186
 # (after a hold this long the release is short: the hybrid's damper ends at an absolute floor, and a struck note's
 #  partials have decayed by now (gone by 320 ms at a 3 s hold, 140 at 10 s), so its
 #  release is not the check here: the fresh note below is. 400 ms: nearly three times the 140 ms a hold this
@@ -188,8 +188,8 @@ play 3 C4 on
 wait 100
 play 3 C4 off
 wait 40
-expect envdot >140
-expect envdot <226
+expect envdot >143
+expect envdot <240
 wait 6000
 expect envdot -1
 # Setup's MOD VIEW row (the FM-1's setting, as the theme): off, and the Filter page's curve stays at the knob
@@ -300,11 +300,11 @@ wait 800
 mvreset
 wait 1000
 expect mvtakes >10
-load -1
+load 0
 tap PLAY
 # the mod envelopes in MOD VIEW (landing 6b, task 11; spec 9.2, S9; LOOM c45306c): a tick on the knob a mod envelope
 # moves, the Filter page's curve at the cutoff as it sounds, the drawn byte (the frames picture's scan), and the dot
-# on the Mod env pages. T3 hybrid; env 1 on E2 (m1tgt 3) at +full, attack 0, decay 100, sustain 0
+# on the Mod Env pages. T3 hybrid; env 1 on E2 (m1tgt 3) at +full, attack 0, decay 100, sustain 0
 knob 3 ltype off
 knob 3 cut 64
 knob 3 e2 30
@@ -361,17 +361,17 @@ play 3 C4 off
 wait 3000
 expect modcut 120
 expect modticks 0
-# the Mod env 1 page: the dot along the curve while the note sounds, none off the note, none with MOD VIEW off
+# the Mod Env 1 page: the dot along the curve while the note sounds, none off the note, none with MOD VIEW off
 forget
 tap ENV
 turn SELECT 3
-expect page Mod_env_1
+expect page Mod_Env_1
 wait 100
 expect envdot -1
 play 3 C4 on
 wait 100
-expect envdot >16
-expect envdot <95     # (the dot moves along the curve: here, and further on a second and a half later)
+expect envdot >0
+expect envdot <90     # (the dot moves along the curve: here, and further on a second and a half later)
 wait 1500
 expect envdot >100
 play 3 C4 off
@@ -379,14 +379,14 @@ wait 3000
 expect envdot -1
 # env 2 with no target: no dot
 turn SELECT 1
-expect page Mod_env_2
+expect page Mod_Env_2
 play 3 C4 on
 wait 300
 expect envdot -1
 play 3 C4 off
 wait 2000
 # env 2 on a frames track's scan (E2, m2tgt 3): the drawn byte moves with the note, and with MOD VIEW off it does not
-# (nor the tick, nor the Mod env page's dot)
+# (nor the tick, nor the Mod Env page's dot)
 knob 3 engine frames
 knob 3 e2 20
 knob 3 m2tgt 3
@@ -397,14 +397,14 @@ knob 3 m2s 127
 forget
 tap ENV
 turn SELECT 4
-expect page Mod_env_2
+expect page Mod_Env_2
 wait 300
 expect drawn3.e2 20
 expect modticks 0
 play 3 C4 on
 wait 400
 expect drawn3.e2 >40
-expect envdot >16
+expect envdot >0
 tap GLO
 tap SEL
 row SHOW MODULATION

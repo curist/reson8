@@ -20,7 +20,7 @@ tap ENV
 turn ALGO -1
 turn ALGO -1
 wait 30
-expect page Amp_env
+expect page Amp_Env
 tap FX
 turn ALGO 1
 turn ALGO 1
@@ -64,7 +64,7 @@ wait 100
 expect page Mix
 turn SELECT 5
 wait 30
-expect page Master_filter
+expect page Master_Filter
 spin K2 -10
 wait 100
 expect page Lanes
@@ -72,4 +72,4 @@ expect trk 14
 turn ALGO 1
 wait 30
 expect trk 1
-expect page Master_filter
+expect page Master_Filter

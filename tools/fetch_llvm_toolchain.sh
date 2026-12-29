@@ -3,12 +3,12 @@
 # The prebuilt pi32v2 LLVM toolchain (jvitkauskas/pi32v2-llvm), for building LOOM natively on this Mac: no Docker, no
 # JieLi toolchain. Unpacks into build/pi32v2-llvm-<version>/ (git-ignored); that directory is what PI32V2_LLVM names.
 #   sh tools/fetch_llvm_toolchain.sh
-# The archive's SHA256 is pinned here (the release's SHA256SUMS on 2026-12-24, the toolchain RESON-8 builds with),
+# The archive's SHA256 is pinned here (the release's SHA256SUMS on 2026-12-28, the toolchain RESON-8 builds with),
 # not read from the release: a replaced release fails instead of installing. A new version: a new V and SHA.
 set -eu
 cd "$(dirname "$0")/.."
-V=23.1.8-5
-SHA=102d3fcf95e2fea6411d816d062288df16755ce949b1dfeb6e84767389c1f83a
+V=23.1.8-6
+SHA=98327d3dccc3ea12021ed2473a91f70b46c75734f3c1b91ce51356a7e9565f22
 URL=https://github.com/jvitkauskas/pi32v2-llvm/releases/download/pi32v2-$V
 PKG=pi32v2-llvm-$V-macos-arm64.tar.xz
 OUT=build/pi32v2-llvm-$V

@@ -662,7 +662,7 @@ int main(void)
                                               {50, 90, 50, 80},  {100, 40, 44, 72}};
         static const char *const names[NFXT][4] = {
             {"rate", "depth", "feedback", "width"}, {"time", "fine", "repeats", "tone"},
-            {"rate", "bits", "smooth", "width"},    {"freq", "depth", "rate", "feedback"},
+            {"rate", "bits", "smooth", "width"},    {"frequency", "depth", "rate", "feedback"},
             {"size", "motion", "tone", "damp"}};
         static const char *const picks[NFXPICK] = {"chorus", "delay", "lofi", "phaser", "plate", "PSX room",
                                                    "PSX studio S", "PSX studio M", "PSX studio L", "PSX hall",
@@ -692,10 +692,10 @@ int main(void)
         check("RV_ORDER: lush S first, the plate last, every mode once (LOOM e1bbf4ea)",
               ok && RV_ORDER[0] == RV_LUSH_S && RV_ORDER[NRV - 1] == RV_PLATE && RV_ORDER[NRV - 2] == RV_SHIMMER);
         ok = 1;
-        for (t = 0; t < NFXPICK; t++)                    /* the strip fits a name in 46 pixels: 8 letters */
+        for (t = 0; t < NFXPICK; t++)                    /* the strip fits "frequency", the longest: 9 letters */
             for (k = 0; k < 4; k++)
-                ok &= strlen(fx_knob_name(t, k)) <= 8;
-        check("knob names at most 8 letters", ok);
+                ok &= strlen(fx_knob_name(t, k)) <= 9;
+        check("knob names at most 9 letters", ok);
     }
     check("fx_has: every effect with its lines", fx_has(fx, FXT_REVERB) && fx_has(fx, FXT_REVERB + RV_HALL) &&
                                                  fx_has(fx, FXT_DELAY) && fx_has(fx, FXT_LOFI) && !fx_has(fx, NFXPICK));

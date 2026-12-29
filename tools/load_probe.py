@@ -7,7 +7,7 @@
   uv run --with mido --with python-rtmidi python tools/load_probe.py --no-load --name "song, T2 mono" --label jieli
       [--audio BT|USB|FM-1] [--no-guard] [--clock-in BPM]
 
-Plays a saved project (HOME's list: its PROJ N row) until `--frames` of audio have been rendered — the songs do not
+Plays a saved project (HOME's list: its PROJECT N row) until `--frames` of audio have been rendered — the songs do not
 loop, so PLAY is tapped again each time the transport stops — and writes <out>/summary.json: the stages' shares as
 a frame-weighted mean over exactly those frames (tools/perf_read.py's counters and formula), the slowest block since
 the first snapshot (stage percentages except subs, the stretch count), plus guard trips and dropouts from before
@@ -39,7 +39,7 @@ for its frames, and the silence between passes counts for nothing.
 snapshot, so the run is measured with the FM-1 following a clock in (its CLOCK setting must be receive, the default).
 The ticks come from a thread on the host's timer, as a DAW's over USB would; the summary records the tempo.
 
-`--no-load` measures the project already open instead (no `--slot`, no PROJ row's load, which would discard a knob set
+`--no-load` measures the project already open instead (no `--slot`, no PROJECT row's load, which would discard a knob set
 by hand): it taps PLAY and reads the same counters, and the summary says "no load".
 
 Refuses to measure unless the diagnostics log says `no crash recorded`, `clock boot sys 02` and
@@ -194,7 +194,7 @@ def silent(summary):
 
 
 def load_record(a):
-    """how the project came to be playing, for the summary: the slot its PROJ row opened, or "no load" (as set by hand)"""
+    """how the project came to be playing, for the summary: the slot its PROJECT row opened, or "no load" (as set by hand)"""
     return "no load" if a.no_load else f"slot {a.slot}"
 
 
@@ -333,12 +333,12 @@ def parse_args(argv=None):
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     ap.add_argument(
-        "--slot", type=int, help="the project's slot in HOME's list (its PROJ row opens it)"
+        "--slot", type=int, help="the project's slot in HOME's list (its PROJECT row opens it)"
     )
     ap.add_argument(
         "--no-load",
         action="store_true",
-        help="measure the project already open (as set by hand): no PROJ row, no --slot",
+        help="measure the project already open (as set by hand): no PROJECT row, no --slot",
     )
     ap.add_argument(
         "--name",
@@ -390,7 +390,7 @@ def parse_args(argv=None):
     )
     a = ap.parse_args(argv)
     if a.no_load == (a.slot is not None):
-        ap.error("give --slot N (its PROJ row opens it) or --no-load (the open project), not both or neither")
+        ap.error("give --slot N (its PROJECT row opens it) or --no-load (the open project), not both or neither")
     return a
 
 

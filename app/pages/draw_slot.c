@@ -6,7 +6,7 @@
 /* a slot page, one code for five places (pages.c's slot_*): the effect's name, what it does, the line that says where
  * it runs, and its picture -- the character's curve with the dry one faint behind it (char_picture), the pool's five as
  * the FX pages have drawn them. An effect the pool refused says so (not playing: no memory) */
-static uint16_t slot_why(int pg)                     /* why the page's place is silent, BPE_NULL: it plays. A kit with no
+static text_t slot_why(int pg)                      /* why the page's place is silent, 0: it plays. A kit with no
                                                       * drum unit runs no slot, Insert 1 or 2 (engine.c NDL, the
                                                       * stretch's dl_rehome mask): said ahead of the memory test, whose
                                                       * "no memory" would be the wrong reason there */
@@ -14,7 +14,7 @@ static uint16_t slot_why(int pg)                     /* why the page's place is 
     const int trk = slot_trk(pg);
     if ((pg == P_CHARACTER || pg == P_INSERT2) && trk >= 0 && trk < NTRK && is_drum(trk) && (eng_kit_silent >> trk & 1u))
         return S_NOT_PLAYING_NO_DRUM_UNIT;
-    return slot_held(pg) ? BPE_NULL : S_NOT_PLAYING_NO_MEMORY;
+    return slot_held(pg) ? 0 : S_NOT_PLAYING_NO_MEMORY;
 }
 static float pic_atan(float x)                       /* atan x, x >= 0 (a picture's: about 0.001 rad; upstream's) */
 {
@@ -41,8 +41,8 @@ static void draw_slot_pg(int pg)
         const int ef = slot_ef(pg), mode = slot_mode(pg), trk = slot_trk(pg);
     const int send = pg == P_FX1 || pg == P_FX2, mst = pg == P_MASTER2, drum = trk >= 0 && is_drum(trk);
     const int nomem = !slot_held(pg);
-    const uint16_t why = slot_why(pg);
-    int32_t x0 = 128, y0 = 8, w = 100, hh = 96;
+    const text_t why = slot_why(pg);
+    int32_t x0 = 140, y0 = 8, w = 100, hh = 96;
     uint32_t h = hash_u(hash_u(2166136261u, 0xC4u + (uint32_t)pg), (uint32_t)ef | (uint32_t)mode << 8);
     uint8_t cp[TP_CMIX + 1], ms[NTP];
     const uint8_t *sv = mst ? 0 : mod_shown(trk, proj.trk[trk].par, ms, NTP);   /* (MOD VIEW: at the values the MOD
@@ -55,41 +55,40 @@ static void draw_slot_pg(int pg)
     else
         for (int i = 0; i < 4; i++)
             h = hash_u(h, (uint32_t)slot_seen(pg, SL_K1 + i, sv));
-    h = hash_u(hash_u(h, (uint32_t)trk + 2 | (uint32_t)nomem << 8 | (uint32_t)why << 9), (uint32_t)ui.frame / 3);
+    h = hash_u(hash_u(h, (uint32_t)trk + 2 | (uint32_t)nomem << 8 | (uint32_t)NAME_OF(why) << 9), (uint32_t)ui.frame / 3);
     cp[TP_CTYPE] = (uint8_t)ef;
     cp[TP_CAMT] = (uint8_t)slot_seen(pg, SL_K1, sv);
     cp[TP_CTONE] = (uint8_t)slot_seen(pg, SL_K2, sv);
     cp[TP_CMIX] = (uint8_t)slot_seen(pg, SL_MIX, sv);
     if (!begin_main(h))
         return;
-    s_cat(t, EFX[ef].name);
+    s_cat(t, TXT(EFX[ef].name));
     t[0] = (char)(t[0] - 32);                        /* (its name a title: "Reverb") */
-    ui_t(12, 4, t, FSPEC(FT_L, AL_L, CK_TEXT));
+    ui_t(1, 4, t, FSPEC(FT_L, AL_L, CK_TEXT));
     if (ef == EF_REVERB) {                           /* "Reverb" then its type under it */
-        ui_r(12, 40 + FONT_B.h / 2, 4, HRC(4, 2, CK_DIM));
-        ui_t(20, 38, RV_NAME[efx_mode_run(mode)], FSPEC(FT_B, AL_L, CK_TEXT));
+        ui_r(0, 40 + FONT_B.h / 2, 4, HRC(4, 2, CK_DIM));
+        ui_t(8, 38, nm_at(RV_NAME, efx_mode_run(mode)), FSPEC(FT_B, AL_L, CK_TEXT));
     } else
-        wrap_b(12, 38, 108, &FONT_XS, ABOUT_OFF[ef], K_DIM);
+        wrap(1, 38, x0 - 5, &FONT_XS, TXT(ABOUT_OFF[ef]), K_DIM);
     if (mst)
-        bpe_cat(t, S_ON_THE_WHOLE_MIX);
+        s_cat(t, S_ON_THE_WHOLE_MIX);
     else if (send)
-        bpe_cat(t, pg == P_FX1 ? S_SEND_I : S_SEND_II);
+        s_cat(t, pg == P_FX1 ? S_SEND_I : S_SEND_II);
     else if (pg == P_INSERT2)
-        bpe_cat(s_cat(bpe_cat(t, S_ON_2), TRACK_NAME[trk]), S_S_BUS_AFTER_INSERT_1);
+        s_cat(s_cat(s_cat(t, S_ON_2), TRACK_NAME[trk]), S_S_BUS_AFTER_INSERT_1);
     else if (drum)
-        bpe_cat(s_cat(bpe_cat(t, S_ON_ALL_OF), TRACK_NAME[trk]), S_S_KEYS);
+        s_cat(s_cat(s_cat(t, S_ON_ALL_OF), TRACK_NAME[trk]), S_S_KEYS);
     else
-        bpe_cat(s_cat(bpe_cat(t, S_ON_2), TRACK_NAME[trk]), EFX[ef].voice ? S_S_VOICES : S_S_BUS);
-    if (why != BPE_NULL)                         /* (not playing: the note's place; where it sits, the foot) */
-        wrap_b(12, 74, 80, &FONT_XS, why, K_TEXT);
+        s_cat(s_cat(s_cat(t, S_ON_2), TRACK_NAME[trk]), EFX[ef].voice ? S_S_VOICES : S_S_BUS);
+    if (why)                                     /* (not playing: the note's place; where it sits, the foot) */
+        wrap(1, 74, 132, &FONT_XS, why, K_TEXT);
     else                                         /* where it is: at the foot, clear of the picture (#113) */
-        ui_t(12, 88, t, FSPEC(FT_XS, AL_L, CK_DIM));
+        ui_t(1, 88, t, FSPEC(FT_XS, AL_L, CK_DIM));
     {   /* the picture: the character's curve, or the row's own (upstream's draw_slot) */
         int32_t cy = y0 + hh / 2;
         if (ef <= EF_SAMPLER) {
             uint8_t dry[TP_CMIX + 1];
             float ys[101], ds[101];
-            pen_t pd = {0}, pn = {0};
             const int pt = ef == EF_TILT || ef == EF_CRUSH || ef == EF_RING || ef == EF_SAMPLER;
             int32_t i;
             for (i = 0; i <= TP_CMIX; i++)
@@ -105,8 +104,7 @@ static void draw_slot_pg(int pg)
                 ds[i] = (float)cy - d * (float)(hh / 2 - 6) / 1.2f;
             }
             if (ef != EF_OFF)
-                for (i = 0; i <= w; i++)
-                    pen_to(&pd, (float)(x0 + i), ds[i], K_FAINT);
+                cols_line(ds, x0, w, K_FAINT);
             for (i = 0; i < w; i++) {                /* between the curve and the axis, the track's colour thinned */
                 int32_t yt = f_floor(ys[i] + 0.5f);
                 if (yt < cy)
@@ -114,8 +112,7 @@ static void draw_slot_pg(int pg)
                 else if (yt > cy)
                     ui_r(x0 + i, cy + 1, 1, HRC(yt - cy, 0, CK_TINT));
             }
-            for (i = 0; i <= w; i++)
-                pen_to(&pn, (float)(x0 + i), ys[i], ef == EF_OFF ? K_DIM : K_NOW);
+            cols_line(ys, x0, w, ef == EF_OFF ? K_DIM : K_NOW);
         } else if (ef == EF_CHORUS || ef == EF_JUNO) {   /* its two taps' delays over two cycles, crossing
                                                       * (upstream's): the chorus's apart by its depth; juno's wide in I
                                                       * and II, narrow in I+II (only the mode moves it, its byte modulo 3
@@ -261,47 +258,45 @@ static void draw_sends(void)                         /* the instrument's two sen
     char t[32];
     h = hash_u(h, proj.trk[AUX_FX1].par[TP_ENGINE] | (uint32_t)proj.trk[AUX_FX2].par[TP_ENGINE] << 8 |
                       (uint32_t)(drum ? key + 1 : 0) << 16);
-    if (!begin_main(h))
+    if (!begin_main_full(h))
         return;
-    bpe_cat(s_cat(t, drum ? DL_SOUND_NAME[key] : TRACK_NAME[trk]), S_SENDS_TO);
-    ui_t(12, 4, t, FSPEC(FT_B, AL_L, CK_TEXT));
+    s_cat(s_cat(t, drum ? TXT(DL_SOUND_NAME[key]) : PLAIN(TRACK_NAME[trk])), S_SENDS_TO);
+    ui_t(1, 4, t, FSPEC(FT_B, AL_L, CK_TEXT));
     for (int i = 0; i < 2; i++) {
-        int32_t y = 40 + i * 32, v = sv[i] * 132 / 127;
+        int32_t y = 40 + i * 32, v = sv[i] * 160 / 127;
         if (LARGE) {                                 /* large type: the name and the effect on a line, the send under */
             y = 28 + i * 27;
             v = sv[i] * 216 / 127;
-            ui_tb(12, y - 2, i == 0 ? S_FX_I : S_FX_II, FSPEC(FT_S, AL_L, CK_TEXT));
+            ui_t(12, y - 2, i == 0 ? S_FX_I : S_FX_II, FSPEC(FT_S, AL_L, CK_TEXT));
             ui_t(228, y, fx_label(AUX_FX1 + i), FSPEC(FT_XS, AL_R, CK_DIM));
             ui_r(12, y + 19, 216, HRC(6, 3, CK_LINE));
             if (v > 0)
                 ui_r(12, y + 19, v < 6 ? 6 : v, HRC(6, 3, CK_NOW));
             continue;
         }
-        ui_tb(12, y - 2, i == 0 ? S_FX_I : S_FX_II, FSPEC(FT_S, AL_L, CK_TEXT));
-        ui_t(12, y + 11, fx_label(AUX_FX1 + i), FSPEC(FT_XS, AL_L, CK_DIM));
-        ui_r(92, y + 3, 132, HRC(8, 4, CK_LINE));
+        ui_t(1, y - 2, i == 0 ? S_FX_I : S_FX_II, FSPEC(FT_S, AL_L, CK_TEXT));
+        ui_t(1, y + 11, fx_label(AUX_FX1 + i), FSPEC(FT_XS, AL_L, CK_DIM));
+        ui_r(80, y + 3, 160, HRC(8, 4, CK_LINE));
         if (v > 0)
-            ui_r(92, y + 3, v < 8 ? 8 : v, HRC(8, 4, CK_NOW));
+            ui_r(80, y + 3, v < 8 ? 8 : v, HRC(8, 4, CK_NOW));
     }
     if (!LARGE && MAIN_H - 17 >= 96)                 /* (the effects are shared: a tester looked for them here,
-                                                      * LOOM 3c38fcb, 2026-12-04; where there is room under FX II) */
-        ui_tb(12, MAIN_H - 17, S_SET_UP_FX_I_AND_FX_II_ON_GLO, FSPEC(FT_XS, AL_L, CK_DIM));
+                                                      * LOOM 3c38fcb, 2026-12-04; where there is room under FX 2) */
+        ui_t(1, MAIN_H - 17, S_SET_UP_FX_I_AND_FX_II_ON_GLO, FSPEC(FT_XS, AL_L, CK_DIM));
     cv_blit(0, MAIN_Y);
 }
-/* a pump's record (the track LFO's and the shared LFO's pages): how far it ducked (0..1) over the last 208 frame
+/* a pump's record (the track LFO's and the shared LFO's pages): how far it ducked (0..1) over the last 240 frame
  * pairs, the newest at the right, a line hanging from the top (no duck) and a dot at now; key: whose (a track, NTRK the
  * shared LFO), a new one starting flat */
 static void duck_trace(int key, float v, int32_t x0, int32_t top, int32_t w, int32_t span)
 {
-    static uint8_t rec[208];
+    static uint8_t rec[240];
     static uint32_t at;
     static int16_t who = -1;
     const uint32_t now = ui.frame / 2u;
     uint32_t n = now - at;
     uint8_t q = (uint8_t)(v <= 0.0f ? 0 : v >= 1.0f ? 255 : (int)(v * 255.0f));
     pen_t pn = {0};
-    if (w > 208)
-        w = 208;
     if (key != who) {
         who = (int16_t)key;
         memset(rec, 0, sizeof rec);
@@ -317,5 +312,5 @@ static void duck_trace(int key, float v, int32_t x0, int32_t top, int32_t w, int
     ui_r(x0, top, w, HRC(1, 0, CK_LINE));
     for (int32_t x = 0; x < w; x++)
         pen_to(&pn, (float)(x0 + x), (float)top + (float)rec[x] * (float)span * (1.0f / 255.0f), K_NOW);
-    ui_r(x0 + w - 3, top + rec[w - 1] * span / 255 - 3, 6, HRC(6, 3, CK_TEXT));
+    ui_r(x0 + w - 6, top + rec[w - 1] * span / 255 - 3, 6, HRC(6, 3, CK_TEXT));
 }

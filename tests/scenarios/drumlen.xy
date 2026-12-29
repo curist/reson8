@@ -11,7 +11,7 @@ expect dlen 1 1 0
 expect knobname 2 PAT_LEN
 key b0 down
 wait 40
-expect knobname 2 DRM_LEN
+expect knobname 2 DRUM_LEN
 expect knobtext 2 PAT
 shot drumlen_pat.png
 # one click down from PAT is the number the pattern has
@@ -60,7 +60,7 @@ expect smask 1 1 5
 expect smask 1 12 0
 key b2 down
 wait 20
-expect knobname 2 DRM_LEN
+expect knobname 2 DRUM_LEN
 turn K2 1
 expect dlen 1 3 13
 turn K2 -1

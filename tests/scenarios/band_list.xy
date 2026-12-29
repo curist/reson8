@@ -128,7 +128,7 @@ expect listsel ROLE
 expect bandlen 2
 turn ALGO -1
 expect knobval 1 lead
-tap SEL
+tap HOME
 expect listopen 1
 expect listsel Band
 tap HOME
@@ -146,17 +146,21 @@ tap SEL
 tap SEL
 expect bandat >0
 
-# ---- KEEP: ALGORITHM turns it, SEL only goes back; the row above is dimmed and says why; not undone; PRESETS still
+# ---- KEEP: a switch: ALGORITHM turns it, SEL flips it and the list stays; the row above is dimmed and says why; not undone; PRESETS still
 # changes the track
 track 3
 tap SEL
 row KEEP
 turn ALGO -1
 expect rowval KEEP off
-expect foot ALGO_change
+expect foot SEL_switch
 tap SEL
-expect listopen 0
+expect listopen 1
+expect rowval KEEP on
+tap SEL
 expect rowval KEEP off
+tap HOME
+expect listopen 0
 undostats
 snap 8
 tap SEL
@@ -422,7 +426,7 @@ expect page Arrange
 expect projslot 0
 tap SEL
 expect listsel SAVE_TO
-row PROJ 1 (OPEN)
+row PROJECT 1
 tap HOME
 turn SELECT -1
 expect page Band
@@ -433,7 +437,7 @@ tap HOME
 turn SELECT 1
 expect page Arrange
 tap SEL
-expect listsel PROJ_1_(OPEN)
+expect listsel PROJECT_1
 tap HOME
 turn SELECT -1
 expect page Band
@@ -483,7 +487,7 @@ expect rowval KEEP on
 tap SAVE
 wait 200
 tap SEL
-row PROJ 1 (OPEN)
+row PROJECT 1
 tap SEL
 wait 100
 expect ask 0

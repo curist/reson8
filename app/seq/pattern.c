@@ -7,8 +7,8 @@
  * ramps 4 iterations, random 4, portamento 40 %, bend down-up, tonality 4 (fifth up), jump to 13, skips: a
  * cycle of 2 (mode 0: the step plays on the cycle's last pass) */
 const uint8_t SC_DEFAULT[NSC] = {0, 3, 3, 1, 4, 3, 3, 3, 3, 0, 3, 3, SK_VAL(1, 0), SK_VAL(1, 0), SK_VAL(1, 0), 3};
-const char *const GR_NAME[NGROOVE] = {"swing", "lilt", "weave", "stretch", "drunk", "jitter", "accent", "lazy",
-                                      "push pull", "sway", "swell"};
+NAMES(GR_NAME, NGROOVE, "swing", "lilt", "weave", "stretch", "drunk", "jitter", "accent", "lazy",
+                                      "push pull", "sway", "swell");
 
 static void zero(void *p, uint32_t n)
 {
@@ -122,6 +122,7 @@ int pat_copy(patterns_t *P, tpat_t *dst, const tpat_t *src)
         return 0;
     for (unsigned k = 0; k < TPAT_SET; k++)
         ((uint8_t *)dst)[k] = ((const uint8_t *)src)[k];
+    dst->lstart = dst->lend = 0;                 /* (LOOP BAR stays with the pattern it was set on) */
     for (int q = 0; q < NQUART; q++) {
         unsigned g = src->pg[q];
         if (!g || g > NPAGE) {
@@ -168,7 +169,27 @@ void patterns_init(patterns_t *P)
     P->scene[0].used = 1;             /* scene 1: pattern 1 on every track (pat[] is already 0) */
     P->song.len = 0;
     P->song.loop = 1;
+    P->song.ends = SONG_ENDS;
     modpats_init(P);
+}
+/* a song from before SONG_ENDS (project.c patterns_clamp): a slot's riser led into it; now it is at the end of the slot
+ * before. The first slot's (heard only in a looping song) goes to the last; a tail left without a riser goes, or it would
+ * be a cut */
+void song_ends(song_t *sg)
+{
+    song_slot_t from = sg->slot[0];
+    if (sg->ends == SONG_ENDS)
+        return;
+    sg->ends = SONG_ENDS;
+    if (!sg->loop)
+        from.rise = 0;
+    for (int k = sg->len - 1; k >= 0; k--) {
+        song_slot_t *sl = &sg->slot[k];
+        const song_slot_t was = *sl;
+        sl->rise = from.rise;
+        slot_tail_set(sl, from.rise ? slot_tail(&from) : 0);
+        from = was;
+    }
 }
 
 /* ----------------------------------------------------- the time signature --- */
@@ -685,6 +706,7 @@ void pattern_woven(patterns_t *P, tpat_t *out, const tpat_t *a, int ak, const tp
         len = len * 2 > NSTEP ? NSTEP : len * 2;
     for (unsigned k = 0; k < TPAT_SET; k++)      /* a's settings (out keeps its own pages) */
         ((uint8_t *)out)[k] = ((const uint8_t *)a)[k];
+    out->lstart = out->lend = 0;
     tp_len_set(out, len);
     for (int i = 0; i < NSTEP; i++) {
         if (i < len)

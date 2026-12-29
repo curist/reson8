@@ -2,11 +2,11 @@
 /* The pages' draw_steps.c: Steps and Weave's cells. A part of pages.c, which says the order. */
 
 /* Steps: what a press writes and the bars' squares, then the bar's 16 cells */
-#define ST_X 4
-#define ST_CW 29
+#define ST_X 1
+#define ST_CW 30
 /* large type: the sound and the bars on the tag (tag_steps), the cells shorter and their rows closer (today's faces) */
 #define ST_Y (LARGE ? 2 : 22)       /* (large type: 2 px under the header) */
-#define ST_CH 46
+#define ST_CH 48
 #define ST_TW (ST_CW - 8)   /* a cell's line: at most this wide, clear of a held cell's two-pixel frame */
 #define ST_MID ((ST_CW - 2) / 2)   /* a line's centre */
 #define ST_NUM 0            /* the rows' text y in a cell (ink 3-11, 13-21, 23-31, 33-41; large type: no number, the
@@ -28,9 +28,9 @@ static int step_on(const step_t *st, int trk)       /* the cell is "on" for the 
  * lowest note when its intervals match, else the next pitch in order (C E G A is C6, A C E G Am7). A cell names it
  * in full when that fits ("C", "Am", "G7", "Dm7", "Bdim7"), else by the short form ("CM7", "C+", "Co", "Ds2"):
  * draw_steps; the chord editor and the strum player name it in full (chord_name) */
-static const char *const CH_SUF[CQ_N - 1] = {"", "m", "7", "maj7", "m7", "dim", "aug", "sus2", "sus4", "dim7",
+static const char CH_SUF[CQ_N - 1][6] = {"", "m", "7", "maj7", "m7", "dim", "aug", "sus2", "sus4", "dim7",
                                              "m7b5", "6", "m6", "add9", "madd9", "7sus4", "mMaj7", "5", "9", "m9"};
-static const char *const CH_SHORT[CQ_N - 1] = {"", "m", "7", "M7", "m7", "o", "+", "s2", "s4", "o7",
+static const char CH_SHORT[CQ_N - 1][6] = {"", "m", "7", "M7", "m7", "o", "+", "s2", "s4", "o7",
                                                "m7b5", "6", "m6", "add9", "madd9", "7s4", "mM7", "5", "9", "m9"};
 static int chord_shape(const uint8_t *notes, int n, int *root)
 {
@@ -41,16 +41,16 @@ static int chord_shape(const uint8_t *notes, int n, int *root)
     return chord_full(sh) ? sh : 0;                  /* a fifth, even doubled, stays pitches; 9 and m9 are named */
 }
 /* a held chord's knob name ("m9", "dim7"): the same shapes, quality alone; 0 none */
-static const char *chord_shape_name(const uint8_t *notes, int n)
+static text_t chord_shape_name(const uint8_t *notes, int n)
 {
     int root = 0, sh = chord_find(notes, n, &root);
-    return !sh ? 0 : sh == CQ_MAJ ? "maj" : CH_SUF[sh - 1];
+    return !sh ? 0 : sh == CQ_MAJ ? T(maj) : PLAIN(CH_SUF[sh - 1]);
 }
 /* a chord's name ("Cm7", "Bdim7") after "chord: " and before its notes, or nothing when its notes make no shape */
 static char *chord_name(const uint8_t *notes, int n, char *e)
 {
     int root = 0, sh = chord_shape(notes, n, &root);
-    return sh ? bpe_cat(s_cat(s_cat(e, NOTE_NAME[root]), CH_SUF[sh - 1]), S_LIT_18) : e;
+    return sh ? s_cat(s_cat(s_cat(e, NOTE_NAME[root]), CH_SUF[sh - 1]), S_LIT_18) : e;
 }
 /* whole note names after what is already in t; leftover notes as " +N" out of nall. Fits maxw in font ft and cap-1 bytes */
 static void chord_notes(char *t, const uint8_t *notes, int nn, int nall, const felucca_font_t *ft, int32_t maxw, int cap)
@@ -66,11 +66,11 @@ static void chord_notes(char *t, const uint8_t *notes, int nn, int nall, const f
     for (i = 0; i < nn; i++) {
         mark = e;
         if (shown)
-            e = bpe_cat(e, S_LIT);
+            e = s_cat(e, S_LIT);
         e = note_name(notes[i], e);
         more = e;
         if (nall - (shown + 1)) {
-            e = bpe_cat(e, S_LIT_PLUS);
+            e = s_cat(e, S_LIT_PLUS);
             e = num_s((uint32_t)(nall - (shown + 1)), e);
         }
         if (text_w(ft, t) > maxw || e - t >= cap - 1) {
@@ -83,7 +83,7 @@ static void chord_notes(char *t, const uint8_t *notes, int nn, int nall, const f
         shown++;
     }
     if (shown < nall) {
-        e = bpe_cat(e, S_LIT_PLUS);
+        e = s_cat(e, S_LIT_PLUS);
         num_s((uint32_t)(nall - shown), e);
         while (shown && (text_w(ft, t) > maxw || (int)s_len(t) >= cap)) {
             shown--;                                 /* drop the last whole note and count it in +N */
@@ -95,7 +95,7 @@ static void chord_notes(char *t, const uint8_t *notes, int nn, int nall, const f
             if (e > t)
                 e--;
             *e = 0;
-            e = bpe_cat(e, S_LIT_PLUS);
+            e = s_cat(e, S_LIT_PLUS);
             num_s((uint32_t)(nall - shown), e);
         }
     }
@@ -206,7 +206,7 @@ static void draw_step_bars(const tpat_t *tp, int drum, const uint8_t *lane, int 
  * load, 35 at worst, past its 16.7 ms refresh, so the page showed torn -- the bottom of a cell still the last step's
  * (the user, 2026-12-05: THROW's and WEAVE's Steps). When only the playhead moved since the page was drawn (`still`, the
  * page's key without it, the same; the main area still this page's: ui.sig[1] the key it left), its old cell and its
- * new one are drawn each into a canvas of its own (27 x 46) and sent whole, one transfer each (~0.5 ms); anything else
+ * new one are drawn each into a canvas of its own (28 x 48) and sent whole, one transfer each (~0.5 ms); anything else
  * draws the page whole. The cells are drawn by the page's own cell function, at its own x and y (cv_ox, cv_oy) */
 static struct {
     uint32_t h, still;                               /* the key the page left in ui.sig[1], and its key without the playhead */
@@ -269,7 +269,7 @@ static void weave_cell(const wvpat_t *wp, int len, int pos, int i)   /* WEAVE's 
         text_c(x + ST_MID, y + ST_L1, &FONT_XS, first < NTRK ? TRACK_NAME[first] : first == AUX_BRAIN ? "CO" : "TH",
                bg == K_NOW ? K_BG : K_TEXT);
         if (more > 0) {
-            num_s((uint32_t)more, bpe_cat(t, S_LIT_5));
+            num_s((uint32_t)more, s_cat(t, S_LIT_5));
             text_c(x + ST_MID, y + ST_L2, &FONT_XS, t, bg == K_NOW ? K_BG : K_TEXT);
         }
     }
@@ -310,12 +310,12 @@ static void draw_weave_steps(void)
         }
         return;
     }
-    if (!begin_main(h))
+    if (!begin_main_full(h))
         return;
     cells_whole(still, h, pos);
-    num_s((uint32_t)pats.scene[cur_scene()].weave % NPATT + 1u, bpe_cat(t, S_WEAVE_P));
+    num_s((uint32_t)pats.scene[cur_scene()].weave % NPATT + 1u, s_cat(t, S_WEAVE_P));
     if (band == &BANDS[0])                           /* (large type: the cells from the top; the knob says the pattern) */
-        ui_t(ST_X + 2, 0, t, FSPEC(FT_XS, AL_L, CK_TEXT));
+        ui_t(1, 0, t, FSPEC(FT_XS, AL_L, CK_TEXT));
     for (int i = 0; i < 16; i++)
         weave_cell(wp, len, pos, i);
     weave_lengths(wp, len, pos);
@@ -332,75 +332,75 @@ static void steps_head(int trk, char *nm, char *t)
             nm[i] = proj.trk[trk].name[i];
         nm[NAME_LEN] = 0;
         if (!nm[0])
-            s_cat(nm, EG_NAME[proj.trk[trk].par[TP_ENGINE] % NENGINE]);
+            s_cat(nm, nm_at(EG_NAME, proj.trk[trk].par[TP_ENGINE] % NENGINE));
     }
     if (copy_step_live(trk)) {                    /* the copy: the step it came from, then its content, then
                                                   * whatever room is left for the name - the notes, a kit's the
                                                   * sounds on it, a throw's the effect. The tail is written first, so a
-                                                  * cut never takes it: the line is 162 px from x=6 to the bar
-                                                  * squares (176), the name is cut at 60, and the content gets the
+                                                  * cut never takes it: the line is 174 px from x = 1 to the bar
+                                                  * squares (181), the name is cut at 60, and the content gets the
                                                   * rest */
         const step_t *st = pst(&pats.pat[clip_trk][clip_pat], clip_from);
         char *b;
         int32_t room;
         int n = 0;
-        b = num_s((uint32_t)clip_from + 1u, bpe_cat(t, S_S));
-        b = bpe_cat(b, S_LIT_4);                   /* (s_cat writes at the pointer: b, not t) */
+        b = num_s((uint32_t)clip_from + 1u, s_cat(t, S_S));
+        b = s_cat(b, S_LIT_4);                   /* (s_cat writes at the pointer: b, not t) */
         if (content_kind(clip_trk) == CK_SOUNDS) {   /* (a kit's step holds sound bits: its key names, by key;
                                                       * the model is the track's knob, not the step's) */
             uint32_t m = kit_mask(st);
             for (int k = 0; k < NDRUM; k++)
-                if ((m >> k & 1u) && (int32_t)(b - t) + (n ? 1 : 0) + (int32_t)s_len(DL_SOUND_NAME[k]) <= 34) {
+                if ((m >> k & 1u) && (int32_t)(b - t) + (n ? 1 : 0) + (int32_t)s_len(TXT(DL_SOUND_NAME[k])) <= 34) {
                     if (n++)                    /* (t is 40: 34 leaves the cut its " ...") */
-                        b = bpe_cat(b, S_LIT);
-                    b = s_cat(b, DL_SOUND_NAME[k]);
+                        b = s_cat(b, S_LIT);
+                    b = s_cat(b, TXT(DL_SOUND_NAME[k]));
                 }
         } else if (content_kind(clip_trk) == CK_EFFECT) {   /* (a throw's step holds an effect id + 1, as ui.in.rem_fx
                                                              * does: the THROW page's words for that effect) */
             int fx = st->note[0] - 1;
             if (PX_VALID(fx)) {
                 n = 1;
-                b = s_cat(b, PUNCH_NAME[fx & 15]);
-                b = bpe_cat(b, fx >= PX_MEL ? S_MELODIC_2 : S_DRUMS_2);
+                b = s_cat(b, nm_at(PUNCH_NAME, fx & 15));
+                b = s_cat(b, fx >= PX_MEL ? S_MELODIC_2 : S_DRUMS_2);
             }
         } else
             for (int i = 0; i < SN && st->note[i]; i++) {
                 if (n++)
-                    b = bpe_cat(b, S_LIT);
+                    b = s_cat(b, S_LIT);
                 b = note_name(st->note[i], b);
             }
         if (!n)                                /* (the source was cleared since it was copied) */
-            b = bpe_cat(b, S_LIT_10);
+            b = s_cat(b, S_LIT_10);
         cut_dots(nm, 60, NAME_LEN + 2);        /* (the callers' buffers: nm is NAME_LEN + 2, t is 40) */
-        room = 154 - text_w(&FONT_XS, nm);     /* (168 − x, x = 6 + the name + 8) */
+        room = 166 - text_w(&FONT_XS, nm);     /* (175 − x, x = 1 + the name + 8) */
         cut_dots(t, room, 40);
         return;
     }
     if (!is_aux(trk)) {
         if (is_drum(trk)) {
-            e = s_cat(t, DL_SOUND_NAME[ui.in.dsound % DL_NSOUND]);
+            e = s_cat(t, TXT(DL_SOUND_NAME[ui.in.dsound % DL_NSOUND]));
             if (shown_own(trk))                      /* (its own length: "hat 12") */
-                num_s((uint32_t)shown_own(trk), bpe_cat(e, S_LIT));
+                num_s((uint32_t)shown_own(trk), s_cat(e, S_LIT));
             return;
         }
     } else if (trk == AUX_PUNCH) {
-        e = bpe_cat(t, S_FX_2);
+        e = s_cat(t, S_FX_2);
         if (ui.in.rem_fx && PX_VALID(ui.in.rem_fx - 1))
         {
-            e = s_cat(e, PUNCH_NAME[(ui.in.rem_fx - 1) & 15]);
+            e = s_cat(e, nm_at(PUNCH_NAME, (ui.in.rem_fx - 1) & 15));
             if (ui.px_mode & PXB_ON)
                 s_cat(e, " (both)");
             else
-                bpe_cat(e, ui.in.rem_fx - 1 >= PX_MEL ? S_MELODIC_2 : S_DRUMS_2);
+                s_cat(e, ui.in.rem_fx - 1 >= PX_MEL ? S_MELODIC_2 : S_DRUMS_2);
         }
         else
-            bpe_cat(e, S_PLAY_A_KEY_ON_EDIT_FIRST);
+            s_cat(e, S_PLAY_A_KEY_ON_EDIT_FIRST);
         return;
     } else
-        e = bpe_cat(t, S_CHORD_2);
+        e = s_cat(t, S_CHORD_2);
     for (int i = 0; i < ui.in.nrem && i < SN && (is_aux(trk) || pl_type(trk) != PL_RAND); i++) {
         if (i)
-            e = bpe_cat(e, S_LIT);
+            e = s_cat(e, S_LIT);
         e = note_name(ui.in.rem[i], e);
     }
 }
@@ -484,7 +484,7 @@ static void steps_cell_fg(int trk, int drum, int pt, const tpat_t *tp, int ph, i
     }
     /* the cell, top down, every row in the small font (ink rows from the cell's top): the number and the lock's
      * dot (3-11), line 1 (13-21), line 2 (23-31) or a kit's ticks (26-29), the marks (33-41: the chance's sign
-     * at the left, the tricks' letters at the right), the length's bar (42-43). A line is at most ST_TW wide. */
+     * at the left, the tricks' letters at the right), the length's bar (44-45). A line is at most ST_TW wide. */
     if (drum && !step_empty(st)) {               /* every sound on the step: a tick each, by key, the shown one tall and
                                                   * bright (the line above the cells names it), the others flat;
                                                   * five a pixel narrower, clear of a held step's frame */
@@ -508,7 +508,7 @@ static void steps_cell_fg(int trk, int drum, int pt, const tpat_t *tp, int ph, i
     } else if (on) {
         uint16_t dim = cell_ink(bg, K_DIM);
         if (pl_type(trk) == PL_RAND) {
-            text_c_b(x + ST_MID, y + ST_L1, &FONT_XS, S_ON, implicit ? dim : fg);
+            text_c(x + ST_MID, y + ST_L1, &FONT_XS, S_ON, implicit ? dim : fg);
             if (!implicit) {                     /* its register: the octave its note sets (4: C4, a plain tap) */
                 char o[4];
                 num_i((st->note[0] ? st->note[0] : 60) / 12 - 1, o);
@@ -517,7 +517,7 @@ static void steps_cell_fg(int trk, int drum, int pt, const tpat_t *tp, int ph, i
         } else if (trk == AUX_PUNCH) {
             int fx = st->note[0] - 1;
             /* the effect in capitals (no descender to meet the line under it), three letters, over its group */
-            static const char *const PX_CELL[NPUNCH] = {"MUT", "STU", "REP", "ECH", "BLD", "FLR", "JMB", "WBL",
+            static const char PX_CELL[NPUNCH][4] = {"MUT", "STU", "REP", "ECH", "BLD", "FLR", "JMB", "WBL",
                                                         "PAN", "OCT", "CHP", "RNG"};
             const char *a = PX_VALID(fx) ? PX_CELL[(fx & 15) % NPUNCH] : "?", *b = PX_VALID(fx) && fx >= PX_MEL ? "mel" : "drm";
             if (st->note[1] && ((st->note[1] - 1) ^ fx) == PX_MEL)   /* (the same throw at both groups) */
@@ -554,12 +554,12 @@ static void steps_cell_fg(int trk, int drum, int pt, const tpat_t *tp, int ph, i
                         s_cat(l2, CH_SHORT[sh - 1]);
                     /* and the quality too wide by itself: the notes, as a step with no shape shows them. The
                      * four-note shapes' short forms are the wide ones: madd9 33 px, m7b5 27, add9 24, mM7 23, in a
-                     * 27 px cell (29 apart) whose line is ST_TW (21) clear of a held cell's frame. Upstream checks
+                     * 28 px cell (30 apart) whose line is ST_TW (22) clear of a held cell's frame. Upstream checks
                      * none of them: madd9 runs into the cells either side, m7b5 to this one's edge, add9 onto a
                      * held cell's frame, mM7 flush against it. The name is not lost: the chord editor and the strum
                      * player name it in full (chord_name) */
                     if (text_w(&FONT_XS, l2) > ST_TW)
-                        cell_note(st->note[0], l1), num_s((uint32_t)nn - 1u, bpe_cat(l2, S_LIT_5));
+                        cell_note(st->note[0], l1), num_s((uint32_t)nn - 1u, s_cat(l2, S_LIT_5));
                 } else
                     cell_note(st->note[lo], l2), c2 = dim;
             } else {                             /* the first note; under it the second, or "+3": three more */
@@ -567,7 +567,7 @@ static void steps_cell_fg(int trk, int drum, int pt, const tpat_t *tp, int ph, i
                 if (nn == 2)
                     cell_note(st->note[1], l2);
                 else if (nn > 2)
-                    num_s((uint32_t)nn - 1u, bpe_cat(l2, S_LIT_5));
+                    num_s((uint32_t)nn - 1u, s_cat(l2, S_LIT_5));
             }
             text_c(x + ST_MID, y + ST_L1, st_font(l1), l1, fg);
             if (l2[0])
@@ -609,6 +609,18 @@ static void steps_cell_fg(int trk, int drum, int pt, const tpat_t *tp, int ph, i
         ui_r(x + ST_CW - 9, y + 3, 4, HRC(4, 2, CK_REC));
     }
 }
+/* the page of a track the scene playing has no pattern for: what says how to choose one */
+static void draw_no_pattern(text_t what)
+{
+    const int trk = sel_trk();
+    char t[64];                                      /* (a track's name and the 49 characters after it) */
+    if (!begin_main(hash_u(hash_u(2166136261u, 0x58u), (uint32_t)trk | (uint32_t)cur_scene() << 4 | (uint32_t)NAME_OF(what) << 16)))
+        return;
+    ui_t(1, LY(40, 6), S_NO_PATTERN_2, FSPEC(FT_L, AL_L, CK_TEXT));   /* (large type: above the sound's row) */
+    s_cat(s_cat(t, TRACK_NAME[trk]), what);
+    wrap(1, LY(80, 40), 238, LARGE ? &LFONT_S : &FONT_XS, t, K_DIM);
+    cv_blit(0, MAIN_Y);
+}
 static void draw_steps_as(void);
 static void draw_steps(void) { draw_steps_as(); }   /* (large type's swap gone: rated-320) */
 static void draw_steps_as(void)
@@ -618,15 +630,7 @@ static void draw_steps_as(void)
         return;
     }
     if (pat_none(sel_trk())) {                   /* "-": no pattern in this scene, so no steps to show */
-        const uint32_t h = hash_u(hash_u(2166136261u, 0x58u), (uint32_t)sel_trk() | (uint32_t)cur_scene() << 4);
-        char t[64];                                  /* (a track's name and the 49 characters after it) */
-        if (!begin_main(h))
-            return;
-        ui_tb(12, LY(40, 6), S_NO_PATTERN_2, FSPEC(FT_L, AL_L, CK_TEXT));   /* (large type: above the sound's row) */
-        t[0] = 0;
-        bpe_cat(s_cat(t, TRACK_NAME[sel_trk()]), S_IS_STOPPED_IN_THIS_SCENE_TURN_KNOB_1_TO_CHOOSE);
-        wrap(12, LY(80, 40), 216, LARGE ? &LFONT_S : &FONT_XS, t, K_DIM);
-        cv_blit(0, MAIN_Y);
+        draw_no_pattern(S_IS_STOPPED_IN_THIS_SCENE_TURN_KNOB_1_TO_CHOOSE);
         return;
     }
     {
@@ -641,7 +645,7 @@ static void draw_steps_as(void)
     h = hash_u(h, (uint32_t)ui.in.ed | (uint32_t)(ui.px_mode & PXB_ON) << 8 | (uint32_t)ui.in.rem_fx << 16 |   /* (the record wait's blink, only while it waits:
                                                   * else the page was drawn whole every 8 frames for nothing) */
                       (uint32_t)(seq.rec_wait && (ui.frame / 8 & 1u)) << 31);
-    h = hash_pat(h, tp);
+    h = hash_u(hash_pat(h, tp), (uint32_t)bar_loop(trk));
     h = hash_s(hash_u(h, proj.trk[trk].par[TP_ENGINE]), proj.trk[trk].name);   /* the sound's name, shown */
     for (int i = 0; i < 4; i++)
         h = hash_u(h, ui.in.rem[i]);
@@ -658,12 +662,19 @@ static void draw_steps_as(void)
         if (!begin_main(h))
             return;
         ui_t(120, 40, TRACK_NAME[trk], FSPEC(FT_B, AL_C, CK_TEXT));
-        ui_tb(120, 62, S_HAS_NO_STEPS_TURN_ALGORITHM, FSPEC(FT_S, AL_C, CK_DIM));
+        ui_t(120, 62, S_HAS_NO_STEPS_TURN_ALGORITHM, FSPEC(FT_S, AL_C, CK_DIM));
         cv_blit(0, MAIN_Y);
         return;
     }
-    for (int i = 0; i < 16; i++)
-        h = hash_u(h, step_has_lock(pats.lane, trk, pt, ui.in.bar * 16 + i));
+    for (int i = 0; i < 16; i++) {
+        const int st = ui.in.bar * 16 + i;
+        h = hash_u(h, step_has_lock(pats.lane, trk, pt, st));
+        if (drum) {                                  /* (its marks: a sound's own chance and tricks are not in the step) */
+            hit_t m;
+            hit_marks(trk, pt, st, pst(tp, st), &m);
+            h = hash_u(h, (uint32_t)m.cond | (uint32_t)m.comp << 8 | (uint32_t)m.comp2 << 16);
+        }
+    }
     h = hash_u(h, (uint32_t)eu_get(trk, EU_PULSES) | (uint32_t)eu_get(trk, EU_LEN) << 8 |
                   (uint32_t)eu_get(trk, EU_ROT) << 16);   /* (Euclid's outlines: rotated on Feel, no step changes) */
     still = hash_u(h, playing() ? (uint32_t)ph / 16u : 0xFFu);   /* (the bar the head's strip lights: drawn whole when it moves) */
@@ -686,15 +697,14 @@ static void draw_steps_as(void)
         }
         return;
     }
-    if (!begin_main(h))
+    if (!begin_main_full(h))
         return;
     cells_whole(still, h, pos);
     if (band == &BANDS[0]) {                         /* the sound and what a step takes (large type: on the tag) */
         char nm[NAME_LEN + 2];
-        int32_t x = ST_X + 2;
+        int32_t x = 1;
         steps_head(trk, nm, t);
-        const int32_t lim = copy_step_live(trk) ? 168 : nm[0] ? 168 : 232,
-                      tw = t[0] ? text_w(&FONT_XS, t) + 8 : 0;   /* (the note whole, the name in what is left: a long
+        const int32_t lim = 175, tw = t[0] ? text_w(&FONT_XS, t) + 8 : 0;   /* (the note whole, the name in what is left: a long
                                                       * name cut C4 to C) */
         if (nm[0])
             x = ui_tf(x, 0, nm, FWCAP(FT_XS, lim - x - tw < 96 ? (lim - x - tw > 24 ? lim - x - tw : 24) : 96, CK_TEXT, 0)) + 8;
@@ -705,12 +715,14 @@ static void draw_steps_as(void)
         int nb = (tp_len(tp) + 15) / 16, pb = ph / 16;
         const int g = ui.in.bar / NBAR * NBAR;       /* (the four bars of the group shown: 1-4, 5-8 ..) */
         for (int b = g; b < g + NBAR; b++) {
-            int32_t x = 175 + (b - g) * 15;          /* (14 wide: two digits from bar 10) */
+            int32_t x = 182 + (b - g) * 15;          /* (14 wide: two digits from bar 10) */
             const uint16_t f = b == pb && playing() ? K_NOW : b < nb ? K_DIM : K_LINE;
             cv_round(x - 1, 0, 14, 15, 4, f);
             if (b == ui.in.bar)
                 cv_frame(x - 1, 0, 14, 15, 4, K_SEL, f);
             num_s((uint32_t)b + 1u, t);
+            if (b == bar_loop(trk))                  /* (LOOP BAR: this one over and over) */
+                cv_rect(x, 17, 12, 2, trk_ink(trk));
             text_c(x + 6, cap_y(0, 15, &FONT_XS), &FONT_XS, t, f == K_LINE ? K_TEXT : K_BG);
         }
     }

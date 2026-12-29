@@ -1,0 +1,3 @@
+# the packed strings (tools/gen_cards.py): each unpacked as it was written, into buffers of every length
+wait 100
+texts

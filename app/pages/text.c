@@ -23,29 +23,30 @@ static char *num_i(int32_t v, char *b)
     }
     return num_s((uint32_t)v, b);
 }
-static char *s_cat(char *b, const char *s)
-{
-    while (*s)
-        *b++ = *s++;
-    *b = 0;
-    return b;
-}
+static __attribute__((noinline)) char *s_cat(char *b, text_in t) { return s_cat_n(b, t, ~0u); }
 static uint32_t hash_u(uint32_t h, uint32_t v) { return (h ^ v) * 16777619u; }
-static uint32_t hash_s(uint32_t h, const char *s)
+static uint32_t hash_s(uint32_t h, text_in t)         /* (a packed text by its place: another place, the same text at most) */
 {
+    const char *s = t.s;
+    if (text_packed(t.t))
+        return hash_u(h, (uint32_t)NAME_OF(t.t) ^ 0xA5000000u);
     while (s && *s)
         h = hash_u(h, (uint8_t)*s++);
     return h;
 }
-static uint32_t s_len(const char *s)
+static uint32_t s_len(text_in st)
 {
+    char u[TXT_MAX];
+    const char *s = txt(st, u);
     uint32_t n = 0;
     while (s[n])
         n++;
     return n;
 }
-static int s_eq(const char *a, const char *b)
+static int s_eq(text_in at, text_in bt)
 {
+    char ua[TXT_MAX], ub[TXT_MAX];
+    const char *a = txt(at, ua), *b = txt(bt, ub);
     while (*a && *a == *b)
         a++, b++;
     return *a == *b;
@@ -59,7 +60,7 @@ static char *upcase(char *s)
 }
 static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 #include "seq/chords.h"
-static const char *chord_shape_name(const uint8_t *notes, int n);
+static text_t chord_shape_name(const uint8_t *notes, int n);
 #include "bt.c"                                      /* Bluetooth audio and MIDI devices: their state, their words */
 static char *note_name(int n, char *b)               /* "C4" (60), "Eb3" */
 {
@@ -123,21 +124,27 @@ static void cv_frame(int32_t x, int32_t y, int32_t w, int32_t h, int32_t r, uint
     cv_round(x, y, w, h, r, c);
     cv_round(x + 1, y + 1, w - 2, h - 2, r > 0 ? r - 1 : 0, in);
 }
-static void text_c(int32_t cx, int32_t y, const felucca_font_t *f, const char *s, uint16_t c)
+static void text_c(int32_t cx, int32_t y, const felucca_font_t *f, text_in st, uint16_t c)
 {
+    char u[TXT_MAX];
+    const char *s = txt(st, u);
     cv_text(cx - text_w(f, s) / 2, y, f, s, c);
 }
-static void text_r(int32_t xr, int32_t y, const felucca_font_t *f, const char *s, uint16_t c)
+static void text_r(int32_t xr, int32_t y, const felucca_font_t *f, text_in st, uint16_t c)
 {
+    char u[TXT_MAX];
+    const char *s = txt(st, u);
     cv_text(xr - text_w(f, s), y, f, s, c);
 }
 static int32_t cap_y(int32_t top, int32_t h, const felucca_font_t *f)
 {
-    int32_t c2 = f == &LFONT_L ? 28 : f == &LFONT_M ? 21 : 14;   /* (not FONT_L, FONT_M: they may be the bold face, gfx_loom.c) */
+    int32_t c2 = f == &LFONT_L ? 28 : f == &LFONT_M ? 21 : 14;   /* (not FONT_L, FONT_M: they may be S, gfx_loom.c) */
     return (2 * top + h - 1 - c2) >> 1;
 }
-static int32_t text_fit(int32_t x, int32_t y, const felucca_font_t *f, const char *s, int32_t w, uint16_t c)
+static int32_t text_fit(int32_t x, int32_t y, const felucca_font_t *f, text_in st, int32_t w, uint16_t c)
 {
+    char u[TXT_MAX];
+    const char *s = txt(st, u);
     char b[48];
     uint32_t n;
     for (n = 0; n < sizeof b - 1u && s[n]; n++)
@@ -174,7 +181,7 @@ static void cut_dots(char *s, int32_t w, uint32_t cap)
             i--;
         if (i + 5u > cap)                    /* (the dots would not fit the buffer: cut shorter) */
             continue;
-        bpe_cat(keep + i, S_LIT_11);              /* (s_cat writes at the pointer it is given, not at the end) */
+        s_cat(keep + i, S_LIT_11);              /* (s_cat writes at the pointer it is given, not at the end) */
         if (text_w(&FONT_XS, keep) <= w) {
             for (i = 0; keep[i]; i++)
                 s[i] = keep[i];
@@ -194,15 +201,45 @@ static uint32_t s_find_sp(const char *s)            /* the first space's place (
         i++;
     return i;
 }
-static int upper_only(const char *s)
+/* a knob's name as it is shown, however its table spells it ("TEMPO", "low cut"): a capital on each word ("Low Cut",
+ * "Bits/Rate"), an abbreviation (ABBR: add a new one there) whole ("Send To FX 2"). A SEL list's names stay in capitals */
+#define LABEL_MAX 24
+static const char *label(text_in st, char *b)         /* b: LABEL_MAX */
 {
+    char u[TXT_MAX];
+    const char *s = txt(st, u);
+    static const char ABBR[] = "FX CC HP LP FM ";
+    uint32_t n = 0;
+    while (s[n] && n < LABEL_MAX - 1u) {
+        const uint32_t len = s_find_sp(s + n);
+        int up = 0;
+        for (const char *a = ABBR; *a; a += s_find_sp(a) + 1u) {
+            uint32_t i = 0;
+            while (i < len && a[i] == (s[n + i] & ~32))
+                i++;
+            up |= i == len && a[i] == ' ';
+        }
+        for (uint32_t e = n + len + 1u; s[n] && n < e && n < LABEL_MAX - 1u; n++) {
+            const char c = s[n];
+            b[n] = (char)((c | 32) < 'a' || (c | 32) > 'z' ? c : up || !n || b[n - 1] < '0' ? c & ~32 : c | 32);
+        }
+    }
+    b[n] = 0;
+    return b;
+}
+static int upper_only(text_in st)
+{
+    char u[TXT_MAX];
+    const char *s = txt(st, u);
     while (*s)
         if ((uint8_t)*s++ > 95u)
             return 0;
     return 1;
 }
-static int32_t pill_o(int32_t x, int32_t y, int32_t w, const char *s, uint16_t c, uint16_t fg)
+static int32_t pill_o(int32_t x, int32_t y, int32_t w, text_in st, uint16_t c, uint16_t fg)
 {
+    char u[TXT_MAX];
+    const char *s = txt(st, u);
     if (!w)
         w = text_w(&FONT_S, s) + 16;
     cv_round(x, y, w, 20, 6, c);
@@ -210,8 +247,10 @@ static int32_t pill_o(int32_t x, int32_t y, int32_t w, const char *s, uint16_t c
     text_c(x + w / 2, y + 2, &FONT_S, s, fg);
     return x + w;
 }
-static int32_t wrap_do(int32_t x, int32_t y, int32_t w, const felucca_font_t *f, const char *s, uint16_t c, int draw)
+static int32_t wrap_do(int32_t x, int32_t y, int32_t w, const felucca_font_t *f, text_in st, uint16_t c, int draw)
 {
+    char u[TXT_MAX];
+    const char *s = txt(st, u);
     char line[48];
     while (*s) {
         uint32_t n = 0, cut = 0;
@@ -236,34 +275,9 @@ static int32_t wrap_do(int32_t x, int32_t y, int32_t w, const felucca_font_t *f,
     }
     return y;
 }
-static int32_t wrap(int32_t x, int32_t y, int32_t w, const felucca_font_t *f, const char *s, uint16_t c)
+static int32_t wrap(int32_t x, int32_t y, int32_t w, const felucca_font_t *f, text_in t, uint16_t c)
 {
-    return wrap_do(x, y, w, f, s, c, 1);
-}
-static int32_t wrap_b(int32_t x, int32_t y, int32_t w, const felucca_font_t *f, uint16_t off, uint16_t c)
-{
-    char b[BPE_STR_MAX + 1];
-    return wrap(x, y, w, f, bpe_str(off, b), c);
-}
-static __attribute__((noinline)) int32_t cv_text_b(int32_t x, int32_t y, const felucca_font_t *f, uint16_t off, uint16_t c)
-{
-    char b[BPE_STR_MAX + 1];
-    return cv_text(x, y, f, bpe_str(off, b), c);
-}
-static __attribute__((noinline)) void text_c_b(int32_t cx, int32_t y, const felucca_font_t *f, uint16_t off, uint16_t c)
-{
-    char b[BPE_STR_MAX + 1];
-    text_c(cx, y, f, bpe_str(off, b), c);
-}
-static __attribute__((noinline)) void text_r_b(int32_t rx, int32_t y, const felucca_font_t *f, uint16_t off, uint16_t c)
-{
-    char b[BPE_STR_MAX + 1];
-    text_r(rx, y, f, bpe_str(off, b), c);
-}
-static __attribute__((noinline)) int32_t text_fit_b(int32_t x, int32_t y, const felucca_font_t *f, uint16_t off, int32_t w, uint16_t c)
-{
-    char b[BPE_STR_MAX + 1];
-    return text_fit(x, y, f, bpe_str(off, b), w, c);
+    return wrap_do(x, y, w, f, t, c, 1);
 }
 /* Compact 4-arg drawing/text primitives (LOOM 9615860d): packed colour/font/radius arguments fit pi32v2 r0..r3. */
 enum {
@@ -284,16 +298,14 @@ enum { FT_XS, FT_S, FT_B, FT_M, FT_L, FT_LXS, FT_LS, FT_LB };
 static const felucca_font_t *ui_font(uint32_t f)
 {
     f &= 15u;
-    if (f < 3u)
-        return lt_f[f];
     if (f < 5u)
-        return lt_big[f - FT_M];
+        return lt_f[f];
     if (f == FT_LXS)
         return &LFONT_XS;
     if (f == FT_LS)
         return &LFONT_S;
     if (f == FT_LB)
-        return &LFONT_B;
+        return &FONT_B;
     return lt_f[0];
 }
 #define AL_L 0u
@@ -318,8 +330,10 @@ static __attribute__((noinline)) void ui_fr(int32_t x, int32_t y, int32_t w, uin
     cv_frame(x, y, w, (int32_t)(hfr & 255u), (int32_t)((hfr >> 8) & 15u),
              ui_col(hfr >> 12), ui_col(hfr >> 16));
 }
-static __attribute__((noinline)) int32_t ui_t(int32_t x, int32_t y, const char *s, uint32_t fc)
+static __attribute__((noinline)) int32_t ui_t(int32_t x, int32_t y, text_in st, uint32_t fc)
 {
+    char u[TXT_MAX];
+    const char *s = txt(st, u);
     const felucca_font_t *f = ui_font(fc >> 4);
     const uint16_t col = ui_col(fc);
     const uint32_t bh = (fc >> 10) & 63u, al = (fc >> 8) & 3u;
@@ -331,22 +345,19 @@ static __attribute__((noinline)) int32_t ui_t(int32_t x, int32_t y, const char *
         x -= text_w(f, s);
     return cv_text(x, y, f, s, col);
 }
-static __attribute__((noinline)) int32_t ui_tb(int32_t x, int32_t y, uint16_t off, uint32_t fc)
-{
-    char b[BPE_STR_MAX + 1];
-    return ui_t(x, y, bpe_str(off, b), fc);
-}
-static __attribute__((noinline)) int32_t ui_tf(int32_t x, int32_t y, const char *s, uint32_t wfc)
+static __attribute__((noinline)) int32_t ui_tf(int32_t x, int32_t y, text_in t, uint32_t wfc)
 {
     const felucca_font_t *f = ui_font(wfc >> 4);
     const uint32_t bh = (wfc >> 16) & 63u;
     if (bh)
         y = cap_y(y, (int32_t)bh, f);
-    return text_fit(x, y, f, s, (int32_t)((wfc >> 8) & 255u), ui_col(wfc));
+    return text_fit(x, y, f, t, (int32_t)((wfc >> 8) & 255u), ui_col(wfc));
 }
 #define SEP_W 13
-static int32_t segs_w(const felucca_font_t *f, const char *s)
+static int32_t segs_w(const felucca_font_t *f, text_in st)
 {
+    char u[TXT_MAX];
+    const char *s = txt(st, u);
     char b[48];
     int32_t w = 0;
     uint32_t n = 0;
@@ -362,8 +373,10 @@ static int32_t segs_w(const felucca_font_t *f, const char *s)
             b[n++] = *s;
     }
 }
-static int32_t segs(int32_t x, int32_t y, const felucca_font_t *f, const char *s, uint16_t c)
+static int32_t segs(int32_t x, int32_t y, const felucca_font_t *f, text_in st, uint16_t c)
 {
+    char u[TXT_MAX];
+    const char *s = txt(st, u);
     char b[48];
     uint32_t n = 0;
     for (;; s++) {

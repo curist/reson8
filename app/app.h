@@ -58,7 +58,7 @@
  *   0xE5000..0xEA000   5   free (PLAT_XDATA1: was the sample bank's second window): FL_AUTO's two sectors and the
  *                          SDK's radio VM band 0xE7000..0xE9FFF, which stays untouched (nothing may write it)
  *   0xEA000..0xFC000  18   the hybrid's instruments' second run (APP_RES2_BASE / APP_RES2_SECTORS): the frames
- *                          wavetables, the big faces' glyphs (HBS_FAM_FONT), the factory presets (HBS_FAM_PRESETS)
+ *                          wavetables, the bold and big faces (HBS_FAM_FONT), the factory presets (HBS_FAM_PRESETS)
  *                          and any set run A no longer holds, in USR (spec 2026-12-09-flash-map-n8 §3)
  *   0xFC000..0xFE000   2   Felucca's settings pair (OBJ_BLE: the radio's address and pairing)
  *   0xFE000..0xFF000   1   free
@@ -111,9 +111,11 @@ enum { OBJ_PANEL, OBJ_PRESETS, OBJ_PROJ0, OBJ_UP0 = OBJ_PROJ0 + NPROJ * PROJ_NOB
 #define APP_STORE_POOL_EMPTY(obj, p, n) \
     ((n) == 4u && (obj) < OBJ_UP0 && ((obj) - OBJ_PROJ0) % PROJ_NOBJ >= 2u && (p)[0] == 2u && !(p)[1] && !(p)[2] && !(p)[3])
 
-/* a previous copy the project's save under way still needs: the pool takes it last (pool_keep.h) */
-int project_pool_keep(uint32_t obj);
-#define APP_STORE_POOL_KEEP(obj) project_pool_keep(obj)
+/* a project's objects are saved together, its object 0 last (project.c project_write): until that is written the store
+ * passes over what the save wrote before it, so a save cut off or failed leaves the project before, in any slot */
+#define APP_STORE_POOL_COMMIT(obj) ((obj) < OBJ_UP0 ? (obj) - ((obj) - OBJ_PROJ0) % PROJ_NOBJ : (obj))
+int project_saving(uint32_t obj);
+#define APP_STORE_POOL_SAVING(obj) project_saving(obj)
 
 /* backup and restore over USB (fm1-base's backup.c; base/tools/fm1_backup.py, base/web/backup): the user kits, the
  * eight project slots and the user presets, all or nothing. Not the instruments (they come with the firmware, in its resource
@@ -155,27 +157,25 @@ extern uint8_t proj_stage[];
  * object a job of the second core reaches, even through a pointer, none a DMA or the flash driver takes, no audio
  * buffer, none with an initial value (.cache_ram is zeroed at the start, no more). tools/cache_ram_reach.py checks it on
  * every build. app_init stops when the memory's test failed. Without ways, and on the host: plain memory
- *   2 (8,192 B)     proj 5,152, the SEL list 1,608
+ *   2 (8,192 B)     proj 5,152
  *   4 (16,384 B)    proj, the undo 9,816
- *   6 (24,576 B)    proj, the undo, the sequencer 9,192 */
+ *   6 (24,576 B)    the undo, the sequencer 9,764 (proj too would be 156 B over)
+ * The SEL list stays in the SRAM: its rows' texts are pointers the check above cannot follow */
 #define CR_PROJ
-#define CR_LIST
 #define CR_UNDO
 #define CR_SEQ
 #if !defined(PLAT_HOST) && FM1B_CACHE_RAM
 #define CR_RAM __attribute__((section(".cache_ram")))
+#if FM1B_CACHE_RAM < 6
 #undef CR_PROJ
 #define CR_PROJ CR_RAM
-#if FM1B_CACHE_RAM < 4
-#undef CR_LIST
-#define CR_LIST CR_RAM
 #else
-#undef CR_UNDO
-#define CR_UNDO CR_RAM
-#endif
-#if FM1B_CACHE_RAM >= 6
 #undef CR_SEQ
 #define CR_SEQ CR_RAM
+#endif
+#if FM1B_CACHE_RAM >= 4
+#undef CR_UNDO
+#define CR_UNDO CR_RAM
 #endif
 #endif
 int app_backup_playing(void);
@@ -193,7 +193,7 @@ void app_panic(void);                   /* silence now (before an update rewrite
 void app_ui_init(void);
 void app_frame(void);
 void app_input_only(void);
-void app_say(const char *a, const char *b);
+void app_say(text_in a, text_in b);
 #define APP_BTDEV                       /* Bluetooth MIDI devices (fm1-base lib/btdev.h): GLO's BT DEVICE list (bt.c) */
 #define APP_SPLASH                      /* the name over ten strings, still at power-on (splash.c, app.c) */
 void app_splash(void);
@@ -263,7 +263,8 @@ typedef struct {
     uint8_t wv_pat;                     /* the pattern woven in */
     uint8_t wv_rule;                    /* the rule (WEAVE_NAME) */
     uint8_t wv_plays;                   /* bit 0, PLAYS: 0 always, 1 only on the WEAVE track; bits 1-2, GROUP (pages.c
-                                         * GRP_SHIFT: 0 the engine's, 1 drums, 2 melodic); bit 3, ARP_CHORDS (the arp's KEYS).
+                                         * GRP_SHIFT: 0 the engine's, 1 drums, 2 melodic); bit 3, ARP_CHORDS (the arp's KEYS);
+                                         * bits 4-7, the arp's STEPS less 1 (slots.c arp_steps; 0: an older build's save).
                                          * Upstream's rsv[3], whose bits are the same (140b9ab, 33901c5) */
 } trk_t;
 
@@ -280,8 +281,8 @@ typedef struct {
     uint8_t groove;                     /* the project's groove type (pattern.h GR_*); each track has its amount */
     uint8_t metronome;                  /* SEQ_METRO_*: 0 off, 1 while recording, 2 on, 3 count-in only */
     uint8_t lights;                     /* 0 off, 1 keys and glow, 2 keys only */
-    uint8_t clock, send_notes, core_rsv, usb_full;   /* core_rsv: upstream's one_core, never read (local fork: always
-                                                     * both cores, app.c app_init); kept: the layout is frozen */
+    uint8_t clock, send_notes, core_rsv, usb_full;   /* usb_full: USBA_*. core_rsv: upstream's one_core, never read
+                                                     * (local fork: always both cores, app.c app_init); kept: the layout is frozen */
     uint8_t scene;                      /* the scene to start on */
     uint8_t trk_sel;                    /* the track selected */
     uint8_t rsv[10];                    /* (format 4 had 14: its last four are master[0..3] now); rsv[0] the count-in,
@@ -332,6 +333,10 @@ enum { MIX_ON, MIX_MUTE, MIX_WET };
 #define SYNC_AT 16u                     /* proj.rsv[9] / SYNC_AT (its high four bits): Setup's SYNC, SYNC_MS's index; 0 auto:
                                          * 75 ms before a Bluetooth clock (it comes that late), else 0 (LOOM 624c6806) */
 extern const int16_t SYNC_MS[16];
+/* proj.usb_full, SETTINGS' USB AUDIO: bit 0 full level, bit 1 stereo (the FM-1 a two-channel input, the mix alone). Stereo is
+ * full level too, so a build from before it (bit 0 the word on the screen, not 0 the level) reads it as full level */
+enum { USBA_FOLLOW = 0, USBA_FULL = 1, USBA_STEREO = 3 };
+#define USBA_AT(v) ((v) & 2u ? 2u : (v) & 1u)   /* its place in the row: follows volume, full level, stereo */
 #define DEV_FLAGS (AUTOSAVE_OFF | LOOP_FREE | CC_OUT_OFF | SCENES_OUT | BT_AUDIO_ON | BT_MIDI_OFF)   /* the FM-1's, not
                                          * the project's (project.c project_device_get / put) */
 
@@ -411,7 +416,8 @@ int kit_load(int slot, uint8_t *img);  /* img: KIT_IMG bytes; 0 = the slot holds
 int kit_save(int slot, const uint8_t *img);   /* 0 = saved (the presets object: the kits) */
 extern uint8_t proj_slot;               /* the slot loaded */
 
-void project_defaults(void);
+void project_blank(void);                    /* no band yet: a kit and seven pianos, for a band or a load to go on */
+void project_defaults(void);                 /* what an empty or refused slot opens as: the recipe's first band */
 uint8_t project_master_def(int m);      /* a master value as a new project has it */
 void project_device_get(void);         /* the FM-1's own settings (Setup's, the theme) noted, and put back */
 void project_device_put(void);         /* into proj: a project loaded keeps them */
@@ -420,7 +426,7 @@ uint32_t project_random_sound(int t, int role, uint32_t r);   /* T2-T8: a random
                                              * keys, fx, pluck); r, moved on */
 void kit_factory_sound(int k, uint8_t *par);   /* par (NTP): factory kit k's sound and keys (0 Loom, then gen_kits.py's) */
 int project_band_pick(uint32_t seed, int last);   /* a new project's band: one other than last (-1: none yet) */
-void project_band_apply(int b);              /* band b over project_defaults' project: T1's kit, T2..T8, the mix */
+void project_band_apply(int b);              /* band b over project_blank's project: T1's kit, T2..T8, the mix */
 int project_mem_pct(void);              /* how full the patterns' room in flash is, % (the last save or load) */
 int project_load(int slot);             /* 0 = loaded; else defaults are in place (-2: a newer container version) */
 /* the audition: a project taken from memory, with no slot (project.c) */
@@ -458,4 +464,4 @@ void ui_keys_quiet(void);                       /* app_panic: no key plays until
 void ui_clear(void);
 int ui_dirty(void);
 int ui_asking(void);                             /* a question is up (the host's expect ask) */
-void ui_say(const char *a, const char *b);
+void ui_say(text_in a, text_in b);

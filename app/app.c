@@ -2,7 +2,7 @@
 /* LOOM-8 on fm1-base: the app's unity build (compiled into fm1-base's device/unity.c after the platform, and into its
  * simulator host/plat_host.c) and the glue between fm1-base's contract (app.h) and LOOM-8's parts: its drawing
  * (gfx_loom.c), the engine (engine.c; the DSP and the sequencer in dsp/ and seq/, their own -O2 units), the project
- * (project.c), the pages (pages/pages.c, its parts beside it), the input (ui/ui.c, its parts beside it), the SysEx diagnostics (samples.c), and on the FM-1 its
+ * (project.c), the factory presets (presets.c), the pages (pages/pages.c, its parts beside it), the input (ui/ui.c, its parts beside it), the SysEx diagnostics (samples.c), and on the FM-1 its
  * platform extras (plat_loom.c: the second core, the profiler's clock, the supplies). */
 #include "instruments.h"                        /* the region's directory: instr_find, instr_ok (app_init's log, app_ui_init's
                                              * notice; instruments.c is below, in this same build) */
@@ -10,6 +10,10 @@
                                                  * hyb_instr_forget */
 #include "container.c"
 #include "instruments.c"
+#include "presets.c"
+#ifdef PLAT_HOST
+static uint8_t host_rendering;                      /* (a text asked for in it stops the simulator: names.h, pages/state.c) */
+#endif
 #include "gfx_loom.c"
 #define SP_FAST                                  /* splash.c: fastmath's cosine and exponential */
 #include "splash.c"
@@ -60,6 +64,7 @@ void loom_lights(uint32_t buttons, uint32_t keys, int glow, uint32_t dim_keys, i
 }
 
 /* ---- the contract */
+static uint8_t usb_two;                             /* SETTINGS' USB AUDIO at stereo, as last seen (usb_stereo_poll) */
 static int8_t boot_load;                            /* the start's project_load, until app_frame has said a refusal */
 void app_init(void)
 {
@@ -94,9 +99,13 @@ void app_init(void)
                                                      * project's defaults take theirs */
     boot_load = (int8_t)project_load(project_last_slot());   /* the slot used last; defaults when nothing (or another
                                                      * format) is saved. Refused: said once the screen is on (app_frame) */
+    if (boot_load == -1 && proj_slot < NPROJ)
+        band_last = 0;                              /* (nothing saved: it is on the first band, so NEW PROJECT draws another) */
     presets_load();
     engine_init(&pats, proj_par);
     project_apply();
+    usb_two = USBA_AT(proj.usb_full) == 2u;
+    plat_usb_audio_stereo(usb_two);                 /* (before USB starts: what the computer first sees) */
 #ifndef PLAT_HOST
     /* (local fork) always both cores: no project setting turns the second off. At 320 MHz there is no reason to, and
      * upstream's saved one-core choice (a debug build honoured it) left a song on one core unnoticed, 2026-11-30.
@@ -119,7 +128,13 @@ void app_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
     int wl;
     work_begin();                                   /* (the simulator's count of the block's work: host.c) */
 #endif
+#ifdef PLAT_HOST
+    host_rendering = 1;
+#endif
     engine_render(lr, n, gain_q12);
+#ifdef PLAT_HOST
+    host_rendering = 0;
+#endif
 #if defined(PLAT_HOST) && !defined(PLAT_WEB)
     wl = work_end(n);
 #endif
@@ -162,12 +177,12 @@ static void sets_quiet(void)
 }
 #endif
 static uint8_t sp_on;                               /* the pluck splash runs (below) */
-/* the big faces' letters, in the region's run B (instr_bigface; upstream LOOM 4dbbc8f1's res_load): found again at the
- * splash and by app_ui_init (a resource write runs it); without them FONT_M and FONT_L are the bold face (gfx_loom.c) */
+/* the bold face and the two big ones, in the region's run B (instr_bigface; upstream LOOM 4dbbc8f1's res_load): found
+ * again at the splash and by app_ui_init (a resource write runs it); without them S stands in (gfx_loom.c) */
 static void res_load(void)
 {
     loom_bigface(instr_bigface(LFONT_BIG_LEN));
-    presets_find();                          /* (the factory presets: the region's, or the built-in few; project.c) */
+    presets_find();                          /* (the factory presets: the region's, or the built-in few; presets.c) */
 }
 void app_ui_init(void)                       /* boot; again after an update that did not happen, a restore, a resource
                                               * write (main_fm1.c res_rx: the instruments may be there now) */
@@ -211,7 +226,7 @@ static void app_usb_port(void)
 /* what changed, said; a session's end releases the notes its keys held */
 static void usb_host_poll(void)
 {
-    static const uint16_t MSG[][2] = {{BPE_NULL, BPE_NULL}, {S_USB_MIDI_HOST, S_USE_A_POWERED_HUB}, {S_USB, S_TO_A_COMPUTER}, {S_USB_MIDI, S_CONNECTED}, {S_NO_USB_MIDI, S_ON_THAT_DEVICE}, {S_NOT_SUPPORTED, S_A_LOW_SPEED_DEVICE}, {S_USB_MIDI, S_LOST}};
+    static const name_t MSG[][2] = {{0, 0}, {N_S_USB_MIDI_HOST, N_S_USE_A_POWERED_HUB}, {N_S_USB, N_S_TO_A_COMPUTER}, {N_S_USB_MIDI, N_S_CONNECTED}, {N_S_NO_USB_MIDI, N_S_ON_THAT_DEVICE}, {N_S_NOT_SUPPORTED, N_S_A_LOW_SPEED_DEVICE}, {N_S_USB_MIDI, N_S_LOST}};
     int m = plat_usb_host_msg();
     if (!(proj.rsv[9] & USB_HOST_ON) || plat_usb_host_state() != USBH_OFF || plat_usb_alive())
         no_pc = 0;
@@ -224,16 +239,31 @@ static void usb_host_poll(void)
             engine_keys_off(t);
     if (m > USBH_MSG_NONE && m <= USBH_MSG_LOST) {
         if (m == USBH_MSG_NOMIDI || m == USBH_MSG_LOW || m == USBH_MSG_LOST)
-            say_no_bb(MSG[m][0], MSG[m][1]);
+            say_no(TXT(MSG[m][0]), TXT(MSG[m][1]));
         else
-            say_bb(MSG[m][0], MSG[m][1]);
+            say(TXT(MSG[m][0]), TXT(MSG[m][1]));
     }
+}
+/* SETTINGS' USB AUDIO at stereo: the FM-1 a two-channel input to the computer. It leaves USB for that and comes back, MIDI
+ * too, so once the knob has rested, and not while a backup streams or a restore writes (store_held; an update runs with
+ * no frames at all). A project's load keeps the FM-1's own setting (project_device_get), so it never gets here */
+#define USB_STEREO_REST_MS 600u
+static void usb_stereo_poll(void)
+{
+    static uint32_t since;
+    const uint8_t want = USBA_AT(proj.usb_full) == 2u;
+    if (want != usb_two) {
+        usb_two = want;
+        since = plat_ms();
+    } else if (!store_held && plat_ms() - since >= USB_STEREO_REST_MS)
+        plat_usb_audio_stereo(usb_two);             /* (no change: nothing; again and again, as it is refused as a host) */
 }
 static void splash_frame(void);
 void app_frame(void)
 {
     engine_pool_poll();                            /* (the pool's clear: a slice a call, never in the interrupt) */
-    plat_usb_audio_full(proj.usb_full);             /* SETTINGS' USB AUDIO: follows the knob, or full */
+    plat_usb_audio_full(proj.usb_full != USBA_FOLLOW);   /* SETTINGS' USB AUDIO: follows the knob, or full (stereo too) */
+    usb_stereo_poll();
     plat_bt_audio_full(audio_bt_full());            /* SETTINGS' BT AUDIO: follows the knob, or full */
     usb_host_poll();
     if (sp_on)
@@ -254,7 +284,7 @@ void app_input_only(void)
     else
         ui_input_only();
 }
-void app_say(const char *a, const char *b) { ui_say(a, b); }
+void app_say(text_in a, text_in b) { ui_say(a, b); }
 void app_redraw(void) { ui_redraw(); }
 int app_sysex(const uint8_t *p, uint32_t n) { return smp_frame(p, n) || set_frame(p, n); }
 
@@ -341,7 +371,7 @@ static void splash_name_frame(uint32_t t)
     uint8_t rgb[SPN_W * 3];
     if (&FONT_L != &LFONT_L || !spn_ramp(t, rgb))
         return;                                 /* still: the ink, and the screen already shows it (and without the region
-                                                 * the bold face's name, which this ink box does not fit, stays flat) */
+                                                 * the small face's name, which this ink box does not fit, stays flat) */
     cv_begin(SPN_W, SPN_H, SP_BG);
     cv_text(SPN_TX, SPN_TY, &FONT_L, APP_NAME, 0xFFFFu);
     for (int y = 0; y < SPN_H; y++)

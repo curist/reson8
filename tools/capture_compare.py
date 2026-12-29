@@ -30,7 +30,7 @@ It refuses (exit 2, with the reasons) unless what it can check holds:
          sample-rate conversion in the app, no dither (sox -D, or 32-bit float). Its frames come at its own clock,
          24 MHz / 544 = 44,117.6 Hz, under the 44.1 kHz label (usb.c: an asynchronous device, the packets' sizes
          carry the rate): recorded as they come they are the render's; resampled to another clock, none is;
-      4. the project loaded (its PROJ row, the slot song_to_unit wrote from this score) and played once from the
+      4. the project loaded (its PROJECT row, the slot song_to_unit wrote from this score) and played once from the
          start, as the host plays it: a free-running LFO's phase depends on the blocks before PLAY.
 --skip-check host|device leaves that side unchecked; the report then says so.
 
@@ -44,7 +44,8 @@ in 16-bit LSBs, a histogram), per channel group (master; tracks) and per channel
 Exit 0 sample-exact, 1 not, 2 refused or bad input. --json PATH writes the report as data.
 
 Step 3 on the unit (nothing installed: the firmware it runs, the score song_to_unit put in slot N). AUDIO TO USB,
-USB AUDIO full; in Audio MIDI Setup the FM-1's input at 44,100 Hz (its only rate). Record with SoX (Homebrew `sox`) at
+USB AUDIO full; in Audio MIDI Setup the FM-1's input at 44,100 Hz (its only rate; with USB AUDIO at
+stereo it has 48,000 too, and is resampled there). Record with SoX (Homebrew `sox`) at
 the device's own format, so nothing converts:
   sox -D -t coreaudio "<the FM-1's input name>" -r 44100 -c 10 -e signed-integer -b 16 build/cap/capture.wav
 (`sox -V3 -t coreaudio x -n` lists the input names; -D: no dither; `soxi` on the file should say 44100 Hz, 10
@@ -218,7 +219,7 @@ def preconditions(host, probe, operator_checked, skip):
                 notes.append(f"device {k} {probe[k]} over the run")
     if not operator_checked:
         why.append("--operator-checked not given: USB AUDIO full, no MIDI in, CLOCK internal, recorded directly at "
-                   "44.1 kHz without conversion, played once from its PROJ row (this tool's help)")
+                   "44.1 kHz without conversion, played once from its PROJECT row (this tool's help)")
     return why, notes
 
 

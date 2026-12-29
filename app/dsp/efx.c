@@ -19,71 +19,71 @@
 #include "qmath.h"                     /* the audio path's maths */
 #include "plat.h"                     /* plat_lock: the clear step's bookkeeping against the interrupt's marks */
 
-const char *const EFG_NAME[NEFG] = {"", "dirt", "color", "movement", "space"};
+NAMES(EFG_NAME, NEFG, "", "dirt", "color", "movement", "space");
 /* the catalog's names in the ids' order: tp_info_par's value list for a track's Insert 2 effect (synth.h TP_I2EF), which
  * is the one list of them a page, a lock's value or the store's dump can name. EFX's rows carry the same names -- a
  * table of structs cannot take its strings from another array -- so efx_test compares the two, and a rename in one place
  * that misses the other fails the suite */
-const char *const EF_NAME[NEF] = {"off", "drive", "fold", "crush", "ring", "tilt", "tape", "sampler", "lofi",
+NAMES(EF_NAME, NEF, "off", "drive", "fold", "crush", "ring", "tilt", "tape", "sampler", "lofi",
                                   "phaser", "chorus", "delay", "reverb", "tremolo", "autowah", "univibe", "juno",
-                                  "rat", "rumble", "gate"};
+                                  "rat", "rumble", "gate");
 /* the words (efx_info_t word): every knob's name once, by number, so a name is written beside its neighbours and an
  * empty knob is the same "-" in every row */
 enum { W_NONE, W_AMOUNT, W_TONE, W_BIAS, W_WHICH, W_DEPTH, W_RATIO, W_PIVOT, W_TILT, W_RATE, W_BITS, W_SMOOTH,
        W_WIDTH, W_FREQ, W_FEEDBACK, W_DECAY, W_TIME, W_REPEATS, W_FINE, W_SIZE, W_DAMP, W_TYPE, W_PAN, W_SENSE,
        W_RESO, W_VIBRATO, W_MODE, W_DISTORT, W_FILTER, W_LEVEL, W_PATTERN, W_LENGTH, W_VARY, W_SWING, W_STYLE, W_SYNC,
        W_WOBBLE, W_SMEAR, NW };
-static const char *const WORD[NW] = {"-", "amount", "tone", "bias", "bits/rate", "depth", "ratio", "pivot", "tilt",
-                                     "rate", "bits", "smooth", "width", "freq", "feedback", "decay", "time", "repeats",
-                                     "fine", "size", "damp", "type", "pan", "sense", "reso", "vibrato", "mode",
-                                     "distort", "filter", "level", "pattern", "length", "vary", "swing", "style",
-                                     "sync", "wobble", "smear"};
+static const name_t WORD[NW] = {NM_NONE, NM(amount), NM(tone), NM(bias), NM(bits_rate), NM(depth), NM(ratio), NM(pivot), NM(tilt),
+                                     NM(rate), NM(bits), NM(smooth), NM(width), NM(frequency), NM(feedback), NM(decay), NM(time), NM(repeats),
+                                     NM(fine), NM(size), NM(damp), NM(type), NM(pan), NM(sense), NM(reso), NM(vibrato), NM(mode),
+                                     NM(distort), NM(filter), NM(level), NM(pattern), NM(length), NM(vary), NM(swing), NM(style),
+                                     NM(sync), NM(wobble), NM(smear)};
 #define KN(a, b, c) {W_##a, W_##b, W_##c
 #define XS(a, b, c, d) W_##a, W_##b, W_##c, W_##d}
 const efx_info_t EFX[NEF] = {
-    {"off", EFG_NONE, 0, KN(NONE, NONE, NONE), XS(NONE, NONE, NONE, NONE), {0, 0, 0}, {EK_NN, EK_NN, EK_NN},
+    {NM(off), EFG_NONE, 0, KN(NONE, NONE, NONE), XS(NONE, NONE, NONE, NONE), {0, 0, 0}, {EK_NN, EK_NN, EK_NN},
      {0, 0, 0, 0}, 0, 0},
-    {"drive", EFG_DIRT, 0, KN(AMOUNT, TONE, NONE), XS(NONE, NONE, NONE, NONE), {64, 64, 0}, {EK_PCT, EK_BIP, EK_NN},
+    {NM(drive), EFG_DIRT, 0, KN(AMOUNT, TONE, NONE), XS(NONE, NONE, NONE, NONE), {64, 64, 0}, {EK_PCT, EK_BIP, EK_NN},
      {0, 0, 0, 0}, 0, 0},
-    {"fold", EFG_DIRT, 0, KN(AMOUNT, BIAS, NONE), XS(NONE, NONE, NONE, NONE), {64, 64, 0}, {EK_PCT, EK_BIP, EK_NN},
+    {NM(fold), EFG_DIRT, 0, KN(AMOUNT, BIAS, NONE), XS(NONE, NONE, NONE, NONE), {64, 64, 0}, {EK_PCT, EK_BIP, EK_NN},
      {0, 0, 0, 0}, 0, 0},
-    {"crush", EFG_DIRT, 0, KN(AMOUNT, WHICH, NONE), XS(NONE, NONE, NONE, NONE), {64, 64, 0}, {EK_PCT, EK_BIP, EK_NN},
+    {NM(crush), EFG_DIRT, 0, KN(AMOUNT, WHICH, NONE), XS(NONE, NONE, NONE, NONE), {64, 64, 0}, {EK_PCT, EK_BIP, EK_NN},
      {0, 0, 0, 0}, 0, 0},
-    {"ring", EFG_DIRT, 1, KN(DEPTH, RATIO, NONE), XS(NONE, NONE, NONE, NONE), {64, 64, 0}, {EK_PCT, EK_RATIO, EK_NN},
+    {NM(ring), EFG_DIRT, 1, KN(DEPTH, RATIO, NONE), XS(NONE, NONE, NONE, NONE), {64, 64, 0}, {EK_PCT, EK_RATIO, EK_NN},
      {0, 0, 0, 0}, 0, 0},
-    {"tilt", EFG_COLOR, 0, KN(PIVOT, TILT, NONE), XS(NONE, NONE, NONE, NONE), {64, 64, 0}, {EK_NN, EK_BIP, EK_NN},
+    {NM(tilt), EFG_COLOR, 0, KN(PIVOT, TILT, NONE), XS(NONE, NONE, NONE, NONE), {64, 64, 0}, {EK_NN, EK_BIP, EK_NN},
      {0, 0, 0, 0}, 0, 0},
-    {"tape", EFG_COLOR, 1, KN(AMOUNT, TONE, NONE), XS(NONE, NONE, NONE, NONE), {64, 64, 0}, {EK_PCT, EK_NN, EK_NN},
+    {NM(tape), EFG_COLOR, 1, KN(AMOUNT, TONE, NONE), XS(NONE, NONE, NONE, NONE), {64, 64, 0}, {EK_PCT, EK_NN, EK_NN},
      {0, 0, 0, 0}, 0, 0},
-    {"sampler", EFG_COLOR, 0, KN(AMOUNT, TONE, NONE), XS(NONE, NONE, NONE, NONE), {64, 64, 0}, {EK_PCT, EK_NN, EK_NN},
+    {NM(sampler), EFG_COLOR, 0, KN(AMOUNT, TONE, NONE), XS(NONE, NONE, NONE, NONE), {64, 64, 0}, {EK_PCT, EK_NN, EK_NN},
      {0, 0, 0, 0}, 0, 0},
-    {"lofi", EFG_COLOR, 0, KN(RATE, BITS, SMOOTH), XS(WIDTH, NONE, NONE, NONE), {80, 80, 64}, {EK_NN, EK_NN, EK_PCT},
+    {NM(lofi), EFG_COLOR, 0, KN(RATE, BITS, SMOOTH), XS(WIDTH, NONE, NONE, NONE), {80, 80, 64}, {EK_NN, EK_NN, EK_PCT},
      {40, 0, 0, 0}, 0, 0},
-    {"phaser", EFG_MOVE, 0, KN(FREQ, DEPTH, RATE), XS(FEEDBACK, STYLE, SYNC, NONE), {50, 90, 50},
+    {NM(phaser), EFG_MOVE, 0, KN(FREQ, DEPTH, RATE), XS(FEEDBACK, STYLE, SYNC, NONE), {50, 90, 50},
      {EK_NN, EK_PCT, EK_NN}, {80, 0, 0, 0}, 0, 0},   /* (STYLE: the allpass phaser 0, jet 1, deep 2; SYNC: off, 1, 2, 4,
                                                       * 8 bars -- upstream's, 4734f38f efx.c) */
-    {"chorus", EFG_MOVE, 0, KN(RATE, DEPTH, FEEDBACK), XS(WIDTH, NONE, NONE, NONE), {50, 86, 20},
+    {NM(chorus), EFG_MOVE, 0, KN(RATE, DEPTH, FEEDBACK), XS(WIDTH, NONE, NONE, NONE), {50, 86, 20},
      {EK_NN, EK_PCT, EK_PCT}, {127, 0, 0, 0}, 0, 0},
-    {"delay", EFG_SPACE, 0, KN(TIME, REPEATS, TONE), XS(FINE, WIDTH, WOBBLE, SMEAR), {83, 56, 64},
+    {NM(delay), EFG_SPACE, 0, KN(TIME, REPEATS, TONE), XS(FINE, WIDTH, WOBBLE, SMEAR), {83, 56, 64},
      {EK_DIV, EK_NN, EK_NN}, {64, 127, 0, 0}, 0, 0},   /* (upstream's extras, LOOM eb136ead / ae8dc299: fine, width,
                                                          * wobble, smear) */
-    {"reverb", EFG_SPACE, 0, KN(SIZE, DECAY, TONE), XS(TYPE, DAMP, NONE, NONE), {64, 64, 56},
+    {NM(reverb), EFG_SPACE, 0, KN(SIZE, DECAY, TONE), XS(TYPE, DAMP, NONE, NONE), {64, 64, 56},
      {EK_NN, EK_NN, EK_BIP}, {RV_LUSH_S, 48, 0, 0}, 0, 0},   /* (lush S at its defaults: a reverb picked, LOOM e1bbf4ea;
                                                               * the plate's until 2026-12-18, 100 40 44, damp 72) */
-    {"tremolo", EFG_MOVE, 0, KN(RATE, DEPTH, PAN), XS(NONE, NONE, NONE, NONE), {4, 80, 0}, {EK_SYNC, EK_PCT, EK_PCT},
+    {NM(tremolo), EFG_MOVE, 0, KN(RATE, DEPTH, PAN), XS(NONE, NONE, NONE, NONE), {4, 80, 0}, {EK_SYNC, EK_PCT, EK_PCT},
      {0, 0, 0, 0}, 0, 0},                    /* (upstream's, 6bcf91c efx.c:49: the rate a division of the tempo or Hz) */
-    {"autowah", EFG_MOVE, 0, KN(SENSE, RESO, DECAY), XS(NONE, NONE, NONE, NONE), {80, 70, 50}, {EK_NN, EK_NN, EK_NN},
+    {NM(autowah), EFG_MOVE, 0, KN(SENSE, RESO, DECAY), XS(NONE, NONE, NONE, NONE), {80, 70, 50}, {EK_NN, EK_NN, EK_NN},
      {0, 0, 0, 0}, 0, 0},                    /* (upstream's, 6bcf91c efx.c:59) */
-    {"univibe", EFG_MOVE, 0, KN(RATE, DEPTH, VIBRATO), XS(NONE, NONE, NONE, NONE), {70, 90, 0},
+    {NM(univibe), EFG_MOVE, 0, KN(RATE, DEPTH, VIBRATO), XS(NONE, NONE, NONE, NONE), {70, 90, 0},
      {EK_SYNC, EK_PCT, EK_PCT}, {0, 0, 0, 0}, 0, 0},   /* (upstream's, 6bcf91c efx.c:53: the rate as tremolo's) */
-    {"juno", EFG_MOVE, 0, KN(MODE, TONE, NONE), XS(NONE, NONE, NONE, NONE), {0, 70, 0}, {EK_LIST, EK_NN, EK_NN},
+    {NM(juno), EFG_MOVE, 0, KN(MODE, TONE, NONE), XS(NONE, NONE, NONE, NONE), {0, 70, 0}, {EK_LIST, EK_NN, EK_NN},
      {0, 0, 0, 0}, 0, 0},                    /* (upstream's, 6bcf91c efx.c:57: its mode a list, I, II, I+II) */
-    {"rat", EFG_DIRT, 0, KN(DISTORT, FILTER, LEVEL), XS(NONE, NONE, NONE, NONE), {70, 50, 80}, {EK_NN, EK_NN, EK_NN},
+    {NM(rat), EFG_DIRT, 0, KN(DISTORT, FILTER, LEVEL), XS(NONE, NONE, NONE, NONE), {70, 50, 80}, {EK_NN, EK_NN, EK_NN},
      {0, 0, 0, 0}, 0, 0},                    /* (upstream's, 6bcf91c efx.c:33) */
-    {"rumble", EFG_SPACE, 0, KN(DECAY, TONE, NONE), XS(NONE, NONE, NONE, NONE), {55, 80, 0}, {EK_NN, EK_NN, EK_NN},
+    {NM(rumble), EFG_SPACE, 0, KN(DECAY, TONE, NONE), XS(NONE, NONE, NONE, NONE), {55, 80, 0}, {EK_NN, EK_NN, EK_NN},
      {0, 0, 0, 0}, 1, 1},                    /* (upstream's, 6bcf91c efx.c:63; the one row that hears a kit's kicks
                                               * -- upstream's ad7e73d -- and whose kernel says whether it rings) */
-    {"gate", EFG_MOVE, 0, KN(PATTERN, RATE, LENGTH), XS(VARY, SMOOTH, SWING, NONE), {1, 45, 114},
+    {NM(gate), EFG_MOVE, 0, KN(PATTERN, RATE, LENGTH), XS(VARY, SMOOTH, SWING, NONE), {1, 45, 114},
      {EK_LIST, EK_DIV, EK_PCT}, {0, 19, 0, 0}, 0, 0},   /* (upstream's, 7c312d88 efx.c:73: trance, 1/16, 90 % open;
                                                          * 1 ms) */
 };
@@ -107,46 +107,44 @@ void efx_song_set(float six, float inc)
     efx_song = six;
     efx_song_inc = inc;
 }
-const char *efx_list_name(int ef, int k, int v)   /* (upstream's, d3c06339 efx.c:103-108: juno's modes, the byte modulo
+text_t efx_list_name(int ef, int k, int v)   /* (upstream's, d3c06339 efx.c:103-108: juno's modes, the byte modulo
                                                     * 3 as its kernel reads it; the gate's patterns) */
 {
-    static const char *const JUNO_MODE[3] = {"I", "II", "I+II"};
+    NAMES_H(JUNO_MODE, 3, "I", "II", "I+II");
     if (ef == EF_GATE && k == 0)                  /* (a byte past the list -- a store's, a lock's, MOD's -- reads "all", as
                                                    * efx_gate_levels plays it: upstream names v % EFX_NGATE, which is not
                                                    * what sounds. A page prints what sounds: spec §2) */
-        return EFX_GATE_N[v < 0 || v >= EFX_NGATE ? 0 : v];
-    return ef == EF_JUNO && k == 0 ? JUNO_MODE[(v < 0 ? 0 : v) % 3] : "";
+        return nm_at(EFX_GATE_N, v < 0 || v >= EFX_NGATE ? 0u : (uint32_t)v);
+    return ef == EF_JUNO && k == 0 ? nm_at(JUNO_MODE, (uint32_t)(v < 0 ? 0 : v) % 3u) : TXT(NM_BLANK);
 }
 /* (a byte past either list -- a store's, an aux track's unchecked bytes, a lock made before the effect was the phaser, the
  * master's MS_CX2/CX3 at master_max's 127 -- is named as it plays: STYLE above 2 the allpass phaser, phaser_mode's rule;
  * SYNC above 4 8 bars, the dispatch's clamp. Upstream names v through its tp_info_t's hi, which a stored byte can pass) */
-const char *efx_extra_name(int ef, int x, int v)
+text_t efx_extra_name(int ef, int x, int v)
 {
-    static const char *const PH_STYLE_N[3] = {"phaser", "jet", "deep"};   /* (upstream's, 4734f38f synth.c) */
-    static const char *const PH_SYNC_N[5] = {"off", "1 bar", "2 bars", "4 bars", "8 bars"};
-    if (ef != EF_PHASER)
+    NAMES_H(PH_STYLE_N, 3, "phaser", "jet", "deep");   /* (upstream's, 4734f38f synth.c) */
+    NAMES_H(PH_SYNC_N, 5, "off", "1 bar", "2 bars", "4 bars", "8 bars");
+    if (!efx_extra_named(ef, x))
         return 0;
     if (x == 1)
-        return PH_STYLE_N[v > 0 && v <= 2 ? v : 0];
-    if (x == 2)
-        return PH_SYNC_N[v < 0 ? 0 : v > 4 ? 4 : v];
-    return 0;
+        return nm_at(PH_STYLE_N, v > 0 && v <= 2 ? (uint32_t)v : 0u);
+    return nm_at(PH_SYNC_N, v < 0 ? 0u : v > 4 ? 4u : (uint32_t)v);
 }
 int efx_extra_top(int ef, int x)
 {
     return ef == EF_PHASER && x == 1 ? 2 : ef == EF_PHASER && x == 2 ? 4 : 127;
 }
-const char *efx_knob_name(int ef, int k)
+text_t efx_knob_name(int ef, int k)
 {
     const int w = ef >= 0 && ef < NEF && k >= 0 && k < 7 ? EFX[ef].word[k] : W_NONE;
-    return k >= 3 && w == W_NONE ? 0 : WORD[w];        /* (an absent extra has no name: not "-", nothing at all) */
+    return k >= 3 && w == W_NONE ? 0 : TXT(WORD[w]);       /* (an absent extra has no name: not "-", nothing at all) */
 }
-const char *efx_knob_word(int ef, int mode, int k)
+text_t efx_knob_word(int ef, int mode, int k)
 {
     if (ef == EF_REVERB && mode == RV_PLATE && k == 1)
-        return "motion";                               /* (the plate's second knob: fx_knob_name's, fx.c) */
+        return T(motion);                              /* (the plate's second knob: fx_knob_name's, fx.c) */
     if (ef == EF_REVERB && mode == RV_SHIMMER && k == 4)
-        return "shimmer";                              /* (its damping fixed: the octaves fed back; upstream's, LOOM
+        return T(shimmer);                             /* (its damping fixed: the octaves fed back; upstream's, LOOM
                                                         * a93e5aa5 efx_knob_word) */
     return efx_knob_name(ef, k);
 }
@@ -332,11 +330,13 @@ static efx_mask_t efx_trk_used;               /* the track slots' runs (the send
  * into it the last step got */
 static efx_mask_t efx_fresh;
 static int efx_clr_b, efx_clr_off;
-/* the fresh map's version: every mark (a grant's, a reset's -- both the interrupt's) moves it on, so the clear step can
+/* the fresh map's version: every mark (a grant's, a reset's, a packing's -- all the interrupt's) moves it on, so the clear step can
  * tell that the map moved under it. volatile: the interrupt writes it and the main loop reads it, and a read the
  * optimiser elides (nothing in the step writes it, so it could) is the guard gone -- the built image's compare is
  * checked, and an elided one is a finding */
 static volatile uint16_t efx_marks;
+/* this block's packing (efx_place): 0 none yet, 1 done, 2 done and a further ask waits for the next block's */
+static uint8_t efx_pack;
 #ifdef PLAT_HOST
 HOST_INSTR void (*efx_host_clear_hook)(void); /* (the host's: a call inside a clear step, where an interrupt's reset
                                                * would land -- efx_test's; the firmware has no seam) */
@@ -435,21 +435,23 @@ int efx_clear_step(void)
     }
     if (b != c0)                                  /* (a new block: its slice starts at its own start) */
         off = 0;
-    for (i = 0; i < EFX_CLEAR_N; i++)
-        efx_pool[b * EFX_INS_N + off + i] = 0;
 #ifdef PLAT_HOST
-    efx_host_clear_steps++;
     if (efx_host_clear_hook)
         efx_host_clear_hook();
 #endif
-    /* the bookkeeping, indivisible: the version's second read, the cursor, the block's bit and the count are one
-     * update, so no writer of the map (a grant's mark, a reset's marks and its cursor) can land between them. If the
-     * map moved anyway -- a mark or a reset while this step zeroed -- the slice is not the block the cursor is on (a
-     * reset put it at the start) and the block is not this step's to retire: it starts over and leaves that block
-     * stale. The lock is the map's, not the step's. */
+    /* the slice and its bookkeeping, indivisible: the version's second read, the zeros, the cursor, the block's bit and
+     * the count are one update, so no writer of the map (a grant's mark, a reset's, a run moved: pool_pack) can land
+     * between them. The version is read before the zeros are written: a run the interrupt moved may play from the very
+     * block this step picked. If the map moved since the scan, nothing is written and the step starts over. The lock
+     * holds the interrupt off for 64 int16 at most, never for the scan. */
     lock = efx_lock();
-    if (mark == efx_marks) {                      /* (the map as the step scanned it: nothing was given back or
+    if (mark == efx_marks) {                      /* (the map as the step scanned it: nothing was given back, moved or
                                                    * marked stale since) */
+#ifdef PLAT_HOST
+        efx_host_clear_steps++;
+#endif
+        for (i = 0; i < EFX_CLEAR_N; i++)
+            efx_pool[b * EFX_INS_N + off + i] = 0;
         off += EFX_CLEAR_N;
         if (off >= EFX_INS_N) {                   /* (a block is zero: it is no longer stale) */
             efx_fresh.w[b >> 5] &= ~(1u << (b & 31));
@@ -512,13 +514,15 @@ struct efx_slot {
                                        * worth; a grown line: four; the guard's step: ~441) -- frames, not calls, so a
                                        * block rendered in pieces fades for as long as a whole one */
     uint16_t fade_b;                  /* how many frames it fades over in all (the fade's origin is this less `fade`;
-                                       * a refused grow's dry ramp keeps its frames here: slot_unhold) */
+                                       * the dry's ramp back to whole keeps its frames here: slot_unhold) */
     uint8_t ran;                      /* it rendered in the block just gone (efx_slot_forget clears it, the engine each
                                        * block): the ladder's last level waits for the block that owes nothing */
     uint8_t grow;                     /* 0: no grow; 1: a delay's line is growing (the dry held at its mix's share after
-                                       * it, and the effect back at its mix, efx.h), till it starts again; 2: the pool
-                                       * refused the wider run, and the dry is on its one-block ramp back to whole
-                                       * (fade/fade_b are the ramp's frames: slot_unhold) */
+                                       * it, and the effect back at its mix, efx.h), till it starts again; 2: another
+                                       * effect was picked meanwhile and refused, and the dry is on its one-block ramp
+                                       * back to whole (fade/fade_b are the ramp's frames: slot_unhold); 3: the pool has
+                                       * no room for the line a delay's page asks for, so it plays on at `to` and `bpm`
+                                       * (delay_keep), or starts again there (slot_claim). Odd: a delay's line is held */
     uint8_t kern;                     /* 1: the run's head holds this slot's kernel states (slot_start laid them out);
                                        * 0: the run is new and its head is not read (efx_slot_clear's gate) */
     uint8_t shed;                     /* the guard's ladder holds it dry (efx_slot_shed): its mix heads for none and its
@@ -529,6 +533,8 @@ struct efx_slot {
     uint16_t gen;                     /* the pool's generation its run was given in (a reset gives the marks away) */
     float g[2];                       /* the character's amount and tone as they glide, or the delay's time and fine
                                        * (the mix is `mix`): the two the kernels cannot take as a step */
+    float bpm;                        /* the tempo the kernel's time is at: efx_bpm, or while grow is 3 the last its line
+                                       * held the time at */
     uint8_t gv[2];                    /* the delay's time and fine as last given to the kernel */
     uint8_t urow;                     /* 1: a row last used `u` (its in), 0: the character (its ch) or nothing --
                                        * slot_start's question, so a character after a row starts on a zeroed ch */
@@ -538,7 +544,9 @@ struct efx_slot {
     float fmix;                       /* the mix when the fade began (a fade is this to 0, a straight line) */
     int16_t *mem, *rmem;              /* the run it holds, and the one the runner has taken (its head: the kernels'
                                        * states, efx.h EFX_ST_N; the lines start past them) */
-    int at, nb;                       /* the run's first block and its blocks */
+    uint8_t at, nb;                   /* the run's first block and its blocks (EFX_MAX at most) */
+    uint8_t to[2];                    /* the time and fine a delay turns to: its page's, or while grow is 3 the last its
+                                       * line held */
     union {                           /* one effect runs at a time (a change fades the old one out before the new
                                        * one starts), so the two never hold state at once */
         chbus_t ch;                   /* the character's seven */
@@ -547,8 +555,10 @@ struct efx_slot {
     uint8_t par[TP_CMIX + 1];         /* char_bus's par: TP_CTYPE .. TP_CMIX (the stage's type, amount, tone, mix) */
     uint8_t hp, lp;                   /* the place's own high-pass and low-pass (efx_slot_filter) */
     uint8_t filt;                     /* 1: it has one; a slot that was never told is flat (no filter at all) */
-    uint8_t wiped;                    /* 1: the run it holds was granted (and so cleared by the pool) since its effect
-                                       * last started: a lush-family reverb starting on it plays at once (fx_fresh) */
+    uint8_t nowob;                    /* while grow is 3: 1, its line has no room for WOBBLE, and the kernel is given none */
+    uint8_t wiped;                    /* 1: the run it holds was granted, or marked to clear again, since its effect
+                                       * last started: a lush-family reverb starting on it plays at once (fx_fresh), and a
+                                       * delay kept on it needs no other clear (slot_claim) */
     float fk[2];                      /* the place's filter page: its one-poles' coefficients (one page, both sides) */
     float fs[4];                      /* and their states: the high-pass' then the low-pass' of a side, then the
                                        * other's (the character's seven run on the bus pair, not through a kernel) */
@@ -557,6 +567,7 @@ _Static_assert(sizeof(efx_ins_st_t) <= sizeof(chbus_t), "a row's state is no lar
                "costs the slot nothing");
 _Static_assert(sizeof(efx_ins_st_t) == 19 * 4, "a row's state is 19 words, each its own (efx_ins.h)");
 _Static_assert(__builtin_offsetof(struct efx_slot, told) == EFX_SLOT_TOLD, "efx.h efx_slot_told reads it there");
+_Static_assert(EFX_MAX <= 255u, "a run's place and its blocks are bytes");
 _Static_assert(sizeof(struct efx_slot) <= EFX_SLOT_BYTES, "a slot, its union included, does not fit EFX_SLOT_BYTES");
 _Static_assert(sizeof(struct efx_slot) < FXSLOT_BYTES, "a slot keeps its numbers: its states and lines are its run's");
 static fxslot_t *kern(const efx_slot_t *s)        /* the kernels' states, at the head of the run the slot holds */
@@ -638,10 +649,14 @@ static int smear_short(const efx_slot_t *s)
 {
     return s->ef == EF_DELAY && s->xt[3] > 0 && !s->dsm;
 }
-static __attribute__((noinline)) void slot_smear_room(efx_slot_t *s)   /* (the room past a delay's two lines, after a grant: fx.c's smear; one copy for its two callers) */
+/* the kernels' states told where their lines are in the run (every pointer they keep is made here), for effect ef: a
+ * delay's smear room too, past its two lines. The same run gives the same lengths, so a run that moved goes on as it was */
+static __attribute__((noinline)) void slot_lines(efx_slot_t *s, int ef)
 {
-    const int32_t used = EFX_ST_N + 2 * slot_dl(s);
-    fx_smear_room(kern(s), s->mem + used, s->nb * EFX_INS_N - used);
+    const int32_t dl = slot_dl(s), used = EFX_ST_N + 2 * dl;
+    fx_grant(kern(s), s->mem + EFX_ST_N, dl, slot_rvn(s));
+    if (ef == EF_DELAY)
+        fx_smear_room(kern(s), s->mem + used, s->nb * EFX_INS_N - used);
 }
 /* another effect: its extras are its own. The pair filter's *states* are not reset here: the effect that is playing
  * fades out from where it was, on the states its filter had, and zeroing them would pass a settled high-pass' input
@@ -753,7 +768,7 @@ void efx_slot_clear(efx_slot_t *s)
     for (i = 0; i < 4; i++)
         s->fs[i] = 0.0f;                      /* (the pair filter's states too) */
     s->grow = 0;
-    s->fade = s->fade_b = 0;                  /* (a refused grow's dry ramp is no longer this slot's: grow 0) */
+    s->fade = s->fade_b = 0;                  /* (the dry's ramp back to whole is no longer this slot's: grow 0) */
 }
 void efx_slot_want(efx_slot_t *s, int ef, int mode)
 {
@@ -828,7 +843,7 @@ int efx_slot_rings(const efx_slot_t *s)
 static int slot_starts(const efx_slot_t *s)
 {
     const int need = efx_slot_need(s, s->place);
-    return s->ef != EF_OFF && need <= s->nb && !(need > 0 && efx_meets(&efx_fresh, s->at, s->nb));
+    return s->ef != EF_OFF && (need <= s->nb || (s->grow == 3 && s->ef == EF_DELAY)) && !(need > 0 && efx_meets(&efx_fresh, s->at, s->nb));
 }
 int efx_slot_lags(const efx_slot_t *s)            /* (the effect this block works, from the slot's own record of it:
                                                    * the one running, or the one about to start. A slot waiting for
@@ -923,9 +938,25 @@ int efx_slot_dry(const efx_slot_t *s)
      * track fell silent, one the pool refused, one that never had a stage -- and one still ramping did render) */
     return s->shed && !s->ran;
 }
-int efx_slot_held(const efx_slot_t *s)            /* (an off effect, and the character's seven, ask for none) */
+/* the pool has room for what the slot's page asks for: its free blocks in all and the slot's own, efx_slot_fits' rule. The
+ * render asks it too, on either core: the masks change in efx_place, at the block's start, and after it only by a run
+ * given back (efx_slot_free), so an answer from before one is a block late at most */
+static __attribute__((noinline)) int slot_room(const efx_slot_t *s)
 {
-    return efx_slot_need(s, s->place) <= s->nb;
+    return efx_slot_need(s, s->place) <= efx_free_blocks() + s->nb;
+}
+int efx_slot_held(const efx_slot_t *s)            /* (what waits for a fade or a claim with the room there is not refused; a
+                                                   * delay with a run plays on it whatever its page asks for) */
+{
+    return slot_room(s) || (s->ef == EF_DELAY && s->got_ef == EF_DELAY);
+}
+int efx_slot_time(const efx_slot_t *s, int v)
+{
+    if (s->got_ef != EF_DELAY || s->knob[0] != v || slot_room(s))
+        return -1;
+    if (s->bpm != efx_bpm)
+        return 128 + (int)((fx_delay_line(s->to[0], s->to[1], s->bpm) * 20 + 220) / 441);   /* (slots at 22.05 kHz) */
+    return fx_delay_div(s->to[0]) | fx_delay_halves(s->to[0], s->to[1], s->bpm) << 4;
 }
 /* the ask an effect makes at the catalog's defaults (a page's PRESETS and its list lay those down, so the question a
  * row asks is the run a pick would ask for): a delay's time and fine are its defaults' -- the only id whose ask is a
@@ -938,28 +969,19 @@ static int ask_defaults(int ef, int mode, int place)
     }
     return efx_need(ef, mode, place);
 }
-int efx_free_blocks(void)                          /* (the pool's blocks no place holds: the record's free share, and
-                                                    * a page's question in numbers -- the host's expect poolfree) */
+/* the pool's blocks no place holds: what an ask is held against, and the host's expect poolfree */
+__attribute__((noinline)) int efx_free_blocks(void)
 {
-    efx_mask_t m = efx_send_used;
-    int w, b, n = 0;
+    int w, n = efx_nb;
     for (w = 0; w < EFX_MW; w++)
-        m.w[w] |= efx_trk_used.w[w];
-    for (b = 0; b < efx_nb; b++)
-        n += !(m.w[b >> 5] >> (b & 31) & 1u);
+        n -= __builtin_popcount(efx_send_used.w[w] | efx_trk_used.w[w]);
     return n;
 }
 int efx_slot_fits(const efx_slot_t *s, int ef, int mode, int place)
 {
-    efx_mask_t m = efx_send_used;
-    int w;
-    for (w = 0; w < EFX_MW; w++)
-        m.w[w] |= efx_trk_used.w[w];
-    if (s && s->nb > 0 && s->gen == efx_gen)      /* (the run it holds: this ask's to take again, as efx_slot_alloc gives
-                                                   * its own back before it fits) */
-        for (w = 0; w < EFX_MW; w++)
-            m.w[w] &= ~efx_word(w, s->at, s->nb);
-    return efx_fit(&m, ask_defaults(ef, mode, place)) >= 0;
+    /* (the free blocks in all: efx_place packs the pool where they are not in a row. The run it holds is this ask's to take
+     * again, as the claim gives its own back before it fits) */
+    return ask_defaults(ef, mode, place) <= efx_free_blocks() + (s && s->nb > 0 && s->gen == efx_gen ? s->nb : 0);
 }
 #ifdef PLAT_HOST
 const int16_t *efx_host_run(const efx_slot_t *s)
@@ -996,14 +1018,16 @@ static inline int slot_settled(const efx_slot_t *s, int place)
         return s->nb <= 0 || s->gen == efx_gen;
     return s->ef == EF_OFF && s->nb <= 0 && s->place == place && !(s->fade | s->ran | s->shed_f | s->kern);
 }
+static void slot_claim(efx_slot_t *s, int place, efx_slot_t *const *by, int n);
 void efx_place(efx_slot_t *const *by_place, int n)
 {
     int p;
+    efx_pack = 0;
     for (p = 0; p < n; p++)
         if (by_place[p]) {                        /* (a place with no slot) */
             const int ask = place_ask(p);     /* (the place's own ask, never a caller's) */
             if (!slot_settled(by_place[p], ask))
-                efx_slot_alloc(by_place[p], ask);
+                slot_claim(by_place[p], ask, by_place, n);
         }
 }
 static efx_mask_t *slot_used(efx_slot_t *s)       /* the mask its run is marked in */
@@ -1037,8 +1061,8 @@ static void slot_give(efx_slot_t *s)
     s->nb = 0;
     s->got_ef = s->got_mm = -1;
     s->run_ef = EF_OFF;                           /* (nothing runs on memory that is not its own) */
-    if (s->grow != 2)                             /* (a refused grow's dry ramp is not the run's: its frames outlive
-                                                   * the give -- efx_slot_alloc gives the old run back each block) */
+    if (s->grow != 2)                             /* (the dry's ramp back to whole is not the run's: its frames outlive
+                                                   * the give -- slot_claim gives a refused slot's run back each block) */
         s->fade = 0;
     s->shed_f = 0;
     s->ran = 0;
@@ -1048,7 +1072,7 @@ static void slot_give(efx_slot_t *s)
  * play from nor to unmark (slot_give's generation check), and a fade cannot finish on it */
 static void slot_revoke(efx_slot_t *s)
 {
-    s->grow = 0;                                  /* (before the give: it keeps a refused grow's ramp's frames) */
+    s->grow = 0;                                  /* (before the give: it keeps the ramp's frames) */
     slot_give(s);
 }
 void efx_slot_free(efx_slot_t *s)
@@ -1056,9 +1080,61 @@ void efx_slot_free(efx_slot_t *s)
     s->grow = 0;
     slot_give(s);
 }
-void efx_slot_alloc(efx_slot_t *s, int place)
+/* a run slid down to block `to`, over free blocks and its own: its bytes, its marks and every pointer into it (the slot's
+ * and, where its head holds them, its kernel's), so what plays from it plays on. A block still stale is not copied: it is
+ * stale where it goes */
+static void run_move(efx_slot_t *s, int to)
 {
-    int need, at, w;
+    int16_t *const d = efx_pool + to * EFX_INS_N;
+    int b;
+    slot_unmark(s);
+    for (b = 0; b < s->nb; b++) {                 /* (upwards: a block is read before the run's next ones land on it) */
+        const uint32_t bit = 1u << ((to + b) & 31);
+        if (fresh_at(s->at + b)) {
+            efx_fresh.w[(to + b) >> 5] |= bit;
+        } else {
+            efx_fresh.w[(to + b) >> 5] &= ~bit;
+            __builtin_memcpy(d + b * EFX_INS_N, s->mem + b * EFX_INS_N, EFX_BLOCK);
+        }
+    }
+    s->at = (uint8_t)to;
+    s->mem = d;
+    if (s->rmem)                                  /* (0: the runner has not taken it yet, and still has to) */
+        s->rmem = s->mem;
+    efx_mark(slot_used(s), to, s->nb);
+    if (s->kern)
+        slot_lines(s, s->run_ef);                 /* (the effect running: one fading out goes on with its smear) */
+}
+/* the pool packed from the bottom until `need` blocks are free in a row -> the first of them. by, n: the places' slots.
+ * Called in efx_place alone, where neither core renders. What it costs is the bytes it moves: at most every held block
+ * once, and efx_place packs once a block */
+static int pool_pack(efx_slot_t *const *by, int n, int need)
+{
+    int at = 0;
+    efx_marks++;                                  /* (a clear step in flight writes nothing: efx_clear_step) */
+    efx_clr_b = efx_clr_off = 0;                  /* (the cursor's block may be another's now: none is part cleared) */
+    for (;;) {
+        efx_slot_t *s = 0;                        /* (the lowest run from at up) */
+        int p;
+        for (p = 0; p < n; p++) {
+            efx_slot_t *q = by[p];
+            if (q && q->nb > 0 && q->gen == efx_gen && q->at >= at && (!s || q->at < s->at))
+                s = q;
+        }
+        if ((s ? s->at : efx_nb) - at >= need)
+            return at;
+        if (!s)
+            return -1;
+        if (s->at > at)
+            run_move(s, at);
+        at = s->at + s->nb;
+    }
+}
+/* a slot's claim: the run its effect asks for, or the one it holds. by, n: the places whose runs may be moved for it (0:
+ * none, efx_slot_alloc's) */
+static void slot_claim(efx_slot_t *s, int place, efx_slot_t *const *by, int n)
+{
+    int need, at, w, grows, pack;
     if (s->run_ef != EF_OFF && (s->nb <= 0 || s->gen == efx_gen))
         return;                                   /* (a running effect keeps its run till it has faded: efx_slot_run) */
     need = efx_slot_need(s, place);
@@ -1074,25 +1150,53 @@ void efx_slot_alloc(efx_slot_t *s, int place)
                                                    * clear that comes with a wider one waits with it, so no block
                                                    * goes stale under a place that is not running) */
         return;
-    if (s->nb > 0 && s->gen == efx_gen && need > 0 && need <= s->nb && s->got_ef == s->ef && !smear_short(s) &&
-        mem_class(s->ef, s->got_mm) == mem_class(s->ef, s->mode) &&
-        efx_meets(slot_used(s), s->at, s->nb))
+    grows = s->grow == 1 && s->ef == EF_DELAY && s->got_ef == EF_DELAY && s->gen == efx_gen;
+    if (grows && !slot_room(s))                   /* the blocks its fade was for are another's: it starts again on the run it
+                                                   * has, at the time that held (delay_keep) */
+        s->grow = 3;
+    if (s->nb > 0 && s->gen == efx_gen && need > 0 && ((need <= s->nb && !smear_short(s)) || s->grow == 3) &&
+        s->got_ef == s->ef && mem_class(s->ef, s->got_mm) == mem_class(s->ef, s->mode) &&
+        efx_meets(slot_used(s), s->at, s->nb)) {
+        if (s->ef == EF_DELAY && !s->wiped) {     /* (it has played there: cleared, or it would start on its old echoes) */
+            s->wiped = 1;
+            s->kern = 0;
+            mark_fresh(s->at, s->nb);
+        }
         return;                                   /* kept: the same effect's run still does (a shed slot: no re-clear);
                                                    * not across a reset, which gave every mark away. The place is not
                                                    * asked: a slot is its place's own (efx_place binds one a place) */
-    slot_give(s);
-    if (need <= 0)
-        return;                                   /* (no line: the slot runs with no memory at all) */
+    }
+    if (s->grow == 3)                             /* (it was to start again, and another effect is wanted: a grow's
+                                                   * course) */
+        s->grow = 1;
+    slot_unmark(s);                               /* (its own blocks are this ask's to take) */
     {
         efx_mask_t m = efx_send_used;
         for (w = 0; w < EFX_MW; w++)
             m.w[w] |= efx_trk_used.w[w];
-        at = efx_fit(&m, need);
+        at = efx_pack == 2 ? -1 : efx_fit(&m, need);
+    }
+    pack = at < 0 && by && need <= efx_free_blocks();   /* (room enough, not in a row) */
+    if (pack && efx_pack) {
+        efx_pack = 2;                             /* (one packing a block: it waits for the next, and so do the asks after
+                                                   * it, or one would take what it was first for) */
+        pack = 0;
+        if (grows) {                              /* (with its run, to start again on if its room goes meanwhile) */
+            efx_mark(slot_used(s), s->at, s->nb);
+            return;
+        }
+    }
+    slot_give(s);
+    if (need <= 0)
+        return;                                   /* (no line: the slot runs with no memory at all) */
+    if (pack) {
+        efx_pack = 1;
+        at = pool_pack(by, n, need);
     }
     if (at < 0)
         return;                                   /* refused: the slot passes its signal dry */
-    s->at = at;
-    s->nb = need;
+    s->at = (uint8_t)at;
+    s->nb = (uint8_t)need;
     s->mem = efx_pool + at * EFX_INS_N;
     s->place = (int8_t)place;
     s->gen = efx_gen;
@@ -1103,6 +1207,28 @@ void efx_slot_alloc(efx_slot_t *s, int place)
                                                    * grant) */
     mark_fresh(at, need);                         /* (new memory: the pool clears it, a slice at a time) */
     efx_mark(slot_used(s), at, need);
+}
+void efx_slot_alloc(efx_slot_t *s, int place)
+{
+    efx_pack = 0;
+    slot_claim(s, place, 0, 0);
+}
+/* the wobble the delay's kernel is given: its page's, or none while its line has no room for it (delay_keep) */
+static inline int delay_wob(const efx_slot_t *s) { return s->grow == 3 && s->nowob ? 0 : s->xt[2]; }
+/* a delay the pool has no room to grow: what it plays on the line it has. The page's time, fine and tempo where the line
+ * holds them, else the last it held (`to`, `bpm`), at the tempo of now if it holds that; WOBBLE while there is room for
+ * it past that time; SMEAR where the run was laid out with its room (fx.c smok). Once a stretch while it waits */
+static __attribute__((noinline)) void delay_keep(efx_slot_t *s)
+{
+    int32_t dl = slot_dl(s);
+    s->grow = 3;
+    s->nowob = fx_delay_line(s->to[0], s->to[1], s->bpm) + FX_WOB_N > dl;
+    if (delay_wob(s))
+        dl -= FX_WOB_N;
+    if (fx_delay_line(s->knob[0], s->xt[0], efx_bpm) <= dl)
+        s->to[0] = s->knob[0], s->to[1] = s->xt[0];
+    if (fx_delay_line(s->to[0], s->to[1], efx_bpm) <= dl)
+        s->bpm = efx_bpm;
 }
 /* the effect's start: its numbers from the knobs, its mix from nothing (a new effect starts from silence; a delay whose
  * line grew starts at its mix: its dry was held at that mix's share, so the wet's return swells nothing). The kernels'
@@ -1116,15 +1242,23 @@ static void slot_start(efx_slot_t *s)
     for (i = 0; i < 4; i++)
         s->fs[i] = 0.0f;                           /* (the pair's filter at rest: the effect starts from silence, as the
                                                     * kernel's states do below, and the old one has faded) */
-    s->mix = s->grow == 1 ? (float)s->knob[3] : 0.0f;
+    s->mix = s->grow & 1 ? (float)s->knob[3] : 0.0f;
+    if (s->grow == 3) {                            /* (on the run it had: the time that holds) */
+        delay_keep(s);
+    } else {
+        s->grow = 0;
+        s->to[0] = s->knob[0];
+        s->to[1] = s->ef == EF_DELAY ? s->xt[0] : s->knob[1];
+        s->bpm = efx_bpm;
+    }
 #ifdef PLAT_HOST
     if (efx_host_settled)
         s->mix = (float)s->knob[3];                /* (efx_ins_match's seam: from its knob, both sides at rest) */
 #endif
-    s->g[0] = (float)s->knob[0];
-    s->g[1] = (float)(s->ef == EF_DELAY ? s->xt[0] : s->knob[1]);
-    s->gv[0] = s->knob[0];
-    s->gv[1] = s->ef == EF_DELAY ? s->xt[0] : s->knob[1];
+    s->g[0] = (float)s->to[0];
+    s->g[1] = (float)s->to[1];
+    s->gv[0] = s->to[0];
+    s->gv[1] = s->to[1];
     if (slot_row(s->ef, s->mode)) {                         /* a row: its states from rest, in the union; its third knob's glide
                                                     * at the knob, as the first two (upstream snaps all three) -- only
                                                     * where it has one: rumble's quiet count is never a glide */
@@ -1146,9 +1280,8 @@ static void slot_start(efx_slot_t *s)
         if (s->filt)
             fx_filter(kern(s), s->hp, s->lp);     /* (the place's own; a slot without one is flat) */
         slot_knobs(s, k);
-        fx_grant(kern(s), s->mem + EFX_ST_N, slot_dl(s), slot_rvn(s));
-        if (s->ef == EF_DELAY)
-            slot_smear_room(s);
+        k[0] = s->to[0], k[1] = s->to[1];          /* (every pick's first two: slot_knobs' own but for a delay that waits) */
+        slot_lines(s, s->ef);
         fx_set_keep(kern(s), pick, k);             /* (the pool gave this memory clear: nothing to zero here) */
         if (s->wiped && s->ef == EF_REVERB && rv_lush(s->mode))
             fx_fresh(kern(s));                     /* (and a lush-family reverb plays at once: its line is the pool's
@@ -1156,13 +1289,12 @@ static void slot_start(efx_slot_t *s)
                                                     * woke it -- LOOM e1bbf4ea; a run it kept is emptied as before) */
         if (s->ef == EF_DELAY) {
             fx_width(kern(s), s->xt[1]);
-            fx_extras(kern(s), s->xt[2], s->xt[3]);
+            fx_extras(kern(s), delay_wob(s), s->xt[3]);
         }
-        fx_tempo(kern(s), efx_bpm);
+        fx_tempo(kern(s), s->bpm);
         s->kern = 1;                               /* (its states are laid out now: efx_slot_clear may zero them) */
     }
     s->wiped = 0;
-    s->grow = 0;
 }
 /* the mix's share of the wet, 0 .. 1, in fx.c's arithmetic (k127) */
 static float mix01(float m)
@@ -1193,21 +1325,21 @@ static void delay_turn(efx_slot_t *s, int m)
 {
     if (s->fade)
         return;                               /* (the old one fades at its own numbers: slot_render) */
-    s->g[0] += ((float)s->knob[0] - s->g[0]) * (float)m / ((float)m + EFX_GLIDE_N);
-    s->g[1] += ((float)s->xt[0] - s->g[1]) * (float)m / ((float)m + EFX_GLIDE_N);
+    s->g[0] += ((float)s->to[0] - s->g[0]) * (float)m / ((float)m + EFX_GLIDE_N);
+    s->g[1] += ((float)s->to[1] - s->g[1]) * (float)m / ((float)m + EFX_GLIDE_N);
     if ((uint8_t)(s->g[0] + 0.5f) == s->gv[0] && (uint8_t)(s->g[1] + 0.5f) == s->gv[1])
         return;                               /* (no whole byte yet: the kernel has it) */
-    if (fx_delay_line((uint8_t)(s->g[0] + 0.5f), (uint8_t)(s->g[1] + 0.5f), efx_bpm) + (s->xt[2] ? FX_WOB_N : 0) >
+    if (fx_delay_line((uint8_t)(s->g[0] + 0.5f), (uint8_t)(s->g[1] + 0.5f), s->bpm) + (delay_wob(s) ? FX_WOB_N : 0) >
         slot_dl(s))
-        return;                               /* (the line it holds is shorter: the pool's grant comes first, and the
-                                               * slot fades and starts again on the wider run) */
+        return;                               /* (a time on the way that the line does not hold: a halved one is shorter than
+                                               * those before it) */
     s->gv[0] = (uint8_t)(s->g[0] + 0.5f);
     s->gv[1] = (uint8_t)(s->g[1] + 0.5f);
 }
 /* delay_turn would change nothing: both glides are at their bytes, and the kernel has them */
 static inline int delay_still(const efx_slot_t *s)
 {
-    return s->gv[0] == s->knob[0] && s->gv[1] == s->xt[0] && s->g[0] == (float)s->knob[0] && s->g[1] == (float)s->xt[0];
+    return s->gv[0] == s->to[0] && s->gv[1] == s->to[1] && s->g[0] == (float)s->to[0] && s->g[1] == (float)s->to[1];
 }
 /* the place's own HP/LP on a piece of the pair, in place: the kernels' one-poles, for the effects that run on the pair
  * (the character's seven, the rows) -- the five filter the pair's middle inside fx.c */
@@ -1398,7 +1530,7 @@ static void render_head(efx_send_job_t *jb, efx_slot_t *s, const float *mono, co
         if (!s->fade)                         /* (a fade runs the old effect at its numbers, the tempo's time among
                                                * them: a longer time than the line it holds would wrap the read;
                                                * a grown line takes the new one at slot_start) */
-            fx_tempo(kern(s), efx_bpm);
+            fx_tempo(kern(s), s->bpm);
         if (s->filt)
             fx_filter(kern(s), s->hp, s->lp);
     }
@@ -1534,8 +1666,10 @@ static void render_pieces(efx_send_job_t *jb, uint32_t target)
             k[0] = s->gv[0], k[1] = s->gv[1];
         if (!jb->fade_on) {                       /* (a fade: the old one at its own numbers, as it goes) */
             fx_set_keep(kern(s), pick, k);
-            if (s->run_ef == EF_DELAY)
-                fx_delay_page(kern(s), &s->xt[1]);
+            if (s->run_ef == EF_DELAY) {
+                const uint8_t w[3] = {s->xt[1], (uint8_t)delay_wob(s), s->xt[3]};
+                fx_delay_page(kern(s), w);
+            }
         }
         for (i = 0; i + 4 <= m; i += 4) {         /* (four a turn: a taken branch costs more than the stores) */
             wl[i] = wl[i + 1] = wl[i + 2] = wl[i + 3] = 0.0f;
@@ -1586,15 +1720,14 @@ static void slot_hold(efx_slot_t *s, float *l, float *r, int n)
 {
     const float dg = 1.0f - mix01((float)s->knob[3]);
     int i;
-    if (s->grow != 1 || s->place == EFXP_SEND)
+    if (!(s->grow & 1) || s->place == EFXP_SEND)
         return;
     for (i = 0; i < n; i++)
         l[i] *= dg, r[i] *= dg;
 }
-/* a grow the pool refused: the dry was held at the share its mix leaves it through the grow's fade, so its return is a
- * one-block ramp back to whole -- the fade's smoothstep from that share, never a step (the review, 2026-11-30: the
- * clear that followed the fade put the dry whole in one block, up to silence -> full dry at full wet). The count is
- * frames, as the fades are, so a block rendered in pieces ramps for a block */
+/* another effect picked while a delay's line grew, one the pool refused: the dry was held at the share its mix leaves it
+ * through the grow's fade, so its return is a one-block ramp back to whole -- the fade's smoothstep from that share, never
+ * a step. The count is frames, as the fades are, so a block rendered in pieces ramps for a block */
 static void slot_unhold(efx_slot_t *s, float *l, float *r, int n)
 {
     const float d0 = 1.0f - mix01((float)s->knob[3]);
@@ -1652,7 +1785,8 @@ static __attribute__((noinline)) int slot_resume(efx_slot_t *s, float *l, float 
                                                    * clear, then the effect from silence) */
         slot_revoke(s);
     }
-    if (s->mem != s->rmem) {                      /* the run came or moved: the effect it ran is done */
+    if (s->mem != s->rmem) {                      /* a new run came: the effect it ran is done (a run
+                                                   * packed down keeps the two alike: run_move) */
         s->rmem = s->mem;
         s->run_ef = EF_OFF;
         s->fade = s->shed_f = 0;
@@ -1660,9 +1794,7 @@ static __attribute__((noinline)) int slot_resume(efx_slot_t *s, float *l, float 
         s->kern = 0;                              /* (a new run's head is not laid out: slot_start does that) */
         if (s->mem && efx_pick(s->ef, s->mode) >= 0) {   /* (no run: no states either; and a run for anything but
                                                         * the five has none at its head -- a row's is its own lines) */
-            fx_grant(kern(s), s->mem + EFX_ST_N, slot_dl(s), slot_rvn(s));
-            if (s->ef == EF_DELAY)
-                slot_smear_room(s);
+            slot_lines(s, s->ef);
         }
     }
     if (s->shed && !s->fade && s->mix <= 0.0f) {  /* (the guard's step: its mix has reached nothing, so the signal passes
@@ -1696,13 +1828,14 @@ static __attribute__((noinline)) int slot_resume(efx_slot_t *s, float *l, float 
          * not lag (its effect has no line, so nothing is fed to it a block late) */
         if (s->shed || s->grow == 2 || !slot_starts(s) ||
             (lag == 0 && s->place == EFXP_SEND && ef_lags(s->ef))) {
-            if (s->grow == 2)                     /* (the grow's dry on its way back to whole: the run it wanted was
-                                                   * refused, and nothing starts under the ramp) */
+            if (s->grow == 2)                     /* (the grow's dry on its way back to whole: nothing starts under the
+                                                   * ramp) */
                 slot_unhold(s, l, r, n);
-            else if (s->nb > 0)                   /* (a run on its way: the grown line's, or one not clear yet) */
+            else if (s->nb > 0 || efx_pack == 2)  /* (a run on its way: the grown line's, one not clear yet, or one the
+                                                   * next block's packing makes room for) */
                 slot_hold(s, l, r, n);
-            else if (s->grow == 1) {              /* (refused: no wider run is coming. The grow's fade left the dry at
-                                                   * its mix's share; it ramps back over a block, never in one) */
+            else if (s->grow == 1) {              /* (refused: another effect than the delay whose line grew. The fade
+                                                   * left the dry at its mix's share; it ramps back over a block) */
                 s->grow = 0;
                 if (s->place != EFXP_SEND) {      /* (a send passes no dry: its fade has reached silence already) */
                     s->fade_b = s->fade = (uint16_t)efx_blk;
@@ -1720,6 +1853,10 @@ static __attribute__((noinline)) int slot_resume(efx_slot_t *s, float *l, float 
         s->fmix = s->mix;
         s->grow = 0;
     } else if (!s->fade && (efx_slot_need(s, s->place) > s->nb || smear_short(s))) {
+        if (!slot_room(s)) {
+            delay_keep(s);                        /* (no blocks for a longer line: it plays on, and asks again next time) */
+            return 0;
+        }
         s->fade_b = s->fade = (uint16_t)(4 * efx_blk > 0xFFFF ? 0xFFFF : 4 * efx_blk);   /* its line has to grow: its
                                                                                         * wet to dry over four blocks, the
                                                                                         * dry held, till it has the wider
@@ -1741,8 +1878,14 @@ static int slot_pre(efx_slot_t *s, float *l, float *r, int n, int lag)
         slot_silent(s, l, r, n);
         return 1;
     }
-    if (!s->fade && (s->run_ef != s->ef || s->run_mm != s->mode || efx_slot_need(s, s->place) > s->nb || smear_short(s)))
-        return slot_resume(s, l, r, n, lag);
+    if (!s->fade) {
+        if (s->run_ef != s->ef || s->run_mm != s->mode || efx_slot_need(s, s->place) > s->nb || smear_short(s))
+            return slot_resume(s, l, r, n, lag);
+        s->to[0] = s->knob[0], s->to[1] = s->xt[0];   /* (its run holds what the page asks for: delay_keep's, if a later
+                                                       * ask is refused) */
+        s->bpm = efx_bpm;
+        s->grow = 0;
+    }
     return 0;
 }
 /* the block's tail after its render: a fade's frames counted down by the whole block's n (whatever pieces it took),

@@ -250,10 +250,11 @@ void lava_host_phases(const void *par, f32 phase[2])
 static const uint8_t LAVA_HIDX[H1_NALGO] = {0, 1, 2, 3, 4, 5, 6, 7, 8};
 static const f32 LAVA_GAIN[H1_NALGO] = {0.841f, 0.794f, 1.000f, 0.891f, 1.000f, 0.891f, 1.496f, 1.000f, 1.426f};
 
+NAMES_H(LAVA_ALGO, 9, "molten", "acid", "square", "growl", "reed", "hollow", "shred", "quake", "hoover");
 const h1_inst_t h1_lava = {
-    "lava",
-    {"fold", "heat", "lean", "sub"},
-    {"molten", "acid", "square", "growl", "reed", "hollow", "shred", "quake", "hoover"},
+    NM(lava),
+    {NM(fold), NM(heat), NM(lean), NM(sub)},
+    LAVA_ALGO, 0,
     H1_NALGO, {35, 50, 0, 30}, LAVA_HIDX,
     0.3f, LAVA_GAIN,
     sizeof(lava_par_t), -1, -1, -1,

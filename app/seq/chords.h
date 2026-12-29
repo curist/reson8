@@ -8,6 +8,7 @@
 #ifndef LOOM_CHORDS_H
 #define LOOM_CHORDS_H
 #include <stdint.h>
+#include "../names.h"
 
 enum { CH_HELD, CH_TRIAD, CH_7TH, CH_9TH, CH_SSUS2, CH_SSUS4, CH_FIXED, CH_COND = CH_FIXED + 13, NCHORD };
 #define CH_MAX 5                                     /* a shape's notes, at most */
@@ -15,15 +16,15 @@ enum { CH_HELD, CH_TRIAD, CH_7TH, CH_9TH, CH_SSUS2, CH_SSUS4, CH_FIXED, CH_COND 
  * synth.c, seq.c and app.c (pages.c) are separate units here, and upstream's static copies came out twice in the image
  * (CHORD_N and CH_SEMI, ~150 B) */
 /* the knob's names (synth.c STRUM_P: PK_NAMES): words follow the scale, chord symbols are fixed */
-extern const char *const CHORD_N[NCHORD];
+NAMES_EXT(CHORD_N, NCHORD);
 /* the scale shapes: steps of the scale above the root */
 extern const uint8_t CH_STEPS[CH_FIXED - 1][CH_MAX + 1];
 /* the fixed shapes: semitones above the root */
 extern const uint8_t CH_SEMI[CH_COND - CH_FIXED][CH_MAX + 1];
 #ifdef CHORDS_TABLES
-const char *const CHORD_N[NCHORD] = {"held", "triad", "7th", "9th", "sus2", "sus4",
+NAMES(CHORD_N, NCHORD, "held", "triad", "7th", "9th", "sus2", "sus4",
                                      "maj", "m", "5", "6", "m6", "7", "maj7", "m7", "dim", "aug", "9", "m9", "add9",
-                                     "cond"};
+                                     "cond");
 const uint8_t CH_STEPS[CH_FIXED - 1][CH_MAX + 1] = {   /* (n, then the steps) */
     {3, 0, 2, 4}, {4, 0, 2, 4, 6}, {5, 0, 2, 4, 6, 8}, {3, 0, 1, 4}, {3, 0, 3, 4}};
 const uint8_t CH_SEMI[CH_COND - CH_FIXED][CH_MAX + 1] = {

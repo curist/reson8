@@ -8,8 +8,8 @@
  * AUDIO_FM1 (rsv[3]) is the FM-1 and wins, neither is the computer (an old project reads as it did: Bluetooth audio
  * on stays Bluetooth, off is the computer's USB recording; no conversion). Bluetooth MIDI is the project's
  * BT_MIDI_OFF bit: at power-on RESON-8 switches it off again (once the radio is up) when it was off.
- * Bluetooth audio's buffers and USB audio's ten-channel ring are one static block (audio_blk, 17,728 B) that the
- * arbiter below lends to whichever the player chose, so the two never hold RAM together (docs/superpowers/specs/
+ * Bluetooth audio's buffers and USB audio's ring (ten channels, or stereo with the rate converter's buffers) are one
+ * static block (audio_blk, 17,728 B) that the arbiter below lends to whichever the player chose, so the two never hold RAM together (docs/superpowers/specs/
  * 2026-12-01-audio-to-design.md). Included by pages.c, after its string helpers; it calls into ui.c (mark_setting,
  * say), which comes later. */
 
@@ -17,7 +17,7 @@
  * BP_MEM_BYTES, the larger of the two users; USB's UAC_MEM_IN is 768 * 10 * 2 = 15,360) */
 #define AUDIO_BLK 17728u
 static void mark_setting(void);                      /* (ui.c: bt.c now calls into it, and into say) */
-static void say_bb(uint16_t a, uint16_t b);
+static void say(text_in a, text_in b);
 
 #define BT_ROWS 8                                    /* the devices a list shows (remembered first, for audio) */
 
@@ -193,10 +193,10 @@ static int sim_passkey = -1;                         /* the script's "passkey N"
 
 static int bt_linking(int st) { return st >= PLAT_BTA_PAGING && st <= PLAT_BTA_SETUP; }
 /* the audio's state in a word: a row's value, the screen reader's too */
-static const char *bt_state_word(int st)
+static text_t bt_state_word(int st)
 {
-    return st == PLAT_BTA_STREAMING ? "playing" : bt_linking(st) ? "connecting" : st == PLAT_BTA_REFUSED ? "refused"
-         : st == PLAT_BTA_SCANNING ? "looking" : st == PLAT_BTA_OFF ? "off" : "not connected";
+    return st == PLAT_BTA_STREAMING ? T(playing) : bt_linking(st) ? T(connecting) : st == PLAT_BTA_REFUSED ? T(refused)
+         : st == PLAT_BTA_SCANNING ? T(looking) : st == PLAT_BTA_OFF ? T(off) : T(not_connected);
 }
 /* ---- AUDIO TO: the choice, the block, and the arbiter that lends it */
 enum { AB_FREE, AB_BT, AB_USB, AB_FROM_USB, AB_FROM_BT };   /* who holds the block; the last two are letting go */
@@ -215,7 +215,7 @@ static struct {
 static uint8_t audio_blk[AUDIO_BLK] PLAT_POOL __attribute__((aligned(4)));   /* the one block (the pool: the effects' own region) */
 static int8_t at_shown = -1;                         /* the knob's value while it moves, -1 none pending */
 static uint32_t at_turn_ms;                          /* when it last turned (the route follows 750 ms after) */
-static const char *const AT_NAME[3] = {"FM-1", "BT", "USB"};            /* the knob's, and the list's row */
+NAMES_H(AT_NAME, 3, "FM-1", "BT", "USB");            /* the knob's, and the list's row */
 #if defined(PLAT_HOST) && !FM1B_BT_AUDIO && !defined(PLAT_WEB)
 static uint32_t ar_two_owners;                       /* frames that found both rings' owners holding the block (host.c fails) */
 #endif
@@ -246,7 +246,7 @@ static void audio_to_set(int v)                      /* the player's choice: bot
     mark_setting();
 #if FM1B_USB_HOST
     if (ar.chosen == AT_USB && plat_usb_host_state())
-        say_bb(S_AUDIO_TO, S_USB_IS_A_HOST);
+        say(S_AUDIO_TO, S_USB_IS_A_HOST);
 #endif
 }
 /* AUDIO TO's knob (Setup's, the SETTINGS row's) or the settings frame (settings_sx.c) at v: shown at once, the choice
@@ -279,7 +279,8 @@ static void audio_reconnect(void)                    /* the remembered device, a
  * reacts to the computer: only to the player's choice and to Bluetooth's own state. The block moves one owner at a
  * time: the USB ring is taken back with the interrupts off (no ring user is a main-loop task) and not lent on until
  * app_blocks has moved by two (a render already under way finishes on the block it started with; while radio_quiet
- * skips app_render the count stalls, so the wait does too, which is harmless), Bluetooth's after its radio is off and
+ * skips app_render the count stalls, so the wait does too, which is harmless) and the chip's rate converter is done
+ * writing in it (stereo at 48 kHz: under 2 ms; Bluetooth uses the converter next), Bluetooth's after its radio is off and
  * plat_bta_mem(0) says it has let go. This is the only caller of BTA(on) in the app. */
 static void audio_poll(void)
 {
@@ -302,11 +303,11 @@ static void audio_poll(void)
     plat_usb_audio_stats(&us);                       /* the computer opening its input while Bluetooth is chosen: said once */
     if (c == AT_BT && us.in_alt && !ar.alt && !ar.said_usb) {
         ar.said_usb = 1;
-        say_bb(S_USB_AUDIO, S_BLUETOOTH_HAS_IT);
+        say(S_USB_AUDIO, S_BLUETOOTH_HAS_IT);
     }
     ar.alt = us.in_alt;
 #if defined(PLAT_HOST) && !FM1B_BT_AUDIO && !defined(PLAT_WEB)
-    if (sim_usb_mem(0) && sb.mem)                    /* two owners at once: a failure of every scenario */
+    if ((sim_usb_mem(0) || plat_usb_audio_mem_busy()) && sb.mem)   /* two owners at once: a failure of every scenario */
         ar_two_owners++;
 #endif
     if (ar.short_)
@@ -322,7 +323,7 @@ static void audio_poll(void)
         }
         break;
     case AB_FROM_USB:
-        if (app_blocks - ar.blocks0 >= 2u)
+        if (app_blocks - ar.blocks0 >= 2u && !plat_usb_audio_mem_busy())
             ar.owner = AB_FREE;
         break;
     case AB_BT:
@@ -370,7 +371,7 @@ static void audio_poll(void)
 static void audio_to_text(char *t)
 {
     *t = 0;
-    s_cat(t, audio_blk_owner() == 3 ? "..." : AT_NAME[audio_to()]);
+    s_cat(t, audio_blk_owner() == 3 ? PLAIN("...") : nm_at(AT_NAME, audio_to()));
 }
 /* GLO's AUDIO DEVICE: the device playing, connecting, or "choose" (SEL opens the list); "-" unless Bluetooth is chosen */
 static void bt_adev_text(char *t)
@@ -383,18 +384,18 @@ static void bt_adev_text(char *t)
     }
     if (st == PLAT_BTA_STREAMING && BTA(known)(bt.cur, t))
         return;
-    bpe_cat(t, bt_linking(st) || !bt.radio_ready ? S_CONNECTING : S_CHOOSE);
+    s_cat(t, bt_linking(st) || !bt.radio_ready ? S_CONNECTING : S_CHOOSE);
 }
 /* the Bluetooth MIDI device: connected, connecting, or idle (Setup "none", GLO's list "choose"); a computer's link
  * leaves no room for one */
-static void bt_dev_text(char *t, const char *idle, const char *off)
+static void bt_dev_text(char *t, text_in idle, text_in off)
 {
     int d = plat_ble_device();
     *t = 0;
     if (!bt.midi) s_cat(t, off);
     else if (d == BLE_DEV_READY) s_cat(t, btdev_name());
-    else if (d == BLE_DEV_CONNECTING || d == BLE_DEV_SEARCHING) bpe_cat(t, S_CONNECTING);
-    else if (plat_ble_linked()) bpe_cat(t, S_COMPUTER_CONNECTED);
+    else if (d == BLE_DEV_CONNECTING || d == BLE_DEV_SEARCHING) s_cat(t, S_CONNECTING);
+    else if (plat_ble_linked()) s_cat(t, S_COMPUTER_CONNECTED);
     else s_cat(t, idle);
 }
 static void bt_keep(void)                            /* Bluetooth MIDI's setting, into the project (saved as any change) */

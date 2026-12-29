@@ -1,0 +1,39 @@
+# (ours) only tails sound in a song slot's cut: a grand's note held through the bar is let go as the cut starts and rings on
+# in it (in the tail pool), a kick due in it is not played, a key played in it sounds, and the next slot's note starts on time
+wait 300
+load 0
+bpm 120
+hits 1 1 1 x...x...x...x...
+preset 4 grand
+knob 4 vmode poly
+param 4 r 120
+step 4 1 1 60 100
+chord 4 1 1 64 60
+scenedef 1 1 1 1 1 1 1 1 1 1
+scenedef 2 2 2 2 1 2 2 2 2 2
+song 1:1 2:1
+songloop 0
+songcut 1 2
+turn SELECT 1
+expect page Song
+tap PLAY
+wait 900
+expect held4 1
+expect songcut 0
+wait 300
+expect songcut 1
+expect held4 0
+expect tails 1
+expect drumhits 2
+play 4 G4 on
+wait 100
+expect held4 1
+play 4 G4 off
+wait 500
+expect songcut 1
+expect held4 0
+wait 300
+expect songcut 0
+expect songpos 2
+expect held4 1
+tap PLAY

@@ -89,6 +89,10 @@ APP_DIR holds the app (app.h, app.c, its sources) and its fm1.toml:
   usb_audio_channels = 10    the USB audio input's channels, 4, 6, 8 or 10 (the default 2: the master alone): the master on 1 and
                              2, the app's own on 3..N (FM1B_UAC_CH: plat_usb_ch in plat.h; felucca-bsp FELUCCA_UAC_CH).
                              44.1 kHz only; the ring takes 2 N bytes a frame (768 frames with FM1B_UAC_DEEP: 15 KB at 10)
+  usb_audio_stereo = true    with usb_audio_channels and usb_audio_mem = "app": the app may present the input as a plain stereo
+                             one, the master at 44.1 or 48 kHz as the host asks (plat_usb_audio_stereo; FM1B_UAC_2CH,
+                             felucca-bsp FELUCCA_UAC_2CH), for phones; not with the console. 48 kHz by the chip's rate
+                             converter, shared with Bluetooth audio (never both at once: the lent ring); in the same ring
   usb_audio_first = true     the USB audio streaming interfaces listed first in the audio control collection
                              (felucca-bsp FELUCCA_UAC_AS_FIRST, from Felucca 1.5.1): macOS then shows the FM-1 as an audio
                              device beside its MIDI; bcdDevice +0.08 (a changed device to the computer). Not enough
@@ -213,7 +217,8 @@ APP_DIR holds the app (app.h, app.c, its sources) and its fm1.toml:
                              whose worst is over its size fails the build; one within it but under its margin (25 % or
                              1 KiB, the larger) is said. Each unit's optimised IR is written beside its code
                              (OUT/*.opt.ll: the indirect calls' targets, stack_ir.py). stack_bounds: an app's
-                             function that calls itself at most N levels deep (its source's own bound): ["f=N", ..]
+                             function that calls itself at most N levels deep (its source's own bound): ["f=N", ..];
+                             a piece the machine outliner took out of such a cycle needs no name there
   emu = ["midi", "data"]     the browser emulator's optional parts (--web): web/emu/parts/NAME.js on the page and
                              NAME_worklet.js in the worklet, each file saying what it does; a part's own needs come
                              with it; FM1B_EMU_NAME=1 for the C. "resample" (the device's 44.1 kHz to the browser's
@@ -394,8 +399,8 @@ own instead, with the tree read-only (tc). The package's three SDK files come fr
                              is rewritten as JieLi's objdump's for the checks (open_dis). FM1B_OPEN_CFLAGS: more flags for
                              every unit, FM1B_OPEN_UNITY_CFLAGS for the unity build only, FM1B_OPEN_PASS_CFLAGS for
                              every unit made from the ir_pass's output (*.pass.ll: the unity build and the o2 units;
-                             RESON-8's "-mllvm -enable-machine-outliner", which its size_fns.py marks nooutline where it
-                             may not run); FM1B_OPEN_LDFLAGS for ld.lld. Not yet with JieLi's Bluetooth or
+                             RESON-8's outliner is a unity flag, and its size_fns.py marks nooutline what it must
+                             leave whole); FM1B_OPEN_LDFLAGS for ld.lld. Not yet with JieLi's Bluetooth or
                              WiFi libraries (ble_stack = "own" only). An experiment (2026-11-26, LOOM-8): not tried on an FM-1
 """
 import argparse
@@ -1890,6 +1895,13 @@ def check(img, syms, dis, rt):
     in_ar = (lambda ln: (mm2 := LINE.match(ln)) is not None and ar[0] <= int(mm2.group(1), 16) < ar[1]) \
         if len(ar) == 2 else (lambda ln: False)   # (the app's RAM code: checked apart, tools/ramcode.py)
     rt_calls = [ln for ln in rt.splitlines() if re.search(r"\bcall\b", ln) and not in_c1(ln) and not in_ar(ln)]
+    ram = [ramcode.symbol(syms, n) for n in ("_rt_start", "_rt_end")]   # (ours) a jump leaves the RAM as a call does
+    for ln in rt.splitlines() if None not in ram else ():
+        to = re.search(r"\b(?:call|goto) -?\d+ <([^ >]+) : ([0-9a-f]+) >", ln)
+        if to and "OUTLINED_FUNCTION" in to[1] and not ram[0] <= int(to[2], 16) < ram[1]:
+            errors.append(f".ram_text goes to outlined code in the flash (its function is not nooutline): {ln.strip()}")
+        elif to and not in_c1(ln) and not in_ar(ln) and "goto" in ln and not ram[0] <= int(to[2], 16) < ram[1]:
+            errors.append(f".ram_text jumps into the flash: {ln.strip()}")
     jieli = (BLE and not OWN) or WIFI
     if rt_calls and jieli:          # JieLi's .volatile_ram_code calls out; it runs with the flash on
         notes.append(f"the radio: .ram_text contains calls (JieLi's .volatile_ram_code): {rt_calls[:3]}")
@@ -2230,6 +2242,12 @@ def opt_flags():
         flags.append("-DFM1_SD_SCK_HD=1")
     if usb_audio_channels() > 2:
         flags.append(f"-DFM1B_UAC_CH={usb_audio_channels()}")  # (the host and the web: plat_usb_ch's stand-in)
+        if CONF.get("usb_audio_stereo"):
+            if CONF.get("usb_audio_mem", "static") != "app":
+                raise SystemExit('fm1.toml usb_audio_stereo: with usb_audio_mem = "app" (its ring is the lent block)')
+            flags.append("-DFM1B_UAC_2CH=1")
+    elif CONF.get("usb_audio_stereo"):
+        raise SystemExit("fm1.toml usb_audio_stereo: with usb_audio_channels (2 channels are the stereo input already)")
     if "-DFM1B_COMPANION=1" in flags and PRODUCT:
         flags.append(f'-DFELUCCA_ID="{PRODUCT}"')   # (the capability query's identity in the simulator and the browser too:
                                                  # the device's build passes it anyway: the same define twice)

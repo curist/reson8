@@ -20,6 +20,7 @@
  * No libm, no FMA, no 64-bit multiply in a run loop; no exp or log at all. */
 #pragma once
 #include <stdint.h>
+#include "../names.h"
 #include "fastmath.h"
 
 typedef struct {
@@ -93,7 +94,7 @@ static inline void pulse_run(pulse_t *z, float *out, int m)
 #define PULSE_IV_N 50                            /* X1: 0 off, 1..49 = -24..+24 semitones (25: 0) */
 #define PULSE_IV3_N 51                           /* X2: the same, then 50 = noise */
 #define PULSE_IV_NOISE 50
-extern const char *const PULSE_IV_NAME[PULSE_IV3_N];   /* "off", "-24".."+24", "noise" (synth.c) */
+NAMES_EXT(PULSE_IV_NAME, PULSE_IV3_N);   /* "off", "-24".."+24", "noise" (synth.c) */
 #define PULSE_O2 7                               /* osc 2's and osc 3's places in pulse_pad_t's arrays */
 #define PULSE_O3 8
 
@@ -127,7 +128,7 @@ typedef struct {
                                                   * before it and no saw, whose level rt[] then holds too */
     uint8_t plain;                               /* osc 1 alone, a pulse: none of the fields below it is read */
     uint8_t k, o[PULSE_NOSC];                    /* the oscillators without the ring, by place, in their order: the stack,
-                                                  * osc 2 unless ringed, osc 3 unless noise or after a ringed osc 2 */
+                                                  * osc 2 unless ringed, osc 3 unless noise */
     uint8_t blep;                                /* (the host's: the saw band-limited, render_par --saw-blep) */
 } pulse_pad_t;
 
@@ -160,19 +161,6 @@ static inline float pulse_note_pan(int vi, int spread)
 {
     static const float PLACE[4] = {-1.0f, 1.0f, -0.5f, 0.5f};
     return PLACE[vi & 3] * (float)spread * (1.0f / 127.0f);
-}
-
-/* the cap: a voice's cost estimated from its knobs, in tenths of
- * a device tick a sample, and the budget the pulse's sounding voices share. Fitted on unit 2 (BT audio on, 936757c):
- * the engine's bench (an added oscillator 1.1, the saw 0.65 an oscillator, the ring 2.8, the noise 1.3) on a voice of
- * 15; sixteen reed (cost 150) ran at a slowest block of 45.5 %, sixteen of the fullest pad (325) at 80.7 %, so a
- * voice-tenth is ~0.0126 % of a block over ~15.3 %, and 4910 keeps the pulse's own worst near 77 % (the line 79, less
- * the ~2 points layout moves): fifteen of the fullest pad, sixteen of everything lighter (unison 7, a supersaw) */
-#define PULSE_BUDGET 4910
-static inline int pulse_voice_cost(int e3, int x1, int x2, int x3, int x4)
-{
-    const int osc = e3 + 1 + (x1 ? 1 : 0) + (x2 && x2 != PULSE_IV_NOISE ? 1 : 0);
-    return 150 + 11 * (osc - 1) + (x4 ? (65 * osc + 5) / 10 : 0) + (x3 && x1 ? 28 : 0) + (x2 == PULSE_IV_NOISE ? 13 : 0);
 }
 
 static const float PULSE_STACK_GAIN[PULSE_NSTACK] = {1.0f, 0.707106781f, 0.577350269f, 0.5f, 0.447213595f,
@@ -241,12 +229,10 @@ static inline void pulse_pad_lvs(pulse_pad_t *g, const float *e, const float *ex
         pulse_ring_lv(g->rt, g->ring, g->saw, g->z.mean);
     for (i = 0; i < n; i++)
         g->o[i] = (uint8_t)i;
-    if (!g->ringed) {                            /* (after a ringed osc 2, osc 3 is a pass of its own) */
-        if (g->o2)
-            g->o[n++] = PULSE_O2;
-        if (g->o3 && g->o3 != PULSE_IV_NOISE)
-            g->o[n++] = PULSE_O3;
-    }
+    if (g->o2 && !g->ringed)
+        g->o[n++] = PULSE_O2;
+    if (g->o3 && g->o3 != PULSE_IV_NOISE)
+        g->o[n++] = PULSE_O3;
     g->k = (uint8_t)n;
     if (g->ringed && n == 1 && g->saw <= 0.0f) { /* (osc 1 and the ring in one pass) */
         g->ringed = 2;
@@ -302,124 +288,65 @@ static inline float pulse_saw_blep_i(uint32_t p, uint32_t i, float idt)
 /* a pass is a function of its own: its loops hold the 16 registers alone, and a voice fetches the lines of its passes only */
 #define PULSE_PASS static inline __attribute__((noinline))
 
-/* The passes over the block, two samples a turn. Each takes the oscillators by their places (pulse_pad_t's arrays) and
- * the levels made at the control rate (pulse_lv_t); each keeps the order of sums the engine began with: with the saw an
- * oscillator joins its neighbour before the block, a pair at a time; without it each is added to the block in turn. A
- * phase runs as p - 2^31, signed: the saw's own value, and the pulse's test against the width as good.
+/* The stack: between the jumps of its saws and pulses the sum of the oscillators only climbs, by one step a sample. So the
+ * climb and the jumps are laid out in the block first and summed up in one loop, whose cost is the same for one oscillator
+ * and for nine; an oscillator costs some 55 instructions a call and about 15 at each of its jumps. A jump falls on the
+ * sample where the phase itself turns over, found in whole numbers, and the sum starts from the phases at every call: the
+ * samples are an oscillator a sample's own, to a float's rounding, and no rounding stays.
  *
- * the oscillators as saws alone (X4 at 127: the pulse's levels are 0): two or three of them */
-PULSE_AI float pulse_saw_at(uint32_t *p, uint32_t inc, float as)
+ * h at each sample where a phase turns over, from its first: x is q / inc, what is left of the turn (less 1) in samples, up to
+ * a sample too long and never too short (PULSE_REC). What is over at a turn's end, r, says whether the next one is a sample
+ * longer. Out of line: at most calls no jump of an oscillator's falls in the block */
+#define PULSE_REC (1.0f + 1.0f / 2097152.0f)     /* (more than the roundings of the quotients take off) */
+PULSE_PASS void pulse_jumps(float *t, uint32_t q, uint32_t inc, float rec, float h, int m)
 {
-    const float x = as * (float)(int32_t)*p;
-    *p += inc;
-    return x;
-}
-PULSE_AI void pulse_pass_saws(pulse_pad_t *g, int a, int b, int c, float *xl, int m, const int first, const int n)
-{
-    uint32_t p = g->p[a] ^ 0x80000000u, q = g->p[b] ^ 0x80000000u, r = n > 2 ? g->p[c] ^ 0x80000000u : 0u;
-    const uint32_t ip = g->inc[a], iq = g->inc[b], ir = n > 2 ? g->inc[c] : 0u;
-    const float sp = pulse_lv_of(g, a)->as, sq = pulse_lv_of(g, b)->as, sr = n > 2 ? pulse_lv_of(g, c)->as : 0.0f;
-    float x;
-    int j;
-#define PULSE_SAWS(to) do { \
-        x = pulse_saw_at(&p, ip, sp); \
-        x += pulse_saw_at(&q, iq, sq); \
-        if (!first) \
-            x = (to) + x; \
-        if (n > 2) \
-            x += pulse_saw_at(&r, ir, sr); \
-        (to) = x; \
-    } while (0)
-    for (j = m >> 1; j > 0; j--) {
-        PULSE_SAWS(xl[0]);
-        PULSE_SAWS(xl[1]);
-        xl += 2;
+    int n = (int)((float)q * rec), turn = (int)(4294967296.0f * rec);
+    uint32_t r = q - (uint32_t)n * inc, over = 0u - (uint32_t)turn * inc;   /* (a step is under half a turn: pulse_inc_of) */
+    if ((int32_t)r < 0)
+        r += inc, n--;
+    if ((int32_t)over < 0)
+        over += inc, turn--;
+    for (n++; n < m; n += turn) {
+        t[n] += h;
+        r += over;
+        if (r >= inc)
+            r -= inc, n++;
     }
-    if (m & 1)                                   /* (after the loop: with a way out between the two samples the compiler
-                                                  * keeps two phases an oscillator and reloads them) */
-        PULSE_SAWS(xl[0]);
-#undef PULSE_SAWS
-    g->p[a] = p ^ 0x80000000u;
-    g->p[b] = q ^ 0x80000000u;
-    if (n > 2)
-        g->p[c] = r ^ 0x80000000u;
 }
-PULSE_PASS void pulse_saws2(pulse_pad_t *g, int a, int b, float *xl, int m)
+/* m samples of the oscillators without the ring (o[]), up to three more of xl written */
+PULSE_PASS void pulse_stack(pulse_pad_t *g, float *xl, int m)
 {
-    pulse_pass_saws(g, a, b, 0, xl, m, 1, 2);
-}
-PULSE_PASS void pulse_saws2_add(pulse_pad_t *g, int a, int b, float *xl, int m)
-{
-    pulse_pass_saws(g, a, b, 0, xl, m, 0, 2);
-}
-PULSE_PASS void pulse_saws3(pulse_pad_t *g, int a, int b, int c, float *xl, int m)
-{
-    pulse_pass_saws(g, a, b, c, xl, m, 1, 3);
-}
-PULSE_PASS void pulse_saws3_add(pulse_pad_t *g, int a, int b, int c, float *xl, int m)
-{
-    pulse_pass_saws(g, a, b, c, xl, m, 0, 3);
-}
-/* one or two oscillators, each its pulse's level and, with the saw, its saw */
-PULSE_AI float pulse_at(uint32_t *p, uint32_t inc, int32_t wi, float hi, float lo, float as, const int saw)
-{
-    float x = (int32_t)*p < wi ? hi : lo;
-    if (saw)
-        x += as * (float)(int32_t)*p;
-    *p += inc;
-    return x;
-}
-PULSE_AI float pulse_join(float *xl, float x, float y, const int first, const int saw, const int n)
-{
-    if (n < 2)
-        return first ? x : *xl + x;
-    if (first)
-        return x + y;
-    return saw ? *xl + (x + y) : *xl + x + y;
-}
-PULSE_AI void pulse_pass(pulse_pad_t *g, int a, int b, float *xl, int m, const int first, const int saw, const int n)
-{
-    const pulse_lv_t *u = pulse_lv_of(g, a), *v = pulse_lv_of(g, b);
-    uint32_t p = g->p[a] ^ 0x80000000u, q = n > 1 ? g->p[b] ^ 0x80000000u : 0u;
-    const uint32_t ip = g->inc[a], iq = n > 1 ? g->inc[b] : 0u;
-    const int32_t wi = (int32_t)(g->z.wi ^ 0x80000000u);
-    const float hp = u->hi, lp = u->lo, sp = u->as, hq = v->hi, lq = v->lo, sq = v->as;
-#define PULSE_PAIR(to) do { \
-        const float x = pulse_at(&p, ip, wi, hp, lp, sp, saw), y = n > 1 ? pulse_at(&q, iq, wi, hq, lq, sq, saw) : 0.0f; \
-        (to) = pulse_join(&(to), x, y, first, saw, n); \
-    } while (0)
-    for (; m > 0; m -= 2) {
-        PULSE_PAIR(xl[0]);
-        if (m == 1)                              /* (the way out here: the compiler reloads less than with a tail) */
-            break;
-        PULSE_PAIR(xl[1]);
-        xl += 2;
+    const float end = (float)m;
+    const int k = g->k;
+    float s = 0.0f, d = 0.0f, *t;
+    int i;
+    for (i = 0; i < k; i++)
+        d += pulse_lv_of(g, g->o[i])->as * (float)(int32_t)g->inc[g->o[i]];
+    for (i = (m + 3) >> 2, t = xl; i > 0; i--, t += 4)
+        t[0] = t[1] = t[2] = t[3] = d;
+    for (i = 0; i < k; i++) {
+        const int o = g->o[i];
+        const pulse_lv_t *l = pulse_lv_of(g, o);
+        const uint32_t p = g->p[o], inc = g->inc[o], wi = g->z.wi;
+        const float rec = PULSE_REC / (float)(int32_t)inc, up = l->hi - l->lo;
+        g->p[o] = p + inc * (uint32_t)m;
+        s += (p < wi ? l->hi : l->lo) + l->as * (float)(int32_t)(p ^ 0x80000000u);
+        if ((float)~p * rec < end)
+            pulse_jumps(xl, ~p, inc, rec, up - l->as * 4294967296.0f, m);
+        if (up > 0.0f && (float)(wi - p - 1u) * rec < end)   /* (X4 at 127: saws alone) */
+            pulse_jumps(xl, wi - p - 1u, inc, rec, -up, m);
     }
-#undef PULSE_PAIR
-    g->p[a] = p ^ 0x80000000u;
-    if (n > 1)
-        g->p[b] = q ^ 0x80000000u;
-}
-PULSE_PASS void pulse_mix1(pulse_pad_t *g, int a, float *xl, int m) { pulse_pass(g, a, a, xl, m, 1, 1, 1); }
-PULSE_PASS void pulse_mix1_add(pulse_pad_t *g, int a, float *xl, int m) { pulse_pass(g, a, a, xl, m, 0, 1, 1); }
-PULSE_PASS void pulse_mix2(pulse_pad_t *g, int a, int b, float *xl, int m) { pulse_pass(g, a, b, xl, m, 1, 1, 2); }
-/* the commonest stack, three of one level: a pair and the third in one pass */
-PULSE_PASS void pulse_mix3(pulse_pad_t *g, float *xl, int m)
-{
-    uint32_t p = g->p[0] ^ 0x80000000u, q = g->p[1] ^ 0x80000000u, r = g->p[2] ^ 0x80000000u;
-    const uint32_t ip = g->inc[0], iq = g->inc[1], ir = g->inc[2];
-    const int32_t wi = (int32_t)(g->z.wi ^ 0x80000000u);
-    const float hi = g->lv[0].hi, lo = g->lv[0].lo, as = g->lv[0].as;
-    for (; m > 0; m--) {
-        float x = pulse_at(&p, ip, wi, hi, lo, as, 1);
-        x += pulse_at(&q, iq, wi, hi, lo, as, 1);
-        *xl++ = x + pulse_at(&r, ir, wi, hi, lo, as, 1);
+    xl[0] = s;                                   /* (no jump falls on the first: it is in the phases) */
+    s = 0.0f;
+    for (i = m >> 2; i > 0; i--, xl += 4) {
+        xl[0] = s += xl[0];
+        xl[1] = s += xl[1];
+        xl[2] = s += xl[2];
+        xl[3] = s += xl[3];
     }
-    g->p[0] = p ^ 0x80000000u;
-    g->p[1] = q ^ 0x80000000u;
-    g->p[2] = r ^ 0x80000000u;
+    for (i = m & 3; i > 0; i--, xl++)
+        xl[0] = s += xl[0];
 }
-PULSE_PASS void pulse_mix2_add(pulse_pad_t *g, int a, int b, float *xl, int m) { pulse_pass(g, a, b, xl, m, 0, 1, 2); }
 /* the engine's plain voice, osc 1's pulse alone: four a turn */
 PULSE_PASS void pulse_pls1(pulse_pad_t *g, float *xl, int m)
 {
@@ -445,9 +372,6 @@ PULSE_PASS void pulse_pls1(pulse_pad_t *g, float *xl, int m)
 #undef PULSE_ONE
     g->z.ph.i.p = p;
 }
-PULSE_PASS void pulse_pls1_add(pulse_pad_t *g, int a, float *xl, int m) { pulse_pass(g, a, a, xl, m, 0, 0, 1); }
-PULSE_PASS void pulse_pls2(pulse_pad_t *g, int a, int b, float *xl, int m) { pulse_pass(g, a, b, xl, m, 1, 0, 2); }
-PULSE_PASS void pulse_pls2_add(pulse_pad_t *g, int a, int b, float *xl, int m) { pulse_pass(g, a, b, xl, m, 0, 0, 2); }
 /* osc 2 ringed: a level of four by its own pulse and osc 1's (p1: osc 1's phase at the block's start), and its saw; alone:
  * osc 1's level is in the four, and the pass writes and moves osc 1 */
 PULSE_AI void pulse_pass_ring(pulse_pad_t *g, uint32_t p1, float *xl, int m, const int saw, const int alone)
@@ -495,7 +419,7 @@ PULSE_PASS void pulse_noise_add(pulse_pad_t *g, float *xl, int m)
 }
 #ifdef PLAT_HOST
 /* the band-limited saw's rung: the passes' own sums, a sample at a time, each saw less its wrap's residual (a ringed osc 2
- * and an osc 3 after it stay naive: no rung has them) */
+ * stays naive: no rung has it) */
 static inline void pulse_pad_blep(pulse_pad_t *g, const uint8_t *o, int k, float *xl, int m)
 {
     const uint32_t wi = g->z.wi;
@@ -516,67 +440,27 @@ static inline void pulse_pad_blep(pulse_pad_t *g, const uint8_t *o, int k, float
         }
 }
 #endif
-/* the pad's run: the oscillators without the ring, then osc 2 ringed and osc 3 after it, then the noise */
+/* the pad's run: the oscillators without the ring, then osc 2 ringed, then the noise */
 static inline __attribute__((noinline)) void pulse_pad_all(pulse_pad_t *g, float *xl, int m)
 {
     const uint32_t p1 = g->z.ph.i.p;
-    const uint8_t *const o = g->o;
-    const int k = g->k;
-    int i;
     g->p[0] = p1;
 #ifdef PLAT_HOST
     if (g->blep && g->saw > 0.0f) {
-        pulse_pad_blep(g, o, k, xl, m);
+        pulse_pad_blep(g, g->o, g->k, xl, m);
     } else
 #endif
-    if (g->saw >= 1.0f && k > 1) {
-        i = 2;
-        if (k == 3)
-            pulse_saws3(g, o[0], o[1], o[2], xl, m), i = 3;
-        else
-            pulse_saws2(g, o[0], o[1], xl, m);
-        for (; k - i > 3 || k - i == 2; i += 2)
-            pulse_saws2_add(g, o[i], o[i + 1], xl, m);
-        if (i < k)
-            pulse_saws3_add(g, o[i], o[i + 1], o[i + 2], xl, m);
-    } else if (g->saw > 0.0f) {
-        i = 2;
-        if (k == 3 && g->n == 3)
-            pulse_mix3(g, xl, m), i = 3;
-        else if (k > 1)
-            pulse_mix2(g, o[0], o[1], xl, m);
-        else
-            pulse_mix1(g, o[0], xl, m);
-        for (; i + 1 < k; i += 2)
-            pulse_mix2_add(g, o[i], o[i + 1], xl, m);
-        if (i < k)
-            pulse_mix1_add(g, o[i], xl, m);
-    } else {
-        if (k > 1)
-            pulse_pls2(g, o[0], o[1], xl, m);
-        else if (g->ringed == 2)
-            pulse_ring1(g, xl, m);
-        else                                     /* (osc 1 under the noise) */
-            pulse_pls1(g, xl, m), g->p[0] = g->z.ph.i.p;
-        for (i = 2; i + 1 < k; i += 2)
-            pulse_pls2_add(g, o[i], o[i + 1], xl, m);
-        if (i < k)
-            pulse_pls1_add(g, o[i], xl, m);
-    }
+    if (g->k > 1 || g->saw > 0.0f)
+        pulse_stack(g, xl, m);
+    else if (g->ringed == 2)
+        pulse_ring1(g, xl, m);
+    else                                         /* (osc 1 under the noise) */
+        pulse_pls1(g, xl, m), g->p[0] = g->z.ph.i.p;
     g->z.ph.i.p = g->p[0];
-    if (g->ringed) {
-        const int o3 = g->o3 && g->o3 != PULSE_IV_NOISE;
-        if (g->saw > 0.0f) {
-            pulse_ring_saw_add(g, p1, xl, m);
-            if (o3)
-                pulse_mix1_add(g, PULSE_O3, xl, m);
-        } else {
-            if (g->ringed < 2)
-                pulse_ring_add(g, p1, xl, m);
-            if (o3)
-                pulse_pls1_add(g, PULSE_O3, xl, m);
-        }
-    }
+    if (g->ringed && g->saw > 0.0f)
+        pulse_ring_saw_add(g, p1, xl, m);
+    else if (g->ringed == 1)
+        pulse_ring_add(g, p1, xl, m);
     if (g->o3 == PULSE_IV_NOISE)
         pulse_noise_add(g, xl, m);
 }

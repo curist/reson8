@@ -9,7 +9,7 @@ expect dirty 0
 # HOME's list: the projects, a row a slot (a project is its slot: no names)
 tap HOME
 tap SEL
-row PROJ 1 (OPEN)
+row PROJECT 1
 wait 100
 shot proj_list.png
 tap HOME
@@ -67,7 +67,7 @@ expect listopen 0
 expect page Song                      # (from Song, the completed project row stays on Song)
 tap SEL
 wait 100
-row PROJ 2 (OPEN)
+row PROJECT 2
 tap SEL
 wait 300
 expect listopen 0
@@ -76,14 +76,14 @@ tap GLO
 tap GLO
 expect page Mix
 turn SELECT 1
-expect page FX_I
+expect page FX_1
 tap SEL
 wait 100
 row Projects
 tap SEL
 wait 100
-row PROJ 2 (OPEN)
+row PROJECT 2
 tap SEL
 wait 300
 expect listopen 0
-expect page FX_I                      # (GLO's PROJECTS list keeps the page it was opened from)
+expect page FX_1                      # (GLO's PROJECTS list keeps the page it was opened from)

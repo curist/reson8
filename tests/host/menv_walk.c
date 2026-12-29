@@ -3,7 +3,7 @@
  * instrument) and each of the fifteen targets: a note held 200 ms, the envelope (attack 0, decay 40, sustain 0, amount
  * +100 %) moving from 100 ms. A target menv_target_ok takes must change the voice's chunk configuration or its output
  * in the time the envelope moves, against the same note with the envelope off; one it refuses must change nothing.
- * Then a kit and a MIDI track take none, and the pulse's cost is priced at the envelopes' reach (S17).
+ * Then a kit and a MIDI track take none.
  *   build/host/menv_walk            (tests/host/menv_walk_test.sh builds it) */
 #include <stdio.h>
 #include <string.h>
@@ -175,34 +175,6 @@ int main(void)
         for (i = 0; i < menv_targets(); i++)
             any |= menv_target_ok(kit, i) | menv_target_ok(mid, i);
         check("a kit and a MIDI track take no target", !any);
-    }
-    {   /* the pulse's cost at the envelopes' reach (S17) */
-        uint8_t p[NTP];
-        int base, reach, i4 = -1;
-        for (i = 0; i < menv_targets(); i++)
-            if (menv_target_par(i) == TP_X4)
-                i4 = i;
-        reset();
-        sound_default(p, EG_PULSE);
-        p[TP_X4] = 127;
-        memcpy(par[0], p, NTP);
-        synth_init(S, par);
-        reach = synth_host_pulse_cost(S, 0);
-        p[TP_X4] = 0;
-        memcpy(par[0], p, NTP);
-        base = synth_host_pulse_cost(S, 0);
-        p[TP_ME(0, ME_TGT)] = (uint8_t)(i4 + 1);
-        p[TP_ME(0, ME_AMT)] = 127;
-        memcpy(par[0], p, NTP);
-        check("pulse: X4 0 with env 1 on X4 at +100 % costs what X4 127 does",
-              i4 >= 0 && base < reach && synth_host_pulse_cost(S, 0) == reach);
-        p[TP_ME(0, ME_AMT)] = 64;                /* (no positive amount) */
-        memcpy(par[0], p, NTP);
-        check("pulse: an amount of 0 or less prices the knob", synth_host_pulse_cost(S, 0) == base);
-        p[TP_ME(0, ME_AMT)] = 127;
-        p[TP_X4] = 64;                           /* (the reach is clamped at the knob's end, and the knob's own is not lowered) */
-        memcpy(par[0], p, NTP);
-        check("pulse: the reach is the clamped top (X4 64 + 100 % = 127)", synth_host_pulse_cost(S, 0) == reach);
     }
     printf("%s\n", bad ? "menv-walk: FAIL" : "menv-walk: ok");
     return bad != 0;

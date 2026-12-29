@@ -11,6 +11,8 @@ expect page Steps
 step 2 1 1 60 100
 step 2 1 2 64 100
 step 2 1 3 67 100
+# (an LFO with a rate: the lock below is on it)
+knob 2 ltype wave
 # a held step + LFO: the lock editor stays when the key is let go, and it owns the step
 key w0 down
 wait 60

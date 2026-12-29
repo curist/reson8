@@ -87,7 +87,7 @@ expect patscale 3 1 1
 tap SEQ
 wait 40
 expect page Steps
-expect knobname 4 PLAY_DIR
+expect knobname 4 DIRECTION
 expect knobtext 4 forward
 turn K4 5
 expect knobtext 4 random

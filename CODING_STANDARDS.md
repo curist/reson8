@@ -62,6 +62,19 @@ rule is a defect class an author must avoid, not an aspiration.
 - The faint ink is for shapes, never for text. `tools/lint_contrast.py`
   enforces both rules; an exception says why on its line.
 
+## Names on the screen
+
+- A name shown on the screen or said by the reader is packed: a table is
+  `NAMES`, one name `NM(id)` or `T(id)` (`app/names.h`), and it is passed on as
+  a `text_t`. Code that reads it by the character takes it through `txt()`,
+  into a buffer of its own, and keeps no pointer to that buffer. Two packed
+  names compare with `s_eq`, never with `==`, unless both are an `NM()`.
+- Nothing on the audio path asks for a text: a kernel tests a number or a bit,
+  never a name. The simulator stops there.
+- A buffer a name goes into holds the longest one of its table.
+  `tests/scenarios/longnames.xy` shows each table's longest under the
+  sanitizers; a new page or list joins it.
+
 ## Comments
 
 - A comment stays true to the code. A rename, move, or behaviour change updates

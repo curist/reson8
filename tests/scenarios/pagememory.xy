@@ -1,6 +1,7 @@
 # each button opens the page last turned to under it, pressed again its first: HOME twice is Arrange. The THROW track's
 # EDIT and FX are the one Throws page; ALGORITHM past it from EDIT's pages comes out on EDIT's, from FX's Throws on Throws
 wait 300
+blank
 tap FX
 expect page Insert_1
 turn SELECT 3

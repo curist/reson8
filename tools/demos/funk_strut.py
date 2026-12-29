@@ -17,11 +17,11 @@ chanking sixteenths, a clean Wurlitzer under tremolo, a distorted lead that play
 What each feature is for (a listener hears the song first):
 
   Master FX chorus   light and wide (mix 34): the room the band plays in, not an effect you pick out. (A room reverb on
-                     the whole mix was the other choice: FX II is already the room, and a second one would wash the
+                     the whole mix was the other choice: FX 2 is already the room, and a second one would wash the
                      chank)
   CLIP's drive       75: the band mix's glue, the horns' and the crash's peaks rounded together
-  FX I               a 1/16 slap: the clav, the lead's phrases, the rim
-  FX II              a room: the snare, the horns, the piano, the lead's tail
+  FX 1               a 1/16 slap: the clav, the lead's phrases, the rim
+  FX 2              a room: the snare, the horns, the piano, the lead's tail
   Insert 2           autowah on the bass, tremolo on the piano, rat on the lead
   low cut            the clav, the lead, the piano, the horns and the octave line: the bass has the bottom
   scene mutes        the breakdown takes the kick, the snare, the open hat, the ride and the crash out of the kit
@@ -48,16 +48,16 @@ song = Song("funk_strut", "Funk strut: a funk-rock strut, E minor", 102, project
             master=Master(eq=(66, 62, 50), clip=75, fx=Slot("chorus", 34, 52, 14, mix=34, extras=(120,))),
             about=["A funk-rock strut in E minor: a swung kit that drags the backbeat, a talking bass (autowah), a clav "
                    "chanking sixteenths, a clean Wurlitzer under tremolo, a distorted lead (rat) with the riff and the hook.",
-                   "Master FX chorus, light and wide (mix 34), and CLIP's drive 75 on the whole mix; FX I a 1/16 slap "
-                   "delay, FX II a room; the low cut on the clav, the lead, the piano and the horns.",
+                   "Master FX chorus, light and wide (mix 34), and CLIP's drive 75 on the whole mix; FX 1 a 1/16 slap "
+                   "delay, FX 2 a room; the low cut on the clav, the lead, the piano and the horns.",
                    "The breakdown mutes by scene (the kit's kick, snare, open hat, ride and crash; the lead and the horns) "
                    "and builds back on its second time round.",
                    "intro, groove, verse, chorus, verse 2, chorus, breakdown, solo (three times round), final chorus "
                    "(16 bars), outro (the riff, a stop, the riff, a stop). No mixer wet only: no part wanted it."])
 
 # ---- the tracks ---------------------------------------------------------------------------------------------------
-song.track(11, None, "FX I: a slap", fx=Slot("delay", 45, 26, 60, mix=70))              # 1/16, two repeats, a dark tone
-song.track(12, None, "FX II: a room", fx=Slot("room", 60, 40, 50, mix=72))
+song.track(11, None, "FX 1: a slap", fx=Slot("delay", 45, 26, 60, mix=70))              # 1/16, two repeats, a dark tone
+song.track(12, None, "FX 2: a room", fx=Slot("room", 60, 40, 50, mix=72))
 kit = song.track(1, None, "Burlap: tight kick, a late snare, ghosts", level=118,
                  params={"d2.send2": 40, "d5.send2": 16, "d8.send1": 34, "d11.send2": 44, "d10.send2": 20,
                          "d2.k4": 60, "d2.ftype": 1, "d2.cut": 86, "d3.ftype": 1, "d3.cut": 76, "d3.decay": 40,

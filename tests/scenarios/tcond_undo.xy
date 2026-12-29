@@ -16,7 +16,7 @@ trick 2 1 7 multiply 3
 trick 2 1 8 multiply 3
 tap SEQ
 wait 100
-# steps 1..7 each their own chance: 1 % .. 7 %
+# steps 1..7 each their own chance: 1, 5 .. 30 %
 key w0 down
 wait 100
 tap ARP
@@ -151,7 +151,7 @@ wait 100
 tap HOME
 wait 2000
 expect tchance 2 1 1
-expect tchance 2 7 7
+expect tchance 2 7 30
 # step 1 back to always: its entry is named by no step, only by the change's undo stage
 key w0 down
 wait 100
@@ -167,7 +167,7 @@ wait 100
 tap HOME
 wait 2000
 expect tchance 2 1 0
-# an eighth chance, 8 %: with the entry kept for the undo it has no room (and no stage); reused, it is a stage
+# an eighth chance, 35 %: with the entry kept for the undo it has no room (and no stage); reused, it is a stage
 key w7 down
 wait 100
 tap ARP

@@ -100,9 +100,9 @@ static inline int eg_synth(int e)               /* a voice engine: the kit and M
 {
     return eg_valid(e) && e != EG_DRUMLINE && e != EG_MIDI;
 }
-extern const char *const EG_NAME[NENGINE];         /* "midi", "kit", "hybrid", "pm", "pulse", "lofi", "vox", "frames",
+NAMES_EXT(EG_NAME, NENGINE);         /* "midi", "kit", "hybrid", "pm", "pulse", "lofi", "vox", "frames",
                                                     * "h1" */
-extern const char *const EG_KNOB[NENGINE][4];      /* each engine's four knob names */
+extern const name_t EG_KNOB[NENGINE][4];      /* each engine's four knob names */
 /* the wavetable engine's tables (build/gen/wavetables.h, tools/gen_wavetables.py): the frames its picture walks, this
  * file's name for the header's WT_NFRAME, which synth.c's _Static_assert binds (the header holds the sizes only; the
  * bytes are in the resource region, read in place through synth_wt below) */
@@ -140,7 +140,7 @@ float wt_value(int t, float scan01, float ph);
  * the model alone: attack 0, hold 0, decay off, lag 0, the filter off, drive 0.
  * On a drumline track TP_A..TP_R are the kit's envelope (played as saved: no page since 2026-12-14): lag (a delay before every hit),
  * attack, random (randomise every model's knobs per hit, the kick's pitch excepted), length (a scale on
- * every model's length); TP_FTYPE / TP_CUT..TP_KTRK the kit's bus filter (Kit filter: FT_DYNAMIC). A key's filter
+ * every model's length); TP_FTYPE / TP_CUT..TP_KTRK the kit's bus filter (Kit Filter: FT_DYNAMIC). A key's filter
  * envelope (DP_FENV's reach) is TP_DFE(key, DFE_*), below. */
 enum { DP_MODEL, DP_K1, DP_K2, DP_K3, DP_K4, DP_RANDOM, DP_PAN, DP_VOLUME, DP_MODE,
        DP_ATTACK, DP_HOLD, DP_DECAY, DP_LAG, DP_CUT, DP_RES, DP_FENV, DP_DRIVE, DP_FTYPE,
@@ -154,7 +154,7 @@ enum {
     TP_FA, TP_FD, TP_FS, TP_FR,                     /* filter ADSR */
     TP_CUT, TP_RES, TP_FENV, TP_KTRK, TP_FTYPE,     /* Filter page (cutoff 50 Hz .. 20 kHz) and the type (FT_*); on a
                                                      * drumline track low cut / compression / drive / hi cut */
-    TP_SEND1, TP_SEND2,                             /* sends: fx I, fx II */
+    TP_SEND1, TP_SEND2,                             /* sends: fx 1, fx 2 */
     TP_LTYPE, TP_LSPEED, TP_LAMT, TP_LDEST, TP_LX,  /* LFO: type (off, wave, wobble, drift, pump), then its four
                                                      * knobs as the comment below the enum says */
     TP_LX2,                                         /* a fifth LFO value: shape (wave, wobble) or envelope (drift) */
@@ -179,7 +179,8 @@ enum {
     TP_O2FINE = TP_DRUMX0 + 11 * 4,                 /* knit's osc 2, fine: cents about 64 (14..114 = -50..+50; the Sub
                                                      * page's osc 2 knob with HOME held). Last, so format 15's indices
                                                      * stay (format 16) */
-    TP_RUP,                                         /* the random player's octaves up, 0..3 (TP_P4 its octaves down).
+    TP_RUP,                                         /* the random player's octaves up, 0..3 (TP_P4 its octaves down); on an
+                                                     * arp its HITS, 0 (off) .. ARP_STEPS.
                                                      * Last, so format 18's indices stay (format 19) */
     TP_FXMODE,                                      /* an FX track's reverb mode (fx.h RV_*). Its pick, TP_ENGINE, is
                                                      * the catalog's id now (efx.h EF_*): the two make fx.h's one pick
@@ -206,7 +207,7 @@ enum {
     TP_S1MODE = TP_DFE0 + 11 * 2, TP_S1K3, TP_S1X1, TP_S1X2, TP_S1X3, TP_S1X4,
     NTP
 };
-/* the mod envelopes (ENV's Mod env 1 and 2): on each voice from its note, each moving one target (ME_TGT: 0 off, else
+/* the mod envelopes (ENV's Mod Env 1 and 2): on each voice from its note, each moving one target (ME_TGT: 0 off, else
  * 1 + an index of the target table, synth.c) by AMOUNT (64 = 0, +-100 % of its range; pitch +-12 semitones); LOOP:
  * attack and decay again while the key is held */
 enum { ME_TGT, ME_A, ME_D, ME_S, ME_R, ME_AMT, ME_LOOP, ME_N };
@@ -252,14 +253,14 @@ _Static_assert(NTP <= 511, "a parameter's index: nine bits in the engine's queue
  * and either insert's X2, X3 where its effect names that extra (efx_extra_name: the phaser's STYLE and SYNC -- a lock
  * would fade a block, and between the allpass phaser and jet re-ask the pool, at every step; landing 6, spec §3). The
  * one rule for every path that makes a lock: the lock editor (ui/steps_rec.c lock_knob), live REC in a slot's SEL list (slot_turn)
- * and on the knob pages, CC recording (midicc.c) and a paste (ui/edits.c lock_portable, the destination's par). Each passes
+ * and on the knob pages, CC recording (midicc.c) and a paste (ui/steps_paste.c step_locks_add, the destination's par). Each passes
  * proj.trk[t].par. A lane left on the two by another effect (the gate's SMOOTH, SWING) is not played as either: synth.c
  * synth_prepare and synth_kit_set read the track's own byte for a named extra */
 static inline int no_lock(const uint8_t *par, int p)
 {
     return (par[TP_ENGINE] == EG_H1 && (p == TP_X1 || p == TP_X2)) ||
-           ((p == TP_I2X2 || p == TP_I2X3) && efx_extra_name(par[TP_I2EF], p - TP_I2X1, 0)) ||
-           ((p == TP_S1X2 || p == TP_S1X3) && efx_extra_name(par[TP_CTYPE], p - TP_S1X1, 0));
+           ((p == TP_I2X2 || p == TP_I2X3) && efx_extra_named(par[TP_I2EF], p - TP_I2X1)) ||
+           ((p == TP_S1X2 || p == TP_S1X3) && efx_extra_named(par[TP_CTYPE], p - TP_S1X1));
 }
 /* Insert 1's six (TP_S1MODE .. TP_S1X4) at the catalog's defaults for the effect par holds there (a pick's, ui.c
  * slot_pick: the reverb's type its mode, and its own first extra byte 0): what a preset, a user preset and a kit leave
@@ -407,6 +408,7 @@ float synth_lfo_hz(int v, float bpm);              /* a TP_LSPEED value's rate: 
 enum { PL_OFF, PL_ARP, PL_STRUM, PL_HOLD, PL_RAND, NPL };
 #define NARPSPD 12
 #define ARP_1_16 7                                 /* the arp's speed 1/16 (its default) */
+#define ARP_STEPS 16                               /* the arp's STEPS, the most (and a new arp's): HITS spread over them */
 #define ARP_GATE_LO 1                              /* the arp's shortest gate: 1/127 of its period, ~1 % (TP_AP1 / 127;
                                                     * 5 % was not short enough: the user, 2026-12-05) */
 /* arp: P1 speed (1/4D 1/4 1/8D 1/4T 1/8 1/16D 1/8T 1/16 1/16T 1/32 1/32T 1/64), P2 pattern (up, down, bounce (up and down, the
@@ -431,10 +433,10 @@ enum { PK_NUM, PK_PCT, PK_BIP, PK_NAMES, PK_SEMI, PK_SWITCH, PK_MS, PK_HZ_SYNC, 
        PK_CENT,                                    /* cents about 64: "+12 ct" */
        PK_LOWCUT };                                /* 0 = "off", else 20 Hz * 2^(v * 6.64 / 127) */
 typedef struct {
-    const char *name;                 /* short, as on the knob row (<= 8 chars) */
+    name_t name;                      /* short, as on the knob row (<= 8 chars) */
     uint8_t lo, hi, def;
     uint8_t kind;                     /* PK_* */
-    const char *const *names;         /* PK_NAMES */
+    names_t names;                    /* PK_NAMES */
 } tp_info_t;
 const tp_info_t *tp_info(int p, int engine);        /* engine: the track's (TP_E1..E4 names depend on it) */
 void tp_text(int p, int v, int engine, char *num, char *unit);   /* the value as the screen shows it (<= 15, <= 4;
@@ -446,7 +448,7 @@ void tp_text_par(int p, int v, const uint8_t *par, char *num, char *unit);
 /* the LFO's targets (wave, drift) in the order KNOB 4 turns through them: place i's module and control (TP_LDEST's
  * LD_*, TP_LX) and its name, 0 when the track has none there */
 #define NLFO_TARGET 26
-const char *lfo_target_at(const uint8_t *par, int i, int *mod, int *lx);
+text_t lfo_target_at(const uint8_t *par, int i, int *mod, int *lx);
 void sound_default(uint8_t *par, int engine);       /* par[NTP] for a fresh track of this engine */
 /* E1 as a *stored* sound has it, read as the panel's position (2026-11-21, the `1bit` position's drop): a byte 4, which
  * named `step` in E1's five-position list, is `step` (3) now, and every other lofi byte is held to 0..3. Where a stored
@@ -483,6 +485,9 @@ static inline float tp_level_gain(int v)
     float x = (float)v * 0.01f;
     return x * x * x;
 }
+/* a pan of -64 .. 63 (TP_PAN less its middle, and what moves it) as -1 .. 1: both ends all the way. (ours: not held to the
+ * ends here, a key's own place joins it first) */
+static inline float tp_pan_pos(float p) { return p * (p < 0.0f ? 1.0f / 64.0f : 1.0f / 63.0f); }
 static inline int tp_bend_semi(int v) { return v >= 8 ? 12 : v; }   /* TP_BEND as semitones */
 
 /* factory presets: the sound part of par[], and its roles: the main one (what it is for: the PRESETS message says it,
@@ -490,21 +495,21 @@ static inline int tp_bend_semi(int v) { return v >= 8 ? 12 : v; }   /* TP_BEND a
  * well: Band lists it under both. In their engine's order, as many as an engine has */
 enum { RL_BASS, RL_LEAD, RL_PAD, RL_KEYS, RL_PLUCK, RL_BELL, RL_STAB, RL_STRINGS, RL_BRASS, RL_VOICE, RL_CHORD, RL_FX,
        RL_DRUM, RL_LOOP, NRL };
-extern const char *const RL_NAME[NRL];            /* "bass", "lead", ... */
+NAMES_EXT(RL_NAME, NRL);            /* "bass", "lead", ... */
 #define PRESET_NAME 12                            /* a name and its 0 (app.h NAME_LEN) */
-typedef struct {                                  /* (bytes only: the region's run B carries them as they are) */
+typedef struct {
     char name[PRESET_NAME];
     uint8_t par[NTP_SOUND];
     uint8_t roles;                                /* RL_* in the low four bits, RL_2ND in the high four: read by
-                                                   * preset_role, preset_role2 and preset_has alone */
+                                                   * role_main, role_2nd and role_has alone */
 } preset_t;
 #define RL_2ND(r) (((r) + 1) << 4)                /* a second role as roles keeps it (0: none) */
 _Static_assert(NRL <= 15, "preset_t.roles holds every role, and a second one's none");
-static inline int preset_role(const preset_t *p) { return p->roles & 15; }              /* the main role */
-static inline int preset_role2(const preset_t *p) { return (p->roles >> 4) - 1; }       /* the second; -1 none */
-static inline int preset_has(const preset_t *p, int role) { return preset_role(p) == role || preset_role2(p) == role; }
+static inline int role_main(int roles) { return roles & 15; }              /* the main role */
+static inline int role_2nd(int roles) { return (roles >> 4) - 1; }         /* the second; -1 none */
+static inline int role_has(int roles, int role) { return role_main(roles) == role || role_2nd(roles) == role; }
 #if FM1B_RES
-/* the app: the presets in the resource region's run B (project.c presets_find), a few built in without it */
+/* the app: the presets packed in the resource region's run B (app/presets.c), a few built in without it */
 #include "presets_meta.h"                         /* build/app/gen: NPRESETS_ALL, PRESETS_LEN, PRESETS_CRC */
 #define NPRESETS ((int)NPRESETS_ALL)
 void presets_find(void);                          /* the region's presets, found again (boot, app_ui_init) */
@@ -512,9 +517,14 @@ void presets_find(void);                          /* the region's presets, found
 extern const preset_t PRESETS[];                  /* (the DSP's host tests and tools: the table itself) */
 extern const int NPRESETS;
 #endif
-/* factory preset k (0 .. NPRESETS - 1), or 0 when this build does not have it: the app reads every preset through
- * this, never PRESETS[] (the DSP's host tests and tools read the table) */
-const preset_t *preset_at(int k);
+/* factory preset k (0 .. NPRESETS - 1), copied out to the caller: the app reads every preset through these, never
+ * PRESETS[] (the DSP's host tests and tools read the table). The first three cost little, so a walk filters with them;
+ * a name costs its group's names before it, unless they were just read in order, and preset_get as many sounds */
+int preset_eg(int k);                               /* its engine, or -1 when this build does not have it */
+int preset_inst(int k);                             /* on h1 its instrument (TP_X1), else 0 */
+int preset_roles(int k);                            /* its roles byte (role_main ...) */
+char *preset_text(int k, char *name);               /* its name into name[PRESET_NAME], "" when not there; returns it */
+int preset_get(int k, preset_t *p);                 /* all of it into *p: 1, or 0 and zeros when not there */
 int preset_first(int engine);                       /* the first preset of an engine, -1 */
 
 /* --------------------------------------------------------------- voices --- */
@@ -532,8 +542,8 @@ typedef struct {
 } perf_t;
 
 typedef struct synth synth_t;         /* opaque: dsp/synth.c */
-/* what lifts a quiet signal after the voices, told when it moves (engine.c lift_tell), between stretches: the master, FX I,
- * FX II. While it does, the voices that reach it (all of them; those of a track sending there) keep the -80 dB end of a
+/* what lifts a quiet signal after the voices, told when it moves (engine.c lift_tell), between stretches: the master, FX 1,
+ * FX 2. While it does, the voices that reach it (all of them; those of a track sending there) keep the -80 dB end of a
  * release and the whole 6 ms of a steal */
 enum { SL_MASTER = 1, SL_FX1 = 2, SL_FX2 = 4 };
 void synth_lift(synth_t *s, int what);
@@ -742,7 +752,7 @@ int synth_lock_value(const synth_t *s, int trk, int param);   /* a lock's value 
  * flv their levels 0..1.
  * mp / moff (landing 6b): the parameter each mod envelope moves now (-1 none, or it adds nothing) and what it adds in the
  * knob's units (the cutoff's: mp TP_CUT and moff 0 — cut and tick are the voice's own fco, which the envelope has moved
- * already, so adding it would count it twice); mst / mlv: its stage and level for the Mod env pages' dot (0 and 0 unless
+ * already, so adding it would count it twice); mst / mlv: its stage and level for the Mod Env pages' dot (0 and 0 unless
  * it runs: a target on this engine). They are written inside fr_seq's window with the picture's tuple, so the copy
  * holds one moment's of them.
  * fr_table .. fr_rate, fr_ok: the wavetable engine's picture (pages/draw_engine.c pic_wave): the table wt_prep clamped, the scan's
@@ -874,7 +884,7 @@ extern uint32_t synth_host_inj_n;
 int synth_host_order_dev(const synth_t *s, int8_t *ord, uint8_t *r0, uint8_t *r1, uint32_t out);
                                               /* the device's synth_order, its runs too, on the host (synth_test) */
 extern int synth_host_tails;                 /* the tail pool's slots in use (host.c LOOM_TAIL_N; tail.h) */
-extern uint16_t synth_host_solo;              /* the host's stems (host.c LOOM_SOLO): bits 0-7 tracks, 8 / 9 FX I / II */
+extern uint16_t synth_host_solo;              /* the host's stems (host.c LOOM_SOLO): bits 0-7 tracks, 8 / 9 FX 1 / 2 */
 /* the engine a voice plays, or -1 when the voice is not sounding */
 int synth_host_voice_engine(const synth_t *s, int vi);
 /* a voice's amp and filter envelope levels (0..1; 0 when it is not sounding): the retrigger floor's tests */
@@ -955,7 +965,6 @@ int synth_host_steal_from(const synth_t *s, int vi);   /* a voice fading out for
  * silence), steal gain, the retrig's rate flag (fast), the filter envelope's stage, its glided pitch; a track's
  * mono voice (-1 none) and last pitch: the retrig's tests */
 int synth_host_voice_phase(const synth_t *s, int vi);
-int synth_host_voice_pcost(const synth_t *s, int vi);   /* a voice's pulse cost (pcost: pulse_over's; 0 not the pulse) */
 float synth_host_voice_sg(const synth_t *s, int vi);
 int synth_host_voice_fast(const synth_t *s, int vi);
 int synth_host_lift(const synth_t *s);          /* what synth_lift told last (SL_*) */
@@ -998,7 +1007,6 @@ int synth_host_voice_me(const synth_t *s, int vi, int k, float *level);
 /* (synth_test) a VOX voice's note kinds since its last fresh note: n[0..2] count the fresh, re-strike and legato
  * (vox.h VOX_) notes taken; the return is the last kind taken, -1 when the voice is not a VOX voice (n zeroed) */
 int synth_host_vox_notes(const synth_t *s, int vi, int n[3]);
-int synth_host_pulse_cost(const synth_t *s, int trk);   /* pulse_cost_of: a new note's cost on the track (S17) */
 float synth_host_voice_cfg(const synth_t *s, int vi, int what);
 /* a track's envelope k as me_prepare made it: its target (a TP_* index, LD_PITCH, LD_NONE), amount, range, the attack's
  * step and the sustain; *gen is the track's cq_gen */

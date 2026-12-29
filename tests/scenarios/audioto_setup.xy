@@ -1,6 +1,6 @@
 # AUDIO TO in SETTINGS (GLO's SEL list, every GLO page; LOOM 8965f3a1 took the Setup page away: app/ui/knobs.c setup_knobs,
 # app/pages/lists.c list_settings): its row (FM-1, BT, USB: the shown value at once, the route 750 ms after ALGORITHM rests),
-# the generic hint (the row is a setting's: ALGORITHM changes it, SEL goes back), the destination's own level row (USB
+# the generic hint (the row is a setting's: ALGORITHM changes it, HOME goes back), the destination's own level row (USB
 # AUDIO with USB shown, BT AUDIO with BT shown; neither row on FM-1), BLUETOOTH > AUDIO DEVICE and its refusal, THEME
 # as a row. The arbiter itself is audioto.xy's.
 wait 1500
@@ -21,7 +21,7 @@ expect listrow.BT_AUDIO 0
 expect rowval AUDIO_TO USB
 expect rowval USB_AUDIO follows_volume
 expect usb_audio_full 0
-expect hint ALGO_change|SEL_back
+expect hint ALGORITHM_change|HOME_back
 shot setup_usb.png
 
 # An external AUDIO TO turn removes or inserts the level row above Bluetooth. Keep the row, not its number.
@@ -56,7 +56,7 @@ expect listopen 1
 row AUDIO TO
 turn ALGO -1
 expect rowval AUDIO_TO BT
-expect hint ALGO_change|SEL_back
+expect hint ALGORITHM_change|HOME_back
 wait 300
 expect audioblk 2
 expect dirty 0
@@ -80,7 +80,7 @@ shot setup_bt_none.png
 # DEVICE names it
 row AUDIO DEVICE
 wait 100
-said AUDIO DEVICE choose, action
+said AUDIO DEVICE choose, menu
 tap SEL
 wait 1100
 said choose one and press SEL. Speaker new
@@ -102,15 +102,15 @@ shot setup_bt_speaker.png
 row AUDIO TO
 turn ALGO -1
 expect rowval AUDIO_TO FM-1
-expect hint ALGO_change|SEL_back
+expect hint ALGORITHM_change|HOME_back
 shot setup_knob_fm1.png
 turn ALGO 1
 expect rowval AUDIO_TO BT
-expect hint ALGO_change|SEL_back
+expect hint ALGORITHM_change|HOME_back
 shot setup_knob_bt.png
 turn ALGO 1
 expect rowval AUDIO_TO USB
-expect hint ALGO_change|SEL_back
+expect hint ALGORITHM_change|HOME_back
 shot setup_knob_usb.png
 # it stops at the ends: no wrap
 turn ALGO 2
@@ -256,6 +256,10 @@ tap SEL
 wait 200
 said FORGOTTEN
 expect listopen 1
+expect listrow.FORGET 0              # (the devices' list stays, without it)
+expect listrow.LOOK_AGAIN 1
+tap HOME
+wait 100
 expect listsel AUDIO_DEVICE
 tap SAVE
 wait 100
@@ -287,6 +291,8 @@ turn ALGO 1
 expect theme 5
 turn ALGO 6
 expect theme 11
+turn ALGO 8
+expect theme 19
 turn ALGO 1
 expect theme 0
 tap GLO

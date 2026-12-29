@@ -347,10 +347,11 @@ static void haunt_render(h1_voice_t *v, const void *par, const h1_blk_t *b, f32 
 static const uint8_t HAUNT_HIDX[H1_NALGO] = {0, 1, 2, 3, 4, 5, 6, 7};
 static const f32 HAUNT_GAIN[H1_NALGO] = {0.794f, 0.841f, 0.750f, 1.679f, 0.668f, 1.413f, 1.000f, 1.000f, 0.0f};
 
+NAMES_H(HAUNT_ALGO, 8, "seance", "crypt", "wraith", "static", "choir", "bells", "deep", "void");
 const h1_inst_t h1_haunt = {
-    "haunt",
-    {"fog", "dread", "shiver", "depth"},
-    {"seance", "crypt", "wraith", "static", "choir", "bells", "deep", "void"},
+    NM(haunt),
+    {NM(fog), NM(dread), NM(shiver), NM(depth)},
+    HAUNT_ALGO, 0,
     8, {35, 30, 20, 30}, HAUNT_HIDX,
     0.3f, HAUNT_GAIN,
     sizeof(haunt_par_t), -1, -1, -1,             /* (its filters are its own) */

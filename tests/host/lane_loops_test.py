@@ -24,8 +24,11 @@ REVIEWED = {
     "app/pages/knob_text.c": {"eu_get": 1},                       # (Euclid's lane by trk and LANE_EUC: never a MOD
                                                                   #  lane's; euclid_page.xy)
     "app/pages/hits.c": {"hits_used": 1},                         # (lane_is_hit: a MOD lane's param is under NTP / NMS)
+    "app/pages/model.c": {"step_over": 1},                        # (trk and pat exact, the param under NTP)
     "app/pages/state.c": {"": 4},                                 # (the asserts: the pool's lanes fit the history)
-    "app/project.c": {"patterns_clamp": 1},                       # (lane_is_mod first: S3's branch)
+    "app/project.c": {"patterns_clamp": 1,                        # (lane_is_mod first: S3's branch)
+                      "hits_from_old": 2},                        # (lane_is_mod's target, under NTRK; lane_val by the
+                                                                  #  lane's own trk and pat; store_migrate_test octup_case)
     "app/seq/pattern.c": {
         "patterns_init": 1, "mod_lanes": 1, "mod_lane_find": 1,   # (mod_*: lane_is_mod)
         "lane_find": 1, "lane_alloc": 2, "lane_clear": 1,      # (trk exact; mod_lane_add passes LANE_MOD + tgt)
@@ -48,19 +51,17 @@ REVIEWED = {
                                                                   #  trk == t exact and LANE_EUC, never a MOD lane)
         "seq_init": 1},
     "app/seq/seq.h": {"": 2},                                     # (the lanes' runtime; lrt_on's bitmask words)
-    "app/ui/sound.c": {
-        "": 1,                                                    # (XL_SET: a bit a lane)
-        "xl_mark": 1},                                            # (xl_dead: a MOD lane by its target, a pool by its
-                                                                  #  trk exact; random_undo.xy)
+    "app/ui/sound.c": {"xl_lanes": 3},                            # (the pages with a lock, and a step's locks: trk and pat
+                                                                  #  exact; then MOD lanes by their target, a pool by its
+                                                                  #  trk; xltarget.xy, random_undo.xy)
     "app/ui/stages.c": {
         "lanes_note": 1,                                          # (lane_of: the stage's pattern's, or its MOD pattern's)
         "lane_place": 3, "lanes_fit": 1,                          # (the first free place, the free ones counted)
-        "undo_lanes": 1,                                          # (xl_mark's set, whatever lanes they are)
         "take_lane": 1},                                          # (the pool full: any lane counts, modtake.xy)
-    "app/ui/steps_paste.c": {                                     # (a merge's: lane_val and step_locks_add_src match trk
+    "app/ui/steps_paste.c": {                                     # (a merge's: lane_val and step_locks_add match trk
         "": 2,                                                    #  and pat exactly; a MOD lane's trk is LANE_MOD + a
         "step_vals_off": 1, "step_hit_off": 1, "src_lane": 1,     #  target, never a track's, and lane_is_pool skips the
-        "step_locks_add_src": 1, "step_add_core": 1,              #  pool; the capacity check is the same read; "": the
+        "step_locks_add": 2, "paste_locks": 1, "step_add_core": 1,   #  pool; the capacity check is the same read; "": the
         "cap_lane": 1, "cap_verdict": 1, "plan_tune": 1,          #  plan's array, a move's source step's locks)
         "step_add_fits": 1},
     "app/ui/steps_move.c": {

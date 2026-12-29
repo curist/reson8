@@ -16,7 +16,7 @@ The comment and constants in `app/app.h` are the source of this table; asserts i
 | `0xE0000..0xE5000` | 5 | the update's work area, a restore's journal, the crash log | the update; erased by every install |
 | `0xE5000..0xE7000` | 2 | free | |
 | `0xE7000..0xEA000` | 3 | the radio's own settings | **never write here** |
-| `0xEA000..0xFC000` | 18 | resource region, run B: wavetables, the big letters, factory presets, vox's table, the cello | an install |
+| `0xEA000..0xFC000` | 18 | resource region, run B: wavetables, the bold and big letters, factory presets, vox's table, the cello | an install |
 | `0xFC000..0xFE000` | 2 | Bluetooth's address, pairing and settings | the application |
 | `0xFE000..0xFF000` | 1 | free | |
 | `0xFF000..0x100000` | 1 | the unit's MAC address and key | the factory |
@@ -29,11 +29,12 @@ The comment and constants in `app/app.h` are the source of this table; asserts i
 
 ## The resource region
 
-The application reads it in place; only an install writes it. `tools/gen_instruments.py` packs both runs and prints the bytes left in each. The
-build fails if one is over.
+The application reads it in place, but for the presets, which it unpacks one at a time; only an install writes it.
+`tools/gen_instruments.py` packs both runs and prints the bytes left in each. The build fails if one is over.
 
-The guitar picks go after run A's instruments while they fit there, which leaves run B's room for presets. Run B's padding depends on the bytes in it, so
-a small change to a preset can take up to 512 B of that room. One instrument has to fit whole in one run.
+The guitar picks go after run A's instruments while they fit there, which leaves run B's room for what grows. The factory presets are packed, about 18 B
+each. Run B's padding depends on the bytes in it, so a small change to a preset can take up to 512 B of that room. One instrument
+has to fit whole in one run.
 
 Without a valid region the application still starts: a few built-in presets and a smaller typeface stand in.
 

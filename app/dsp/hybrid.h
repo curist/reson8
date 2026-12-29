@@ -12,6 +12,7 @@
 #ifndef HYB_H
 #define HYB_H
 
+#include "../names.h"                             /* (instr_sets.h names the sets with it) */
 #include "sample.h"                               /* smp_t */
 
 #define HYB_MAX_ZONES 32

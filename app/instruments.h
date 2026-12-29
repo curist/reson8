@@ -22,10 +22,10 @@
  *     off 20 u32 ck_off    those checkpoints, 4-aligned
  *   The tables' entry (HBS_FAM_WT, identity 0): rec_off and rec_len address the frames wavetables' HBS_WT_BYTES bytes
  *   (WT's order, int8), 4-aligned; adp_off, n and ck_off are 0.
- *   The font's entry (HBS_FAM_FONT, identity 0, after the tables'): rec_off and rec_len address the two big
- *   faces' glyph data, one after the other (loom_font.h LFONT_BIG_LEN bytes), 4-aligned; adp_off, n and ck_off are 0.
- *   The presets' entry (HBS_FAM_PRESETS, identity 0, after the font's): rec_off and rec_len address the factory presets'
- *   bytes (presets_meta.h PRESETS_LEN, their CRC PRESETS_CRC), 4-aligned; adp_off, n and ck_off are 0.
+ *   The font's entry (HBS_FAM_FONT, identity 0, after the tables'): rec_off and rec_len address the bold
+ *   and the two big faces, one after the other (loom_font.h LFONT_BIG_LEN bytes), 4-aligned; adp_off, n and ck_off are 0.
+ *   The presets' entry (HBS_FAM_PRESETS, identity 0, after the font's): rec_off and rec_len address the factory presets,
+ *   packed (presets_meta.h PRESETS_LEN, their CRC PRESETS_CRC; app/presets.c), 4-aligned; adp_off, n and ck_off are 0.
  *   The guitar pick entry (HBS_FAM_PICK, identity 0, after the presets') addresses four ticks and four scrapes,
  *   signed 8-bit PCM, 4-aligned. adp_off, n and ck_off are 0.
  *   The glottal table's entry (HBS_FAM_VOX, identity 0, after the pick entry): rec_off and rec_len address VOX's Q15
@@ -43,11 +43,12 @@
 #define HBS_HEAD 16u            /* the header */
 #define HBS_ENT 24u             /* an entry: identity, family, flags and five u32s */
 #define HBS_FAM_WT 3u           /* the family of the tables' entry (HYB_FAM_KEYS is 1, HYB_FAM_HELD 2) */
-#define HBS_FAM_FONT 4u         /* the two big faces' glyph data (tools/gen_font.py REGION, gen_instruments.py --font;
+#define HBS_FAM_FONT 4u         /* the bold and the two big faces (tools/gen_font.py REGION, gen_instruments.py --font;
                                  * upstream LOOM 4dbbc8f1's LFL1): identity 0, rec_off/rec_len its bytes; a build that
                                  * does not know the family never asks for it */
-#define HBS_FAM_PRESETS 5u      /* the factory presets' bytes (tools/gen_presets.py --region, gen_instruments.py --presets):
-                                 * identity 0, rec_off/rec_len NPRESETS x sizeof(preset_t) */
+#define HBS_FAM_PRESETS 5u      /* the factory presets, packed (tools/gen_presets.py --region, gen_instruments.py --presets):
+                                 * identity 0, rec_off/rec_len the pack's bytes. Every build asks for its own length and
+                                 * CRC, so one that kept them as plain preset_t takes no pack and the other way round */
 #define HBS_FAM_VOX 6u          /* the glottal table's bytes (tools/gen_vox.py --region, gen_instruments.py --vox):
                                  * identity 0, rec_off/rec_len the Q15 int16 levels (vox_tab.h VOX_GLOT_BYTES) */
 #define HBS_FAM_PICK 7u         /* the guitars' shared pick.pcm (gen_instruments.py --pick) */
@@ -78,10 +79,10 @@ const uint8_t *instr_builtin(uint32_t *len, const uint8_t **adp, const uint32_t 
 const int8_t *instr_wavetables(void);
 /* The complete guitar pick bank in place, or 0 for clean attacks. */
 const int8_t *instr_pick(void);
-/* the two big faces' glyph data in place (app/gfx_loom.c loom_bigface), or 0 unless the region holds an HBS_FAM_FONT
+/* the bold and the two big faces in place (app/gfx_loom.c loom_bigface), or 0 unless the region holds an HBS_FAM_FONT
  * entry of exactly n bytes inside the payload, wholly in one run */
 const uint8_t *instr_bigface(uint32_t n);
-/* the factory presets' bytes in place (app/project.c presets_find), or 0 unless the region holds an HBS_FAM_PRESETS
+/* the factory presets' pack in place (app/presets.c presets_find), or 0 unless the region holds an HBS_FAM_PRESETS
  * entry of exactly n bytes, wholly in one run, whose CRC-32 (zlib's) is crc: this build's own, checked once a call */
 const uint8_t *instr_presets(uint32_t n, uint32_t crc);
 /* the glottal table in place (HBS_VOX_BYTES of Q15 int16, little-endian: app/dsp/vox.c reads it through synth_vox), or 0

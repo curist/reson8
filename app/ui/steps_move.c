@@ -130,7 +130,7 @@ static int mv_apply(int trk, int pt, int d, int say) /* wipe origins, add the mo
                 why = step_add_plan(trk, pt, &dest, 1, &S, same ? trk : smv.strk, smv.snd, &plan);
                 if (why != CAP_OK) {
                     if (say)
-                        say_no_bb(S_CAN_T_MOVE, S_NO_ROOM);
+                        say_no(S_CAN_T_MOVE, S_NO_ROOM);
                     return -1;
                 }
                 for (q = 0; q < NQUART; q++)         /* reserve the target quarters' pages before the write */
@@ -142,7 +142,7 @@ static int mv_apply(int trk, int pt, int d, int say) /* wipe origins, add the mo
                             pages_go(tp, reserved);
                             pat_no_room = 0;
                             if (say)
-                                say_no_bb(S_CAN_T_MOVE, S_NO_ROOM);
+                                say_no(S_CAN_T_MOVE, S_NO_ROOM);
                             return -1;
                         }
                     }
@@ -180,12 +180,12 @@ static int mv_put(int d)                             /* rebuild the preview from
     mark_dirty();
     return r;
 }
-static void mv_said(int r, const char *did, const char *what)
+static void mv_said(int r, text_in did, text_in what)
 {
     if (r == ADD_FULL)
-        say_no_bb(S_STEP_FULL, S_4_NOTES_AT_MOST);
+        say_no(S_STEP_FULL, S_4_NOTES_AT_MOST);
     else if (r == ADD_LANES)
-        say_no_bb(S_LOCKS_FULL, S_SOME_LOCKS_LEFT_OUT);
+        say_no(S_LOCKS_FULL, S_SOME_LOCKS_LEFT_OUT);
     else
         say(did, what);
 }
@@ -295,9 +295,9 @@ static void step_move(int d)                         /* a step held + OCT-/OCT+:
             }
         if (!any) {
             if (snd != 0xFF)
-                say_no_bs(S_NOT_ON_THIS_STEP, DL_SOUND_NAME[snd]);
+                say_no(S_NOT_ON_THIS_STEP, TXT(DL_SOUND_NAME[snd]));
             else
-                say_no_bs(S_NOTHING_TO_MOVE, 0);
+                say_no(S_NOTHING_TO_MOVE, 0);
             return;
         }
         if (!mv_begin(snd))
@@ -314,23 +314,21 @@ static void step_move(int d)                         /* a step held + OCT-/OCT+:
     ui.in.len_key = 0;
     ui.touched = -1;
     mv_follow(trk);
-    num_s((uint32_t)mv_at(smv.first, smv.d) + 1u, bpe_cat(t, S_STEP_7));
-    mv_said(r, "MOVED", t);
+    num_s((uint32_t)mv_at(smv.first, smv.d) + 1u, s_cat(t, S_STEP_7));
+    mv_said(r, T(MOVED), t);
 }
 /* Euclid's hits turned with the steps (ROTATE, the Bar page's rotate knob): every entry of the pattern's, or a kit's
- * sound alone (snd 0..), d steps, round its length (its own, else the pattern's loop) */
+ * sound alone (snd 0..), d steps, round its length (its own, else the pattern's) */
 static void eu_rotate(int trk, int d, int snd)
 {
     const int pt = cur_pat(trk), ne = is_drum(trk) ? NDRUM : 1;   /* lint_none: the move's pattern, its stage opened by mv_begin through pat_edit (smv.on) */
-    int f, e;
-    pat_loop(tpat(trk), &f, &e);
     for (int k = 0; k < ne; k++) {
         const int pu = lane_val(pats.lane, NLANE, trk, pt, LANE_EUC, EU_AT(k) + EU_PULSES);
         int own = lane_val(pats.lane, NLANE, trk, pt, LANE_EUC, EU_AT(k) + EU_LEN), r, n;
         if ((snd != 0xFF && k != snd) || pu == LOCK_NONE || !pu)
             continue;
         r = lane_val(pats.lane, NLANE, trk, pt, LANE_EUC, EU_AT(k) + EU_ROT);
-        n = own != LOCK_NONE && own ? own : e - f;
+        n = own != LOCK_NONE && own ? own : tp_len(&pats.pat[trk][pt]);
         r = n > 0 ? (((r == LOCK_NONE ? 0 : r) + d) % n + n) % n : 0;
         step_val_put(trk, pt, LANE_EUC, EU_AT(k) + EU_ROT, r ? lane_byte(r) : LOCK_NONE);
     }
@@ -370,7 +368,7 @@ static int pat_rotate(int d, int snd)
     if (r > 0) {                                     /* (not reached: every destination is an origin wiped before the adds, so
                                                       * no step is full, and step_add_plan's lanes are what step_add_core
                                                       * takes; were it, it says so and the row stays) */
-        mv_said(r, "ROTATED", 0);
+        mv_said(r, T(ROTATED), 0);
         return 0;
     }
     return r == ADD_OK;

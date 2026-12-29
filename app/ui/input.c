@@ -12,7 +12,7 @@ static void save_key(int k)
         return;
     }
     if (w >= NPROJ) {
-        say_no_bb(S_EIGHT_SLOTS, S_WHITE_KEYS_1_TO_8);
+        say_no(S_EIGHT_SLOTS, S_WHITE_KEYS_1_TO_8);
         return;
     }
     act_save_slot(w);
@@ -67,7 +67,7 @@ static void input(void)
             if (i == B_PLAY && (ui.btn >> B_SEL & 1u) && !ui.ask) {   /* SEL held + PLAY: every sound stops at once
                                                   * (the song plays on; upstream f5dd18c) */
                 engine_panic();
-                say_bs(S_ALL_NOTES_OFF, 0);
+                say(S_ALL_NOTES_OFF, 0);
                 ui.btn_used |= m | 1u << B_SEL;
                 continue;
             }
@@ -125,7 +125,7 @@ static void input(void)
                     continue;
                 }
                 ed_open(ED_CHORD, 0);
-                say_bb(ui.in.chord_pool ? S_POOL : S_CHORD, S_ON);
+                say(ui.in.chord_pool ? S_POOL : S_CHORD, S_ON);
                 ui.in.held_used = 1;
                 ui.touched = -1;
                 ui.btn_used |= m;
@@ -245,8 +245,9 @@ static void input(void)
         if (lst.open)
             list_change(e);
         else if (page_btn_held(B_EDIT) && !is_aux(sel_trk())) {   /* EDIT held: ALGORITHM picks the engine */
-            ui.pick_engine = (uint8_t)engine_next(proj.trk[sel_trk()].par[TP_ENGINE], e > 0 ? 1 : -1);
-            if (ui.pick_engine != proj.trk[sel_trk()].par[TP_ENGINE])
+            const int trk = sel_trk();
+            ui.pick_engine = (uint8_t)engine_next(proj.trk[trk].par[TP_ENGINE], e > 0 ? 1 : -1);
+            if (ui.pick_engine != proj.trk[trk].par[TP_ENGINE])
                 action_run(A_ENGINE);
         } else
             track_step((int)e);

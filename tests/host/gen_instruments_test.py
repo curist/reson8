@@ -244,7 +244,7 @@ class SyntheticSpill(unittest.TestCase):
 
 
 class FontEntry(unittest.TestCase):
-    """--font (the two big faces' glyph data, one after the other; upstream LOOM 4dbbc8f1's LFL1): the last entry, family FAM_FONT and
+    """--font (the bold and the two big faces, one after the other; upstream LOOM 4dbbc8f1's LFL1): the last entry, family FAM_FONT and
     identity 0, its bytes after the tables' in run B, 4-aligned and equal to the file; run A and the other entries as
     without it apart from the directory's own growth"""
 

@@ -85,7 +85,7 @@ static void dump_head(FILE *f, int slot, int open, uint32_t fmt)
         fputc('\n', f);
     }
     fprintf(f, "tempo %u.%u\n", proj.tempo_x10 / 10u, proj.tempo_x10 % 10u);
-    fprintf(f, "groove %s\n", GR_NAME[proj.groove % NGROOVE]);
+    fprintf(f, "groove %s\n", str(nm_at(GR_NAME, proj.groove % NGROOVE)));
     fprintf(f, "count-in %s\n", DUMP_CIN[count_in()]);
     fprintf(f, "metronome %s\n", proj.metronome == 2 ? "on" : proj.metronome == 1 ? "while recording" : "off");
     fprintf(f, "lights %s\n", proj.lights == 2 ? "keys only" : proj.lights == 1 ? "keys and glow" : "off");
@@ -99,9 +99,9 @@ static void dump_head(FILE *f, int slot, int open, uint32_t fmt)
         else
             fprintf(f, "setting %s %s\n", DUMP_FLAG[k][0], DUMP_FLAG[k][1 + ((proj.rsv[2] >> k) & 1u)]);
     fprintf(f, "setting cc in endless %s\n", DUMP_ONOFF[proj.rsv[3] & CC_IN_ENDLESS ? 1 : 0]);
-    fprintf(f, "setting clock %s\n", CLOCK_NAME[CLOCK_POS[proj.clock % SEQ_NCLK]]);
+    fprintf(f, "setting clock %s\n", str(nm_at(CLOCK_NAME, CLOCK_POS[proj.clock % SEQ_NCLK])));
     fprintf(f, "setting send notes %s\n", DUMP_ONOFF[proj.send_notes ? 1 : 0]);
-    fprintf(f, "setting usb full %s\n", DUMP_ONOFF[proj.usb_full ? 1 : 0]);
+    fprintf(f, "setting usb full %s\n", USBA_AT(proj.usb_full) == 2u ? "stereo" : DUMP_ONOFF[proj.usb_full ? 1 : 0]);
     fprintf(f, "scene start %u\n", proj.scene + 1u);
     for (k = 0; k < NMS; k++)
         if (MN[k][0] != '-')
@@ -155,9 +155,9 @@ static void dump_par(FILE *f, int p, int v, const uint8_t *par, int with_label)
     num[0] = unit[0] = 0;
     tp_text_par(p, v, par, num, unit);
     if (p == TP_LDEST && par[TP_ENGINE] != EG_MIDI && lfo_aims(par))   /* (its module too: the page shows its start alone) */
-        s_cat(num, tp_info(p, 0)->names[v % NLD]);
+        s_cat(num, str(nm_at(tp_info(p, 0)->names, v % NLD)));
     if (with_label)
-        fprintf(f, "%s (%s) ", k, in->name ? in->name : "");
+        fprintf(f, "%s (%s) ", k, in->name ? str(TXT(in->name)) : "");
     fprintf(f, "%s%s%s", num, unit[0] ? " " : "", unit);
 }
 static int dump_in_sound(int p)                 /* what a preset keeps (Insert 1's six: a user preset's own, a factory one's
@@ -169,8 +169,9 @@ static const uint8_t *dump_preset_par(int i, uint8_t *tmp)     /* a preset's sou
 {
     memset(tmp, 0, NTP);
     if (i < NPRESETS) {
-        if (preset_at(i))
-            memcpy(tmp, preset_at(i)->par, NTP_SOUND);
+        preset_t pr;
+        preset_get(i, &pr);                                    /* (none: zeros) */
+        memcpy(tmp, pr.par, NTP_SOUND);
         tmp[TP_O2FINE] = 64;
         menv_defaults(tmp);                                    /* (a factory preset: the envelopes off) */
         slot1_defaults(tmp);                                   /* (and Insert 1's six at its effect's defaults) */
@@ -195,7 +196,7 @@ static int dump_differs(int p, const uint8_t *a, const uint8_t *b)
     if (!dump_in_sound(p) || a[p] == b[p])
         return 0;
     in = tp_info_par(p, a);
-    return !in || !in->name || !s_eq(in->name, "-");
+    return !in || !in->name || !NM_IS_NONE(in->name);
 }
 static int dump_diffs(const uint8_t *a, const uint8_t *b)
 {
@@ -206,8 +207,9 @@ static int dump_diffs(const uint8_t *a, const uint8_t *b)
 }
 static void dump_preset_name(FILE *f, int i)
 {
+    char nm[24];
     if (i < NPRESETS)
-        fprintf(f, "factory #%d \"%s\"", i + 1, preset_at(i) ? preset_at(i)->name : "-");
+        fprintf(f, "factory #%d \"%s\"", i + 1, preset_name(i, nm));
     else
         fprintf(f, "user U%d \"%.*s\"", i - NPRESETS + 1, NAME_LEN, user_name[i - NPRESETS]);
 }
@@ -220,12 +222,11 @@ static int preset_match(int trk, int *ncand)
     int i, best = -1, bd = 0;
     *ncand = 0;
     for (i = 0; i < presets_all(); i++) {
-        const char *nm;
+        char nm[PRESET_NAME];
         int d;
         if (preset_engine(i) != tr->par[TP_ENGINE])
             continue;
-        nm = i < NPRESETS ? preset_at(i)->name : user_name[i - NPRESETS];
-        if (!name_is(nm, tr->name))
+        if (!name_is(i < NPRESETS ? preset_text(i, nm) : user_name[i - NPRESETS], tr->name))
             continue;
         ++*ncand;
         d = dump_diffs(tr->par, dump_preset_par(i, tmp));
@@ -244,7 +245,7 @@ static void dump_tracks(FILE *f)
         const char *T = dump_trk(t, (b[0] = 0, b));
         int kit = dump_kit(t);
         if (t < NTRK) {
-            fprintf(f, "%s engine %s\n", T, EG_NAME[tr->par[TP_ENGINE] % NENGINE]);
+            fprintf(f, "%s engine %s\n", T, str(nm_at(EG_NAME, tr->par[TP_ENGINE] % NENGINE)));
             if (kit)
                 fprintf(f, "%s kit \"%.*s\"\n", T, NAME_LEN, tr->name);
             else {
@@ -278,9 +279,9 @@ static void dump_tracks(FILE *f)
                                                       * its octave is oct's line. KEEP and the role it was picked under
                                                       * on Band are in no project, so no backup has them) */
                     const int i = preset_of(t, -1, NPRESETS);
-                    const int r2 = i < 0 ? -1 : preset_role2(preset_at(i));
-                    fprintf(f, "%s role %s%s%s\n", T, i < 0 ? "none" : RL_NAME[preset_role(preset_at(i))],
-                            r2 < 0 ? "" : "/", r2 < 0 ? "" : RL_NAME[r2]);
+                    const int r2 = i < 0 ? -1 : role_2nd(preset_roles(i));
+                    fprintf(f, "%s role %s%s%s\n", T, i < 0 ? "none" : str(nm_at(RL_NAME, role_main(preset_roles(i)))),
+                            r2 < 0 ? "" : "/", r2 < 0 ? "" : str(nm_at(RL_NAME, r2)));
                 }
             }
         } else
@@ -305,11 +306,13 @@ static void dump_tracks(FILE *f)
         }
         if (tr->wv_from)
             fprintf(f, "%s weave with %s pattern %u by %s plays %s\n", T, dump_trk(tr->wv_from - 1, (b[0] = 0, b)),
-                    tr->wv_pat + 1u, WEAVE_NAME[tr->wv_rule % NWV], tr->wv_plays & 1u ? "on weave only" : "always");
+                    tr->wv_pat + 1u, str(nm_at(WEAVE_NAME, tr->wv_rule % NWV)), tr->wv_plays & 1u ? "on weave only" : "always");
         else
             fprintf(f, "%s weave off\n", T);
         if (tr->par[TP_PLAYER] % NPL == PL_ARP)          /* (wv_plays bit 3: the arp's KEYS, pages/slots.c ARP_CHORDS) */
             fprintf(f, "%s arp keys %s\n", T, tr->wv_plays & 8u ? "chords" : "notes");
+        if (tr->par[TP_PLAYER] % NPL == PL_ARP && t < NTRK && tr->wv_plays >> 4 != ARP_STEPS - 1)   /* (bits 4-7, its STEPS) */
+            fprintf(f, "%s arp steps %d\n", T, (tr->wv_plays >> 4) + 1);
         if (t < NTRK && !kit && tr->par[TP_ENGINE] != EG_MIDI && tr->wv_plays >> 1 & 3u)   /* a synth track's group (bits 1-2,
                                                           * pages/slots.c GRP_SHIFT; the host's `group T drums|melodic`) */
             fprintf(f, "%s group %s\n", T, (tr->wv_plays >> 1 & 3u) == 1u ? "drums" : "melodic");
@@ -328,11 +331,11 @@ static void dump_len(FILE *f, int len)            /* a step's length in steps ("
 }
 static void dump_trick(FILE *f, const char *at, int raw, int v)
 {
-    char t[24], c[24], cb[16];
+    char t[24], c[24];
     const int comp = (int)SC_OF(raw), tc = (int)TC_OF(raw);
     t[0] = c[0] = 0;
     if (comp) {
-        fprintf(f, "%s trick %s %s", at, bpe_str(COMP_NAME_OFF[comp % NSC], cb), comp_val_text(comp, v, t));
+        fprintf(f, "%s trick %s %s", at, str(TXT(COMP_NAME_OFF[comp % NSC])), str(comp_val_text(comp, v, t)));
         if (tc) {                                 /* (its own chance, #75) */
             cond_text(pats.tcond[tc - 1], c);
             fprintf(f, " chance %s", c);
@@ -412,9 +415,9 @@ static void dump_patterns(FILE *f)
             }
             pat_loop(P, &from, &to);
             fprintf(f, "%s P%d len %u scale %s nlen %u groove %d quant %u shape %u loop %d-%d\n", T, k + 1, tp_len(P),
-                    TS_NAME[TP_SC(P) % NTS], P->nlen, P->groove, P->quant, P->shape, from + 1, to);
+                    str(nm_at(TS_NAME, TP_SC(P) % NTS)), P->nlen, P->groove, P->quant, P->shape, from + 1, to);
             if (TP_DIR(P))                            /* (the play direction, kept in scale's bits 4-5) */
-                fprintf(f, "%s P%d dir %s\n", T, k + 1, DIR_NAME[TP_DIR(P) % NDIR]);
+                fprintf(f, "%s P%d dir %s\n", T, k + 1, str(nm_at(DIR_NAME, TP_DIR(P) % NDIR)));
             for (l = 0; l < nl; l++)                  /* a kit's drum lengths: the pattern's, once (dN: sound N) */
                 if (pats.lane[ord[l]].param == LANE_DLEN) {
                     fprintf(f, "%s P%d dlen", T, k + 1);
@@ -487,7 +490,7 @@ static void dump_patterns(FILE *f)
                             if (st->note[n]) {
                                 int x = st->note[n] - 1;
                                 if (PX_VALID(x))
-                                    fprintf(f, " %s/%s", PUNCH_NAME[x & 15], x >= PX_MEL ? "melodic" : "drums");
+                                    fprintf(f, " %s/%s", str(nm_at(PUNCH_NAME, x & 15)), x >= PX_MEL ? "melodic" : "drums");
                                 else
                                     fprintf(f, " %d", st->note[n]);
                             }
@@ -495,7 +498,7 @@ static void dump_patterns(FILE *f)
                         fputs("hits", f);
                         for (n = 1; n <= NDRUM; n++)
                             if (kit_has(st, n))
-                                fprintf(f, " d%d %s", n, DM_NAME[proj.trk[t].par[TP_DRUM(n - 1, DP_MODEL)] % NDM]);
+                                fprintf(f, " d%d %s", n, str(nm_at(DM_NAME, proj.trk[t].par[TP_DRUM(n - 1, DP_MODEL)] % NDM)));
                     } else {
                         char nm[8];
                         fputs("notes", f);
@@ -580,8 +583,10 @@ static void dump_scenes(FILE *f)
         static const char *const TN[NTAIL] = {"cut", "beat", "bar", "2bars"};
         const song_slot_t *sl = &pats.song.slot[s];
         fprintf(f, "song %d scene %u bars %u", s + 1, sl->scene + 1u, sl->rep);
-        if (sl->rise)                        /* (a riser into it: its bars, 1 2 4, and its tail) */
+        if (sl->rise)                        /* (a riser at its end: its bars, 1 2 4, and its tail) */
             fprintf(f, " riser %u tail %s", sl->rise == 3 ? 4u : sl->rise, TN[slot_tail(sl)]);
+        else if (slot_cut(sl))               /* (a cut there) */
+            fprintf(f, " cut %s", (const char *const[]){"", "beat", "2beats", "bar"}[slot_cut(sl)]);
         fputc('\n', f);
     }
     if (pats.song.meter < NMETER && pats.song.meter != MET_44)   /* (the frozen dumps hold none) */
@@ -638,7 +643,7 @@ static void dump_user(FILE *f)
             fprintf(f, "user U%d empty\n", k + 1);
             continue;
         }
-        fprintf(f, "user U%d \"%.*s\" engine %s\n", k + 1, NAME_LEN, user_name[k], EG_NAME[user_engine[k] % NENGINE]);
+        fprintf(f, "user U%d \"%.*s\" engine %s\n", k + 1, NAME_LEN, user_name[k], str(nm_at(EG_NAME, user_engine[k] % NENGINE)));
         dump_preset_par(NPRESETS + k, par);
         snprintf(T, sizeof T, "user U%d", k + 1);
         for (p = 1; p < NTP; p++)

@@ -1,19 +1,19 @@
 # the reverb's new modes and the delay's extras on the pages (spec 2026-12-18; LOOM 1fb8d33b, feebbd13, e1bbf4ea,
-# eb136ead): a new project's FX II is lush S (17 blocks); its TYPE row turns in RV_ORDER (lush S first, the console's,
+# eb136ead): a new project's FX 2 is lush S (17 blocks); its TYPE row turns in RV_ORDER (lush S first, the console's,
 # lush, shimmer, the plate last), a type turned starts at its own settings, and shimmer's damp row is named for what it
-# does; FX I's delay lists WOBBLE and SMEAR in its SEL list, their bytes a send's free X3 / X4, SMEAR asking its room
+# does; FX 1's delay lists WOBBLE and SMEAR in its SEL list, their bytes a send's free X3 / X4, SMEAR asking its room
 # (a grow), and a project keeps them
 wait 300
 listen
 projnew
 wait 200
-expect par12.fxmode 12            # (lush S: a new project's FX II)
-expect poolfree 37                # (the sends' 29 of the 66: FX I's delay 12, FX II's lush S 17)
+expect par12.fxmode 12            # (lush S: a new project's FX 2)
+expect poolfree 37                # (the sends' 29 of the 66: FX 1's delay 12, FX 2's lush S 17)
 tap GLO
 tap GLO                           # (GLO again on a GLO page: Mix)
 expect page Mix
 turn SELECT 2
-expect page FX_II
+expect page FX_2
 spin K1 -20                       # (a size of its own: the type's turn below puts it back)
 expect par12.e1 44
 tap SEL
@@ -46,17 +46,17 @@ expect par12.fxmode 0             # (nothing past it)
 turn ALGO -12
 wait 60
 expect par12.fxmode 12            # (back to the first: lush S)
-tap SEL
+tap HOME
 wait 60
 expect listopen 0
 shot fx2_lush_s.png
 tap HOME
-# FX I's delay: FINE, WIDTH, WOBBLE, SMEAR in its list (upstream's rows)
+# FX 1's delay: FINE, WIDTH, WOBBLE, SMEAR in its list (upstream's rows)
 tap GLO
 tap GLO
 expect page Mix
 turn SELECT 1
-expect page FX_I
+expect page FX_1
 tap SEL
 wait 60
 expect listrow.FINE 1
@@ -71,7 +71,7 @@ row SMEAR
 turn ALGO 30
 wait 60
 expect par11.i2x4 30
-tap SEL
+tap HOME
 wait 600                          # (SMEAR asks its room: the delay's run grows -- its fade, the claim, the clear)
 expect poolfree 35                # (the delay 14 blocks with WOBBLE's and SMEAR's rooms, was 12)
 shot fx1_wobble_smear.png

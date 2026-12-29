@@ -1,5 +1,5 @@
-# A score's play direction and drum lengths (host pdir and dlen, as songkit writes them): what Steps' KNOB 4 (PLAY DIR)
-# and a black key's KNOB 2 (DRM LEN) set, written straight into a pattern, saved and loaded back
+# A score's play direction and drum lengths (host pdir and dlen, as songkit writes them): what Steps' KNOB 4 (DIRECTION)
+# and a black key's KNOB 2 (DRUM LEN) set, written straight into a pattern, saved and loaded back
 wait 300
 projnew
 pat 1 1 16

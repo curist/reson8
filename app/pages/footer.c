@@ -9,17 +9,17 @@ static void slot_hint(char *t)
 {
     const int pg = ui.page, ef = slot_ef(pg), mode = slot_mode(pg);
     int n = 0;
-    char *e = bpe_cat(t, S_PRESET_EFFECT);
+    char *e = s_cat(t, S_PRESET_EFFECT);
     for (int x = 3; x < 7; x++) {
-        const char *w = efx_knob_word(ef, mode, x);
+        const text_t w = efx_knob_word(ef, mode, x);
         if (w && !(page_proj() && n == (fx_page(pg) ? 1 : 2)))   /* (room for the track the keys play: two in all,
                                                       * a send's filter one of them) */
-            e = s_cat(bpe_cat(e, n++ ? S_LIT_2 : S_SEL), w);
+            e = s_cat(s_cat(e, n++ ? S_LIT_2 : S_SEL), w);
     }
     if (pg == P_FX1 || pg == P_FX2)
-        e = bpe_cat(bpe_cat(e, n ? S_LIT_2 : S_SEL), S_FILTER_2), n++;
+        e = s_cat(s_cat(e, n ? S_LIT_2 : S_SEL), S_FILTER_2), n++;
     if (n < 3)
-        bpe_cat(e, S_KEYS_PLAY);
+        s_cat(e, S_KEYS_PLAY);
 }
 /* Does HOME + KNOB 2 currently fine-adjust PAT LEN? Used for the panel hints. */
 static int pat_len_hint(void)
@@ -52,69 +52,73 @@ static void page_footer_str(char *t)
     *t = 0;
     if (ui.ask) {
         if (to_come(ui.msg_until)) {
-            s_cat(bpe_cat(s_cat(t, ui.msg[0]), S_LIT), ui.msg[1]);
+            s_cat(s_cat(s_cat(t, ui.msg[0]), S_LIT), ui.msg[1]);
             upcase(t);
         } else
-            bpe_cat(t, S_SEL_YES_HOME_NO);
+            s_cat(t, S_SEL_YES_HOME_NO);
         return;
     }
     if (list_proj() >= 0) {                          /* (PROJECTS, a saved one) */
-        bpe_cat(t, S_SEL_LOAD_REC_DELETE_HOME_BACK);
+        s_cat(t, S_SEL_LOAD_REC_DELETE_HOME_BACK);
         return;
     }
     if (rec_settings()) {                            /* REC held: its knobs, and step record */
-        bpe_cat(t, playing() ? S_KNOBS_SET_UP_RECORDING_KEYS_RECORD_PLAY_KEEP_RECORDING   /* (REC + PLAY: it stays on) */
+        s_cat(t, playing() ? S_KNOBS_SET_UP_RECORDING_KEYS_RECORD_PLAY_KEEP_RECORDING   /* (REC + PLAY: it stays on) */
                              : S_KNOBS_SET_UP_RECORDING_PLAY_RECORD);
         return;
     }
     if ((ui.btn >> B_REC & 1u) && !home_held()) {    /* (playing, a sound page: the knobs record; HOME held: nothing) */
-        bpe_cat(t, S_KNOBS_RECORD_MOTION_KEYS_NOTES_PLAY_KEEP_RECORDING);
+        s_cat(t, S_KNOBS_RECORD_MOTION_KEYS_NOTES_PLAY_KEEP_RECORDING);
         return;
     }
     if (ui.card) {
-        bpe_cat(t, S_LET_GO_TO_CLOSE_THE_HELP);
+        s_cat(t, S_LET_GO_TO_CLOSE_THE_HELP);
         return;
     }
     if (lst.open && lst.n) {
         int k = lst.row[lst.sel].kind;
         if (lst.bt && k == LK_ACTION && lst.row[lst.sel].id == A_BT_DEV) {
-            bpe_cat(t, S_SEL_CONNECT_HOME_BACK);
+            s_cat(t, S_SEL_CONNECT_HOME_BACK);
             return;
         }
         if (k == LK_NOTE || lst.row[lst.sel].off) {
-            bpe_cat(t, S_HOME_BACK);
+            s_cat(t, S_HOME_BACK);
             return;
         }
-        if (k == LK_MENU) {
-            bpe_cat(t, S_SEL_OPEN_HOME_BACK);
+        if (row_opens(lst.sel)) {
+            s_cat(t, S_SEL_OPEN_HOME_BACK);
             return;
         }
         if (lst.row[lst.sel].kind == LK_ACTION && lst.row[lst.sel].id == A_MOD_LANE) {   /* (a MOD lane's row: SEL picks
                                                   * it; a knob whose number is the action's is a knob) */
-            bpe_cat(t, S_SEL_CHOOSE_LANE_HOME_BACK);
+            s_cat(t, S_SEL_CHOOSE_LANE_HOME_BACK);
             return;
         }
         if (k == LK_KNOB && lst.row[lst.sel].id == (P_LFO << 2 | 3) && lfo_aims(proj.trk[sel_trk()].par)) {
-            bpe_cat(t, S_ALGO_CHANGE_SEL_TARGETS);   /* (the LFO's target: SEL lists them) */
+            s_cat(t, S_ALGO_CHANGE_SEL_TARGETS);   /* (the LFO's target: SEL lists them) */
             return;
         }
-        bpe_cat(t, k == LK_ACTION ? S_SEL_CONFIRM_HOME_BACK                   /* (the menu's rules: an action, a */
+        if (lst.row[lst.sel].two) {
+            s_cat(t, S_SEL_SWITCH_HOME_BACK);
+            return;
+        }
+        s_cat(t, k == LK_ACTION ? S_SEL_CONFIRM_HOME_BACK                   /* (the menu's rules: an action, a */
                  : k == LK_PICK && !pick_sets(lst.row[lst.sel].id) ? S_ALGO_SET_SEL_CONFIRM_HOME_BACK   /* choice, a */
-                 : S_ALGO_CHANGE_SEL_BACK);                /* setting or a knob's row) */
+                 : S_ALGO_CHANGE_HOME_BACK);                /* setting or a knob's row) */
         return;
     }
     if (to_come(ui.undo_tip) && !ui.btn && !ui.in.held && !lst.open && !ui.in.ed) {
-        bpe_cat(t, S_GLO_OCT_UNDO);               /* (an edit undo takes back, a while: ui/say.c say_as; LOOM 74aac00's
+        s_cat(t, S_GLO_OCT_UNDO);               /* (an edit undo takes back, a while: ui/say.c say_as; LOOM 74aac00's
                                                   * HOME+REC, our undo's keys; a latched editor keeps its own line,
                                                   * where its HOME is the exit) */
         return;
     }
     if (ui.freeplay && ui.page == P_STEPS && !ui.btn) {
-        bpe_cat(t, S_KEYS_PLAY_SEQ_EDIT_STEPS);
+        s_cat(t, S_KEYS_PLAY_SEQ_EDIT_STEPS);
         return;
     }
     if (!ui.any_btn && ui.page == P_STEPS && !ui.in.held && !ui.in.ed) {
-        bpe_cat(t, S_WHITE_STEPS_PLAY_PLAY_HOLD_A_BUTTON_FOR_HELP);
+        s_cat(t, S_WHITE_STEPS_PLAY_PLAY_HOLD_A_BUTTON_FOR_HELP);
         return;
     }
     if (home_held()) {                           /* (local fork) KNOBS fine only where a knob has it, and never a reset
@@ -122,51 +126,51 @@ static void page_footer_str(char *t)
                                                   * the trick's with HOME or without it (ui/knobs.c knob_do), and a kit's
                                                   * temporary page's are its locks' */
         if (ui.in.ed == ED_LOCK || ui.in.ed == ED_TRICK)
-            bpe_cat(t, S_HOME_DONE);              /* (its knobs are the lock's or the trick's either way, so they are
+            s_cat(t, S_HOME_DONE);              /* (its knobs are the lock's or the trick's either way, so they are
                                                   * not claimed; the tap that lets go still ends the editor) */
         else if (ui.in.edpg)
-            bpe_cat(t, S_HOME_KNOBS_LOCK);
+            s_cat(t, S_HOME_KNOBS_LOCK);
         else if (pat_len_hint())
-            bpe_cat(t, S_HOME_KNOB_2_FINE_LENGTH);
+            s_cat(t, S_HOME_KNOB_2_FINE_LENGTH);
         else
-            bpe_cat(t, ui.page == P_ARRANGE ? S_HOME_KNOBS_FINE : S_HOME_KNOBS_RESET);
+            s_cat(t, ui.page == P_ARRANGE ? S_HOME_KNOBS_FINE : S_HOME_KNOBS_RESET);
         return;
     }
     if (ui.in.ed == ED_LOCK || ui.in.ed == ED_TRICK) {
-        bpe_cat(t, ui.in.ed == ED_TRICK ? ui.in.chance ? S_KNOB_2_4_EACH_TRICK_S_CHANCE_SELECT_PAGE_HOME_DONE : is_drum(trk) ? S_KNOB_1_3_TRICK_KNOB_2_4_VALUE_SELECT_CHANCE_HOME_DONE : S_KNOB_1_3_TRICK_KNOB_2_4_VALUE_SELECT_CHANCE_PLAYER_HOME_DO : ui.in.held ? S_KNOBS_LOCK_SELECT_PAGE_HOME_DONE : S_KNOBS_LOCK_SELECT_PAGE_SEL_KNOB_CLEAR_HOME_DONE);
+        s_cat(t, ui.in.ed == ED_TRICK ? ui.in.chance ? S_KNOB_2_4_EACH_TRICK_S_CHANCE_SELECT_PAGE_HOME_DONE : is_drum(trk) ? S_KNOB_1_3_TRICK_KNOB_2_4_VALUE_SELECT_CHANCE_HOME_DONE : S_KNOB_1_3_TRICK_KNOB_2_4_VALUE_SELECT_CHANCE_PLAYER_HOME_DO : ui.in.held ? S_KNOBS_LOCK_SELECT_PAGE_HOME_DONE : S_KNOBS_LOCK_SELECT_PAGE_SEL_KNOB_CLEAR_HOME_DONE);
         return;
     }
     if (page_btn_held(B_EDIT) && !is_aux(trk)) {
-        bpe_cat(t, S_KEYS_PLAY_2);                       /* (EDIT held on its pages: ALGORITHM turns the engine, enc_line) */
+        s_cat(t, S_KEYS_PLAY_2);                       /* (EDIT held on its pages: ALGORITHM turns the engine, enc_line) */
         return;
     }
     if (is_drum(trk) && kit_btn_page() && !ui.rec_armed) {   /* a kit's sound pages: what PRESET does here, then the
                                                       * keys (kit_step_keys: a step held, the knobs lock it); their
                                                       * button held, the keys play */
         if (page_btn_held(PAGE_BTN[page_group(ui.page)].btn)) {
-            bpe_cat(t, S_KEYS_PLAY_2);
+            s_cat(t, S_KEYS_PLAY_2);
             return;
         }
         if (kit_step_keys() && ui.in.held) {
-            bpe_cat(t, S_KNOBS_SET_LOCKS_PAGE_BUTTON_TO_LATCH);
+            s_cat(t, S_KNOBS_SET_LOCKS_PAGE_BUTTON_TO_LATCH);
             return;
         }
-        bpe_cat(bpe_cat(t, ui.page == P_FILTER ? S_PRESET_TYPE : ui.page == P_KITF ? S_PRESET_ON_OFF : slot_page(ui.page) ? S_PRESET_EFFECT_2 : S_PRESET_NEXT_KIT), kit_step_keys() ? S_BLACK_CHOOSE_SOUND_WHITE_SET_ITS_STEPS : S_BLACK_CHOOSE_SOUND_KEYS_PLAY);
+        s_cat(s_cat(t, ui.page == P_FILTER ? S_PRESET_TYPE : ui.page == P_KITF ? S_PRESET_ON_OFF : slot_page(ui.page) ? S_PRESET_EFFECT_2 : S_PRESET_NEXT_KIT), kit_step_keys() ? S_BLACK_CHOOSE_SOUND_WHITE_SET_ITS_STEPS : S_BLACK_CHOOSE_SOUND_KEYS_PLAY);
         return;
     }
     {
-        static const struct { uint8_t pg; uint16_t sid; } PF_DIRECT[] = {
-            {P_SONG, S_WHITE_ADD_SCENE_PLAY_SONG_OCT_1_16_17_32},
-            {P_THROWS, S_KEYS_HOLD_TO_THROW_REC_HOLD_TO_RECORD},
-            {P_WEAVE, S_BLACK_CHOOSE_TRACK_TO_WEAVE_IN_WHITE_CHOOSE_ITS_PATTERN},
-            {P_MASTER3, S_SEL_SET_PUMP_AND_LEVEL_KEYS_PLAY},
-            {P_GLFO, S_BLACK_CHOOSE_TRACKS_WHITE_KIT_SOUND_12_FOR_ALL},
-            {P_NOFX, S_KEYS_PLAY_2}, {P_MASTER, S_KEYS_PLAY_2}, {P_MFILT, S_KEYS_PLAY_2}, {P_STATUS, S_KEYS_PLAY_2}, {P_SENDS, S_KEYS_PLAY_2},
+        static const struct { uint8_t pg; name_t sid; } PF_DIRECT[] = {
+            {P_SONG, N_S_WHITE_ADD_SCENE_PLAY_SONG_OCT_1_16_17_32},
+            {P_THROWS, N_S_KEYS_HOLD_TO_THROW_REC_HOLD_TO_RECORD},
+            {P_WEAVE, N_S_BLACK_CHOOSE_TRACK_TO_WEAVE_IN_WHITE_CHOOSE_ITS_PATTERN},
+            {P_MASTER3, N_S_SEL_SET_PUMP_AND_LEVEL_KEYS_PLAY},
+            {P_GLFO, N_S_BLACK_CHOOSE_TRACKS_WHITE_KIT_SOUND_12_FOR_ALL},
+            {P_NOFX, N_S_KEYS_PLAY_2}, {P_MASTER, N_S_KEYS_PLAY_2}, {P_MFILT, N_S_KEYS_PLAY_2}, {P_STATUS, N_S_KEYS_PLAY_2}, {P_SENDS, N_S_KEYS_PLAY_2},
         };
         for (uint32_t i = 0; i < sizeof PF_DIRECT / sizeof PF_DIRECT[0]; i++)
             if (PF_DIRECT[i].pg == ui.page &&
                 !(ui.page == P_THROWS && trk == AUX_PUNCH && ui.rec_armed)) {   /* (step record: below) */
-                bpe_cat(t, PF_DIRECT[i].sid);
+                s_cat(t, TXT(PF_DIRECT[i].sid));
                 return;
             }
     }
@@ -174,92 +178,92 @@ static void page_footer_str(char *t)
     case P_ARRANGE:
         for (int i = 0; i < NKEYS; i++)             /* a kit's black key held: its sounds' mutes on the white keys */
             if (ui.kmode[i] == KM_MUTE && (ui.keys >> i & 1u) && is_drum(ui.knote[i] & 0x7F)) {
-                bpe_cat(t, ui.knote[i] & 0x80 ? S_WHITE_MUTE_A_SOUND_LET_GO_WHEN_DONE : S_WHITE_MUTE_A_SOUND_LET_GO_TO_MUTE_THE_KIT);
+                s_cat(t, ui.knote[i] & 0x80 ? S_WHITE_MUTE_A_SOUND_LET_GO_WHEN_DONE : S_WHITE_MUTE_A_SOUND_LET_GO_TO_MUTE_THE_KIT);
                 return;
             }
-        bpe_cat(bpe_cat(t, (proj.rsv[2] & SCENES_AT_END) && !(proj.rsv[3] & SCENES_AT_BARS) ? S_WHITE_CUE_SCENE_AT_T1_END_BLACK_MUTE_ALGO_TRACK_OCT : S_WHITE_CUE_SCENE_TAP_TWICE_TO_JUMP_BLACK_MUTE_ALGO_TRACK_OC), ui.scene_pg ? S_1_16 : S_17_32);          /* (the scenes OCT puts on the keys) */
+        s_cat(s_cat(t, (proj.rsv[2] & SCENES_AT_END) && !(proj.rsv[3] & SCENES_AT_BARS) ? S_WHITE_CUE_SCENE_AT_T1_END_BLACK_MUTE_ALGO_TRACK_OCT : S_WHITE_CUE_SCENE_TAP_TWICE_TO_JUMP_BLACK_MUTE_ALGO_TRACK_OC), ui.scene_pg ? S_1_16 : S_17_32);          /* (the scenes OCT puts on the keys) */
         break;
     case P_EUC:
         if (!is_seqt(trk) || is_aux(trk))
-            bpe_cat(t, S_ALGO_CHOOSE_ANOTHER_TRACK);
+            s_cat(t, S_ALGO_CHOOSE_ANOTHER_TRACK);
         else
-            bpe_cat(t, is_drum(trk) ? S_BLACK_CHOOSE_SOUND_KEYS_PLAY : S_KEYS_SET_THE_NOTE);
+            s_cat(t, is_drum(trk) ? S_BLACK_CHOOSE_SOUND_KEYS_PLAY : S_KEYS_SET_THE_NOTE);
         break;
     case P_STEPS: case P_BAR:
         if (trk == AUX_WEAVE && steps_page(ui.page))
-            bpe_cat(t, ui.wv_step < WV_NSTEP ? S_BLACK_1_10_CHOOSE_TRACKS_WHITE_SET_END : S_WHITE_TAP_TO_ADD_AGAIN_TO_CLEAR);
+            s_cat(t, ui.wv_step < WV_NSTEP ? S_BLACK_1_10_CHOOSE_TRACKS_WHITE_SET_END : S_WHITE_TAP_TO_ADD_AGAIN_TO_CLEAR);
         else if (!is_seqt(trk))
-            bpe_cat(t, S_ALGO_CHOOSE_ANOTHER_TRACK);
+            s_cat(t, S_ALGO_CHOOSE_ANOTHER_TRACK);
         else if (ui.in.ed == ED_CHORD && ui.page == P_STEPS)
-            bpe_cat(t, ui.in.chord_pool ? S_KEYS_CHOOSE_NOTES_HOME_DONE : S_KEYS_CHOOSE_CHORD_HOME_DONE);
+            s_cat(t, ui.in.chord_pool ? S_KEYS_CHOOSE_NOTES_HOME_DONE : S_KEYS_CHOOSE_CHORD_HOME_DONE);
         else if (ui.in.len_key && (ui.in.held >> (ui.in.len_key - 1) & 1u))
-            bpe_cat(t, S_LET_GO_TO_SET_LENGTH_KNOBS_BOTH_STEPS);
+            s_cat(t, S_LET_GO_TO_SET_LENGTH_KNOBS_BOTH_STEPS);
         else if (step_held() && ui.in.held_pg)
-            bpe_cat(t, S_KNOB_1_NUDGE_SELECT_PAGE_WHITE_LENGTH_OCT_MOVE);
+            s_cat(t, S_KNOB_1_NUDGE_SELECT_PAGE_WHITE_LENGTH_OCT_MOVE);
         else if (ui.in.held && is_drum(trk))
-            bpe_cat(t, S_OCT_MOVE_BLACK_ADD_SOUND_ARP_TRICKS_EDIT_ENV_FX_LFO_LOCK);
+            s_cat(t, S_OCT_MOVE_BLACK_ADD_SOUND_ARP_TRICKS_EDIT_ENV_FX_LFO_LOCK);
         else if (ui.in.held & (ui.in.held - 1u))
-            bpe_cat(t, S_WHITE_ADD_STEPS_ARP_TRICKS_EDIT_ENV_FX_LFO_LOCK_SEQ_NOTES);
+            s_cat(t, S_WHITE_ADD_STEPS_ARP_TRICKS_EDIT_ENV_FX_LFO_LOCK_SEQ_NOTES);
         else if (ui.in.held)
-            bpe_cat(t, S_OCT_MOVE_WHITE_LENGTH_ARP_TRICKS_EDIT_ENV_FX_LFO_LOCK_SEQ);
+            s_cat(t, S_OCT_MOVE_WHITE_LENGTH_ARP_TRICKS_EDIT_ENV_FX_LFO_LOCK_SEQ);
         else if (ui.rec_armed)
-            bpe_cat(t, S_KEYS_WRITE_OCT_MOVE_REC_OCT_CLEAR_REC_DONE);
+            s_cat(t, S_KEYS_WRITE_OCT_MOVE_REC_OCT_CLEAR_REC_DONE);
         else if (rec_live())
-            bpe_cat(t, S_KEYS_RECORD_REC_STOP);
+            s_cat(t, S_KEYS_RECORD_REC_STOP);
         else if (ui.in.tap_copy)
-            bpe_cat(t, S_WHITE_PASTE_SEQ_HOLD_TO_CHOOSE_NOTES);
+            s_cat(t, S_WHITE_PASTE_SEQ_HOLD_TO_CHOOSE_NOTES);
         else if (ui.btn >> B_SEQ & 1u)
-            bpe_cat(t, is_drum(trk) ? S_KEYS_CHOOSE_SOUND : S_KEYS_CHOOSE_NOTES_OCT_SHIFT_OCTAVE);
+            s_cat(t, is_drum(trk) ? S_KEYS_CHOOSE_SOUND : S_KEYS_CHOOSE_NOTES_OCT_SHIFT_OCTAVE);
         else if (steps_page(ui.page) && tp_len(tpat(trk)) > 16)   /* a longer pattern: its other bars (a tester looked
                                                       * in SEL's list for the second) */
-            bpe_cat(t, is_drum(trk) ? S_WHITE_STEPS_BLACK_SOUND_OCT_BARS_SEQ_HOLD_TO_CHOOSE_SOUND : S_WHITE_STEPS_OCT_BARS_SEQ_HOLD_TO_CHOOSE_NOTES);
+            s_cat(t, is_drum(trk) ? S_WHITE_STEPS_BLACK_SOUND_OCT_BARS_SEQ_HOLD_TO_CHOOSE_SOUND : S_WHITE_STEPS_OCT_BARS_SEQ_HOLD_TO_CHOOSE_NOTES);
         else if (is_drum(trk))
-            bpe_cat(t, S_WHITE_STEPS_BLACK_SOUND_SEQ_HOLD_TO_CHOOSE_SOUND);
+            s_cat(t, S_WHITE_STEPS_BLACK_SOUND_SEQ_HOLD_TO_CHOOSE_SOUND);
         else
-            bpe_cat(t, ui.page == P_BAR ? S_WHITE_STEPS_SEQ_HOLD_TO_CHOOSE_NOTES : S_WHITE_STEPS_HOLD_TO_COPY_SEQ_HOLD_TO_CHOOSE_NOTES);
+            s_cat(t, ui.page == P_BAR ? S_WHITE_STEPS_SEQ_HOLD_TO_CHOOSE_NOTES : S_WHITE_STEPS_HOLD_TO_COPY_SEQ_HOLD_TO_CHOOSE_NOTES);
         break;
     case P_MIX:
         for (int i = 0; i < NKEYS; i++)             /* a kit's black key held: its keys' audio on the white keys */
             if (ui.kmode[i] == KM_SOLO && (ui.keys >> i & 1u) && (ui.knote[i] & 0x7F) < NTRK &&
                 is_drum(ui.knote[i] & 0x7F)) {
-                bpe_cat(t, S_WHITE_MUTE_A_SOUND_LET_GO_WHEN_DONE);
+                s_cat(t, S_WHITE_MUTE_A_SOUND_LET_GO_WHEN_DONE);
                 return;
             }
-        bpe_cat(t, S_BLACK_MUTE_SEL_BLACK_WET_ONLY_HOME_BLACK_SOLO);
+        s_cat(t, S_BLACK_MUTE_SEL_BLACK_WET_ONLY_HOME_BLACK_SOLO);
         break;
     case P_MOD:
-        bpe_cat(t, ui.mod_learn ? S_TURN_ANY_KNOB_TO_LEARN_IT_SEL_LANES : mod_none() ? S_KNOB_1_CHOOSE_A_MOD_PATTERN : mod_lane_now() < 0 ? S_SEL_ADD_A_LANE_SEL_THEN_TURN_A_KNOB_TO_LEARN : ui.in.held ? S_KNOB_4_SET_STEP_VALUE_SEL_CLEAR_IT : S_WHITE_ADD_A_VALUE_HOLD_TO_SET_IT_PRESET_SHAPE_OCT_BAR);
+        s_cat(t, ui.mod_learn ? S_TURN_ANY_KNOB_TO_LEARN_IT_SEL_LANES : mod_none() ? S_KNOB_1_CHOOSE_A_MOD_PATTERN : mod_lane_now() < 0 ? S_SEL_ADD_A_LANE_SEL_THEN_TURN_A_KNOB_TO_LEARN : ui.in.held ? S_KNOB_4_SET_STEP_VALUE_SEL_CLEAR_IT : S_WHITE_ADD_A_VALUE_HOLD_TO_SET_IT_PRESET_SHAPE_OCT_BAR);
         break;
     case P_CHARACTER: case P_INSERT2: case P_FX1: case P_FX2: case P_MASTER2:   /* a slot: the catalog, its extras */
         slot_hint(t);
         break;
     default:
         if (ui.rec_armed)
-            bpe_cat(t, S_KEYS_WRITE_OCT_MOVE_REC_OCT_CLEAR_REC_DONE);
+            s_cat(t, S_KEYS_WRITE_OCT_MOVE_REC_OCT_CLEAR_REC_DONE);
         else if (trk == AUX_BRAIN)
-            bpe_cat(t, ui.page == P_PLAY ? S_BLACK_ROUTE_TRACK : ui.page == P_SUB ? S_BLACK_CHOOSE_SOURCE : S_KEYS_CHORD);
+            s_cat(t, ui.page == P_PLAY ? S_BLACK_ROUTE_TRACK : ui.page == P_SUB ? S_BLACK_CHOOSE_SOURCE : S_KEYS_CHORD);
         else if (trk == AUX_WEAVE)
-            bpe_cat(t, S_WHITE_1_10_WEAVE_A_TRACK_REC_RECORD);
+            s_cat(t, S_WHITE_1_10_WEAVE_A_TRACK_REC_RECORD);
         else if (is_aux(trk))
-            s_cat(bpe_cat(t, S_KEYS_PLAY_3), TRACK_NAME[ui.last_inst % NTRK]);
+            s_cat(s_cat(t, S_KEYS_PLAY_3), TRACK_NAME[ui.last_inst % NTRK]);
         else if (ui.page == P_BAND)                  /* (a kit and a MIDI track: no octave; a kit's white keys do nothing) */
-            bpe_cat(t, is_drum(trk) ? S_BLACK_CHOOSE_SOUND : is_midi(trk) ? S_KEYS_PLAY_2 : S_OCT_TRACK_OCTAVE_KEYS_PLAY);
+            s_cat(t, is_drum(trk) ? S_BLACK_CHOOSE_SOUND : is_midi(trk) ? S_KEYS_PLAY_2 : S_OCT_TRACK_OCTAVE_KEYS_PLAY);
         else if (ui.page >= P_PLAYERS && ui.page <= P_PLAYERS3 && pl_type(trk) == PL_STRUM)
-            bpe_cat(t, S_KEY_STRUM_THE_CHORD_KEYS_TOGETHER_SET_CHORD);
+            s_cat(t, S_KEY_STRUM_THE_CHORD_KEYS_TOGETHER_SET_CHORD);
         else if (ui.page >= P_PLAYERS && ui.page <= P_PLAYERS3 && pl_type(trk) == PL_ARP)
-            bpe_cat(t, S_KEYS_HOLD_NOTES_TO_ARPEGGIATE);
+            s_cat(t, S_KEYS_HOLD_NOTES_TO_ARPEGGIATE);
         else if (ui.page >= P_PLAYERS && ui.page <= P_PLAYERS3 && pl_type(trk) == PL_RAND)
-            bpe_cat(t, S_HOLD_A_STEP_SEQ_FOR_THE_POOL_WHITE_STEPS_ON_OR_OFF);
+            s_cat(t, S_HOLD_A_STEP_SEQ_FOR_THE_POOL_WHITE_STEPS_ON_OR_OFF);
         else if (ui.page == P_ENGINE)
-            bpe_cat(t, S_PRESET_NEXT_SOUND_EDIT_ALGO_ENGINE);
+            s_cat(t, S_PRESET_NEXT_SOUND_EDIT_ALGO_ENGINE);
         else if (ui.page == P_FILTER)
-            bpe_cat(t, S_PRESET_FILTER_TYPE_KEYS_PLAY);
+            s_cat(t, S_PRESET_FILTER_TYPE_KEYS_PLAY);
         else if (ui.page == P_ENV)
-            bpe_cat(t, S_KEYS_PLAY_REC_HOLD_TO_RECORD);
+            s_cat(t, S_KEYS_PLAY_REC_HOLD_TO_RECORD);
         else if (ui.page == P_LFO)
-            bpe_cat(t, S_KEYS_PLAY_REC_HOLD_TO_RECORD);
+            s_cat(t, S_KEYS_PLAY_REC_HOLD_TO_RECORD);
         else
-            bpe_cat(t, S_KEYS_PLAY_REC_HOLD_TO_RECORD);
+            s_cat(t, S_KEYS_PLAY_REC_HOLD_TO_RECORD);
         break;
     }
 }
@@ -277,7 +281,7 @@ static void enc_line(char *t)
                                                   * alone, page_footer) */
         return;
     if (home_held()) {
-        bpe_cat(t, pat_len_hint() ? S_SELECT_TEMPO_KNOB_2_FINE_LENGTH
+        s_cat(t, pat_len_hint() ? S_SELECT_TEMPO_KNOB_2_FINE_LENGTH
                  : ui.page == P_ARRANGE ? S_SELECT_TEMPO_WHITE_TAPS_TEMPO   /* (Arrange's white keys tap the tempo: the
                                                   * scene cue gives way there, where the keys are scenes anyway) */
                                      : S_SELECT_TEMPO_PRESET_SCENE);
@@ -285,24 +289,24 @@ static void enc_line(char *t)
     }
     if (page_btn_held(B_EDIT) && !is_aux(trk)) {   /* EDIT held: ALGORITHM turns the engine (ui.c; a tester didn't find
                                                       * it, LOOM 6fa858c, 2026-12-04) */
-        bpe_cat(t, n > 1 ? S_SELECT_PAGE_ALGO_CHANGE_ENGINE : S_ALGO_CHANGE_ENGINE);
+        s_cat(t, n > 1 ? S_SELECT_PAGE_ALGO_CHANGE_ENGINE : S_ALGO_CHANGE_ENGINE);
         return;
     }
-    if (p == P_ARRANGE)                              /* (ALGO track: with its own hints, page_footer; LOOM ffa84e0) */
+    if (p == P_ARRANGE)                              /* (ALGORITHM track: with its own hints, page_footer; LOOM ffa84e0) */
         return;
     if (ui.in.ed && !steps_page(p)) {
-        bpe_cat(t, S_SELECT_PAGE_ALGO_TRACK_PRESET_SOUND);
+        s_cat(t, S_SELECT_PAGE_ALGO_TRACK_PRESET_SOUND);
         return;
     }
     if (n > 1 && !rec_settings() && p != P_BAND)   /* SELECT names what it turns to where that is the point of the page
                                                   * (Band: its four hints fill the two rows) */
-        e = bpe_cat(t, p == P_CHARACTER ? S_SELECT_INSERT_2 : p == P_SENDS || p == P_NOFX ? S_SELECT_THROWS : p == P_ENV ? S_SELECT_FILTER : p == P_LFO ? S_SELECT_MORE_KNOBS : S_SELECT_PAGE);
+        e = s_cat(t, p == P_CHARACTER ? S_SELECT_INSERT_2 : p == P_SENDS || p == P_NOFX ? S_SELECT_THROWS : p == P_ENV ? S_SELECT_FILTER : p == P_LFO ? S_SELECT_MORE_KNOBS : S_SELECT_PAGE);
     if (p != P_ARRANGE && p != P_SONG && (p != P_THROWS || trk == AUX_PUNCH) && (p < P_MASTER || p == P_NOFX))
-        e = bpe_cat(e, *t ? S_ALGO_TRACK : S_ALGO_TRACK_2);
+        e = s_cat(e, *t ? S_ALGO_TRACK : S_ALGO_TRACK_2);
     if (p == P_THROWS && !rec_settings())
-        e = bpe_cat(e, *t ? S_TOP_KEY_BOTH : S_TOP_KEY_BOTH_2);
+        e = s_cat(e, *t ? S_TOP_KEY_BOTH : S_TOP_KEY_BOTH_2);
     if (p == P_MOD)
-        e = bpe_cat(e, *t ? S_ALGO_LANE_TRACK : S_ALGO_NEXT_LANE_OR_TRACK);
+        e = s_cat(e, *t ? S_ALGO_LANE_TRACK : S_ALGO_NEXT_LANE_OR_TRACK);
     {
         const char *a = p == P_ARRANGE ? "scene" : p == P_SONG ? "slot"
                         : steps_page(p) && is_drum(trk) ? "sound"
@@ -312,7 +316,7 @@ static void enc_line(char *t)
                         : p == P_BAND && !is_midi(trk) ? "sound"
                         : p == P_MIX ? "track" : 0;   /* (Engine, Filter, a slot's: the footer says it too) */
         if (a)
-            s_cat(bpe_cat(e, *t ? S_PRESET_2 : S_PRESET_3), a);
+            s_cat(s_cat(e, *t ? S_PRESET_2 : S_PRESET_3), a);
     }
 }
 #define BOT_LH 16
@@ -321,20 +325,20 @@ static void enc_line(char *t)
 #define BOT_PAD_E 5
 #define BOT_JOB 3
 #define BOT_GAP 10
-#define BOT_X 6
-#define BOT_W 228
+#define BOT_W 240
 #define BOT_PARTS 8
-static const char *const CTL_WORD[] = {"SELECT", "ALGO", "PRESET", "SEL", "HOME", "REC", "PLAY", "OCT", "KEYS", "WHITE",
-                                       "BLACK", "SAVE", "EDIT", "SEQ", "ENV", "FX", "LFO", "ARP", "GLO", "KNOBS"};
+static const char CTL_WORD[] = "SELECT\0ALGORITHM\0PRESETS\0SEL\0HOME\0REC\0PLAY\0OCT\0KEYS\0WHITE\0"
+                               "BLACK\0SAVE\0EDIT\0SEQ\0ENV\0FX\0LFO\0ARP\0GLO\0KNOBS\0";   /* (read by the character) */
 static int ctl_is(const char *s, uint32_t n)
 {
-    for (uint32_t i = 0; i < sizeof CTL_WORD / sizeof CTL_WORD[0]; i++) {
-        const char *w = CTL_WORD[i];
+    for (const char *w = CTL_WORD; *w; w++) {
         uint32_t j = 0;
         while (j < n && w[j] && w[j] == s[j])
             j++;
         if (j == n && !w[j])
             return 1;
+        while (*w)
+            w++;
     }
     return 0;
 }
@@ -361,6 +365,8 @@ static int s_has_q(const char *s)                   /* a label with a Q: its tai
             return 1;
     return 0;
 }
+static uint8_t bot_short;                            /* the hints don't fit with the keys' names as printed: ALGORITHM is
+                                                      * drawn ALGO (1), PRESETS PRESET (2), both (3) */
 static int32_t bot_part(int32_t x, int32_t y, const char *s, uint32_t n, const felucca_font_t *job, int draw)
 {
     char b[48];
@@ -375,7 +381,12 @@ static int32_t bot_part(int32_t x, int32_t y, const char *s, uint32_t n, const f
             for (k = 0; k < i - a && k < sizeof b - 1u; k++)
                 b[k] = s[a + k];
             b[k] = 0;
-            int enc = s_eq(b, "SELECT") || s_eq(b, "ALGO") || s_eq(b, "PRESET") || s_eq(b, "KNOBS");
+            const int alg = s_eq(b, "ALGORITHM"), prs = s_eq(b, "PRESETS");
+            int enc = s_eq(b, "SELECT") || alg || prs || s_eq(b, "KNOBS");
+            if (alg && (bot_short & 1))
+                b[4] = 0;
+            if (prs && (bot_short & 2))
+                b[6] = 0;
             int32_t pad = enc ? BOT_PAD_E : BOT_PAD;
             w = text_w(&FONT_XS, b) + 2 * pad;
             if (draw) {
@@ -386,7 +397,7 @@ static int32_t bot_part(int32_t x, int32_t y, const char *s, uint32_t n, const f
             x += w;
             if (i < c) {
                 if (draw)
-                    ui_tb(x + 2, cap_y(y, BOT_PH, &FONT_XS), S_LIT_5, FSPEC(FT_XS, AL_L, CK_TEXT));
+                    ui_t(x + 2, cap_y(y, BOT_PH, &FONT_XS), S_LIT_5, FSPEC(FT_XS, AL_L, CK_TEXT));
                 x += text_w(&FONT_XS, "+") + 4;
             }
             a = i + 1;
@@ -453,7 +464,7 @@ static int32_t bot_w(const bot_t *p, int a, int b)
 }
 static void bot_line(const bot_t *p, int a, int b, int32_t y, const felucca_font_t *job)
 {
-    int32_t tw = 0, gap = 0, x = BOT_X;
+    int32_t tw = 0, gap = 0, x = 0;
     for (int i = a; i < b; i++)
         tw += p->w[i];
     if (b - a > 1) {
@@ -497,8 +508,9 @@ static void draw_footer_as(void)
             c = *e2 ? e2 + 1 : e2;
         }
         *o = 0;
-        for (int f = 0; f < 2; f++) {
-            job = f ? &FONT_XS : &FONT_S;
+        for (int f = 0; f < 8; f++) {
+            job = f > 3 ? &FONT_XS : &FONT_S;
+            bot_short = (uint8_t)(f & 3);
             memset(&p, 0, sizeof p);
             bot_split(&p, t, job);
             if (bot_w(&p, 0, p.cnt) <= BOT_W)
@@ -512,7 +524,9 @@ static void draw_footer_as(void)
         return;
     }
     for (int f = 0; f < 2 && split < 0; f++)
-        for (int drop = 0; drop <= ne0(e) && split < 0; drop++) {
+        for (int i = 0; i < 4 * (ne0(e) + 1) && split < 0; i++) {
+            const int drop = i / 4;                  /* (the keys' short names before a hint less) */
+            bot_short = (uint8_t)(i & 3);
             job = f ? &FONT_XS : &FONT_S;
             memset(&p, 0, sizeof p);
             bot_split(&p, e, job);

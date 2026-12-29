@@ -19,8 +19,15 @@
  * the same header (its slot field: the sector's index); an object's current copy is its valid copy with the highest
  * seq, wherever it is, its previous copy the next. A save takes a sector no current copy holds: an erased or broken
  * one first, then a copy of the object's own older than its current, then other objects' copies with two newer, then
- * other objects' previous copies (so a stream saved object by object keeps its previous copies while there is room).
- * Last of all a previous copy the app says a save under way still needs (APP_STORE_POOL_KEEP(obj), its option).
+ * other objects' previous copies.
+ * Objects saved together (rated-320; the app's options APP_STORE_POOL_COMMIT(obj), the object whose save commits obj, saved
+ * last, obj itself for one saved alone; APP_STORE_POOL_SAVING(obj), true while the app saves obj's group): a copy written in
+ * such a save carries, in its header's rsv[0], the seq the commit object had then. Until the commit object's seq is past
+ * that stamp the copy does not exist for a lookup: a save cut off or failed before its commit leaves every object of the
+ * group at its committed copy, and what it wrote is free sectors to any other save. So is a stamped copy while the commit
+ * object has no copy: the group was never committed, or was dropped. st_pool_begin erases it before the group's next
+ * save, so the next commit never takes it in. No stamp (0xFFFFFFFF: a restore's copy, whatever order it writes the
+ * objects in, or a build's before the stamps): always there.
  * No room: -8, nothing written. An empty object (a restore's absent one) erases the object's copies. The pool's
  * first APP_STORE_POOL_OLD sectors were the app's A/B pairs before it (the same headers, so they are pool copies as
  * they are): st_pool_boot moves the current copies found past the pool's end into it, erasing what it moved, and
@@ -80,6 +87,10 @@ static uint32_t st_crc32(const void *p, uint32_t n) { return ~st_crc_run(0xFFFFF
 
 #ifdef APP_STORE_POOL
 #define ST_POOL_LAST (APP_STORE_POOL_OBJ0 + APP_STORE_POOL_OBJN)
+#ifndef APP_STORE_POOL_COMMIT
+#define APP_STORE_POOL_COMMIT(obj) (obj)
+#define APP_STORE_POOL_SAVING(obj) 0
+#endif
 static int st_pooled(uint32_t obj) { return obj >= APP_STORE_POOL_OBJ0 && obj < ST_POOL_LAST; }
 static uint32_t st_pool_scan = APP_STORE_POOL_OLD;    /* sectors a lookup reads: APP_STORE_POOL_N once boot moved all */
 #else
@@ -158,14 +169,16 @@ static int st_check(uint32_t obj, uint32_t copy, const st_hdr_t *h)   /* (rated-
  * is left in st_buf); *h gets its header. */
 #ifdef APP_STORE_POOL
 /* a pooled object's valid copy with the highest seq below `below` (0: any) whose payload checks out (load: left in
- * st_buf; 0: st_buf untouched): its sector, -1 none */
-static int st_pool_find_ex(uint32_t obj, st_hdr_t *h, uint32_t below, int load)
+ * st_buf; 0: st_buf untouched): its sector, -1 none. done: its commit object's seq (0: that has no copy; 0xFFFFFFFF: obj
+ * commits itself); a copy stamped with that or later was never committed, so it is passed over */
+static int st_pool_top(uint32_t obj, st_hdr_t *h, uint32_t below, uint32_t done, int load)
 {
     for (;;) {
         st_hdr_t c;
         int best = -1;
         for (uint32_t i = 0; i < st_pool_scan; i++)
-            if (st_head(obj, i, &c) == 0 && (!below || c.seq < below) && (best < 0 || c.seq > h->seq)) {
+            if (st_head(obj, i, &c) == 0 && c.rsv[0] + 1u <= done && (!below || c.seq < below) &&
+                (best < 0 || c.seq > h->seq)) {       /* (+ 1: no stamp is 0) */
                 *h = c;
                 best = (int)i;
             }
@@ -175,6 +188,14 @@ static int st_pool_find_ex(uint32_t obj, st_hdr_t *h, uint32_t below, int load)
             return best;
         below = h->seq;                               /* (a torn payload: the next older) */
     }
+}
+static int st_pool_find_ex(uint32_t obj, st_hdr_t *h, uint32_t below, int load)
+{
+    const uint32_t by = APP_STORE_POOL_COMMIT(obj);
+    uint32_t done = 0xFFFFFFFFu;
+    if (by != obj)
+        done = st_pool_top(by, h, 0, done, 0) >= 0 ? h->seq : 0u;
+    return st_pool_top(obj, h, below, done, load);
 }
 static int st_pool_find(uint32_t obj, st_hdr_t *h, uint32_t below) { return st_pool_find_ex(obj, h, below, 1); }
 #endif
@@ -288,12 +309,14 @@ static int st_load_head(uint32_t obj, void *dst, uint32_t n)
 
 #ifdef APP_STORE_POOL
 /* the pool's sectors as their headers say: a pooled object's copy (its type, seq), an erased sector, anything else
- * (broken: a torn header, a payload that does not check out above the current copy) */
-enum { ST_PS_COPY, ST_PS_ERASED, ST_PS_BROKEN, ST_PS_UNREAD };
+ * (broken: a torn header; with its type kept, a copy above the current one: its payload does not check out, or its save
+ * was never committed), or a copy the group's save under way has written (new: not to be taken) */
+enum { ST_PS_COPY, ST_PS_ERASED, ST_PS_BROKEN, ST_PS_UNREAD, ST_PS_NEW };
 typedef struct { uint16_t type; uint8_t st, rank; uint32_t seq; } st_ps_t;
 static st_ps_t st_ps[APP_STORE_POOL_OLD > APP_STORE_POOL_N ? APP_STORE_POOL_OLD : APP_STORE_POOL_N];
 static void st_pool_read(void)
 {
+    uint32_t done = 0;                                /* (the group's commit object's seq, 0 none: it comes first of its group) */
     for (uint32_t i = 0; i < st_pool_scan; i++) {
         st_hdr_t h;
         uint32_t k;
@@ -312,29 +335,42 @@ static void st_pool_read(void)
         else
             t->st = ST_PS_BROKEN;
     }
-    for (uint32_t o = APP_STORE_POOL_OBJ0; o < ST_POOL_LAST; o++) {   /* a copy above its object's current one (torn):
-                                                                      * broken */
+    for (uint32_t o = APP_STORE_POOL_OBJ0; o < ST_POOL_LAST; o++) {   /* a copy above its object's current one (torn, or
+                                                                      * not committed): broken, or the save's under way */
+        const int own = APP_STORE_POOL_COMMIT(o) == o;
         st_hdr_t h;
         uint32_t i, any = 0;
+        if (own)
+            done = 0;
         for (i = 0; i < st_pool_scan && !any; i++)
             any = st_ps[i].st == ST_PS_COPY && st_ps[i].type == o;
         if (!any)
             continue;
-        if (st_pool_find_ex(o, &h, 0, 0) < 0)
+        if (st_pool_top(o, &h, 0, own ? 0xFFFFFFFFu : done, 0) < 0)
             h.seq = 0;                                /* (none checks out: every copy of it is broken) */
+        else if (own)
+            done = h.seq;
         for (i = 0; i < st_pool_scan; i++)
             if (st_ps[i].st == ST_PS_COPY && st_ps[i].type == o && (st_ps[i].seq > h.seq || !h.seq))
-                st_ps[i].st = ST_PS_BROKEN;
+                st_ps[i].st = APP_STORE_POOL_SAVING(o) ? ST_PS_NEW : ST_PS_BROKEN;
     }
 }
+static int st_pool_newest(uint32_t obj)              /* (st_pool_read first) the sector of obj's current copy, -1 none */
+{
+    int best = -1;
+    for (uint32_t i = 0; i < st_pool_scan; i++)
+        if (st_ps[i].st == ST_PS_COPY && st_ps[i].type == obj && (best < 0 || st_ps[i].seq > st_ps[best].seq))
+            best = (int)i;
+    return best;
+}
 /* how good a sector is to write object obj's next copy into (st_pool_read first): 0 erased or broken, 1 an older
- * copy of obj's own, 2 another object's with two newer, 3 another's previous copy, 4 a previous copy still needed
- * (APP_STORE_POOL_KEEP); 0xFF none (a current copy, unread, or past the pool's end) */
+ * copy of obj's own, 2 another object's with two newer, 3 another's previous copy; 0xFF none (a current copy, one of the
+ * save under way, unread, or past the pool's end) */
 static uint32_t st_pool_rank(uint32_t obj, uint32_t i)
 {
     const st_ps_t *t = &st_ps[i];
     uint32_t newer = 0;
-    if (i >= APP_STORE_POOL_N || t->st == ST_PS_UNREAD)
+    if (i >= APP_STORE_POOL_N || t->st >= ST_PS_UNREAD)
         return 0xFFu;
     if (t->st != ST_PS_COPY)
         return 0;
@@ -342,10 +378,6 @@ static uint32_t st_pool_rank(uint32_t obj, uint32_t i)
         newer += st_ps[j].st == ST_PS_COPY && st_ps[j].type == t->type && st_ps[j].seq > t->seq;
     if (!newer)
         return 0xFFu;
-#ifdef APP_STORE_POOL_KEEP
-    if (newer == 1u && APP_STORE_POOL_KEEP(t->type))
-        return 4u;
-#endif
     return t->type == obj ? 1u : newer >= 2u ? 2u : 3u;
 }
 static int st_pool_pick(uint32_t obj)               /* the best sector for obj's next copy, -1 none */
@@ -362,13 +394,39 @@ static int st_pool_pick(uint32_t obj)               /* the best sector for obj's
 }
 /* sectors a save could write without overwriting any current copy (the app's check before a save that writes n
  * objects: n of them keep every previous copy); a pooled save needs one */
-static int st_pool_room(void)
+static int st_pool_free(void)                        /* (as st_pool_read left it) */
 {
     int n = 0;
-    st_pool_read();
     for (uint32_t i = 0; i < APP_STORE_POOL_N; i++)
         n += st_pool_rank(0xFFFFu, i) != 0xFFu;
     return n;
+}
+static int st_pool_room(void)
+{
+    st_pool_read();
+    return st_pool_free();
+}
+/* before a save of commit object by's group (APP_STORE_POOL_SAVING not true yet), or of by alone: what a save that never
+ * committed left of the group is erased, or by's next seq would take it in. drop: bit k, object by + k's current copy
+ * is such a leftover too, one without a stamp (the app finds so at its load). A power cut half way leaves some, still
+ * passed over. The room (st_pool_room), or -3: an erase failed */
+static int st_pool_begin(uint32_t by, uint32_t drop)
+{
+    st_pool_read();
+    for (uint32_t k = 0; drop >> k; k++) {
+        const int i = drop >> k & 1u ? st_pool_newest(by + k) : -1;
+        if (i >= 0)
+            st_ps[i].st = ST_PS_BROKEN;
+    }
+    for (uint32_t i = 0; i < st_pool_scan; i++) {
+        st_ps_t *t = &st_ps[i];
+        if (t->st != ST_PS_BROKEN || !st_pooled(t->type) || APP_STORE_POOL_COMMIT(t->type) != by)
+            continue;
+        if (st_erase(APP_STORE_POOL_BASE + i * ST_SECTOR))
+            return -3;
+        t->st = ST_PS_ERASED;
+    }
+    return st_pool_free();
 }
 /* an empty object: its copies erased (a restore's absent object; a power cut half way leaves some, which load) */
 static int st_pool_drop(uint32_t obj)
@@ -392,7 +450,7 @@ static uint32_t st_pool_maxseq(uint32_t obj)        /* the highest seq of any of
 
 static int st_save(uint32_t obj, const void *src, uint32_t len)
 {
-    uint32_t seq, base, off;
+    uint32_t seq, base, off, stamp = 0xFFFFFFFFu;
     int cur, rc;
     st_hdr_t h;
     if (len > ST_PAYLOAD_MAX)
@@ -406,6 +464,10 @@ static int st_save(uint32_t obj, const void *src, uint32_t len)
         if (cur < 0)
             return -8;                                /* the pool is full: nothing written */
         cur = -(cur + 2);                             /* (sector k as -(k + 2): the write below takes it) */
+        if (APP_STORE_POOL_SAVING(obj) && APP_STORE_POOL_COMMIT(obj) != obj) {   /* (not there until that is saved) */
+            const int by = st_pool_newest(APP_STORE_POOL_COMMIT(obj));
+            stamp = by < 0 ? 0u : st_ps[by].seq;
+        }
     } else
 #endif
     {
@@ -447,7 +509,8 @@ static int st_save(uint32_t obj, const void *src, uint32_t len)
 #else
     h.crc = st_crc32(st_buf, len);
 #endif
-    h.rsv[0] = h.rsv[1] = 0xFFFFFFFFu;
+    h.rsv[0] = stamp;
+    h.rsv[1] = 0xFFFFFFFFu;
     h.hcrc = st_crc32(&h, sizeof h - 4u);
     if ((rc = st_prog(base, &h, sizeof h)) != 0)       /* the commit record, last */
         return rc;

@@ -44,7 +44,7 @@ static __attribute__((noinline)) int aud_fail(int rc)   /* ends it; the player's
     aud.st = AUD_IDLE;
     if (aud.taken) {
         aud_back();
-        say_no_bb(S_AUDITION, S_FAILED);
+        say_no(S_AUDITION, S_FAILED);
     }
     return rc;
 }
@@ -150,7 +150,7 @@ static int aud_end(const uint8_t *a, uint32_t na)
     project_device_put();
     after_load();
     ui.dirty = 1;                                /* (unsaved: a PROJECTS slot row asks, and SAVE asks for a slot) */
-    say_bb(S_AUDITION, S_FROM_USB);
+    say(S_AUDITION, S_FROM_USB);
     aud.st = AUD_DONE;
     return 0;
 }

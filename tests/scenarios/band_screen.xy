@@ -231,7 +231,7 @@ expect tag all_188/192
 track 1
 wait 60
 expect tag kit_-/11
-expect enc PRESET_sound
+expect enc PRESETS_sound
 mainreset
 param 1 volume 60
 wait 17
@@ -290,7 +290,7 @@ knob 6 engine midi
 track 6
 wait 60
 expect tag midi
-expect enc ALGO_track
+expect enc ALGORITHM_track
 expect encnot PRESET
 expect bandsees 4 -
 shot midi.png

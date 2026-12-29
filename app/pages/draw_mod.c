@@ -77,7 +77,7 @@ static __attribute__((noinline)) void draw_mod(void)   /* (noinline, ours: inlin
     const int six = mod_scale_six(mp->scale);
     const lane_t *L = l >= 0 ? &pats.lane[l] : 0;
     const int tg = L ? lane_mod_tgt(L) : 0, v0 = L ? mod_val(tg, L->param) : 0;
-    const int32_t gx = 8, gw = 224, gy = LY(20, 18), fy = MAIN_H - F_CAP->h - 1, gh = fy - gy - 7;
+    const int32_t gx = 0, gw = 240, gy = LY(20, 18), fy = MAIN_H - F_CAP->h - 1, gh = fy - gy - 7;
     uint32_t h = hash_u(hash_u(2166136261u, 0x4Du), (uint32_t)pt | (uint32_t)(l + 1) << 4 | (uint32_t)len << 12 |
                                           (uint32_t)(pos + 1) << 20 | (uint32_t)ui.in.bar << 28);
     int16_t cv[MOD_STEPS];
@@ -91,33 +91,33 @@ static __attribute__((noinline)) void draw_mod(void)   /* (noinline, ours: inlin
                       (uint32_t)ui.mod_lane << 24);
     for (int i = 0; L && i < MOD_STEPS; i += 4)
         h = hash_u(h, (uint32_t)mv[i] | (uint32_t)mv[i + 1] << 8 | (uint32_t)mv[i + 2] << 16 | (uint32_t)mv[i + 3] << 24);
-    if (!begin_main(h))
+    if (!begin_main_full(h))
         return;
     if (mod_none()) {                                /* the scene plays none: what to do */
-        text_c_b(120, LY(34, 16), LY(&FONT_B, &LFONT_S), LARGE ? S_NO_MOD_PATTERN_HERE : S_NO_MOD_PATTERN_IN_THIS_SCENE, K_TEXT);
-        text_c_b(120, LY(58, 44), LY(&FONT_S, F_CAP), S_TURN_KNOB_1_TO_CHOOSE_ONE, K_DIM);
-        text_c_b(120, LY(74, 60), LY(&FONT_S, F_CAP), S_FOR_THIS_SCENE, K_DIM);
+        text_c(120, LY(34, 16), LY(&FONT_B, &LFONT_S), LARGE ? S_NO_MOD_PATTERN_HERE : S_NO_MOD_PATTERN_IN_THIS_SCENE, K_TEXT);
+        text_c(120, LY(58, 44), LY(&FONT_S, F_CAP), S_TURN_KNOB_1_TO_CHOOSE_ONE, K_DIM);
+        text_c(120, LY(74, 60), LY(&FONT_S, F_CAP), S_FOR_THIS_SCENE, K_DIM);
         cv_blit(0, MAIN_Y);
         return;
     }
     if (!L) {
-        num_s((uint32_t)pt + 1u, bpe_cat(t, S_NO_LANES_ON_P));
+        num_s((uint32_t)pt + 1u, s_cat(t, S_NO_LANES_ON_P));
         ui_t(120, LY(34, 16), t, FSPEC(FT_B, AL_C, CK_TEXT));
-        text_c_b(120, LY(58, 44), LY(&FONT_S, F_CAP), ui.mod_learn ? S_TURN_THE_KNOB_YOU_WANT_TO_MOVE : S_PRESS_SEL_TO_ADD_ONE_2, K_DIM);
+        text_c(120, LY(58, 44), LY(&FONT_S, F_CAP), ui.mod_learn ? S_TURN_THE_KNOB_YOU_WANT_TO_MOVE : S_PRESS_SEL_TO_ADD_ONE_2, K_DIM);
         if (!ui.mod_learn)
-            text_c_b(120, LY(74, 60), LY(&FONT_S, F_CAP), S_OR_LEARN_ONE_FROM_A_KNOB, K_DIM);
+            text_c(120, LY(74, 60), LY(&FONT_S, F_CAP), S_OR_LEARN_ONE_FROM_A_KNOB, K_DIM);
         cv_blit(0, MAIN_Y);
         return;
     }
-    const uint16_t ink = tg < NTRK ? trk_ink(tg) : theme->aux;   /* (a track's color; the master's, FX I's and II's: the project's) */
+    const uint16_t ink = tg < NTRK ? trk_ink(tg) : theme->aux;   /* (a track's color; the master's, FX 1's and 2's: the project's) */
     {                                                /* its name, which lane of how many; glide or step, the length */
         char *e;
         mod_tgt_name(tg, L->param, t);
-        cv_text(gx, 0, LY(&FONT_S, &LFONT_S), t, ink);
+        cv_text(gx + 1, 0, LY(&FONT_S, &LFONT_S), t, ink);
         e = num_s((uint32_t)ui.mod_lane % NMODL + 1u, t);
-        e = bpe_cat(s_cat(bpe_cat(num_s((uint32_t)n, s_cat(e, "/")), S_LIT), LANE_SHAPE_NAME[lane_shape(L)]), S_LIT_2);
+        e = s_cat(s_cat(s_cat(num_s((uint32_t)n, s_cat(e, "/")), S_LIT), nm_at(LANE_SHAPE_NAME, lane_shape(L))), S_LIT_2);
         mod_len_text(len * six, e);
-        text_r(gx + gw, LY(2, 0), F_CAP, t, K_DIM);
+        text_r(gx + gw - 1, LY(2, 0), F_CAP, t, K_DIM);
     }
     mod_grid(len, six, gx, gw, gy, gh);
     if (len > 16) {                                  /* the keys' 16 steps: a bar under the curve */
@@ -173,14 +173,14 @@ static __attribute__((noinline)) void draw_mod(void)   /* (noinline, ours: inlin
         ui_r(gx + gw * pos / len + gw / len / 2, gy - 3, 2, HRC(gh + 6, 0, CK_TEXT));
     {                                                /* the pattern: its steps, a step's sixteenths; its bars */
         char *e = num_s((uint32_t)len, t);
-        e = bpe_cat(e, len == 1 ? S_STEP_6 : S_STEPS_2);
+        e = s_cat(e, len == 1 ? S_STEP_6 : S_STEPS_2);
         if (mp->scale == TS_1 || mp->scale == TS_2 || mp->scale == TS_4 || mp->scale == TS_16)   /* "a beat each" */
-            bpe_cat(e, mp->scale == TS_1 ? S_A_SIXTEENTH_EACH : mp->scale == TS_2 ? S_AN_EIGHTH_EACH : mp->scale == TS_4 ? S_A_BEAT_EACH : S_A_BAR_EACH);
+            s_cat(e, mp->scale == TS_1 ? S_A_SIXTEENTH_EACH : mp->scale == TS_2 ? S_AN_EIGHTH_EACH : mp->scale == TS_4 ? S_A_BEAT_EACH : S_A_BAR_EACH);
         else
-            bpe_cat(s_cat(e, TS_NAME[mp->scale % NTS]), S_SIXTEENTHS_EACH);
-        cv_text(gx, fy, F_CAP, t, K_DIM);
+            s_cat(s_cat(e, nm_at(TS_NAME, mp->scale % NTS)), S_SIXTEENTHS_EACH);
+        cv_text(gx + 1, fy, F_CAP, t, K_DIM);
         for (int b = ui.in.bar / NBAR * NBAR; b < (len + 15) / 16 && b < ui.in.bar / NBAR * NBAR + NBAR; b++)   /* (the four of its group) */
-            cv_round(gx + gw - 4 * 12 + b % NBAR * 12, fy + 3, 9, 7, 2,
+            cv_round(gx + gw + 3 - 4 * 12 + b % NBAR * 12, fy + 3, 9, 7, 2,
                      b == ui.in.bar ? K_TEXT : pos >= 0 && pos / 16 == b ? K_NOW : K_LINE);
     }
     cv_blit(0, MAIN_Y);
@@ -189,19 +189,11 @@ static __attribute__((noinline)) void draw_mod(void)   /* (noinline, ours: inlin
 static __attribute__((noinline)) void draw_euclid(int trk)
 {
     if (pat_none(trk)) {                         /* (ours) "-": the track stopped in this scene, as Steps says */
-        const uint32_t h = hash_u(hash_u(2166136261u, 0x58u), (uint32_t)trk | (uint32_t)cur_scene() << 4);
-        char t[64];
-        if (!begin_main(h))
-            return;
-        ui_tb(12, LY(40, 6), S_NO_PATTERN_2, FSPEC(FT_L, AL_L, CK_TEXT));
-        t[0] = 0;
-        bpe_cat(s_cat(t, TRACK_NAME[trk]), S_IS_STOPPED_IN_THIS_SCENE_TURN_PRESET_TO_CHOOSE);
-        wrap(12, LY(80, 40), 216, LARGE ? &LFONT_S : &FONT_XS, t, K_DIM);
-        cv_blit(0, MAIN_Y);
+        draw_no_pattern(S_IS_STOPPED_IN_THIS_SCENE_TURN_PRESET_TO_CHOOSE);
         return;
     }
     const int n = is_seqt(trk) && !is_aux(trk) ? eu_len(trk) : 0, k0 = n ? eu_get(trk, EU_PULSES) : 0, k = k0 < n ? k0 : n;
-    const int r = n ? eu_get(trk, EU_ROT) % n : 0, cs = LARGE ? 9 : 12, rows = (n + 15) / 16 > 4 ? 4 : (n + 15) / 16;
+    const int r = n ? eu_get(trk, EU_ROT) % n : 0, cs = LARGE ? 10 : 13, rows = (n + 15) / 16 > 4 ? 4 : (n + 15) / 16;
     const uint32_t h = hash_u(hash_u(hash_u(hash_u(2166136261u, 0x45u),
                                              (uint32_t)trk | (uint32_t)ui.in.dsound << 8 | (uint32_t)n << 16),
                                       (uint32_t)k | (uint32_t)r << 8), (uint32_t)cur_pat(trk));
@@ -209,27 +201,27 @@ static __attribute__((noinline)) void draw_euclid(int trk)
     if (!begin_main(h))
         return;
     if (!n) {
-        bpe_cat(t, S_EUCLID_WORKS_ON_T1_TO_T8);
-        wrap(12, LY(20, 10), 216, LARGE ? &LFONT_S : &FONT_XS, t, K_DIM);
+        s_cat(t, S_EUCLID_WORKS_ON_T1_TO_T8);
+        wrap(1, LY(20, 10), 238, LARGE ? &LFONT_S : &FONT_XS, t, K_DIM);
         cv_blit(0, MAIN_Y);
         return;
     }
     t[0] = 0;
     if (k)
-        s_cat(num_s((uint32_t)n, bpe_cat(num_s((uint32_t)k, t), S_OF)), "");
+        s_cat(num_s((uint32_t)n, s_cat(num_s((uint32_t)k, t), S_OF)), "");
     else
-        bpe_cat(t, S_OFF_3);
-    ui_t(12, LY(8, 2), t, FSPEC(FT_L, AL_L, CK_TEXT));
+        s_cat(t, S_OFF_3);
+    ui_t(1, LY(8, 2), t, FSPEC(FT_L, AL_L, CK_TEXT));
     if (!LARGE) {
         t[0] = 0;
         if (k)
-            bpe_cat(t, S_SPREADS_PULSES_ACROSS_YOUR_PATTERN);
+            s_cat(t, S_SPREADS_PULSES_ACROSS_YOUR_PATTERN);
         else
-            bpe_cat(t, S_TURN_PULSES_TO_ADD_HITS);
-        wrap(12, 40, 216, &FONT_XS, t, K_DIM);
+            s_cat(t, S_TURN_PULSES_TO_ADD_HITS);
+        wrap(1, 40, 238, &FONT_XS, t, K_DIM);
     }
     for (int i = 0; i < rows * 16 && i < n; i++)
-        cv_round(12 + (i % 16) * (cs + 2), LY(64, 38) + (i / 16) * (cs + 2), cs, cs, LARGE ? 2 : 3,
+        cv_round(1 + (i % 16) * (cs + 2), LY(64, 38) + (i / 16) * (cs + 2), cs, cs, LARGE ? 2 : 3,
                  eu_hit(k, n, r, i) ? K_TEXT : K_PANEL);
     cv_blit(0, MAIN_Y);
 }

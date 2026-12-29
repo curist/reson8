@@ -17,7 +17,7 @@ static void bt_list(int which)                   /* GLO's AUDIO DEVICE or MIDI D
 {
     int r;
     if (which == 2 && plat_ble_linked() && !btdev_busy()) {   /* (one Bluetooth MIDI link at a time) */
-        say_no_bb(S_NO_DEVICE, S_COMPUTER_CONNECTED);
+        say_no(S_NO_DEVICE, S_COMPUTER_CONNECTED);
         return;
     }
     lst.bt = (uint8_t)which;
@@ -45,35 +45,34 @@ static void do_bt_forget(void)
         BTA(hangup)();                           /* (the device forgotten plays no more) */
     BTA(forget)(i);
     bt.cur = (uint8_t)(i < bt.cur ? bt.cur - 1 : i == bt.cur ? 0 : bt.cur);
-    say_bs(S_FORGOTTEN, nm);
+    say(S_FORGOTTEN, nm);
 }
 /* A device's row, SEL (or SAVE): connect it. 1: the radio or the device took the request (what became of it is said
  * as the radio reports it, so a link that fails later only reports and leaves the list it was asked from); 0: nothing
  * was asked - a row that no longer names a device, the radio not up, or the computer's link - and the list stays */
 static int bt_row(void)
 {
-    char nb[BPE_STR_MAX + 1];
-    const char *nm = row_name(lst.sel, nb);
-    int j = (int)((nm - bt_nm[0]) / (int)sizeof bt_nm[0]);
-    if (j < 0 || j >= BT_ROWS)
+    const uint32_t at = (uint32_t)((uintptr_t)lst.row[lst.sel].name - (uintptr_t)bt_nm);   /* (its name is bt_nm's own) */
+    const int j = (int)(at / sizeof bt_nm[0]);
+    if (at >= sizeof bt_nm)
         return 0;
     if (lst.bt == 2) {
         btdev_choose(j);
         if (btdev_save() == BTDEV_CONNECTING) {
-            say_bs(S_CONNECTING_3, btdev_name());
+            say(S_CONNECTING_3, btdev_name());
             return 1;
         }
-        say_no_bb(S_NO_DEVICE, S_SEARCH_AGAIN);
+        say_no(S_NO_DEVICE, S_SEARCH_AGAIN);
         return 0;
     }
     if (audio_blk_owner() != 1) {                /* (the block is not Bluetooth's yet: the radio is not up) */
-        say_no_bb(S_BT_AUDIO, S_NOT_READY);
+        say_no(S_BT_AUDIO, S_NOT_READY);
         return 0;
     }
     if (bt_ix[j] & 0x80) {                       /* a remembered device: the platform makes the one it pages the last
                                                   * one, so the row that names it is index 0's */
         if (BTA(reconnect)(bt_ix[j] & 0x7F) < 0) {
-            say_no_bb(S_BT_AUDIO, S_NOT_READY);
+            say_no(S_BT_AUDIO, S_NOT_READY);
             return 0;
         }
         bt.cur = 0;
@@ -81,7 +80,7 @@ static int bt_row(void)
         bt.cur = 0;                              /* (a new one becomes the last one) */
         BTA(pick)(bt_ix[j]);
     }
-    say_bs(S_CONNECTING_3, bt_nm[j]);
+    say(S_CONNECTING_3, bt_nm[j]);
     return 1;
 }
 static void bt_poll(void)
@@ -119,22 +118,22 @@ static void bt_poll(void)
         if (!BTA(known)(bt.cur, nm))
             nm[0] = 0;
         if (st == PLAT_BTA_STREAMING)
-            say_bs(S_BT_AUDIO, nm);
+            say(S_BT_AUDIO, nm);
         else if (st == PLAT_BTA_REFUSED)
-            say_no_bb(S_BT_AUDIO, S_REFUSED);
+            say_no(S_BT_AUDIO, S_REFUSED);
         else if (st == PLAT_BTA_FAILED && (bt_linking(bt.was) || bt.was == PLAT_BTA_STREAMING))
-            say_no_bb(S_BT_AUDIO, bt.was == PLAT_BTA_STREAMING ? S_LOST_FM_1 : S_NO_ANSWER);
+            say_no(S_BT_AUDIO, bt.was == PLAT_BTA_STREAMING ? S_LOST_FM_1 : S_NO_ANSWER);
         bt.was = (uint8_t)st;
     }
     btdev_page(up == 2);                         /* the MIDI devices: looked for while their list is up */
     while ((ev = btdev_event()) != BTDEV_NONE)
         if (ev == BTDEV_CONNECTED)
-            say_bs(S_CONNECTED_2, btdev_name());
+            say(S_CONNECTED_2, btdev_name());
         else if (ev == BTDEV_NO_ANSWER || ev == BTDEV_LOST)
             say_no(btdev_word(ev), btdev_name());
     if (up == 2 && plat_ble_linked() && !btdev_busy()) {   /* a computer connected meanwhile: no devices */
         list_end();
-        say_no_bb(S_NO_DEVICE, S_COMPUTER_CONNECTED);
+        say_no(S_NO_DEVICE, S_COMPUTER_CONNECTED);
     }
     pk = BT_PASSKEY();
     if (pk != bt.pin) {                          /* the pairing code, said digit by digit (the header shows it) */

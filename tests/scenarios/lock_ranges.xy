@@ -1,0 +1,151 @@
+# a lock's value whose range another lock on its step decides (the LFO's type and target, a kit key's model) comes back
+# from the store, a paste and a MOD lane as it was set, whatever the track's own type, target or model is by then
+# (project.c lock_range); and a value past the step's own list plays and draws as none of it
+wait 300
+projnew
+# every parameter of every engine, on tracks and steps drawn at random: lock_range holds each value the step can have
+lockranges
+tap SEQ
+turn ALGO 1
+expect trk 2
+knob 2 engine hybrid
+knob 2 ltype wave
+knob 2 ldest 2
+knob 2 lx 0
+notes 2 1 1 3 100 60
+lock 2 1 1 ldest 0
+lock 2 1 1 lx 5
+# a tap of the copied step on its own track keeps them
+key w0 down
+wait 800
+expect head *|S1:_C4
+key w0 up
+wait 30
+tapkey w8
+wait 30
+expect lock 2 1 9 ldest 0
+expect lock 2 1 9 lx 5
+# by hand: step 5's LFO at the last of the engine's knobs, a turn back from the cutoff
+notes 2 1 5 3 100 62
+key w4 down
+wait 30
+tap LFO
+wait 30
+turn K4 -1
+wait 60
+key w4 up
+wait 60
+expect par2.ldest 2
+expect par2.lx 0
+expect lock 2 1 5 ldest 0
+expect lock 2 1 5 lx 5
+# T3: a pump's locks (recorded while the track's LFO was one) on a track whose LFO is a wave now; T4: off now
+knob 3 engine hybrid
+knob 3 ltype pump
+lock 3 1 1 ltype 4
+lock 3 1 1 lspeed 11
+lock 3 1 1 lamt 90
+lock 3 1 1 ldest 54
+lock 3 1 1 lx 100
+modpat 1 16
+modlane 1 3 lx step
+modval 1 3 lx 1 100
+knob 3 ltype wave
+knob 3 ldest 2
+knob 4 engine pulse
+knob 4 ltype drift
+lock 4 1 1 ltype 3
+lock 4 1 1 lspeed 60
+lock 4 1 1 lamt 90
+lock 4 1 1 ldest 5
+lock 4 1 1 lx 6
+lock 4 1 1 lx2 100
+knob 4 ltype off
+# T5, a kit: key 1's knob 5 of another model on a key that is a sophie now, whose knob 5 is a list of 7,
+# and key 2's on a kick, which has no knob 5
+knob 5 engine kit
+knob 5 d1.model sophie
+knob 5 d2.model kick
+lock 5 1 1 d1.model clang
+lock 5 1 1 d1.k5 100
+lock 5 1 1 d2.k5 100
+lock 5 1 1 d2.k6 99
+lock 5 1 1 d2.k4 98
+projsave 1
+reboot
+wait 400
+projload 1
+wait 40
+expect lock 2 1 1 ldest 0
+expect lock 2 1 1 lx 5
+expect lock 2 1 5 ldest 0
+expect lock 2 1 5 lx 5
+expect lock 2 1 9 lx 5
+expect lock 3 1 1 ltype 4
+expect lock 3 1 1 lspeed 11
+expect lock 3 1 1 lamt 90
+expect lock 3 1 1 ldest 54
+expect lock 3 1 1 lx 100
+expect modval 1 3 lx 1 100
+expect lock 4 1 1 lspeed 60
+expect lock 4 1 1 lamt 90
+expect lock 4 1 1 ldest 5
+expect lock 4 1 1 lx 6
+expect lock 4 1 1 lx2 100
+expect lock 5 1 1 d1.k5 100
+expect lock 5 1 1 d2.k5 100
+expect lock 5 1 1 d2.k6 99
+expect lock 5 1 1 d2.k4 98
+# a bad store's: T6's LFO of every type in turn, its other bytes past every list; T7's kit keys at 127 under each model.
+# Held to 0..127 at the load, then played and drawn (make test-san: nothing is read past a list's end)
+projnew
+knob 6 engine hybrid
+knob 7 engine kit
+hits 7 1 1 xxxxxxxxxxxxxxxx
+notes 6 1 1 1 100 60
+notes 6 1 5 1 100 62
+notes 6 1 9 1 100 64
+notes 6 1 13 1 100 65
+rawlane 5 0 24 1 1 1 1 2 2 2 2 3 3 3 3 4 4 4 4
+rawlane 5 0 25 254 254 254 254 254 254 254 254 254 254 254 254 254 254 254 254
+rawlane 5 0 26 254 254 254 254 254 254 254 254 254 254 254 254 254 254 254 254
+rawlane 5 0 27 254 253 252 251 254 254 254 254 254 253 252 251 254 254 254 254
+rawlane 5 0 28 254 254 254 254 254 254 254 254 254 254 254 254 254 254 254 254
+rawlane 5 0 29 254 254 254 254 254 254 254 254 254 254 254 254 254 254 254 254
+lock 7 1 1 d1.model sophie
+lock 7 1 1 d1.k5 127
+lock 7 1 5 d1.model clang
+lock 7 1 5 d1.k5 127
+lock 7 1 9 d1.model kick
+lock 7 1 9 d1.k5 127
+projsave 1
+reboot
+wait 400
+projload 1
+wait 40
+expect lock 6 1 1 lspeed 127
+expect lock 6 1 1 lamt 127
+expect lock 6 1 1 ldest 127
+expect lock 6 1 1 lx 127
+expect lock 6 1 1 lx2 127
+expect lock 7 1 1 d1.k5 127
+turn ALGO 5
+expect trk 6
+tap LFO
+tap PLAY
+wait 2100
+turn ALGO 1
+wait 2100
+expect playing 1
+tap PLAY
+# the lock editor on those steps: the names and values of what is past its list
+turn ALGO -1
+tap SEQ
+key w0 down
+wait 30
+tap LFO
+wait 60
+turn K4 1
+wait 60
+key w0 up
+wait 60

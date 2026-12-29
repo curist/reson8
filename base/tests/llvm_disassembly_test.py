@@ -65,6 +65,22 @@ def main():
                        ("common/bin/llvm-link", "bin/llvm-link"), ("common/bin/llvm-readelf", "bin/llvm-readelf")):
         ok(build.llvm_tool_name(name) == want, f"{name} runs as {want}")
 
+    # (RESON-8) RAM code that leaves for the flash with a jump, not a call: a tail call, or a piece the machine outliner
+    # took out of it. The second core's code may, but not to an outlined piece: size_fns.py marks it nooutline
+    app = build.llvm_disassembly("02000120 <_start>:\n 2000120: 04 81 80 00  \tcall -8\n")
+    syms = SYMS + ("01c00000 g .ram_text 0 _rt_start\n01c00100 g .ram_text 0 _rt_end\n"
+                   "01c00080 g .ram_text 0 _c1_start\n01c00100 g .ram_text 0 _c1_end\n")
+
+    def ram_errors(*lines):
+        errors, _ = build.check(bytes.fromhex("04818000"), syms, app, RAM + "\n".join(lines) + "\n")
+        return [e for e in errors if e.startswith(".ram_text")]
+    ok(not ram_errors(" 1c00002: 80 00 80 00 \tgoto 4 <fl_a+0x8 : 01c0000a >"), "RAM code may jump within the RAM")
+    ok(ram_errors(" 1c00002: 80 00 80 00 \tgoto 4 <ui_x : 02004000 >"), "the flash driver's jump into the flash is refused")
+    ok(ram_errors(" 1c00002: 80 00 80 00 \tif (r0 == 0) goto 4 <ui_x : 02004000 >"), "a conditional one too")
+    ok(not ram_errors(" 1c00082: 80 00 80 00 \tgoto 4 <job : 02004000 >"), "the second core's RAM code may")
+    ok(ram_errors(" 1c00082: 80 00 80 00 \tcall 4 <OUTLINED_FUNCTION_2_5 : 02004000 >"),
+       "but no RAM code goes to an outlined piece")
+
     # an empty disassembly cannot pass anything
     errors, _ = build.check(bytes.fromhex("04818000"), SYMS, "", "")
     ok(any("no disassembled app instructions" in e for e in errors), "an empty app disassembly fails")

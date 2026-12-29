@@ -8,38 +8,38 @@ static void brain_large(const uint8_t *p, int key, int sc, int deg, int src)
 {
     char t[48], *e;
     int32_t cy;                                      /* the chips' row */
-    e = bpe_cat(s_cat(t, NOTE_NAME[key]), S_LIT);
-    s_cat(e, BS_NAME[sc]);
+    e = s_cat(s_cat(t, NOTE_NAME[key]), S_LIT);
+    s_cat(e, nm_at(BS_NAME, sc));
     ui_t(12, cap_y(0, 26, &FONT_B), t, FSPEC(FT_B, AL_L, CK_TEXT));
     if (ui.page == P_PLAY) {
-        cv_text_b(12, 28, F_CAP, S_PRESS_BLACK_KEYS_1_TO_8_TO_ROUTE_TRACKS, K_DIM);
-        cv_text_b(12, 42, F_CAP, S_TRACKS_THAT_FOLLOW, K_DIM);
+        cv_text(12, 28, F_CAP, S_PRESS_BLACK_KEYS_1_TO_8_TO_ROUTE_TRACKS, K_DIM);
+        cv_text(12, 42, F_CAP, S_TRACKS_THAT_FOLLOW, K_DIM);
         cy = 58;
     } else if (ui.page == P_SUB) {                   /* (the follow track's name: on its knob, and in the line) */
         /* (what the chips are: Engine says it over the same chips; here the follow track's two lines) */
         if (!src)
-            cv_text_b(12, 29, F_CAP, S_WITH_FOLLOW_OFF_THE_CONDUCTOR_S, K_DIM), cv_text_b(12, 41, F_CAP, S_OWN_KEYS_AND_STEPS_SET_THE_CHORDS, K_DIM);
+            cv_text(12, 29, F_CAP, S_WITH_FOLLOW_OFF_THE_CONDUCTOR_S, K_DIM), cv_text(12, 41, F_CAP, S_OWN_KEYS_AND_STEPS_SET_THE_CHORDS, K_DIM);
         else if (is_drum(src - 1)) {
-            bpe_cat(s_cat(t, TRACK_NAME[src - 1]), S_IS_A_KIT_SO_IT_HAS_NO_NOTES);
+            s_cat(s_cat(t, TRACK_NAME[src - 1]), S_IS_A_KIT_SO_IT_HAS_NO_NOTES);
             cv_text(12, 29, F_CAP, t, K_REC);
         } else {
-            bpe_cat(s_cat(t, TRACK_NAME[src - 1]), S_S_NOTES_SET_THE_CHORD);
+            s_cat(s_cat(t, TRACK_NAME[src - 1]), S_S_NOTES_SET_THE_CHORD);
             cv_text(12, 29, F_CAP, t, K_DIM);
-            cv_text_b(12, 41, F_CAP, S_PLAY_CHORDS_OR_A_BASS_LINE_ON_IT, K_DIM);
+            cv_text(12, 41, F_CAP, S_PLAY_CHORDS_OR_A_BASS_LINE_ON_IT, K_DIM);
         }
         cy = 58;
     } else {
-        e = bpe_cat(t, S_DEGREE);
+        e = s_cat(t, S_DEGREE);
         if (deg > 0)
-            e = bpe_cat(e, S_LIT_5);
+            e = s_cat(e, S_LIT_5);
         num_i(deg, e);
         text_r(230, cap_y(0, 26, &FONT_B), &FONT_B, t, deg ? K_NOW : K_DIM);
         {   /* under the degree: a link, and the active chord's tones (what harmony plays) left of it */
             int32_t r = 230;
             if (p[TP_E4]) {
-                ui_t(r, 30, LINK_NAME[p[TP_E4] % 9], FSPEC(FT_XS, AL_R, CK_DIM));
-                r -= text_w(&FONT_XS, LINK_NAME[p[TP_E4] % 9]) + 4;
-                ui_tb(r, 30, S_HEARD_ON, FSPEC(FT_XS, AL_R, CK_DIM));
+                ui_t(r, 30, nm_at(LINK_NAME, p[TP_E4] % 9), FSPEC(FT_XS, AL_R, CK_DIM));
+                r -= text_w(&FONT_XS, nm_at(LINK_NAME, p[TP_E4] % 9)) + 4;
+                ui_t(r, 30, S_HEARD_ON, FSPEC(FT_XS, AL_R, CK_DIM));
                 r -= text_w(&FONT_XS, "heard on") + 8;
             }
             if (seq.brain_chord) {
@@ -50,13 +50,13 @@ static void brain_large(const uint8_t *p, int key, int sc, int deg, int src)
                     if (!v)
                         continue;
                     if (q != cb)
-                        q = bpe_cat(q, S_LIT);
+                        q = s_cat(q, S_LIT);
                     q = s_cat(q, NOTE_NAME[v % 12]);
                 }
                 ui_t(r, 30, cb, FSPEC(FT_XS, AL_R, CK_DIM));
             }
         }
-        cv_text_b(12, 36, F_CAP, src ? S_TRACKS_THAT_FOLLOW_THE_SOURCE_IN_COLOR : S_TRACKS_THAT_FOLLOW, K_DIM);
+        cv_text(12, 36, F_CAP, src ? S_TRACKS_THAT_FOLLOW_THE_SOURCE_IN_COLOR : S_TRACKS_THAT_FOLLOW, K_DIM);
         cy = 52;
     }
     for (int i = 0; i < NTRK; i++) {                 /* (as today's: 22 px, 27 apart) */
@@ -81,20 +81,20 @@ static void brain_large(const uint8_t *p, int key, int sc, int deg, int src)
 }
 /* a page's title (FONT_B) and the line that says what it does: today under it; large type, right-aligned on the title's
  * line when it fits there (else under it). Returns the y under them */
-static int32_t title_sub(const char *title, uint16_t sub_off, uint16_t sc)
+static int32_t title_sub(text_in title, text_t sub_off, uint16_t sc)
 {
-    char sub[BPE_STR_MAX + 1];
-    bpe_cat(sub, sub_off);
-    int32_t tw = ui_t(12, LY(4, cap_y(0, 26, &FONT_B)), title, FSPEC(FT_B, AL_L, CK_TEXT));
+    char sub[TXT_MAX];
+    s_cat(sub, sub_off);
+    int32_t tw = ui_t(1, LY(4, cap_y(0, 26, &FONT_B)), title, FSPEC(FT_B, AL_L, CK_TEXT));
     if (!LARGE) {
-        cv_text(12, 24, F_CAP, sub, sc);
+        cv_text(1, 24, F_CAP, sub, sc);
         return 40;
     }
-    if (tw + 10 + text_w(F_CAP, sub) <= 230) {
-        text_r(230, cap_y(0, 26, F_CAP), F_CAP, sub, sc);
+    if (tw + 10 + text_w(F_CAP, sub) <= 238) {
+        text_r(239, cap_y(0, 26, F_CAP), F_CAP, sub, sc);
         return 28;
     }
-    cv_text(12, 25, F_CAP, sub, sc);
+    cv_text(1, 25, F_CAP, sub, sc);
     return 40;
 }
 static void draw_brain(void)
@@ -127,37 +127,37 @@ static void draw_brain(void)
         if (sh) {
             int32_t x;
             s_cat(s_cat(t, NOTE_NAME[root]), CH_SUF[sh - 1]);
-            x = ui_t(12, 4, t, FSPEC(FT_L, AL_L, CK_TEXT));
-            s_cat(bpe_cat(s_cat(s_cat(t, "in "), NOTE_NAME[key]), S_LIT), BS_NAME[sc]);
+            x = ui_t(1, 4, t, FSPEC(FT_L, AL_L, CK_TEXT));
+            s_cat(s_cat(s_cat(s_cat(t, "in "), NOTE_NAME[key]), S_LIT), nm_at(BS_NAME, sc));
             ui_t(x + 8, 14, t, FSPEC(FT_LXS, AL_L, CK_DIM));
         } else {
-            s_cat(bpe_cat(s_cat(t, NOTE_NAME[key]), S_LIT), BS_NAME[sc]);
-            ui_t(12, 4, t, FSPEC(FT_L, AL_L, CK_TEXT));
+            s_cat(s_cat(s_cat(t, NOTE_NAME[key]), S_LIT), nm_at(BS_NAME, sc));
+            ui_t(1, 4, t, FSPEC(FT_L, AL_L, CK_TEXT));
         }
     }
     if (src) {
-        s_cat(bpe_cat(t, S_CHORDS_FROM), TRACK_NAME[src - 1]);
-        text_r(230, LY(6, 3), F_CAP, t, K_DIM);
+        s_cat(s_cat(t, S_CHORDS_FROM), TRACK_NAME[src - 1]);
+        text_r(239, LY(6, 3), F_CAP, t, K_DIM);
     }
     if (ui.page == P_PLAY) {
-        cv_text_b(12, LY(44, 34), F_CAP, S_PRESS_BLACK_KEYS_1_TO_8_TO_ROUTE_TRACKS, K_DIM);
+        cv_text(1, LY(44, 34), F_CAP, S_PRESS_BLACK_KEYS_1_TO_8_TO_ROUTE_TRACKS, K_DIM);
     } else if (ui.page == P_SUB) {
         if (!src)
-            cv_text_b(12, LY(34, 35), F_CAP, S_WITH_FOLLOW_OFF_THE_CONDUCTOR_S, K_DIM), cv_text_b(12, LY(48, 46), F_CAP, S_OWN_KEYS_AND_STEPS_SET_THE_CHORDS, K_DIM);
+            cv_text(1, LY(34, 35), F_CAP, S_WITH_FOLLOW_OFF_THE_CONDUCTOR_S, K_DIM), cv_text(1, LY(48, 46), F_CAP, S_OWN_KEYS_AND_STEPS_SET_THE_CHORDS, K_DIM);
         else if (is_drum(src - 1)) {
-            bpe_cat(s_cat(t, TRACK_NAME[src - 1]), S_IS_A_KIT_SO_IT_HAS_NO_NOTES);
-            cv_text(12, LY(40, 38), F_CAP, t, K_REC);
+            s_cat(s_cat(t, TRACK_NAME[src - 1]), S_IS_A_KIT_SO_IT_HAS_NO_NOTES);
+            cv_text(1, LY(40, 38), F_CAP, t, K_REC);
         } else {
-            bpe_cat(s_cat(t, TRACK_NAME[src - 1]), S_S_NOTES_SET_THE_CHORD);
-            ui_t(12, 34, t, FSPEC(FT_XS, AL_L, CK_DIM));
-            ui_tb(12, 48, S_PLAY_CHORDS_OR_A_BASS_LINE_ON_IT, FSPEC(FT_XS, AL_L, CK_DIM));
+            s_cat(s_cat(t, TRACK_NAME[src - 1]), S_S_NOTES_SET_THE_CHORD);
+            ui_t(1, 34, t, FSPEC(FT_XS, AL_L, CK_DIM));
+            ui_t(1, 48, S_PLAY_CHORDS_OR_A_BASS_LINE_ON_IT, FSPEC(FT_XS, AL_L, CK_DIM));
         }
     } else {
-        e = bpe_cat(t, S_DEGREE);
+        e = s_cat(t, S_DEGREE);
         if (deg > 0)
-            e = bpe_cat(e, S_LIT_5);
+            e = s_cat(e, S_LIT_5);
         num_i(deg, e);
-        cv_text(12, 44, &FONT_B, t, deg ? K_NOW : K_DIM);
+        cv_text(1, 44, &FONT_B, t, deg ? K_NOW : K_DIM);
         if (chord) {                         /* the active chord: the tones harmony plays */
             char cb[24];
             char *q = cb;
@@ -167,43 +167,43 @@ static void draw_brain(void)
                 if (!v)
                     continue;
                 if (q != cb)
-                    q = bpe_cat(q, S_LIT);
+                    q = s_cat(q, S_LIT);
                 q = s_cat(q, NOTE_NAME[v % 12]);
             }
-            ui_t(230, 44, cb, FSPEC(FT_XS, AL_R, CK_DIM));
+            ui_t(239, 44, cb, FSPEC(FT_XS, AL_R, CK_DIM));
         }
         if (p[TP_E4]) {                      /* top right, under "chords from" when that shows (upstream 7c411e07:
                                               * it overlapped the chord's tones) */
             int32_t ky = src ? 20 : 6;
-            ui_t(230, ky, LINK_NAME[p[TP_E4] % 9], FSPEC(FT_XS, AL_R, CK_DIM));
-            ui_tb(230 - text_w(&FONT_XS, LINK_NAME[p[TP_E4] % 9]) - 4, ky, S_HEARD_ON, FSPEC(FT_XS, AL_R, CK_DIM));
+            ui_t(239, ky, nm_at(LINK_NAME, p[TP_E4] % 9), FSPEC(FT_XS, AL_R, CK_DIM));
+            ui_t(239 - text_w(&FONT_XS, nm_at(LINK_NAME, p[TP_E4] % 9)) - 4, ky, S_HEARD_ON, FSPEC(FT_XS, AL_R, CK_DIM));
         }
     }
     {   /* large type, Follow: "tracks that / follow" at the chips' left (the lines above taken) */
         int side = LARGE && ui.page == P_SUB;
         if (side)
-            cv_text_b(4, 60, F_CAP, S_TRACKS_THAT, K_DIM), cv_text_b(4, 69, F_CAP, src ? S_FOLLOW_3 : S_FOLLOW_2, K_DIM);
+            cv_text(4, 60, F_CAP, S_TRACKS_THAT, K_DIM), cv_text(4, 69, F_CAP, src ? S_FOLLOW_3 : S_FOLLOW_2, K_DIM);
         else
-            cv_text_b(12, LY(70, 48), F_CAP, src ? S_TRACKS_THAT_FOLLOW_THE_SOURCE_IN_COLOR : S_TRACKS_THAT_FOLLOW, K_DIM);
+            cv_text(1, LY(70, 48), F_CAP, src ? S_TRACKS_THAT_FOLLOW_THE_SOURCE_IN_COLOR : S_TRACKS_THAT_FOLLOW, K_DIM);
     }
     for (int i = 0; i < NTRK; i++) {
-        int32_t x = 12 + i * 27;
+        int32_t x = i * 61 / 2;                      /* (26 px, 4 between them) */
         int m = proj.trk[i].par[TP_BRAIN] % NBM;
         num_s((uint32_t)i + 1u, t);
         if (src == i + 1) {                          /* the FOLLOW track: the chords come from it */
-            cv_round(x, LY(86, 63), LY(22, 18), LY(22, 18), 5, trk_ink(i));
-            text_c(x + LY(11, 9), LY(90, 64), LY(&FONT_B, &LFONT_B), t, K_BG);
+            cv_round(x, LY(86, 63), LY(26, 18), LY(22, 18), 5, trk_ink(i));
+            text_c(x + LY(13, 9), LY(90, 64), &FONT_B, t, K_BG);
             continue;
         }
         if (m == BM_DIATONIC || m == BM_HARMONY)
-            ui_r(x, 86, 22, HRC(22, 5, CK_TEXT));
+            ui_r(x, 86, 26, HRC(22, 5, CK_TEXT));
         else if (m == BM_TRANSPOSE || m == BM_DEGREE)
-            ui_fr(x, 86, 22, HFR(22, 5, CK_TEXT, CK_BG));
+            ui_fr(x, 86, 26, HFR(22, 5, CK_TEXT, CK_BG));
         else
-            ui_fr(x, 86, 22, HFR(22, 5, CK_LINE, CK_BG));
+            ui_fr(x, 86, 26, HFR(22, 5, CK_LINE, CK_BG));
         if (m >= BM_HARMONY)                          /* the harmony modes: a bar under the number */
-            cv_rect(x + 6, 104, 10, 2, m == BM_HARMONY ? K_BG : K_TEXT);
-        text_c(x + 11, 90, &FONT_B, t, m == BM_DIATONIC || m == BM_HARMONY ? K_BG : m ? K_TEXT : K_DIM);
+            cv_rect(x + 8, 104, 10, 2, m == BM_HARMONY ? K_BG : K_TEXT);
+        text_c(x + 13, 90, &FONT_B, t, m == BM_DIATONIC || m == BM_HARMONY ? K_BG : m ? K_TEXT : K_DIM);
     }
     cv_blit(0, MAIN_Y);
 }
@@ -233,10 +233,10 @@ static void draw_punch(void)
                                                       * clear on it) */
     if (!begin_main(hash_u(hash_u(2166136261u, 0xD0u), dm ^ (mm << 12) ^ (uint32_t)both << 31)))
         return;
-    punch_lights(18, LY(6, 3), 8, 1, both, CK_LINE);        /* which light is whose (white 16: a key throws at both) */
-    ui_tb(32, LY(1, 0), S_DRUMS, FSPEC(FT_LXS, AL_L, CK_DIM));
-    punch_lights(222, LY(6, 3), 8, both, 1, CK_LINE);
-    ui_tb(208, LY(1, 0), S_MELODIC, FSPEC(FT_LXS, AL_R, CK_DIM));
+    punch_lights(9, LY(6, 3), 8, 1, both, CK_LINE);        /* which light is whose (white 16: a key throws at both) */
+    ui_t(23, LY(1, 0), S_DRUMS, FSPEC(FT_LXS, AL_L, CK_DIM));
+    punch_lights(231, LY(6, 3), 8, both, 1, CK_LINE);
+    ui_t(217, LY(1, 0), S_MELODIC, FSPEC(FT_LXS, AL_R, CK_DIM));
     {                                                /* the top key's: a throw at both groups, on or off */
         const int32_t w = LY(44, 54), h = LY(16, 14), x = 121 - w / 2;
         if (both)
@@ -253,7 +253,7 @@ static void draw_punch(void)
             if ((WHITE_K[w] != k) != b)
                 continue;
             const int fx = punch_of_key(k) & 15, d = dm >> fx & 1u, m = mm >> fx & 1u;
-            const char *n = PUNCH_NAME[fx];
+            const text_t n = nm_at(PUNCH_NAME, fx);
             const uint32_t c = d || m ? CK_TEXT : CK_DIM;
             if (b) {
                 const int32_t cx = 1 + w * WP;
@@ -279,23 +279,16 @@ static void draw_play(void)
     if (!begin_main(h))
         return;
     int vm = p[TP_VMODE] % NVM;
-    const uint16_t sub = vm == VM_POLY ? S_UP_TO_6_NOTES_AT_ONCE
+    const text_t sub = vm == VM_POLY ? S_UP_TO_6_NOTES_AT_ONCE
                        : vm == VM_MONO ? S_ONE_VOICE_EACH_NOTE_RESTARTS
                        : vm == VM_LEGATO ? S_ONE_VOICE_HELD_KEYS_GLIDE
                        : vm == VM_RETRIG ? S_ONE_VOICE_EACH_NOTE_FROM_SILENCE : S_HELD_CHORDS_GLIDE_TO_THE_NEXT;
-    int32_t ty;
-    if (LARGE)                                       /* (large type: the line on the title's, right) */
-        ty = title_sub(tp_info_par(TP_VMODE, p)->names[vm], sub, K_DIM);
-    else {
-        ui_t(12, 6, tp_info_par(TP_VMODE, p)->names[vm], FSPEC(FT_B, AL_L, CK_TEXT));
-        cv_text_b(12, 26, F_CAP, sub, K_DIM);
-        ty = 0;
-    }
+    const int32_t ty = title_sub(nm_at(tp_info_par(TP_VMODE, p)->names, vm), sub, K_DIM);
     const int nv = eng_voices_shown();
-    for (int v = 0; v < NVOICE; v++)                 /* (large type: the dots as big as the line's room allows) */
-        cv_round(12 + v * LY(13, 16), LY(50, ty + 8), LY(10, 13), LY(10, 13), 3, v < nv ? K_NOW : K_LINE);
-    num_s((uint32_t)nv, bpe_cat(t, S_VOICES_SOUNDING));
-    cv_text(12, LY(66, ty + 28), LY(F_CAP, &FONT_XS), t, K_DIM);
+    for (int v = 0; v < NVOICE; v++)                 /* (the sixteen across the band) */
+        cv_round(v * 76 / 5, ty + 8, 12, 12, 3, v < nv ? K_NOW : K_LINE);
+    num_s((uint32_t)nv, s_cat(t, S_VOICES_SOUNDING));
+    cv_text(1, ty + 28, &FONT_XS, t, K_DIM);
     cv_blit(0, MAIN_Y);
 }
 /* Play 2: the track's volume, a wedge of sixteen bars lit up to it (as the knob turns, or motion moves it) */
@@ -310,25 +303,24 @@ static void draw_volume(void)
     base = MAIN_H - 10;
     for (int i = 0; i < 16; i++) {                   /* (each bar taller: louder to the right) */
         int32_t bh = 6 + (base - top - 6) * i / 15;
-        cv_round(12 + i * 14, base - bh, 10, bh, 3, i < lit ? K_NOW : K_LINE);
+        cv_round(i * 229 / 15, base - bh, 11, bh, 3, i < lit ? K_NOW : K_LINE);
     }
     cv_blit(0, MAIN_Y);
 }
 /* a MIDI track's Play 2: the sound's octave, five places, the one now lit */
 static void draw_play2(void)
 {
-    static const uint16_t WHAT[5] = {S_TWO_OCTAVES_DOWN_SUB, S_AN_OCTAVE_DOWN_BASS, S_AS_PLAYED,
-                                     S_AN_OCTAVE_UP, S_TWO_OCTAVES_UP};
+    static const name_t WHAT[5] = {N_S_TWO_OCTAVES_DOWN_SUB, N_S_AN_OCTAVE_DOWN_BASS, N_S_AS_PLAYED,
+                                     N_S_AN_OCTAVE_UP, N_S_TWO_OCTAVES_UP};
     int trk = sel_trk(), o = proj.trk[trk].par[TP_OCT] % 5;
     uint32_t h = hash_u(hash_u(2166136261u, 0x0Cu), (uint32_t)trk | (uint32_t)o << 4);
     if (!begin_main(h))
         return;
-    ui_tb(12, 6, S_OCTAVE_2, FSPEC(FT_B, AL_L, CK_TEXT));
-    ui_tb(12, 26, WHAT[o], FSPEC(FT_XS, AL_L, CK_DIM));
+    title_sub("octave", TXT(WHAT[o]), K_DIM);
     for (int i = 0; i < 5; i++) {
-        int x = 24 + i * 40;
-        cv_round(x, 52, 32, 24, 5, i == o ? K_NOW : K_LINE);
-        text_c(x + 16, 57, &FONT_XS, i == 2 ? "0" : OCT_N[i], i == o ? K_BG : K_DIM);
+        int x = i * 99 / 2;
+        cv_round(x, 52, 42, 24, 5, i == o ? K_NOW : K_LINE);
+        text_c(x + 21, 57, &FONT_XS, i == 2 ? "0" : OCT_TAG[i], i == o ? K_BG : K_DIM);
     }
     cv_blit(0, MAIN_Y);
 }

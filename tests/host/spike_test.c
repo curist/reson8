@@ -600,6 +600,81 @@ static int tone(const char *rung, const char *hz, const char *e1, const char *e2
     return 0;
 }
 
+/* the pad's stack, laid out as a climb and its jumps, against an oscillator a sample: the phases to the bit, the samples to a
+ * float's rounding, with the width and the pitch moving a chunk and the runs cut anywhere. A jump a sample off would show as
+ * its whole height (0.1 at least): half the cases have steps and phases that meet a turn's end or the width exactly */
+static uint32_t rnd_seed = 1u;
+static uint32_t rnd(uint32_t n)                 /* 0 .. n - 1 */
+{
+    rnd_seed = rnd_seed * 1664525u + 1013904223u;
+    return (rnd_seed >> 8) % n;
+}
+static void pulse_stack_sums(void)
+{
+    static pulse_pad_t g;
+    double worst = 0.0;
+    int c, ch, i, j, at, m, phases = 1;
+    char what[160];
+    for (c = 0; c < 4000; c++) {
+        float ex[8] = {0};
+        const int exact = c & 1;
+        float hz = 8.0f * (float)(1u << rnd(11u));
+        hz *= 1.0f + (float)rnd(256u) / 256.0f;
+        ex[2] = (float)rnd(7u);
+        ex[4] = (float)rnd((uint32_t)PULSE_IV_N);
+        ex[5] = (float)rnd((uint32_t)PULSE_IV_NOISE);
+        ex[7] = c % 16 < 12 ? (float)rnd(128u) : c % 32 < 16 ? 127.0f : 0.0f;
+        memset(&g, 0, sizeof g);
+        for (ch = 0; ch < 8; ch++) {
+            float e[4] = {0}, x[NC + 4];
+            e[0] = (float)rnd(256u) / 255.0f;
+            e[1] = (float)rnd(256u) / 255.0f;
+            pulse_pad_ctl(&g, e, ex, hz);
+            if (exact) {
+                g.z.wi = (1u + rnd(7u)) << 28;
+                for (i = 0; i < PULSE_NOSC; i++) {
+                    if (c & 2) {                 /* (whole steps to the turn's end: a power of two's) */
+                        g.inc[i] = 1u << (20u + rnd(11u));
+                        g.p[i] &= ~(g.inc[i] - 1u);
+                    } else {                     /* (any other's, to this turn's end or the one after it: an odd
+                                                  * one, or one just past a whole part of a turn) */
+                        g.inc[i] = rnd(2u) ? (1u << 26) + 128u * rnd(1u << 23) + 1u : 0xFFFFFFFFu / (3u + rnd(60u)) + 1u;
+                        g.p[i] = ~(g.inc[i] * (rnd(8u) + 1u) - (rnd(2u) ? 0xFFFFFFFFu % g.inc[i] + 1u : 0u));
+                    }
+                }
+                g.z.ph.i.p = g.p[0];
+            }
+            for (at = 0; at < NC; at += m) {
+                uint32_t p[PULSE_NOSC];
+                m = rnd(2u) ? NC - at : 1 + (int)(rnd((uint32_t)(NC - at)));
+                memcpy(p, g.p, sizeof p);
+                p[0] = g.z.ph.i.p;
+                pulse_pad_run(&g, x, m);
+                if (g.plain)
+                    continue;
+                for (j = 0; j < m; j++) {
+                    double y = 0.0;
+                    for (i = 0; i < g.k; i++) {
+                        const pulse_lv_t *l = pulse_lv_of(&g, g.o[i]);
+                        uint32_t *q = &p[g.o[i]];
+                        y += (double)(*q < g.z.wi ? l->hi : l->lo) + (double)l->as * (double)(int32_t)(*q ^ 0x80000000u);
+                        *q += g.inc[g.o[i]];
+                    }
+                    y = fabs(y - (double)x[j]);
+                    worst = y > worst ? y : worst;
+                }
+                for (i = 0; i < g.k; i++)
+                    phases &= p[g.o[i]] == g.p[g.o[i]];
+                phases &= g.p[0] == g.z.ph.i.p;
+            }
+            hz *= 1.0f + (float)((int)(rnd(17u)) - 8) / 256.0f;
+        }
+    }
+    snprintf(what, sizeof what, "pulse_stack: 1..9 oscillators, any width, saw, pitch and cut: %.2g off an oscillator a sample",
+             worst);
+    check(what, worst < 5e-5 && phases);
+}
+
 int main(int argc, char **argv)
 {
     int i, lon = 0, caps = 1;
@@ -643,6 +718,7 @@ int main(int argc, char **argv)
     pulse_bounded();
     pulse_rungs_agree();
     pulse_retrigger();
+    pulse_stack_sums();
 
     printf("%s\n", bad ? "SPIKE TESTS FAILED" : "all spike tests passed");
     return bad != 0;

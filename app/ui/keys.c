@@ -40,12 +40,10 @@ static void punch_sync(uint32_t was)             /* the keys' throws from WAS to
         if (d >> fx & 1u)
             engine_punch(fx, now >> fx & 1u, -1);
 }
+static void punch_fx(int fx, int on);
 static void punch_key(int k, int on)
 {
-    const int fx = punch_of_key(k);
     const uint32_t was = px_both(ui.px_held);
-    if (fx < 0 && k != PXB_KEY)
-        return;
     if (k == PXB_KEY) {
         if (on) {
             ui.px_mode = (uint8_t)((ui.px_mode & PXB_ON) | PXB_HELD | (ui.px_held ? PXB_USED : 0));
@@ -53,13 +51,20 @@ static void punch_key(int k, int on)
         } else {
             if (!(ui.px_mode & PXB_USED) && plat_ms() - ui.px_ms < 400u) {
                 ui.px_mode ^= PXB_ON;
-                say_bb(S_BOTH_GROUPS, ui.px_mode & PXB_ON ? S_ON : S_OFF);
+                say(S_BOTH_GROUPS, ui.px_mode & PXB_ON ? S_ON : S_OFF);
             }
             ui.px_mode &= PXB_ON;
         }
         punch_sync(was);
         return;
     }
+    punch_fx(punch_of_key(k), on);
+}
+static void punch_fx(int fx, int on)             /* a throw's key, or its note from MIDI in (midicc.c): down or up */
+{
+    const uint32_t was = px_both(ui.px_held);
+    if (fx < 0)
+        return;
     if (!on) {
         ui.px_held &= ~(1u << fx);
         punch_sync(was);
@@ -115,8 +120,8 @@ static void scene_go(int n, int when)
             pats.scene_mod[n] = 0;               /* (a new scene's MOD: none, "-") */
         }
         mark_dirty();
-        num_s((uint32_t)n + 1u, bpe_cat(t, S_S));
-        say_bs(S_NEW_SCENE, t);
+        num_s((uint32_t)n + 1u, s_cat(t, S_S));
+        say(S_NEW_SCENE, t);
     }
     scene_to(n, playing() ? when : SCENE_NOW);
 }
@@ -147,10 +152,10 @@ static void scene_key(int k, int w, int when)    /* a white key on Arrange; agai
     if (playing() && seq.cue == w && w != cur_scene())
         when = SCENE_NOW;
     else if (playing() && w != cur_scene()) {
-        num_s((uint32_t)w + 1u, bpe_cat(t, S_S));
+        num_s((uint32_t)w + 1u, s_cat(t, S_S));
         {
             char wb[BPE_STR_MAX + 1];
-            sp_msg(t, bpe_str(scene_at_name(when), wb), 0);
+            sp_msg(t, txt(scene_at_name(when), wb), 0);
         }
     }
     scene_go(w, when);
@@ -172,8 +177,8 @@ static int scene_hold(int w)
         scene_to(from, SCENE_NOW);               /* (a copy of it: nothing changes to the ear) */
     }
     pats.scene[w].used = 0;
-    num_s((uint32_t)w + 1u, bpe_cat(t, S_S));
-    say_bs(S_EMPTY, t);
+    num_s((uint32_t)w + 1u, s_cat(t, S_S));
+    say(S_EMPTY, t);
     return 1;
 }
 static void track_select(int t)
@@ -269,7 +274,7 @@ static void band_pick(void)
     else
         band_follow();
 }
-/* ALGORITHM (and PRESETS on Mix) through the tracks the page has: Mix its strips (T1-T8, FX I, FX II), every other
+/* ALGORITHM (and PRESETS on Mix) through the tracks the page has: Mix its strips (T1-T8, FX 1, FX 2), every other
  * page the tracks that play (T1-T8, the conductor, the throws, the weave), Band T1-T8
  * (MIXT's first eight) */
 static void track_step(int e)
@@ -365,7 +370,7 @@ static void keyboard_down(int k)
                                                   * sound (as on Steps; alone it picks and plays it, playing too) */
         ui.btn_used |= 1u << B_SEQ;              /* (SEQ's release then stays on this page) */
         dsound_show(key_sound(k) - 1);
-        say_bs(S_KEY, DL_SOUND_NAME[ui.in.dsound]);
+        say(S_KEY, TXT(DL_SOUND_NAME[ui.in.dsound]));
         return;
     }
     {
@@ -381,7 +386,7 @@ static void keyboard_down(int k)
                                                   * the key it edits and plays it, playing too: as on Steps, 2026-12-04) */
                 dsound_show(note - 1);
                 if (!steps_page(ui.page) || !playing())
-                    say_bs(S_KEY, DL_SOUND_NAME[ui.in.dsound]);
+                    say(S_KEY, TXT(DL_SOUND_NAME[ui.in.dsound]));
             }
         } else if (!is_aux(sel_trk())) {
             chord_remember(note);
@@ -491,7 +496,7 @@ static void step_let_go(int w)                    /* a step's key let go under t
     ui.touched = -1;
 }
 /* Keep the key handlers and button_up out of input: smaller linked code at -Oz (SYNC, 2026-12-14). */
-/* Mix's keys, on Mix or with GLO held: 1 when k is one of them (FX I and II's, and the track picked, on Mix alone) */
+/* Mix's keys, on Mix or with GLO held: 1 when k is one of them (FX 1 and 2's, and the track picked, on Mix alone) */
 static int mix_key(int k, int b, int w)
 {
     static const uint8_t T[11] = {0, 1, 2, 3, 4, 5, 6, 7, AUX_FX1, AUX_FX2, 0xFF};
@@ -499,7 +504,7 @@ static int mix_key(int k, int b, int w)
     if (b >= 0) {
         if (T[b] == 0xFF || (!on_mix && T[b] >= NTRK))
             return on_mix;
-        ui.kmode[k] = KM_SOLO;                   /* a tap mutes its audio, a hold solos it (holds()); FX I and II:
+        ui.kmode[k] = KM_SOLO;                   /* a tap mutes its audio, a hold solos it (holds()); FX 1 and 2:
                                                   * picked only (no mute) */
         ui.knote[k] = T[b];
         if (on_mix)
@@ -510,9 +515,9 @@ static int mix_key(int k, int b, int w)
             ui.solo ^= (uint16_t)(1u << T[b]);
             ui.solo_lat = ui.solo;
             if (ui.solo >> T[b] & 1u)
-                say_bs(S_SOLO, TRACK_NAME[T[b]]);
+                say(S_SOLO, TRACK_NAME[T[b]]);
             else
-                say_bs(S_SOLO_OFF, 0);
+                say(S_SOLO_OFF, 0);
             return 1;
         }
         if (T[b] < NTRK && (ui.btn >> B_SEL & 1u)) {   /* SEL held: wet only (again: on), at once */
@@ -581,16 +586,16 @@ static __attribute__((noinline)) void key_down(int k)
     if (p == P_GLFO && w >= 0 && w < NDRUM + 1) {   /* the shared LFO on a kit: white keys 1-11 its sound, 12 every one */
         set_tp(AUX_BRAIN, TP_P1, w == NDRUM ? 0 : w + 1);
         if (w == NDRUM)
-            say_bb(S_KIT_SOUND, S_ALL);
+            say(S_KIT_SOUND, S_ALL);
         else
-            say_bs(S_KIT_SOUND, DL_SOUND_NAME[w]);
+            say(S_KIT_SOUND, TXT(DL_SOUND_NAME[w]));
         return;
     }
     if (p == P_GLFO && b >= 0 && b < NTRK) {     /* the shared LFO: black keys 1-8 the tracks it moves */
         int q = b < 4 ? TP_LX : TP_LX2, bit = 1 << (b & 3);
         uint8_t v = proj.trk[AUX_BRAIN].par[q];
         set_tp(AUX_BRAIN, q, (v & 15) ^ bit);
-        say_bs(proj.trk[AUX_BRAIN].par[q] & bit ? S_LFO_ON : S_LFO_OFF, TRACK_NAME[b]);
+        say(proj.trk[AUX_BRAIN].par[q] & bit ? S_LFO_ON : S_LFO_OFF, TRACK_NAME[b]);
         return;
     }
     if (p == P_ARRANGE || p == P_SONG) {
@@ -599,7 +604,7 @@ static __attribute__((noinline)) void key_down(int k)
                 song_t *sg = &pats.song;
                 int at = ui.name_slot < sg->len ? ui.name_slot + 1 : sg->len;   /* after the slot picked (or at the end) */
                 if (sg->len >= NSONG) {
-                    say_no_bb(S_SONG_FULL, S_64_SLOTS_AT_MOST);
+                    say_no(S_SONG_FULL, S_64_SLOTS_AT_MOST);
                     return;
                 }
                 undo_arr();
@@ -615,8 +620,8 @@ static __attribute__((noinline)) void key_down(int k)
                 mark_dirty();
                 {
                     char t[16];
-                    num_s((uint32_t)sg->slot[at].scene + 1u, bpe_cat(t, S_S));
-                    say_bs(S_INSERTED, t);
+                    num_s((uint32_t)sg->slot[at].scene + 1u, s_cat(t, S_S));
+                    say(S_INSERTED, t);
                 }
                 return;
             }
@@ -636,10 +641,10 @@ static __attribute__((noinline)) void key_down(int k)
             if (is_drum(b))                         /* a kit: muted when let go, unless its sounds were (kit_mute_hold) */
                 return;
             set_mute(b, !(seq.mute >> b & 1u));
-            say_bs(seq.mute >> b & 1u ? S_MUTED : S_UNMUTED, TRACK_NAME[b]);
+            say(seq.mute >> b & 1u ? S_MUTED : S_UNMUTED, TRACK_NAME[b]);
         } else if (b == MOD_BIT && p == P_ARRANGE) {   /* black key 11: the MOD track (its lanes freeze where they are) */
             set_mute(MOD_BIT, !(seq.mute >> MOD_BIT & 1u));
-            say_bb(seq.mute >> MOD_BIT & 1u ? S_MUTED : S_UNMUTED, S_MOD);
+            say(seq.mute >> MOD_BIT & 1u ? S_MUTED : S_UNMUTED, S_MOD);
         }
         return;
     }
@@ -683,7 +688,7 @@ static __attribute__((noinline)) void key_down(int k)
             if (!st->len)
                 st->len = 4;
             ui.in.held_used = 1;
-            say_sb(TRACK_NAME[b], m >> b & 1u ? S_ADDED_TO_STEP : S_REMOVED_FROM_STEP);
+            say(TRACK_NAME[b], m >> b & 1u ? S_ADDED_TO_STEP : S_REMOVED_FROM_STEP);
             mark_dirty();
         }
         return;
@@ -715,7 +720,7 @@ static __attribute__((noinline)) void key_down(int k)
             ui.kmode[k] = KM_IDLE;               /* a kit, SEQ held: a black key picks its sound without a sound (the
                                                   * keys' other way round: below, a black key alone plays it) */
             dsound_show(b);
-            say_bs(S_SOUND, DL_SOUND_NAME[ui.in.dsound]);
+            say(S_SOUND, TXT(DL_SOUND_NAME[ui.in.dsound]));
             return;
         }
         if ((ui.btn >> B_SEQ & 1u) || recording()) {   /* a keyboard: SEQ held, recording */
@@ -766,7 +771,7 @@ static __attribute__((noinline)) void key_down(int k)
                     }
                 }
             ui.in.held_used = 1;
-            say_sb(DL_SOUND_NAME[b], ui.in.held & (ui.in.held - 1u) ? (on ? S_ADDED_TO_STEPS : S_REMOVED_FROM_STEPS)
+            say(TXT(DL_SOUND_NAME[b]), ui.in.held & (ui.in.held - 1u) ? (on ? S_ADDED_TO_STEPS : S_REMOVED_FROM_STEPS)
                                                               : on ? S_ADDED_TO_STEP : S_REMOVED_FROM_STEP);
             mark_dirty();
             return;
@@ -801,9 +806,9 @@ static __attribute__((noinline)) void key_down(int k)
         if (wv_from(trk)) {
             char t[24];
             trk_pat(t, wv_from(trk) - 1, wv_pat(trk));
-            say_bs(S_WOVEN_IN, t);
+            say(S_WOVEN_IN, t);
         } else
-            say_bs(S_WEAVE_OFF, TRACK_NAME[trk]);
+            say(S_WEAVE_OFF, TRACK_NAME[trk]);
         return;
     }
     if (p == P_THROWS && trk != AUX_PUNCH) {     /* the throws' page: the keys fire them (punch_key; the THROW track's
@@ -820,7 +825,7 @@ static __attribute__((noinline)) void key_down(int k)
         if (b >= 0 && b < NTRK) {
             ui.kmode[k] = KM_ROUTE;
             set_tp(b, TP_BRAIN, proj.trk[b].par[TP_BRAIN] ? 0 : 1);
-            say_sb(TRACK_NAME[b], proj.trk[b].par[TP_BRAIN] ? S_FOLLOWS_CONDUCTOR : S_NOT_FOLLOWING);
+            say(TRACK_NAME[b], proj.trk[b].par[TP_BRAIN] ? S_FOLLOWS_CONDUCTOR : S_NOT_FOLLOWING);
         }
         return;
     }
@@ -830,9 +835,9 @@ static __attribute__((noinline)) void key_down(int k)
             ui.kmode[k] = KM_ROUTE;
             set_tp(AUX_BRAIN, TP_E1, src);
             if (src)
-                say_bs(S_FOLLOW, TRACK_NAME[b]);
+                say(S_FOLLOW, TRACK_NAME[b]);
             else
-                say_bb(S_FOLLOW, S_OFF);
+                say(S_FOLLOW, S_OFF);
         }
         return;
     }

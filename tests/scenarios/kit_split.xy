@@ -3,7 +3,7 @@
 # key 6), which cannot be shared, sounding on every step -- so the first core's tl holds the string while the second's
 # d2 holds the rest, and add_in(tl, d2_l) (engine.c) joins them. Before Task 17 that sum's order read the schedule (the
 # keys the cores gave back went into tl beside the string); since, the leftovers go into d2_* in voice order, so tl + d2
-# is one fixed sum on one core or two. Nothing else plays: no synth track (no mel + c2), FX I and FX II the lofi and the
+# is one fixed sum on one core or two. Nothing else plays: no synth track (no mel + c2), FX 1 and FX 2 the lofi and the
 # phaser, no master or send events -- the kit's sum the only cause (spec 1.3, plan Task 17). The USB audio input's
 # track channel 1 recorded (usbwav): the kit's tap, which the second core writes into c2_trk and the first adds in
 # (engine.c tap_drum, tap_c2) -- the shuffle test compares it byte for byte with the one-core run, and here the second

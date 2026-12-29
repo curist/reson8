@@ -1,8 +1,8 @@
 # A send's settings moving while the effects' job runs (the data-centric render's shuffle test,
-# tests/host/shuffle_test.sh): FX I's delay lags (the effects' job a block behind, on the second core when it takes it:
-# fx_c2), FX II's lofi runs in time in the block's stretches (efx.c ef_lags), and a MOD lane moves FX II's knobs (and
-# FX I's) on every step. The transport started again and again puts the lane's step-1 values at a block's first events,
-# where the effects' job may then go to the second core (fx_c2): they reach FX II's slot at the next block's
+# tests/host/shuffle_test.sh): FX 1's delay lags (the effects' job a block behind, on the second core when it takes it:
+# fx_c2), FX 2's lofi runs in time in the block's stretches (efx.c ef_lags), and a MOD lane moves FX 2's knobs (and
+# FX 1's) on every step. The transport started again and again puts the lane's step-1 values at a block's first events,
+# where the effects' job may then go to the second core (fx_c2): they reach FX 2's slot at the next block's
 # sends_update whichever core runs the job (engine.c; spec 1.2, plan Task 12 -- before it, fx_done applied them in the
 # same block on two cores), so where the effects' job runs does not reach the bits. T3's chord and T2's bass send into
 # both.

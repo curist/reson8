@@ -1,6 +1,7 @@
 # Band's list: PRESETS steps through every sound that ROLE and ENGINE leave, across the engines; ROLE and ENGINE narrow
 # the list, and load its first sound when it lacks the track's; a kit track steps its kits, a MIDI track has none
 wait 300
+blank
 preset 3 bass
 track 3
 turn SELECT -1

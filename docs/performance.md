@@ -42,12 +42,23 @@ The plate and delay together took 6 of 27 points off one song's effects on the F
 
 Code in RAM never waits for flash. `tools/size_fns.py` lists what goes there (`RAM_SETS`, `RAM_MORE`), and `DSP_FAR` calls it.
 
-**A move has to save at least 0.5 points for each KB**, measured on an FM-1 with the same song, one build with it and one without. Under about
-2 KB the gain is close to what code layout alone moves, so treat it as uncertain. Most moves that were tried did not pass, and the reasons are
-beside the lists in `size_fns.py`.
+**A move has to save at least 0.3 points for each KB**, measured on an FM-1 with the same song, one build with it and one without. Under about
+2 KB the gain is close to what code layout alone moves, so treat it as uncertain. What each move tried gave is beside the lists
+in `size_fns.py`; some that stayed in the flash were judged by a higher bar.
 
 The compiler inlines what a function calls, so go by the built size and not the function's own. The build prints the free RAM, and fails below
 its reserve (`pool_spare`).
+
+## The data cache as RAM
+
+Six of the data cache's eight ways are RAM (`cache_ram_ways` in `app/fm1.toml`), 24 KB; the last two, 8 KB, cache what is
+read from flash: samples, wavetables, letters, presets. The sequencer and the undo's buffer live there (`CR_*` in
+`app/app.h`), and 5 KB is free. Only what the main loop and the first core's interrupts read may go there: nothing the second
+core or a DMA reaches, nothing the flash driver reads or writes, no audio buffer. `tools/cache_ram_reach.py` checks most of
+that on every build, but not the audio buffers.
+
+On an FM-1 the load was the same with it as without, on Halation and on six tracks of recorded instruments, and 123 saves
+during playback cut nothing. Seven ways cost LOOM-8 up to 3 points of load, so six is the most.
 
 ## The flash's read mode
 
@@ -76,6 +87,7 @@ hasn't been tried stays in `6Bh`. `tools/flash_quad_stress.py` tries one, with a
 | Did a sample change? | `tests/host/dsp_hash.sh`: `save` before the change, plain after it |
 | Which loops spill? | `tools/loop_census.py`: the build's inner loops by stack use. It doesn't know which ones are hot |
 | What does a song cost? | `tools/load_probe.py`, on an FM-1 |
+| Is the USB input's stereo clean? | `tools/usb_tones.py`, on an FM-1: level, residue and lost frames at 48 and 44.1 kHz |
 | What does a preset cost? | `tools/preset_prof.py`, on an FM-1 |
 | Where does a block's time go? | `tools/perf_read.py`, on an FM-1 |
 

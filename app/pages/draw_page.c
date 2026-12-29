@@ -8,11 +8,11 @@ static void cut_to(char *s, int32_t w)
         s[--n] = 0;
 }
 #define BAND_NAME_W 67                               /* Band's columns: a track's sound, the list, and what a row of the */
-#define BAND_LIST_W 105                              /* list leaves around its two names (every factory name fits whole: */
+#define BAND_LIST_W 113                              /* list leaves around its two names (every factory name fits whole: */
 #define BAND_LIST_PAD 13                             /* tools/lint_band_names.py reads these) */
 /* a row of a list of sounds, at -3..3 from the one in the middle, which is filled if it is the one there is (on): its name,
  * its engine at the right ("": none), the name fading outward as far as it is still read */
-static void draw_sound(int32_t x, int32_t w, int at, int on, char *nm, const char *eg)
+static void draw_sound(int32_t x, int32_t w, int at, int on, char *nm, text_t eg)
 {
     const int32_t y = 52 + at * 16, ty = cap_y(y, 14, &FONT_XS), ew = text_w(&FONT_XS, eg);
     const uint32_t d = at ? (uint32_t)(at < 0 ? -at : at) : !on;
@@ -39,17 +39,17 @@ static void draw_band(void)
         const uint16_t ink = trk_ink(t), tc = t == pick ? K_BG : ink;
         const uint32_t c = t == pick ? CK_BG : CK_TEXT;
         if (t == pick)
-            cv_round(9, y + 1, 114, 14, 3, ink);       /* (clear of the descenders above) */
+            cv_round(5, y + 1, 114, 14, 3, ink);       /* (clear of the descenders above) */
         track_meter(t, y + 11, mh[t], (int)(seq.mute >> t & 1u));
-        cv_text(12, ty, &FONT_XS, TRACK_NAME[t], tc);
+        cv_text(8, ty, &FONT_XS, TRACK_NAME[t], tc);
         s_cat(nm, track_sound(t, nm));
         cut_to(nm, BAND_NAME_W);
-        ui_t(29, ty, nm, FSPEC(FT_XS, AL_L, c));
-        ui_t(111, ty, band_oct(t), FSPEC(FT_XS, AL_R, c));
+        ui_t(25, ty, nm, FSPEC(FT_XS, AL_L, c));
+        ui_t(107, ty, band_oct(t), FSPEC(FT_XS, AL_R, c));
         if (band_keep >> t & 1u)
-            ui_r(114, y + 4, 5, HRC(5, 2, c));
+            ui_r(110, y + 4, 5, HRC(5, 2, c));
     }
-    ui_r(127, 6, 1, HRC(108, 0, CK_LINE));
+    ui_r(123, 6, 1, HRC(108, 0, CK_LINE));
     if (band_seen.n) {
         const int kit = is_drum(pick);
         int16_t row[BAND_ROWS];
@@ -60,12 +60,12 @@ static void draw_band(void)
                     kit_label(row[i], nm);
                 else
                     s_cat(nm, preset_name(row[i], nm));
-                draw_sound(131, BAND_LIST_W, i - BAND_ROWS / 2, band_seen.at >= 0, nm, kit ? "" : band_eng_name(row[i]));
+                draw_sound(127, BAND_LIST_W, i - BAND_ROWS / 2, band_seen.at >= 0, nm, kit ? TXT(NM_BLANK) : band_eng_name(row[i]));
             }
     } else {
-        ui_tb(184, 44, S_NO_PRESETS_2, FSPEC(FT_XS, AL_C, CK_DIM));
+        ui_t(183, 44, S_NO_PRESETS_2, FSPEC(FT_XS, AL_C, CK_DIM));
         if (is_midi(pick))
-            ui_tb(184, 60, S_ON_A_MIDI_TRACK, FSPEC(FT_XS, AL_C, CK_DIM));
+            ui_t(183, 60, S_ON_A_MIDI_TRACK, FSPEC(FT_XS, AL_C, CK_DIM));
     }
     cv_blit(0, MAIN_Y);
 }

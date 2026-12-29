@@ -2,7 +2,7 @@
 # The drums' sends from a synth track alone (data-centric render Task 19b): a synth track in the drums group sends into
 # dsn* (the drums' float sends) while no kit sounds and no group filter is on -- the only writer into dsn* there, so
 # render_sub adds dsn* into s1 / s2 (grp_settle's pass) on its word (dsn_w); the mix dump (tools/mix_dumps.sh) moves if
-# that word misses it. T2 a PM track in the drums group, both sends full, FX I and FX II at full level; nothing else plays.
+# that word misses it. T2 a PM track in the drums group, both sends full, FX 1 and FX 2 at full level; nothing else plays.
 wait 300
 projnew
 wait 100

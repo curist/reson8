@@ -3,6 +3,7 @@
 """The factory presets' roles and order (tools/presets/lib.py P, tools/gen_presets.py). Roles: a second one is written
 beside the main one, and one that is the main one again, or no role at all, is refused naming the preset. Order: every
 engine's first preset is the one new projects start on, each group is together, and the sort adds, drops and changes none.
+Packing (pack, unpack; tests/host/presets_test.c has the app's reader): any run of presets reads back.
 
   python3 tests/host/gen_presets_test.py
 """
@@ -110,6 +111,37 @@ class Order(unittest.TestCase):
         names = [p["name"] for p in gen_presets.ordered(lib.PRESETS) if p["engine"] == "pm" and p["role"] == "bell"]
         self.assertEqual(names[-1], "made up")
         self.assertGreater(len(names), 1)
+
+
+class Pack(unittest.TestCase):
+    """rows of made-up presets: the engines out of order and coming back, h1's instruments apart, gaps in the indices"""
+
+    @staticmethod
+    def row(k, engine, inst, name, last, roles=3):
+        par = bytearray(gen_presets.PAR_LEN)
+        par[0], par[7], par[-1] = engine, 255, last
+        return k, inst, name.encode().ljust(12, b"\0") + bytes(par) + bytes([roles])
+
+    def test_reads_back(self):
+        row = self.row
+        rows = [row(0, 2, 0, "a", 0), row(1, 2, 0, "eleven char", 9), row(5, 2, 0, "b", 9), row(6, 8, 0, "c", 1, 0x51),
+                row(7, 8, 3, "d", 1), row(300, 2, 0, "", 4)]
+        data = gen_presets.pack(rows)
+        self.assertEqual(int.from_bytes(data[:2], "little"), 5)
+        for k, inst, raw in rows:
+            self.assertEqual(gen_presets.unpack(data, k), (inst, raw))
+        for k in (2, 4, 8, 299, 301):
+            self.assertIsNone(gen_presets.unpack(data, k))
+
+    def test_a_preset_that_does_not_read_back_stops_the_build(self):
+        rows = [self.row(0, 2, 0, "a", 0), self.row(1, 3, 0, "b", 9)]
+        real = gen_presets.unpack
+        gen_presets.unpack = lambda data, k: real(data, k ^ 1)
+        try:
+            with self.assertRaises(SystemExit):
+                gen_presets.pack(rows)
+        finally:
+            gen_presets.unpack = real
 
 
 if __name__ == "__main__":

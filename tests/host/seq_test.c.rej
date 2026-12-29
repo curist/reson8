@@ -1,8 +1,0 @@
-@@ -6370,6 +6429,7 @@
-     t_rec_early();
-     t_drum_len();
-     t_ext_clock();
-+    t_loop_release_ext();
-     t_ext_tempo();
-     t_ext_two();
-     t_transport_batch();

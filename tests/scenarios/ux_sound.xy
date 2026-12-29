@@ -1,6 +1,7 @@
 # UX flow D: editing sounds: PRESETS stays in the engine, the LFO type resets, FX opens the character (PRESETS its
 # type, each type's picture), then the sends; a drum key; a kit track's Character page
 wait 300
+blank
 turn ALGO 1
 forget
 tap EDIT

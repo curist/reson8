@@ -129,7 +129,7 @@ expect theme 0
 expect sendnotes 0
 tap HOME
 tap SEL
-row PROJ 1 (OPEN)
+row PROJECT 1
 tap SEL
 wait 100
 tap SEL

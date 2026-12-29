@@ -3,7 +3,7 @@
 """LOOM-8's USB audio input on ten channels, as tests/scenarios/usbtracks.xy recorded it: the master on 1 and 2, the
 tracks on 3..10. With a beat on T1 and a melody on T2: their channels sound and the other six are silent; T2 panned hard
 left keeps its level in its own channel (before its pan) while the master's right side loses it; T1 muted, its channel
-is silent and T2's unchanged.
+is silent and T2's unchanged. USB AUDIO at stereo: the master alone.
   tests/usbtracks_check.py DIR"""
 import struct
 import sys
@@ -29,9 +29,10 @@ def db(x):
 
 def main(d):
     both, panned, muted = (channels(f"{d}/usb_{k}.wav") for k in ("both", "panned", "muted"))
+    stereo = channels(f"{d}/usb_stereo.wav")
     lv = lambda chs: [round(db(c), 1) for c in chs]
     print("usbtracks: dBFS by channel (master L R, T1..T8)")
-    for name, chs in (("both", both), ("panned", panned), ("muted", muted)):
+    for name, chs in (("both", both), ("panned", panned), ("muted", muted), ("stereo", stereo)):
         print(f"  {name:7s}", lv(chs))
     fails = []
     if not (db(both[2]) > -40 and db(both[3]) > -40):
@@ -46,6 +47,8 @@ def main(d):
         fails.append("T1 muted: its channel silent")
     if abs(db(muted[3]) - db(both[3])) > 1.0:
         fails.append("T1 muted: T2's channel unchanged")
+    if not db(stereo[0]) > -40 or any(rms(c) for c in stereo[2:]):
+        fails.append("stereo: the master sounds, no track's channel is made")
     for f in fails:
         print("  FAIL", f)
     return 1 if fails else 0

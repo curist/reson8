@@ -181,7 +181,7 @@ const uint8_t *instr_bigface(uint32_t n)
             return 0;
         return plat_res_at(ro, rl);
     }
-    return 0;                                      /* no font: the bold face stands in (gfx_loom.c) */
+    return 0;                                      /* no font: the small face stands in (gfx_loom.c) */
 }
 
 /* CRC-32 as zlib's (reflected, 0xEDB88320), a bit at a time: run over the presets once a find, on the main loop */
@@ -215,7 +215,7 @@ const uint8_t *instr_presets(uint32_t n, uint32_t crc)
         p = plat_res_at(ro, rl);
         return p && hbs_crc32(p, rl) == crc ? p : 0;   /* (and its own bytes: another build's, or damaged, is none) */
     }
-    return 0;                                      /* no presets: the built-in few (project.c) */
+    return 0;                                      /* no presets: the built-in few (presets.c) */
 }
 
 const int16_t *instr_vox(void)

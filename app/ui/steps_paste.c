@@ -2,7 +2,6 @@
 /* The input's steps_paste.c: PASTE STEP: steps added to what is there, and whether they fit. A part of ui.c, which says the order. */
 
 /* ---- steps pasted (PASTE STEP): added to what is there, never over it ---- */
-static int lock_portable(unsigned p, int from, int to);
 static int step_val_put(int trk, int pt, unsigned param, int s, int v)   /* 0: no lane free */
 {
     int k = v == LOCK_NONE ? lfind(trk, pt, (int)param, s)
@@ -29,14 +28,14 @@ static void knob_drum_len(knob_t *k)                 /* a number, or past the hi
     char t[8];
     if (n)
         num_s((uint32_t)n, t);
-    kv(k, "DRM LEN", n ? t : "PAT", n ? n : top, top);
+    kv(k, T(DRUM_LEN), n ? PLAIN(t) : T(PAT), n ? n : top, top);
 }
 static void drum_len_put(int pt, int n)              /* the drum shown's own length (0, or past DLEN_MAX: the pattern's)
                                                      * in pattern pt (pat_edit's) */
 {
     /* lane-byte: own -- past DLEN_MAX is PAT, written as none */
     if (!step_val_put(sel_trk(), pt, LANE_DLEN, ui.in.dsound % NDRUM, n > 0 && n <= DLEN_MAX ? n : LOCK_NONE))
-        say_no_bb(S_NO_LANE_LEFT, S_CLEAR_LOCKS_FIRST);
+        say_no(S_NO_LANE_LEFT, S_CLEAR_LOCKS_FIRST);
 }
 /* 1 .. the pattern's length (DLEN_MAX at most), then PAT. Leaving PAT starts from DLEN_MAX + 1 at most, so at PAT LEN
  * 255 and 256 the first click down is 254, not a 255 or 256 drum_len_put would turn back into PAT (the tag's dead knob) */
@@ -64,7 +63,7 @@ static void step_vals_off(int trk, int pt, int s, int snd)
     }
 }
 /* step s's sound snd's own velocity, pitch and hit settings alone: what a merge clears before adding the sound. Its
- * key's locks stay, so the destination's own are read by step_locks_add_src (the tag's step_vals_off cleared them too) */
+ * key's locks stay, so the destination's own are read by step_locks_add (the tag's step_vals_off cleared them too) */
 static void step_hit_off(int trk, int pt, int s, int snd)
 {
     for (int k = 0; k < NLANE; k++) {
@@ -157,22 +156,95 @@ static int src_has(const step_src_t *S, int snd)
             return 1;
     return 0;
 }
-static int step_locks_add_src(int trk, int pt, int s, const step_src_t *S, int at, int snd)
+/* a merge's plan (step_add_plan) */
+enum { CAP_OK, CAP_ROOM, CAP_LANES };
+typedef struct { uint16_t param; uint8_t page; } lane_key_t;
+typedef struct {
+    lane_key_t pl[NLANE];                 /* the lanes the merge would make, once each */
+    hit_t need[NHIT];                     /* the distinct hit records it needs */
+    int npl, newl, nneed, pages;          /* planned; new lanes at the peak; records; pages */
+    int tune[NQUART];                     /* the shared tune the simulation leaves each quarter (-1: not written) */
+    uint32_t qmask;                       /* the target quarters with no page, one bit each */
+} cap_plan_t;
+static int lane_planned(const lane_key_t *pl, int n, unsigned p, int s)
+{
+    for (int i = 0; i < n; i++)
+        if (pl[i].param == p && pl[i].page == (unsigned)s / PAGE_STEPS % NQUART)
+            return 1;
+    return 0;
+}
+static int cap_lane(cap_plan_t *c, unsigned p, int s)   /* 0: the plan's own array is full (the merge cannot fit) */
+{
+    if (c->npl >= NLANE)
+        return 0;
+    c->pl[c->npl++] = (lane_key_t){(uint16_t)p, (uint8_t)((unsigned)s / PAGE_STEPS % NQUART)};
+    return 1;
+}
+static int plan_lane(cap_plan_t *c, int trk, int pt, unsigned p, int s)
+{
+    if (lfind(trk, pt, (int)p, s) >= 0 || lane_planned(c->pl, c->npl, p, s))
+        return 1;
+    if (!cap_lane(c, p, s))
+        return 0;
+    c->newl++;
+    return 1;
+}
+/* the copied step S's locks onto step s, those it has none of its own for (snd: a kit sound's alone, 0xFF all); with a
+ * plan c the lanes they need are counted there and nothing is written. 0: no lane free. From another track (at) a lock
+ * travels only where the step it lands on reads that param the same way (same_param_info: the whole info is the test),
+ * and nothing is said when one stays behind. The engine's own knobs (TP_E1..E4, TP_X1..X4), the player's (P1..P4, RUP), the
+ * LFO's, a MIDI track's CC names and a kit key's knobs (its model's) each get their meaning from elsewhere, another lock on
+ * the step among it: so a side is read as its step plays, the track's own under its locks (a, b). On the same track all
+ * travel but an insert's knobs onto a step that locks another effect.
+ * A wave's or a drift's target is a pair, the module and the control in it: it comes whole, a half the step had from its
+ * track locked too where this track has another, or not at all where its name is another here or the step has a lock of
+ * the pair or the type (the copied type stays behind too): no step plays a target neither had */
+static int step_locks_add(int trk, int pt, int s, const step_src_t *S, int at, int snd, cap_plan_t *c)
+{
+    static const uint8_t LT[3] = {TP_LTYPE, TP_LDEST, TP_LX};
+    uint8_t a[NTP], b[NTP], own[NTP], put[NTP] = {0};
+    int ok = 1, src = 0, dst = 0;
+    memcpy(a, proj.trk[at].par, NTP);
+    step_par(own, trk, pt, s);
+    memcpy(b, own, NTP);
+    for (int i = 0; i < S->nl; i++) {
+        const int p = S->lk[i].param;
+        a[p] = S->lk[i].val;
+        if ((snd == 0xFF || tp_dkey(p) == snd) && lane_val(pats.lane, NLANE, trk, pt, (unsigned)p, s) == LOCK_NONE)
+            put[p] = 1, b[p] = a[p];
+    }
+    for (int k = 0; k < 3; k++) {
+        src |= put[LT[k]];
+        dst |= lane_val(pats.lane, NLANE, trk, pt, LT[k], s) != LOCK_NONE;
+    }
+    if (src && (lfo_aims(a) || lfo_aims(b) || (dst && lfo_aims(own)))) {
+        int go;
+        for (int k = 1; k < 3; k++)
+            b[LT[k]] = a[LT[k]];
+        go = !dst && lfo_same_aim(a, b);
+        for (int k = 0; k < 3; k++) {
+            const int p = LT[k];
+            if (!go)
+                put[p] = 0, b[p] = own[p];
+            else if (k)
+                put[p] |= a[p] != own[p];
+        }
+    }
+    for (int p = 0; p < NTP; p++)
+        if (put[p] && (at == trk ? !other_effect(p, a, b) : !no_lock(proj.trk[trk].par, p) && same_param_info((unsigned)p, a, b)))
+            ok &= c ? plan_lane(c, trk, pt, (unsigned)p, s) : step_val_put(trk, pt, (unsigned)p, s, a[p]);
+    return ok;
+}
+/* steps from .. from + n - 1 of track st's pattern sp: their locks onto this pattern's, from at on (a paste: those steps
+ * hold none by now). 0: no lane free for one */
+static int paste_locks(int trk, int pt, int at, int st, int sp, int from, int n)
 {
     int ok = 1;
-    for (int i = 0; i < S->nl; i++) {
-        const unsigned p = S->lk[i].param;
-        int v = S->lk[i].val;
-        if ((snd != 0xFF && tp_dkey((int)p) != snd) || lane_val(pats.lane, NLANE, trk, pt, p, s) != LOCK_NONE)
-            continue;
-        if (at != trk && (int)p < NTP) {          /* (another track's knob: same meaning here, and its range) */
-            int lo, hi;
-            if (!lock_portable(p, at, trk))
-                continue;
-            lock_range(trk, (int)p, &lo, &hi);
-            v = clampi(v, lo, hi);
-        }
-        ok &= step_val_put(trk, pt, p, s, v);
+    for (int i = 0; i < n && at + i < NSTEP && from + i < NSTEP; i++) {
+        step_src_t S;
+        src_live(&S, &STEP_NONE, pats.lane, NLANE, st, sp, from + i);
+        if (S.nl)
+            ok &= step_locks_add(trk, pt, at + i, &S, st, 0xFF, 0);
     }
     return ok;
 }
@@ -236,7 +308,7 @@ static int step_add_core(int trk, int pt, int s, const step_src_t *S, int at, in
                 hit_put(trk, pt, s, (int)k, &h) != HIT_OK)
                 r = ADD_LANES;
         }
-    if (!step_locks_add_src(trk, pt, s, S, at, whole ? 0xFF : snd))
+    if (!step_locks_add(trk, pt, s, S, at, whole ? 0xFF : snd, 0))
         r = ADD_LANES;
     return r;
 }
@@ -250,38 +322,6 @@ static int step_add(int trk, int pt, int s, const step_t *a, const lane_t *L, in
  * makes (a lane the destination already has on that step is no new one), distinct hit records (the destination's own
  * settings, where hit_put splits them, too) against the entries no lane and no stage holds: the history's pinned
  * entries stay. A split's temporary lane counts against the pool too. */
-enum { CAP_OK, CAP_ROOM, CAP_LANES };
-typedef struct { uint16_t param; uint8_t page; } lane_key_t;
-typedef struct {
-    lane_key_t pl[NLANE];                 /* the lanes the merge would make, once each */
-    hit_t need[NHIT];                     /* the distinct hit records it needs */
-    int npl, newl, nneed, pages;          /* planned; new lanes at the peak; records; pages */
-    int tune[NQUART];                     /* the shared tune the simulation leaves each quarter (-1: not written) */
-    uint32_t qmask;                       /* the target quarters with no page, one bit each */
-} cap_plan_t;
-static int lane_planned(const lane_key_t *pl, int n, unsigned p, int s)
-{
-    for (int i = 0; i < n; i++)
-        if (pl[i].param == p && pl[i].page == (unsigned)s / PAGE_STEPS % NQUART)
-            return 1;
-    return 0;
-}
-static int cap_lane(cap_plan_t *c, unsigned p, int s)   /* 0: the plan's own array is full (the merge cannot fit) */
-{
-    if (c->npl >= NLANE)
-        return 0;
-    c->pl[c->npl++] = (lane_key_t){(uint16_t)p, (uint8_t)((unsigned)s / PAGE_STEPS % NQUART)};
-    return 1;
-}
-static int plan_lane(cap_plan_t *c, int trk, int pt, unsigned p, int s)
-{
-    if (lfind(trk, pt, (int)p, s) >= 0 || lane_planned(c->pl, c->npl, p, s))
-        return 1;
-    if (!cap_lane(c, p, s))
-        return 0;
-    c->newl++;
-    return 1;
-}
 static int plan_tune(const cap_plan_t *c, int trk, int pt, int s)   /* the shared tune the merge has written so far */
 {
     const int q = (unsigned)s / PAGE_STEPS % NQUART;
@@ -300,17 +340,6 @@ static void cap_hits(hit_t *need, int *n, const hit_t *h)
             return;
     if (*n < NHIT)
         need[(*n)++] = *h;
-}
-static int cap_locks(cap_plan_t *c, int trk, int pt, int s, const step_src_t *S, int at, int snd)
-{
-    for (int k = 0; k < S->nl; k++) {
-        const unsigned p = S->lk[k].param;
-        if ((snd != 0xFF && tp_dkey((int)p) != snd) || (at != trk && (int)p < NTP && !lock_portable(p, at, trk)))
-            continue;
-        if (!plan_lane(c, trk, pt, p, s))
-            return 0;
-    }
-    return 1;
 }
 /* the verdict on the plan as the store stands now: the pool's free lanes against the merge's peak, the pages the target quarters need, and the records it needs against
  * the entries no lane or stage holds. Nothing is written. */
@@ -333,7 +362,7 @@ static int cap_verdict(int trk, int pt, const cap_plan_t *c)
         return CAP_ROOM;
     return CAP_OK;
 }
-static void cap_refuse(void) { say_no_bb(S_CAN_T_PASTE, S_NO_ROOM); }
+static void cap_refuse(void) { say_no(S_CAN_T_PASTE, S_NO_ROOM); }
 static int step_add_plan(int trk, int pt, const int *ts, int nt, const step_src_t *S, int at, int snd, cap_plan_t *c)
 {
     const tpat_t *tp = &pats.pat[trk][pt];
@@ -354,7 +383,7 @@ static int step_add_plan(int trk, int pt, const int *ts, int nt, const step_src_
             qmask |= 1u << ((unsigned)s / PAGE_STEPS % NQUART);
         hit_of_step(b, &sh);
         if (!is_drum(trk)) {
-            if (!cap_locks(c, trk, pt, s, S, at, 0xFF)) {
+            if (!step_locks_add(trk, pt, s, S, at, 0xFF, c)) {
                 why = CAP_LANES;
                 goto done;
             }
@@ -422,7 +451,7 @@ static int step_add_plan(int trk, int pt, const int *ts, int nt, const step_src_
                     }
                 }
             }
-        if (!cap_locks(c, trk, pt, s, S, at, whole ? 0xFF : snd)) {
+        if (!step_locks_add(trk, pt, s, S, at, whole ? 0xFF : snd, c)) {
             why = CAP_LANES;
             goto done;
         }

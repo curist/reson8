@@ -5,8 +5,8 @@
 static void step_say(int s, int on)
 {
     char t[24];
-    num_s((uint32_t)s + 1u, bpe_cat(t, S_STEP_7));
-    bpe_cat(t + s_len(t), on ? S_ON_3 : S_OFF_2);
+    num_s((uint32_t)s + 1u, s_cat(t, S_STEP_7));
+    s_cat(t + s_len(t), on ? S_ON_3 : S_OFF_2);
     if (ann_on()) {
         ann_say(t, 0, ANN_NOW);
         sp_said = 1;
@@ -66,7 +66,7 @@ static void step_toggle(int i)
         uint8_t one = 0, two[2];
         if (trk == AUX_PUNCH) {
             if (!ui.in.rem_fx) {
-                say_no_bb(S_NO_EFFECT_YET, S_CHOOSE_ONE_ON_EDIT_FIRST);
+                say_no(S_NO_EFFECT_YET, S_CHOOSE_ONE_ON_EDIT_FIRST);
                 return;
             }
             one = ui.in.rem_fx;
@@ -107,8 +107,8 @@ static void step_length_to(int j)
     st = pstw(&pats.pat[trk][pt], s);
     st->len = (uint8_t)step_len_code((e - s + 1) * 4);
     ui.in.held_used = 1;
-    bpe_cat(num_s((uint32_t)(e - s + 1), t), S_STEPS);
-    say_bs(S_LENGTH, t);
+    s_cat(num_s((uint32_t)(e - s + 1), t), S_STEPS);
+    say(S_LENGTH, t);
     mark_dirty();
 }
 /* a jump's value turned: in the order to 1, 5 .. 253 (values 0..3, 10..69; only the beats the pattern has), then
@@ -128,17 +128,19 @@ static int jump_turn(int v, int d, int len)
  * SC_*), KNOB 2 / 4 its value (0..8 = 1..9, 9 = random; the skips: their cycle 1..9 or random, in each of their
  * three modes). The interrupt reads comp then cval as two bytes: the kind goes off before its value changes and on
  * after, so it never pairs a kind with another's value */
-/* a chance turned by e: always, 1..99 %, the A:B cycles, FILL, LAST, NOT FILL (a held step's KNOB 3, a trick's chance) */
+/* a chance turned by e: always, 1 %, 5 .. 95 % by 5, 99 %, the A:B cycles, FILL, LAST, NOT FILL (a held step's KNOB 3, a
+ * trick's chance) */
 static int cond_step(int c, int e)
 {
-    c = c < COND_AB ? c + e : COND_AB + clampi(c - COND_AB + e, -1, COND_END - COND_AB);
-    if (c < 0)
-        c = 0;
-    if (c >= 100 && c < COND_AB)
-        c = COND_AB;
-    if (c == COND_AB - 1 && e < 0)
-        c = 99;
-    return c >= COND_END ? COND_END - 1 : c;
+    for (; e; e += e < 0 ? 1 : -1) {             /* (a chance moves to the next 5 %, 1 and 99 the ends) */
+        if (e > 0)
+            c = c >= COND_AB ? c + 1 : c >= 99 ? COND_AB : c >= 95 ? 99 : c ? c / 5 * 5 + 5 : 1;
+        else
+            c = c > COND_AB ? c - 1 : c == COND_AB ? 99 : c > 5 ? (c - 1) / 5 * 5 : c > 1 ? 1 : 0;
+        if (c >= COND_END)
+            return COND_END - 1;
+    }
+    return c;
 }
 /* a trick's chance c as an entry of the project's (pats.tcond, #75): 0 always, 1..NTCOND the entry holding c (a free
  * one taken, the ones no trick points at freed first when none is free), -1 none left */
@@ -178,9 +180,9 @@ static int tc_index(int c)
 static void hit_said(int r)                      /* hit_put's refusal, said */
 {
     if (r == HIT_NO_LANE)
-        say_no_bb(S_NO_LANE_LEFT, S_CLEAR_LOCKS_FIRST);
+        say_no(S_NO_LANE_LEFT, S_CLEAR_LOCKS_FIRST);
     else if (r == HIT_NO_ROOM)
-        say_no_bb(S_NO_ROOM, S_TOO_MANY_DIFFERENT_HITS);
+        say_no(S_NO_ROOM, S_TOO_MANY_DIFFERENT_HITS);
 }
 /* (on a kit step with the sound shown: that sound's tricks, its own; a step without it keeps its own) */
 static void trick_knob(int k, int32_t e)
@@ -212,7 +214,7 @@ static void trick_knob(int k, int32_t e)
                     continue;
                 const int ix = tc_index(nc);
                 if (ix < 0) {
-                    say_no_bb(S_NO_ROOM, S_7_TRICK_CHANCES_IN_USE);
+                    say_no(S_NO_ROOM, S_7_TRICK_CHANCES_IN_USE);
                     continue;
                 }
                 *kind = (uint8_t)(c | ix << 5);
@@ -266,7 +268,7 @@ static void kit_pitch(int trk, int pt, int s, int e)
      * meant to keep (a full pool used to clear the sound's own and then say NO LANE LEFT) */
     if (alone) {
         if (v != TUNE_0 && ln < 0 && (ln = lalloc(trk, pt, LANE_TUNE, s)) < 0) {
-            say_no_bb(S_NO_LANE_LEFT, S_CLEAR_LOCKS_FIRST);
+            say_no(S_NO_LANE_LEFT, S_CLEAR_LOCKS_FIRST);
             return;
         }
         if (on >= 0) {
@@ -287,7 +289,7 @@ static void kit_pitch(int trk, int pt, int s, int e)
         return;
     }
     if (on < 0 && (on = lalloc(trk, pt, (int)(LANE_TUNE0 + (unsigned)snd), s)) < 0) {
-        say_no_bb(S_NO_LANE_LEFT, S_CLEAR_LOCKS_FIRST);
+        say_no(S_NO_LANE_LEFT, S_CLEAR_LOCKS_FIRST);
         return;
     }
     pats.lane[on].val[LV(s)] = (uint8_t)v;
@@ -330,7 +332,7 @@ static void kit_vel(int trk, int pt, int s, int e)
     if (ln < 0)
         ln = lalloc(trk, pt, (int)(LANE_VEL0 + (unsigned)snd), s);
     if (ln < 0) {
-        say_no_bb(S_NO_LANE_LEFT, S_CLEAR_LOCKS_FIRST);
+        say_no(S_NO_LANE_LEFT, S_CLEAR_LOCKS_FIRST);
         return;
     }
     pats.lane[ln].val[LV(s)] = (uint8_t)v;
@@ -359,16 +361,7 @@ static void step_knob(int k, int32_t e)          /* k 4: its nudge (its second p
                     continue;
                 if (mine)
                     hit_get(trk, pt, sh, ui.in.dsound % NDRUM, &h);
-                c = mine ? h.cond : st->cond;
-                c = c < COND_AB ? c + (int)e : COND_AB + clampi(c - COND_AB + (int)e, -1, COND_END - COND_AB);
-                if (c < 0)
-                    c = 0;
-                if (c >= 100 && c < COND_AB)
-                    c = COND_AB;
-                if (c == COND_AB - 1 && e < 0)
-                    c = 99;
-                if (c >= COND_END)
-                    c = COND_END - 1;
+                c = cond_step(mine ? h.cond : st->cond, (int)e);
                 if (!mine)
                     st->cond = (uint8_t)c;
                 else if (r == HIT_OK) {

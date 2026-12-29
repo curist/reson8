@@ -1,5 +1,6 @@
 # first boot: every page on a drum track (T1) and a synth track (T3), the aux tracks, cards, a list
 wait 300
+blank
 forget
 tap SEQ
 expect page Steps
@@ -91,11 +92,11 @@ turn SELECT 1
 expect page Throws
 tap GLO
 turn SELECT 1
-expect page FX_I
+expect page FX_1
 wait 40
 shot fx_page1.png
 turn SELECT 1
-expect page FX_II
+expect page FX_2
 wait 40
 shot fx_page2.png
 tap SEL
@@ -144,7 +145,7 @@ expect listrow.sampler 1
 expect listrow.amount 1
 expect listrow.Mix 0              # (the Mix page's section: another GLO page's, not this one's)
 expect listrow.pan 0
-expect listrow.FX_I 0             # (nor FX I's or FX II's: their own slot pages')
+expect listrow.FX_1 0             # (nor FX 1's or FX 2's: their own slot pages')
 tap HOME
 turn PRESET 1
 expect mst.color 1                # (drive: the catalog's first after off)
@@ -157,11 +158,11 @@ shot master_fx_rat.png
 turn PRESET -2
 expect mst.color 0
 turn SELECT 1
-expect page Master_filter
+expect page Master_Filter
 wait 40
 shot master_filter.png
 turn SELECT 1
-expect page Master_out
+expect page Master_Out
 wait 40
 shot master3.png
 turn SELECT 1
@@ -239,11 +240,11 @@ wait 40
 shot mod_track.png
 spin ALGO 1
 expect trk 1
-# the effects: GLO's FX I and FX II pages (not tracks on ALGORITHM)
+# the effects: GLO's FX 1 and FX 2 pages (not tracks on ALGORITHM)
 tap GLO
 tap GLO                   # (GLO again on a GLO page: Mix, whatever it remembered)
 turn SELECT 1
-expect page FX_I
+expect page FX_1
 wait 40
 shot fx1.png
 turn SELECT 1
@@ -259,10 +260,10 @@ expect par12.fxmode 12            # (lush S: the TYPE row's first, LOOM e1bbf4ea
 turn ALGO 7
 wait 40
 expect par12.fxmode 7
-tap SEL                           # (the list shut: a list up draws no tag, and the check would read a stale one)
+tap HOME                           # (the list shut: a list up draws no tag, and the check would read a stale one)
 wait 60
 expect listopen 0
-expect tagdrop 0                  # (0533455: the header keeps FX II at PSX space echo's length: "reverb" goes first)
+expect tagdrop 0                  # (0533455: the header keeps FX 2 at PSX space echo's length: "reverb" goes first)
 shot fx2_space_echo.png
 tap SEL
 row TYPE
@@ -272,11 +273,11 @@ shot fx2_chaos_echo.png
 shot fx2_list.png
 turn ALGO -8
 expect par12.fxmode 12
-tap SEL
+tap HOME
 tap HOME
 expect trk 1
-# (landing 1b) the groups as upstream's: FX the track's own (Character, Sends, Throws, round again), GLO Mix, FX I,
-# FX II, the master's, the LFO, Setup (Debug in a debug build); a MIDI track's FX is Throws alone
+# (landing 1b) the groups as upstream's: FX the track's own (Character, Sends, Throws, round again), GLO Mix, FX 1,
+# FX 2, the master's, the LFO, Setup (Debug in a debug build); a MIDI track's FX is Throws alone
 spin ALGO 1
 expect trk 2
 forget
@@ -294,17 +295,17 @@ tap GLO
 tap GLO                   # (GLO again on a GLO page: Mix, whatever it remembered)
 expect page Mix
 turn SELECT 1
-expect page FX_I
+expect page FX_1
 turn SELECT 1
-expect page FX_II
+expect page FX_2
 turn SELECT 1
 expect page Master_EQ
 turn SELECT 1
 expect page Master_FX
 turn SELECT 1
-expect page Master_filter
+expect page Master_Filter
 turn SELECT 1
-expect page Master_out
+expect page Master_Out
 turn SELECT 1
 expect page LFO
 turn SELECT 1
@@ -317,7 +318,7 @@ tap FX
 expect page Throws
 turn SELECT 1
 expect page Throws
-# FX I's and FX II's SEL lists are their own (the effect's settings and knobs); GLO's other pages' lists leave them out
+# FX 1's and FX 2's SEL lists are their own (the effect's settings and knobs); GLO's other pages' lists leave them out
 spin ALGO -1
 expect trk 2
 tap GLO
@@ -330,27 +331,27 @@ expect listrow.repeats 0
 expect listrow.pan 1
 tap HOME
 turn SELECT 1
-expect page FX_I
+expect page FX_1
 tap SEL
 wait 40
-expect listrow.HIGH-PASS 1
+expect listrow.LOW_CUT 1
 expect listrow.delay 1
 expect listrow.pan 0
 expect listrow.Mix 0
 # a send's filter is the page's own parameters, never the slot's numbers (the review, round 1: a knob redirect that
-# wide had a send's HP writing its effect). FX I's defaults: HP 40, LP 127, TO FX II 0, and its delay 1/8
+# wide had a send's HP writing its effect). FX 1's defaults: HP 40, LP 127, TO FX 2 0, and its delay 1/8
 expect par11.fenv 40
 expect par11.cut 127
 expect par11.send2 0
 expect par11.e1 83
 expect par11.level 100
-row HIGH-PASS
+row LOW CUT
 spin ALGO 10
 wait 40
-row LOW-PASS
+row HIGH CUT
 spin ALGO -10
 wait 40
-row SEND TO FX II
+row SEND TO FX 2
 spin ALGO 5
 wait 40
 expect par11.fenv 50
@@ -360,21 +361,21 @@ expect par11.e1 83                # (the filter's row did not touch the delay's 
 expect par11.level 100            # (nor its return)
 tap HOME
 turn SELECT 1
-expect page FX_II
+expect page FX_2
 turn SELECT -1
-expect page FX_I
+expect page FX_1
 spin K1 1                         # (the delay's time: a click a division, the slot's own turn -- 1/8 to 1/4T)
 expect par11.e1 97
 expect par11.fenv 50              # (the knob did not touch the filter)
 spin K4 -10                       # (the fourth knob: the return, TP_LEVEL)
 expect par11.level 90
 expect par11.cut 117
-# the FX track's own pages (Engine, and its Filter page's HP/LP/TO FX II/WIDTH) are not reachable from the panel
-# (ui/buttons.c page_button: FX I and FX II are Mix's strips, so any button but GLO returns to the instrument): this is the
+# the FX track's own pages (Engine, and its Filter page's HP/LP/TO FX 2/WIDTH) are not reachable from the panel
+# (ui/buttons.c page_button: FX 1 and FX 2 are Mix's strips, so any button but GLO returns to the instrument): this is the
 # filter's reachable face, and it is the one that must keep reaching the slot
 tap HOME
 # (landing 1b) GLO opens the GLO page last visited, and on a GLO page Mix; FX opens Character as ever. Sends' SEL list
-# leads to FX I and FX II, and that counts as a visit
+# leads to FX 1 and FX 2, and that counts as a visit
 tap GLO
 tap GLO                   # (GLO again on a GLO page: Mix, whatever it remembered)
 expect page Mix
@@ -395,12 +396,12 @@ tap FX
 turn SELECT 2
 expect page Sends
 tap SEL
-row FX II
+row FX 2
 tap SEL
-expect page FX_II
+expect page FX_2
 forget
 tap EDIT
 tap GLO
-expect page FX_II
+expect page FX_2
 tap GLO
 expect page Mix

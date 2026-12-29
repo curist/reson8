@@ -26,6 +26,7 @@
  * the engine always passes PM_INT. */
 #pragma once
 #include <stdint.h>
+#include "../names.h"
 #include "fastmath.h"
 #include "qmath.h"                         /* the control rate's maths (the spike's rungs share it) */
 #include "qsin.h"
@@ -35,7 +36,7 @@
 enum { PM_REF, PM_INT, PM_INT_Q, PM_INT_NOFB, PM_INT_RAMP, PM_INT_NODC, PM_INT_DCSEL };   /* (the ladder's: app/dsp/spike/pm.h) */
 
 #define PM_RATIO_N 8
-static const char *const PM_RATIO_NAME[PM_RATIO_N] = {"0.5", "1", "2", "3", "3.5", "4", "5", "7"};
+NAMES_H(PM_RATIO_NAME, PM_RATIO_N, "0.5", "1", "2", "3", "3.5", "4", "5", "7");
 /* the DC blocker: a one-pole high-pass at 5 Hz (k = 1 - exp(-2 pi 5 / 44100)), every rung, its state flushed */
 #define PM_DC_K 7.1214e-4f
 #define PM_TURNS_31 2147483648.0f               /* a turn / 2, as the int rungs' convert sees it */

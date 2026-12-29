@@ -13,12 +13,13 @@
 Glyph format: per glyph an advance width, an ink box {x, y, w, h} and a byte
 offset. The glyph's cell starts FONT_PAD pixels left of the pen position (room
 for side bearings) and is the face's height tall; only the ink box is stored:
-its pixels (alpha 0..15) row after row as one stream of nibbles, high nibble
-first. A face's `rle` says how the stream is stored: 3 plain alphas, two to a
-byte, each glyph from its own byte (the small faces XS, S and B: no decode at
-draw); 1 runs (nibble 0 or 15 is followed by a count: n + 1 pixels of it,
-1..14 are single pixels); 2 Huffman-coded alphas (M and L). gfx_loom.c
-loom_text reads 3 directly and decodes 1 and 2 as it draws (the main loop only).
+its pixels (alpha 0..15) row after row. The small faces (XS, S and B) hold them
+plain, two to a byte, high nibble first, each glyph from its own byte: no decode
+at draw. Their boxes are packed into 16 bits (ink_word) and only every INK_RUN-th
+glyph's offset is stored: the ones between follow from the boxes. M and L are
+Huffman-coded, with whole boxes and offsets. gfx_loom.c loom_text reads the plain
+ones in place and decodes the others as it draws (the main loop only). XS and S are
+in the image; B, M and L, tables and pixels, in the resource region (REGION).
 """
 import sys
 from pathlib import Path
@@ -186,43 +187,22 @@ def ink_box(g, bw, h):
     return xs[0], ys[0], xs[-1] - xs[0] + 1, ys[-1] - ys[0] + 1
 
 
-def rle(px):
-    """gfx.c cv_text's run-length nibbles: 0 n = n + 1 zeros, 15 n = n + 1 fifteens (n 0..15), 1..14 as they are"""
-    out, i = [], 0
-    while i < len(px):
-        v = px[i]
-        if v in (0, 15):
-            r = 1
-            while i + r < len(px) and px[i + r] == v and r < 16:
-                r += 1
-            out += [v, r - 1]
-            i += r
-        else:
-            out.append(v)
-            i += 1
-    return out
+INK_RUN = 8                                         # a plain face's offsets: every 8th glyph's (gfx_loom.c loom_ink)
 
 
-def unpack(nib, n, runs):
-    """cv_text's decoder, for the check: n pixels from the nibbles"""
-    out, i = [], 0
-    while len(out) < n:
-        v = nib[i]
-        i += 1
-        r = 1
-        if runs and v in (0, 15):
-            r = nib[i] + 1
-            i += 1
-        out += [v] * r
-    assert len(out) == n
-    return out
+def ink_word(box):
+    """a plain glyph's ink box in 16 bits: x 2, y 4, w 4, h 5 (gfx_loom.c loom_ink)"""
+    x, y, w, h = box
+    if x > 3 or y > 15 or w > 15 or h > 31:
+        raise SystemExit(f"gen_font: an ink box {box} does not fit its 16 bits")
+    return x | y << 2 | w << 6 | h << 10
 
 
 # large type: none in this fork (rated-320, 2026-11-03: its faces' 15.8 KB went to engines since removed)
 LARGE = []
 
 
-# a face's third coding (runs 2, the faces in the image: main), when it is smaller: each pixel's alpha by one of three
+# the big faces' coding: each pixel's alpha by one of three
 # canonical Huffman codes, the one for the alpha after a 0, after a 15, after anything else (a glyph starts after a 0),
 # bits from the high one down, each glyph padded to a byte. The data starts with the three codes (HUF_SZ bytes each: the
 # count of codes of each length 1..HUF_LEN, then the alphas in code order, padded to 16); the offsets count from the
@@ -320,76 +300,89 @@ def huff_unpack(data, off, n):
     return out
 
 
-def face(name, ttf, px, scale, pixel, first, last, huff=False):
-    """one face encoded: (h, pad, first, last, runs, advances, boxes, offsets, data); huff: the third coding too, when
-    it is smaller (runs 2)"""
+def face(name, ttf, px, scale, pixel, first, last):
+    """one face encoded: (h, pad, first, last, plain, advances, boxes, offsets, data)"""
     h, glyphs = render(ttf, px, scale, pixel, first, last)
-    # each glyph trimmed to its ink box, its pixels row after row as one nibble stream (high nibble first),
-    # run-length coded when that is smaller for the face (FONT_<N>.rle); each glyph starts on a byte
+    # each glyph trimmed to its ink box, its pixels row after row; each glyph starts on a byte
     boxes = [ink_box(g, bw, h) for _, bw, g in glyphs]
     cells = [[g[(by + y) * bw + bx + x] for y in range(bh) for x in range(w)]
              for (_, bw, g), (bx, by, w, bh) in zip(glyphs, boxes)]
-    data, offs = [], []
-    if name in DECODED:
-        runs = 3
-        for c in cells:
-            assert unpack(c, len(c), False) == c        # plain nibbles, the glyph's pixels exactly
+    plain = name in DECODED
+    if plain:
+        data, offs = [], []
+        for c, (_, _, w, bh) in zip(cells, boxes):
+            assert len(c) == w * bh                     # (the offsets between the stored ones follow from it)
             offs.append(len(data))
             nib = c + [0] * (len(c) & 1)
             data += [(nib[i] << 4) | nib[i + 1] for i in range(0, len(nib), 2)]
     else:
-        plain = sum((len(c) + 1) // 2 for c in cells)
-        runs = int(sum((len(rle(c)) + 1) // 2 for c in cells) < plain)
-        for c in cells:
-            nib = rle(c) if runs else c
-            assert unpack(nib, len(c), runs) == c      # decodes to the glyph's pixels exactly
-            offs.append(len(data))
-            nib = nib + [0] * (len(nib) & 1)
-            data += [(nib[i] << 4) | nib[i + 1] for i in range(0, len(nib), 2)]
-        if huff:
-            hd, ho = huff_face(cells)
-            if len(hd) < len(data):
-                for c, o in zip(cells, ho):
-                    assert huff_unpack(hd, o, len(c)) == c   # decodes to the glyph's pixels exactly
-                data, offs, runs = hd, ho, 2
+        data, offs = huff_face(cells)
+        for c, o in zip(cells, offs):
+            assert huff_unpack(data, o, len(c)) == c    # decodes to the glyph's pixels exactly
     assert len(data) < 65536 and all(max(b) < 256 for b in boxes)
-    return h, PAD * scale, first, last, runs, [a for a, _, _ in glyphs], boxes, offs, data or [0]
+    return h, PAD * scale, first, last, plain, [a for a, _, _ in glyphs], boxes, offs, data
 
 
-# the faces whose glyph data the resource region holds, not the image (upstream LOOM 4dbbc8f1, its LFL1, for L): main
-# writes them beside the header, one after the other (loom_font_big.bin; LFONT_x_AT is where a face's begins,
-# LFONT_BIG_LEN all of it), tools/gen_instruments.py --font puts the file in run B as the directory's HBS_FAM_FONT
-# entry, app/gfx_loom.c draws from it there (loom_bigface). Their other tables stay in the image
-REGION = ("M", "L")
+# the faces the resource region holds whole, not the image (upstream LOOM 4dbbc8f1, its LFL1, for L): main writes them
+# beside the header, one after the other (loom_font_big.bin, LFONT_BIG_LEN bytes), tools/gen_instruments.py --font puts
+# the file in run B as the directory's HBS_FAM_FONT entry, and app/gfx_loom.c draws from it there (loom_bigface). Each
+# from an even byte: its ink boxes (B's ink_words, M's and L's four bytes), its offsets (both 16-bit tables little-endian),
+# its advances, its pixels. LFONT_BIG says where each part begins. S, in the image, stands in for all three while the
+# region lacks them
+REGION = ("B", "M", "L")
+
+
+def region_face(at, plain, adv, boxes, offs, data):
+    """one face as the region has it, from byte `at` on -> (bytes, where its adv, boxes, off and data begin)"""
+    ink = b"".join(ink_word(b).to_bytes(2, "little") for b in boxes) if plain else bytes(v for b in boxes for v in b)
+    out, where = b"", {}
+    for part, b in (("boxes", ink), ("off", b"".join(o.to_bytes(2, "little") for o in offs)), ("adv", bytes(adv)),
+                    ("data", bytes(data))):
+        where[part] = at + len(out)
+        out += b
+    out += bytes(len(out) & 1)                      # (the next face's 16-bit tables: from an even byte)
+    assert at + len(out) < 65536
+    return out, [where[k] for k in ("adv", "boxes", "off", "data")]
 
 
 def main(out):
     lines = [f"/* generated by tools/gen_font.py: font set {FONTSET} */",
              "#pragma once", "#include <stdint.h>", ""]
-    total, big = 0, b""
+    total, big, places = 0, b"", []
     for name, ttf, px, scale, pixel, first, last in list(SIZES) + LARGE:
-        h, pad, first, last, runs, adv, boxes, offs, data = face(name, ttf, px, scale, pixel, first, last, huff=True)
-        here = name not in REGION
-        if here:
-            lines.append(f"static const uint8_t LFONT_{name}_DATA[{len(data)}] = {{")
-            for i in range(0, len(data), 24):
-                lines.append("    " + ", ".join(f"0x{b:02x}" for b in data[i:i + 24]) + ",")
-            lines.append("};")
-        else:                                       # (its data: the resource region's, the file beside the header)
-            lines.append(f"#define LFONT_{name}_AT {len(big)}u")
-            big += bytes(data)
+        h, pad, first, last, plain, adv, boxes, offs, data = face(name, ttf, px, scale, pixel, first, last)
+        if plain:
+            offs = offs[::INK_RUN]
+        says = f"font {name}: {ttf} {px}px h {h}, digit adv {adv[ord('0') - first]}, "
+        if name in REGION:                          # (its pointers: loom_bigface's, once the region is found)
+            b, where = region_face(len(big), plain, adv, boxes, offs, data)
+            big += b
+            places.append(f"    {{ &LFONT_{name}, {int(plain)}, {', '.join(map(str, where))} }},")
+            lines += [f"static loom_font_t LFONT_{name} = {{ {h}, {pad}, {first}, {last}, 0, 0, 0, 0, 0 }};", ""]
+            print(f"{says}{len(b)} B in the region{' (decoded)' if plain else ' (huffman)'}")
+            continue
+        lines.append(f"static const uint8_t LFONT_{name}_DATA[{len(data)}] = {{")
+        for i in range(0, len(data), 24):
+            lines.append("    " + ", ".join(f"0x{b:02x}" for b in data[i:i + 24]) + ",")
+        lines.append("};")
         lines.append(f"static const uint16_t LFONT_{name}_OFF[{len(offs)}] = {{" + ", ".join(map(str, offs)) + "};")
         lines.append(f"static const uint8_t LFONT_{name}_ADV[{len(adv)}] = {{" + ", ".join(map(str, adv)) + "};")
-        lines.append(f"static const uint8_t LFONT_{name}_BOX[{len(adv)}][4] = {{" +
-                     ", ".join("{%d,%d,%d,%d}" % b for b in boxes) + "};")
-        lines.append(f"static const loom_font_t LFONT_{name} = {{ {h}, {pad}, {first}, {last}, {runs}, "
-                     f"LFONT_{name}_ADV, LFONT_{name}_BOX, LFONT_{name}_OFF, {f'LFONT_{name}_DATA' if here else '0'} }};")
+        if plain:
+            lines.append(f"static const uint16_t LFONT_{name}_INK[{len(adv)}] = {{" +
+                         ", ".join(str(ink_word(b)) for b in boxes) + "};")
+        else:
+            lines.append(f"static const uint8_t LFONT_{name}_BOX[{len(adv)}][4] = {{" +
+                         ", ".join("{%d,%d,%d,%d}" % b for b in boxes) + "};")
+        lines.append(f"static const loom_font_t LFONT_{name} = {{ {h}, {pad}, {first}, {last}, LFONT_{name}_ADV, " +
+                     (f"LFONT_{name}_INK, 0, " if plain else f"0, LFONT_{name}_BOX, ") +
+                     f"LFONT_{name}_OFF, LFONT_{name}_DATA }};")
         lines.append("")
-        size = (len(data) if here else 0) + 2 * len(offs) + 5 * len(adv)
+        size = len(data) + 2 * len(offs) + (3 if plain else 5) * len(adv)
         total += size
-        print(f"font {name}: {ttf} {px}px h {h}, digit adv {adv[ord('0') - first]}, {size} B"
-              f"{('', ' (runs)', ' (huffman)', ' (decoded)')[runs]}{'' if here else f', its {len(data)} B of glyphs in the region'}")
+        print(f"{says}{size} B{' (decoded)' if plain else ' (huffman)'}")
     lines.append(f"#define LFONT_BIG_LEN {len(big)}u")
+    lines.append("static const struct { loom_font_t *f; uint16_t plain, adv, boxes, off, data; } LFONT_BIG[] = {")
+    lines += [*places, "};"]
     lines.append("")
     Path(out).with_name("loom_font_big.bin").write_bytes(big)
     print(f"font set {FONTSET}: {total} B, {len(big)} B in the region")

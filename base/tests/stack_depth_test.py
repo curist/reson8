@@ -339,6 +339,33 @@ cyc2 = dict(cyc, _start=["call 4 <c>", "call 4 <a>"], c=["[--sp] = {rets}", "sp 
 r = sd.analyse(dis(cyc2), set(), None, {"a": 2, "b": 2})
 check("the cycle entered at b first (c > b > a > b > a: main 14 + 2 x (54 + 44)), then at a: both full",
       r["main"][0] == 14 + 2 * (54 + 44) and r["depth"]("a")[0] == 2 * (44 + 54))
+# (RESON-8) a piece of code the machine outliner took out of a bounded cycle: its number changes with every build, so
+# fm1.toml cannot name it. The cycle's own named functions bound it (the USB host's probe: a -> piece -> b -> a)
+OUT = "OUTLINED_FUNCTION_698"
+cyc3 = {"_start": ["call 4 <a>"], "a": ["[--sp] = {rets}", "sp += -40", f"call 4 <{OUT}>"],
+        OUT: ["[--sp] = rets", "goto 4 <b>"], "b": ["[--sp] = {rets}", "sp += -50", "call 4 <a>"]}
+r = sd.analyse(dis(cyc3), set(), None, {"a": 2, "b": 2})
+check("an outlined piece in a bounded cycle: no recursion listed, its frame counted every pass (2 x (44 + 4 + 54))",
+      not r["notes"]["recursion"] and r["main"][0] == 2 * (44 + 4 + 54))
+check("the same from the piece itself: it is on the stack once more than a and b (3 x 4 + 2 x (54 + 44))",
+      r["depth"](OUT)[0] == 3 * 4 + 2 * (54 + 44))
+r = sd.analyse(dis(cyc3), set(), None, {"b": 2})
+check("one bounded function in it is not enough while another has no bound: a is listed, the piece is not",
+      r["notes"]["recursion"] == ["a"])
+r = sd.analyse(dis(cyc3), set())
+check("an outlined piece in a cycle nothing bounds: listed", bool(r["notes"]["recursion"]))
+both = {"_start": ["call 4 <a>"], "a": ["[--sp] = {rets}", f"call 4 <{OUT}>"],
+        OUT: ["[--sp] = rets", "call 4 <OUTLINED_FUNCTION_2_5>", "call 4 <a>"],
+        "OUTLINED_FUNCTION_2_5": ["[--sp] = rets", f"call 4 <{OUT}>"]}
+r = sd.analyse(dis(both), set(), None, {"a": 2})
+check("a cycle of outlined pieces alone: listed, whatever is bounded above it or beside it",
+      OUT in r["notes"]["recursion"])
+self_ = {"_start": ["call 4 <a>"], "a": ["[--sp] = {rets}", f"call 4 <{OUT}>"], OUT: ["[--sp] = rets", f"call 4 <{OUT}>"]}
+r = sd.analyse(dis(self_), set(), None, {"a": 2})
+check("an outlined piece that calls itself: listed", r["notes"]["recursion"] == [OUT])
+r = sd.analyse(dis({k.replace(OUT, "piece"): [x.replace(OUT, "piece") for x in v] for k, v in cyc3.items()}), set(), None,
+               {"a": 2, "b": 2})
+check("a source function in the same place still needs its own bound", r["notes"]["recursion"] == ["piece"])
 t = dict(BASE, main=BASE["main"] + ["call 4 <.LBB9_3 : 2000010 >", "call 4 <gone : 3000000 >"])
 r = sd.analyse(dis(t), set())
 check("a call to no function: a local label is only noted, a named one is unresolved (the build fails on it)",
@@ -683,6 +710,20 @@ d = d.replace("TAB", str(ts)).replace("TGT", f"{ts + 8:x}")
 L = layout_of(d, tables=[(".Ljta0", ts)], words=[(ts, ds), (ts + 4, ds)])
 check("a masked_entries proof whose 4*n disagrees with the map is a TableError",
       table_err(lambda: sd.parse(d, L)))
+# (ours) the same registers above a return belong to another path: the block after '{pc, r4} = [sp++]' is reached by a
+# branch, so a mask or a bound there is no proof of the table's length (the main loop's input code, 'r0 = r13 & 0x1'
+# before a return, then a switch of 27 on r0)
+for what, above in (("mask", ["r0 = r13 & 0x1", "b[r12+4] = r0"]),
+                    ("bound", ["if (r0 > 2) goto 40 <deep+0x50 : TGT >", "b[r12+4] = r1"])):
+    t = dict(BASE, deep=["[--sp] = {rets, r4}", *above, "{pc, r4} = [sp++]",
+                         "r1 = TAB <immediate>", "r0 = [r1+r0<<2]", "goto r0",
+                         *[("de ad be ef", "<unknown>")] * 4, "sp += -40"])
+    d = dis(t)
+    at = int(next(ln for ln in d.splitlines() if ln.endswith("goto r0")).split(":")[0], 16)
+    ts, ds = at + 4, label_addr(d, "deep")
+    d = d.replace("TAB", str(ts)).replace("TGT", f"{ts + 16:x}")
+    L = layout_of(d, tables=[(".Ljta0", ts)], words=[(ts + 4 * k, ds) for k in range(4)])
+    check(f"a {what} above a return is no proof of the table after it", not table_err(lambda: sd.parse(d, L)))
 
 t = dict(BASE, deep=["[--sp] = {rets, r4}", "r1 = TAB <immediate>", "r0 = [r1+r0<<2]", "goto r0",
                      ("de ad be ef", "<unknown>"), ("de ad be ef", "<unknown>")])

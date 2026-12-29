@@ -14,14 +14,14 @@ tapkey b1
 wait 40
 key w0 down
 wait 40
-turn K3 50
+turn K3 11
 wait 20
 key w0 up
 expect kcond1.1.1.2 50
 wait 1200
 key w0 down
 wait 40
-turn K3 20
+turn K3 4
 wait 20
 key w0 up
 expect kcond1.1.1.2 70
@@ -112,37 +112,37 @@ tapkey b1
 wait 40
 key w0 down
 wait 40
-turn K3 10
+turn K3 3
 wait 20
 key w0 up
 wait 1200
 key w0 down
 wait 40
-turn K3 10
+turn K3 2
 wait 20
 key w0 up
 wait 1200
 key w0 down
 wait 40
-turn K3 10
+turn K3 2
 wait 20
 key w0 up
 wait 1200
 key w0 down
 wait 40
-turn K3 10
+turn K3 2
 wait 20
 key w0 up
 wait 1200
 key w0 down
 wait 40
-turn K3 10
+turn K3 2
 wait 20
 key w0 up
 wait 1200
 key w0 down
 wait 40
-turn K3 10
+turn K3 2
 wait 20
 key w0 up
 wait 1200

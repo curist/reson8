@@ -1,0 +1,200 @@
+# the arp's HITS over its STEPS (its Hold page's KNOB 3 and 4; LOOM c52e66be): off by default, a held chord in a Euclidean
+# rhythm, kept with the project; HOME + the knob puts either back; another player takes no hits along
+wait 300
+master 0
+listen
+bpm 120
+turn ALGO 1
+expect trk 2
+tap ARP
+turn K1 1
+expect par2.player 1
+turn SELECT 3
+expect page Hold
+expect par2.rup 0
+expect knobtext 3 off
+expect knobtext 4 16
+shot arp_hits_off.png
+turn K4 -8
+wait 400
+said STEPS 8
+expect arpsteps2 8
+turn K3 3
+wait 400
+said hits 3
+expect par2.rup 3
+expect knobtext 3 3
+expect knobtext 4 8
+shot arp_hits.png
+# 3 over 8 at 1/16: 6 notes in a bar (125 ms a step)
+key w1 down
+key w3 down
+key w5 down
+wait 1950
+expect noteons 6
+key w1 up
+key w3 up
+key w5 up
+wait 300
+projsave 1 arphits
+reboot
+wait 400
+expect trk 2
+expect par2.rup 3
+expect arpsteps2 8
+tap ARP
+turn SELECT 3
+expect page Hold
+shot arp_hits_loaded.png
+key w1 down
+wait 1950
+expect noteons 12
+key w1 up
+wait 200
+# HITS stops at STEPS (8)
+turn K3 20
+wait 50
+expect par2.rup 8
+# (ours) STEPS turned below them: every step plays, and HITS goes down from there
+turn K4 -3
+wait 50
+expect arpsteps2 5
+expect par2.rup 8
+turn K3 -1
+wait 50
+expect par2.rup 4
+# STEPS from 2 to 16, KEYS and GROUP in the same byte left alone
+turn K4 -20
+wait 50
+expect arpsteps2 2
+turn K2 1
+wait 50
+expect arpkeys2 1
+expect arpsteps2 2
+group 2 drums
+turn K4 20
+wait 50
+expect arpsteps2 16
+expect arpkeys2 1
+expect group2 1
+# an undo each (GLO + OCT-): STEPS back
+wait 1500
+turn K4 -4
+wait 1500
+expect arpsteps2 12
+press GLO
+tap OCT-
+release GLO
+wait 100
+expect arpsteps2 16
+turn K4 -4
+wait 50
+press HOME
+turn K3 1
+turn K4 1
+release HOME
+wait 50
+expect par2.rup 0
+expect arpsteps2 16
+# another player takes no hits along, and gives none back
+turn K3 5
+wait 50
+expect par2.rup 5
+turn SELECT -3
+expect page Players
+turn K1 1
+expect par2.rup 0
+turn K1 -1
+expect par2.player 1
+expect par2.rup 0
+# random's octaves up are no hits on the way to the arp, either way
+knob 2 player random
+expect par2.rup 0
+knob 2 rup 3
+knob 2 player arp
+expect par2.rup 0
+knob 2 rup 7
+knob 2 player random
+expect par2.rup 0
+# a step's lock and a MOD lane hold 0..16, kept by the project
+knob 2 player arp
+notes 2 1 1 4 100 60 64 67
+lock 2 1 1 rup 16
+modpat 1 16
+modlane 1 2 rup step
+modval 1 2 rup 1 13
+scenemod 1 1
+projsave 1 arphits
+reboot
+wait 400
+expect lock 2 1 1 rup 16
+expect modval 1 2 rup 1 13
+# the lock editor: a step locked to the arp on a track that is random's shows the arp's pages; KNOB 3 locks its HITS,
+# KNOB 4 (STEPS is the track's) writes nothing
+projnew
+wait 40
+turn ALGO 1
+expect trk 2
+knob 2 player random
+knob 2 rup 0
+tap SEQ
+notes 2 1 1 4 100 60 64 67
+notes 2 1 5 4 100 60 64 67
+lock 2 1 1 player arp
+lock 2 1 5 player arp
+key w0 down
+wait 30
+tap ARP
+wait 30
+turn SELECT 4
+wait 60
+shot arp_hits_lock.png
+turn K3 7
+wait 60
+expect lock 2 1 1 rup 7
+turn K4 -5
+wait 60
+key w0 up
+wait 60
+expect par2.rup 0
+expect arpsteps2 16
+expect lanes 2
+# copied (held past a tap) and tapped on another random track's steps: the lock goes with the player that reads it. On T3
+# the step brings its arp and its hits; on step 5 there, locked to random already, neither
+turn ALGO 1
+expect trk 3
+knob 3 player random
+notes 3 1 5 4 100 60
+lock 3 1 5 player random
+turn ALGO -1
+key w0 down
+wait 800
+key w0 up
+wait 30
+turn ALGO 1
+tapkey w0
+wait 30
+expect lock 3 1 1 player 1
+expect lock 3 1 1 rup 7
+tapkey w4
+wait 30
+expect lock 3 1 5 rup 255
+# another sound on the track: HITS locks stay, whole and in range, by the step's own player (a random's are its octaves up)
+wait 300
+projnew
+knob 3 engine pulse
+usersave 3 1
+knob 2 engine hybrid
+knob 2 player arp
+notes 2 1 1 12 100 60
+lock 2 1 1 rup 5
+lock 2 1 2 player random
+lock 2 1 2 rup 2
+lock 2 1 3 rup 12
+preset 2 U1
+expect par2.engine 4
+expect par2.player 1
+expect lock 2 1 1 rup 5
+expect lock 2 1 2 player 4
+expect lock 2 1 2 rup 2
+expect lock 2 1 3 rup 12

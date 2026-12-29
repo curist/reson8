@@ -396,10 +396,10 @@ preset nylon / grand                     768b9b36da4bc470      391.1
 preset steel / nylon                     ebe4ab08d4d8116f      825.7
 preset bass / nylon                      998c58a45218e5f5      885.1
 preset harp / grand                      19de354c334977a1      472.6
-preset violin / pulse stab               8f5278ccb5996835      503.1
+preset violin / pulse stab               932000b9312f3c15      503.1
 preset cello / bass                      69fc4edd12a20e52      638.9
-preset flute / wide pad                  ddebeb6e07c4e349      364.2
-preset trumpet / supersaw                6f1cc52e507577d7      959.2
+preset flute / wide pad                  d8b0dadd976dd013      364.2
+preset trumpet / supersaw                92c76a123ab04c3b      959.2
 preset e-piano / pulse bass              71f4c76428bb4c57       2085
 preset clav / grand                      617466b307349eca      498.6
 preset organ / nylon                     d2e17105de0ec55a       2026
@@ -414,31 +414,31 @@ preset pm lead / mallet                  6da5cb4df2df5f5f      561.1
 preset e-bass / pulse lead               91febfe5d3db3703       1063
 preset reed / dusty keys                 cddc2ac9ce6952af       3219
 preset pulse lead / pm lead              bb62a7e1b8e5e457       1392
-preset supersaw / reed                   de5f6388e8809d3b       2685
+preset supersaw / reed                   e626fe02359cfbaf       2685
 preset pulse pluck / pm lead             2fe05b94ad9e3437      552.2
 preset metal ring / pulse bass           9698c4bde404f606       2464
-preset wide pad / pm brass               93b20c8696acc061      549.7
-preset ensemble / pulse pluck            96d223c33f58b05a      739.5
-preset string box / wide pad             210ee48e7d93355e      660.5
-preset rave chord / supersaw             eda8441450857712       1410
-preset organ chord / pulse stab          e01660a6e1d243f5      978.6
-preset deep chord / metal ring           511ebde90f458266       1474
-preset glow chord / rubber               b567cecec8dea924       1705
+preset wide pad / pm brass               bafe51fcf5e3b769      549.7
+preset ensemble / pulse pluck            b108df0ca13f5f75      739.5
+preset string box / wide pad             c269892c4491942a      660.5
+preset rave chord / supersaw             b5acd80cc0f11a60       1410
+preset organ chord / pulse stab          ad5e35109ff9631d      978.6
+preset deep chord / metal ring           23b06826f2a4563a       1474
+preset glow chord / rubber               5a691971136f0668       1705
 preset pulse brass / pm brass            8c2156df363486cb       3232
-preset pulse stab / reed                 1013416a95e35433       2589
+preset pulse stab / reed                 afd17822abdf537e       2589
 preset pulse bass / pm pad               0215cb1780d349cf       1441
 preset rubber / pulse lead               6123838486307ac7       1521
 preset squelch / pulse brass             abefebaf1ea5d29f       1809
 preset pulse ld / pulse lead             85f5a0c9103b27db       2288
-preset wave lead / wide pad              9d1040811e718ea1      574.8
-preset step lead / supersaw              b529097130275f03       2311
+preset wave lead / wide pad              3cdb56a5df1deb0b      574.8
+preset step lead / supersaw              14f5fcd53ce17de7       2311
 preset saw lead / metal ring             34052b415703470d       1109
 preset stair wob / pulse ld              e36f74367626fa93       1544
 preset vox lead / wave bass              6fec1875ccc3e8b7      851.7
 preset sq 50 / arp 8bit                  f79181526a2aca63       3301
 preset soft keys / wave lead             1961e9b952777c31      941.6
 preset arp 8bit / pulse pluck            39051f046171d7d3       1473
-preset noise perc / pulse stab           e4a79dc743d22b39      419.7
+preset noise perc / pulse stab           3fc5849276002431      419.7
 preset wave bass / pulse brass           d7132e07bee4541b       1672
 preset aah pad / snap lead               95125a21e3a5e5aa        345
 preset ooh choir / velvet keys           c35b0bd4c9531ddd      423.3
@@ -602,15 +602,15 @@ insert tremolo 0                         94614636b8300b1f       1144
 insert tremolo 1                         044d2de218a5314d       1204
 insert autowah 0                         2df77c329d0863f2       1275
 insert autowah 1                         21ae5fc75b09993f       1275
-insert autowah 1 pan                     91f71b8fe866c4af       1240
+insert autowah 1 pan                     77463a3baeed6ee2       1239
 insert univibe 0                         cb019e2996a3c88c       1362
 insert univibe 1                         0fe48caaaa422634       1177
-insert univibe 1 pan                     5d646b3ff57f106e       1143
+insert univibe 1 pan                     b81abf47872d8c75       1142
 insert juno 0                            36d77a41b25ec19d      889.3
 insert juno 1                            8087295a1edb6a15      878.1
 insert rat 0                             d9db6b16bfbcb83b       1109
 insert rat 1                             f5fff99cc31e5e70      481.9
-insert rat 1 pan                         b76a34cade224ba0      479.9
+insert rat 1 pan                         88b7027f319b1d75      479.9
 insert rumble 0                          36c6e5a6ec0af61f       1284
 insert rumble 1                          b49eca4a4a5f845a       1266
 insert gate 0                            9717000ad76ca356       1200
@@ -628,26 +628,26 @@ lfo ins1 tone fold                       eac24f04c7207407       1682
 lfo ins1 tone ring                       ccf447632717a7eb       1061
 lfo ins2 k3 delay                        a72277e84d9b8203      727.4
 lfo ins1 k3 delay                        a72277e84d9b8203      727.4
-set-up moved                             8fcd40fc1a1a0208       1076
+set-up moved                             0e9e7716b429b65f       1074
 set-up locked hybrid                     652dccd3e3a9a59e      93.65
-set-up locked pm                         4295f946ddf8ecc1      284.2
-set-up locked pulse                      6348e51c1e593bed       1279
-set-up locked lofi                       c29833b4a5347820      726.2
+set-up locked pm                         7d9dc1ba2a7b2c99      281.6
+set-up locked pulse                      a85731260516cf3a       1279
+set-up locked lofi                       f3deb3d7461a34af      718.1
 set-up locked frames                     781bb19cd2f0843a      464.6
-set-up locked vox                        d536315d27b0cd38      20.74
+set-up locked vox                        749be4c0ed42fb07      20.74
 set-up locked h1 tide                    aca2ffe0ff93077f      313.8
 set-up locked h1 pip                     9ff13ad9ef7601b1        399
-set-up shared lfo                        43aad53a048568f3       5030
+set-up shared lfo                        9a9ba438178e5327       5025
 set-up thrown                            620f3ae5b6d0bd8e       2969
 vp pm chord16                            89d9d9d48523e0e7  1.553e+04
 vp pulse chord16                         90b7280ba7f7c5e3  1.187e+05
-vp pad7 chord16                          1dcc24212ca050af  1.321e+05
-vp pad7 restrike16                       351a51eb4e372a3f  2.437e+05
-vp pad spread                            a26b250793dbf27a  1.327e+05
+vp pad7 chord16                          8fbf03ee8e1453d3  1.321e+05
+vp pad7 restrike16                       daa1c7b66e2e04f3  2.437e+05
+vp pad spread                            d12ced4068a8d038  1.327e+05
 vp pad chord stab                        eb91982b9a695273  3.954e+05
 vp pad ring                              1699effc95d4f507  2.243e+05
-vp pad supersaw                          335ddd03c655fe52  4.319e+04
-vp pad noise                             15980e1e21d74d2b  1.344e+05
+vp pad supersaw                          f0693ffc11ee3242  4.319e+04
+vp pad noise                             72d6c67a93523af3  1.344e+05
 vp pad ring osc 3                        9d62774a1260fa23  4.719e+05
 vp pm restrike16                         ea483ff328918817  4.376e+04
 vp hybrid chord                          4fa356f8e595d1fa        668
@@ -1155,7 +1155,7 @@ menv hybrid pitch                        fb79895207321080      91.59
 menv pm res                              df0ffa18ce68ebf2      704.7
 menv pm fenv                             a7eb8fa283130474        817
 menv pm ktrk                             52081352c68bdcc4      838.7
-menv pm pan                              cded33014f9f4c29      817.2
+menv pm pan                              e442d3d8a512f95f      817.2
 menv pm lowcut                           1a7a160704270d91      825.8
 menv both+lfo                            03a0f582a09da24a      91.62
 menv lock target                         4a433c34c6d86556      283.7
@@ -1180,11 +1180,11 @@ lfo ext 2 low cut                        de067a7a9dca2019      91.59
 lfo ext 2 stretch                        fb79895207321080      91.59
 lfo ext 2 width                          c722cd2ae6ae07f3      91.59
 lfo ext 3 keyscale                       2958cda3c2190ed7      818.9
-lfo ext 4 saw                            362cc3f0928a6be2       1885
+lfo ext 4 saw                            f4aeb85f09431df5       1885
 lfo ext 4 ring                           08d629740cc915cd       2059
 lfo ext 5 crush                          68c64a10355d54a8       2492
 lfo ext 7 scan env                       87dd7900a093f911      593.5
-lfo ext pulse saw+menv                   ce9fa5839ec90a60       1446
+lfo ext pulse saw+menv                   13310f3a6e9fe78d       1446
 lfo ext low cut let go                   51706652eb5744ca     0.1676
 lfo ext width let go                     33e2b1b4d0400832     0.1723
 lfo ext low cut let go negative          68f31398c800dc11     0.1723

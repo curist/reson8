@@ -298,10 +298,11 @@ static void orbit_render(h1_voice_t *v, const void *par, const h1_blk_t *b, f32 
 static const uint8_t ORBIT_HIDX[H1_NALGO] = {0, 1, 2, 3, 4, 5, 6, 7};
 static const f32 ORBIT_GAIN[H1_NALGO] = {1.122f, 0.794f, 0.794f, 0.794f, 0.794f, 0.668f, 0.668f, 0.750f, 0.0f};
 
+NAMES_H(ORBIT_ALGO, 8, "nebula", "drift", "pulsar", "comet", "quasar", "radio", "warp", "hole");
 const h1_inst_t h1_orbit = {
-    "orbit",
-    {"sweep", "spin", "shimmer", "gravity"},
-    {"nebula", "drift", "pulsar", "comet", "quasar", "radio", "warp", "hole"},
+    NM(orbit),
+    {NM(sweep), NM(spin), NM(shimmer), NM(gravity)},
+    ORBIT_ALGO, 0,
     8, {55, 30, 35, 15}, ORBIT_HIDX,
     0.3f, ORBIT_GAIN,
     sizeof(orbit_par_t), -1, -1, -1,             /* (its filters are its own) */

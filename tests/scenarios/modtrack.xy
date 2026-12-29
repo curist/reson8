@@ -8,6 +8,7 @@
 # over from it; REC held while playing writes the knob's moves; Arrange's KNOB 4 (the scene's MOD pattern) and black
 # key 11 (its mute); the grid by the scale; the reader's words; saved and loaded
 wait 300
+blank
 # (ours) slot 2: a project with no lanes, opened at the end (Review Focus 2)
 projsave 2 plain
 preset 2 bass
@@ -112,7 +113,7 @@ expect modlanes 1 1
 expect page Lanes
 tap GLO
 turn SELECT 5
-expect page Master_filter
+expect page Master_Filter
 spin K3 -10
 wait 100
 expect page Lanes
@@ -174,7 +175,7 @@ expect modval 1 mst melf 1 255
 rowval lane 2, master melodic = 
 spin ALGO 1
 said TARGET master mix
-rowval TARGET PAGE = Master filter
+rowval TARGET PAGE = Master Filter
 row TARGET TRACK
 spin ALGO 1
 rowval TARGET TRACK = T1 kit
@@ -185,14 +186,14 @@ row TARGET PAGE
 rowval TARGET PAGE = Master EQ
 spin ALGO 1
 spin ALGO 1
-rowval TARGET PAGE = Master filter
+rowval TARGET PAGE = Master Filter
 row TARGET KNOB
 spin ALGO 1
 spin ALGO 1
 rowval TARGET KNOB = mix
 rowval lane 2, master mix = 
 expect modglide 1 2 0
-# LEARN TARGET: the next knob turned by hand is the lane's new target (GLO's Master filter: the melodic), the Lanes
+# LEARN TARGET: the next knob turned by hand is the lane's new target (GLO's Master Filter: the melodic), the Lanes
 # page back; then the mix again the same way
 row LEARN TARGET
 tap SEL
@@ -200,7 +201,7 @@ wait 100
 expect page Lanes
 tap GLO
 wait 100
-expect page Master_filter
+expect page Master_Filter
 spin K2 -10
 wait 100
 expect page Lanes
@@ -240,12 +241,12 @@ wait 400
 said Lanes page. MOD, P1, S1, T2 cutoff
 spin ALGO -1
 expect trk 13
-# the page LEARN TARGET last turned a knob on (GLO's Master filter) is the way back (#54), and a GLO page stays while
+# the page LEARN TARGET last turned a knob on (GLO's Master Filter) is the way back (#54), and a GLO page stays while
 # ALGORITHM moves, past MOD (LOOM 429759be: its keys play T1 there); from Steps, the MOD track and its Lanes page
-expect page Master_filter
+expect page Master_Filter
 spin ALGO 1
 expect trk 1
-expect page Master_filter
+expect page Master_Filter
 spin ALGO -1
 expect trk 13
 tap SEQ
@@ -313,7 +314,7 @@ expect mlive.dfilt -1
 tap PLAY
 tap GLO
 turn SELECT 5
-expect page Master_filter
+expect page Master_Filter
 spin K3 -127
 projsave 2 plain
 scenemod 1 1
@@ -339,11 +340,11 @@ row LEARN
 tap SEL
 wait 100
 tap GLO
-expect page Master_filter
+expect page Master_Filter
 spin K3 -10
 wait 100
 said LANES FULL
-expect page Master_filter
+expect page Master_Filter
 expect modlanes 1 0
 expect dirtywarn 0
 expect dirty 0

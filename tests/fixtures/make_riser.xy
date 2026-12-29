@@ -1,0 +1,35 @@
+# tests/fixtures/store_riser.bin's making (make_riser.sh): songs from before SONG_ENDS (pattern.h), whose riser leads into
+# its slot. Slot 1 loops, with a riser into its first slot and a tail left without a riser; slot 2 is the same, not
+# looping; slot 3 is one slot into itself; slot 4 is in 3/4, a 4-bar riser reaching back over a slot.
+# (Slot 1 is the open one, the autosave's: it is saved last)
+wait 300
+bpm 120
+hits 1 1 1 x...x...x...x...
+scenedef 1 1 1 1 1 1 1 1 1 1
+scenedef 2 1 1 1 1 1 1 1 1 1
+song 1:2 2:2 1:1
+riser 1 1 beat
+riser 2 2 bar
+riser 3 0 2bars
+songloop 0
+projsave 2 ends
+wait 300
+song 1:2
+riser 1 1 beat
+songloop 1
+projsave 3 one
+wait 300
+meter 3/4
+song 1:3 2:1 1:2
+riser 2 1 cut
+riser 3 4 2bars
+projsave 4 waltz
+wait 300
+meter 4/4
+song 1:2 2:2 1:1
+riser 1 1 beat
+riser 2 2 bar
+riser 3 0 2bars
+projsave 1 loops
+wait 300
+storesave @STORE@

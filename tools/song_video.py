@@ -78,10 +78,10 @@ TAP_MS, TURN_MS = 80, 30                             # (plat_host.c: a tap runs 
 # the simulator, since a group's pages depend on the track (a kit's, a drums group's)
 GROUP = {"HOME": ["Arrange", "Song", "Band"], "SEQ": ["Steps", "Bar", "Lanes"],
          "EDIT": ["Engine", "Notes", "Output", "Sub"],
-         "ENV": ["Amp env", "Filter", "Filter env", "Kit filter", "Mod env 1", "Mod env 2"],
+         "ENV": ["Amp Env", "Filter", "Filter Env", "Kit Filter", "Mod Env 1", "Mod Env 2"],
          "FX": ["Insert 1", "Insert 2", "Sends", "Throws"], "LFO": ["LFO", "LFO 2"],
          "ARP": ["Players", "Players 2", "Hold", "Weave"],
-         "GLO": ["Mix", "FX I", "FX II", "Master EQ", "Master FX", "Master filter", "Master out", "Debug"]}
+         "GLO": ["Mix", "FX 1", "FX 2", "Master EQ", "Master FX", "Master Filter", "Master Out", "Debug"]}
 PAGES = {re.sub(r"[ _]", "-", p.lower()): (btn, p) for btn, ps in GROUP.items() for p in ps}
 PAGES["glo-lfo"] = ("GLO", "LFO")
 
@@ -231,6 +231,8 @@ def usb_audio(dl, full=None):
     """SETTINGS' USB AUDIO (its value only while AUDIO TO is USB) turned to full (True) or to follow the volume (False),
     none: only read: whether it was full"""
     s = dl.settings("USB AUDIO")
+    if "USB AUDIO stereo" in s:                      # (turning it drops USB for a second, this tool's MIDI with it)
+        die("USB AUDIO is at stereo: turn it to full level on the FM-1 first (SETTINGS)")
     m = re.search(r"USB AUDIO (full level|follows volume)", s)
     if not m:
         die(f"SETTINGS has no USB AUDIO value: {s!r}")

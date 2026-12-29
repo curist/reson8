@@ -2,12 +2,9 @@
 /* The input's lists.c: the SEL lists: questions, a list opened, moved and closed, a row's value changed. A part of ui.c, which says the order. */
 
 /* ------------------------------------------------------------- lists --- */
-static void ask(const char *q, void (*yes)(void))
+static void ask(text_in q, void (*yes)(void))
 {
-    uint32_t i;
-    for (i = 0; i < sizeof ui.ask_q - 1u && q[i]; i++)
-        ui.ask_q[i] = q[i];
-    ui.ask_q[i] = 0;
+    s_cat_n(ui.ask_q, q, sizeof ui.ask_q);
     ui.ask = 1;
     ui.ask_yes = yes;
     ui.ask_no = 0;
@@ -38,16 +35,11 @@ static void ask_end(int yes)
     if (from_list && act_res == 0)
         list_done(a);
 }
-static void ask_b(uint16_t off, void (*yes)(void))
-{
-    char q[BPE_STR_MAX + 1];
-    ask(bpe_str(off, q), yes);
-}
-static void ask_num(uint16_t pre_off, int n, void (*yes)(void))
+static void ask_num(text_t pre, int n, void (*yes)(void))
 {
     char q[32];
-    num_s((uint32_t)n, bpe_cat(q, pre_off));
-    bpe_cat(q + s_len(q), S_LIT_8);
+    num_s((uint32_t)n, s_cat(q, pre));
+    s_cat(q + s_len(q), S_LIT_8);
     ask(q, yes);
 }
 /* Each list opens on the row used last, until the FM-1 is switched off: a button's own list (page_group; Band's apart
@@ -59,11 +51,11 @@ static void ask_num(uint16_t pre_off, int n, void (*yes)(void))
 #define LK_BT (LK_SUB + SM_LFOT + NPAGES)
 #define LK_BAND (LK_BT + 2)
 #define NLIST_MEM (LK_BAND + 1)
-static struct { list_nm_t u; uint8_t kind, id, ok, bpe; } lst_mem[NLIST_MEM];
+static struct { text_t name; uint8_t kind, id, ok; } lst_mem[NLIST_MEM];
 static char bt_mem_nm[2][sizeof bt_nm[0]];       /* the Bluetooth lists' remembered device rows (bt_nm is rebuilt) */
 static uint8_t held_act;                          /* a held step's list: the action run last (not a REMOVE row: those
                                                    * name the step's own notes); 0: none yet */
-static const char *list_sec;                    /* the reader: the section it named last (said again on entering
+static text_t list_sec;                         /* the reader: the section it named last (said again on entering
                                                  * another) */
 static int list_key(void)                         /* -1: the steps' own list (held_act keeps its action) */
 {
@@ -76,17 +68,14 @@ static int list_key(void)                         /* -1: the steps' own list (he
     return ui.page == P_BAND ? LK_BAND : page_group(ui.page);
 }
 /* the remembered row is the same row: its kind and id, and its label where rows share an id (a device, a lane, a
- * pick) - an action whose label changes with its state instead goes by kind and id (PROJ n (OPEN), CLEAR <sound>) */
+ * pick) - an action whose label changes with its state instead goes by kind and id (CLEAR <sound>) */
 static int list_mem_same(int r, int k)
 {
     if (lst.row[r].kind != lst_mem[k].kind || lst.row[r].id != lst_mem[k].id)
         return 0;
-    if (lst.row[r].kind == LK_ACTION &&
-        ((lst_mem[k].id >= A_PROJ1 && lst_mem[k].id <= A_PROJ_LAST) || lst_mem[k].id == A_CLEAR_SOUND))
+    if (lst.row[r].kind == LK_ACTION && lst_mem[k].id == A_CLEAR_SOUND)
         return 1;
-    return lst.row[r].bpe == lst_mem[k].bpe &&
-           (lst.row[r].bpe ? lst.row[r].u.off == lst_mem[k].u.off
-                           : (lst.row[r].u.name == lst_mem[k].u.name || s_eq(lst.row[r].u.name, lst_mem[k].u.name)));
+    return lst.row[r].name == lst_mem[k].name || s_eq(lst.row[r].name, lst_mem[k].name);
 }
 static int list_mem_find(int k)
 {
@@ -106,17 +95,10 @@ static void list_mark(void)
         const int r = lst.sel;
         if (lst.bt && lst.row[r].kind == LK_ACTION && lst.row[r].id == A_BT_DEV) {   /* (the device's name alone
                                                   * says which row: keep a copy, bt_nm is rebuilt by the scan) */
-            char *dst = bt_mem_nm[lst.bt - 1];
-            int i;
-            for (i = 0; lst.row[r].u.name[i] && i < (int)sizeof bt_mem_nm[0] - 1; i++)
-                dst[i] = lst.row[r].u.name[i];
-            dst[i] = 0;
-            lst_mem[k].u.name = dst;
-            lst_mem[k].bpe = 0;
-        } else {
-            lst_mem[k].u = lst.row[r].u;
-            lst_mem[k].bpe = lst.row[r].bpe;
-        }
+            s_cat_n(bt_mem_nm[lst.bt - 1], lst.row[r].name, sizeof bt_mem_nm[0]);
+            lst_mem[k].name = PLAIN(bt_mem_nm[lst.bt - 1]);
+        } else
+            lst_mem[k].name = lst.row[r].name;
         lst_mem[k].kind = lst.row[r].kind;
         lst_mem[k].id = lst.row[r].id;
         lst_mem[k].ok = 1;
@@ -178,11 +160,18 @@ static void list_back(void)
 /* A completed row's exit: up one list (HOME's own step, and at the top the list closes). The project's three rows are
  * the exception: once the project is in place they close every level, keeping the page they were opened from (a
  * track page the loaded project has not moves in after_load). A list that a change of context closed while the
- * operation ran is left alone: the page it was on is already the one to stay */
+ * operation ran is left alone: the page it was on is already the one to stay. A device forgotten keeps its list, to
+ * choose another, and looks for devices afresh (LOOM 02289fb3) */
+static void bt_list(int which);                      /* (ui/bluetooth.c) */
 static void list_done(int a)
 {
     if (!lst.open)
         return;
+    if (a == A_BT_FORGET) {
+        bt.looked = 0;
+        bt_list(1);
+        return;
+    }
     if (!(a >= A_PROJ1 && a <= A_PROJ_LAST) && a != A_SAVE_TO && a != A_NEW_PROJ) {
         list_back();
         return;
@@ -214,7 +203,7 @@ static void list_open(void)
     list_build();
     if (!lst.n) {
         list_end();
-        say_no_bb(S_LIST, S_NOTHING_HERE);
+        say_no(S_LIST, S_NOTHING_HERE);
         return;
     }
     if (lst.step && !ui.in.sel) {                /* the list alone owns these steps: taken once, as an editor's are, and
@@ -275,8 +264,8 @@ static void list_follow_effect(void)             /* a slot's picker: the cursor 
 }
 static int list_follow_trk(void)
 {
-    char nb[BPE_STR_MAX + 1];
-    const char *nm = row_name(lst.sel, nb);
+    char u[TXT_MAX];
+    const char *nm = txt(lst.row[lst.sel].name, u);
     if (nm[0] == 'T' && nm[1] >= '1' && nm[1] <= '8' && nm[2] == ' ')
         return nm[1] - '1';
     return sel_trk();
@@ -299,8 +288,8 @@ static int list_row_par(int id, int *trk)
     }
     case A_KNOTE: q = TP_KNOTE; break;
     case A_MIDI_CC: {
-        char nb[BPE_STR_MAX + 1];
-        q = midi_cc_par((row_name(lst.sel, nb)[5] - '1') & 7);
+        char u[TXT_MAX];
+        q = midi_cc_par((txt(lst.row[lst.sel].name, u)[5] - '1') & 7);
         break;
     }
     case A_FOLLOW: t = list_follow_trk(); q = TP_BRAIN; break;
@@ -491,9 +480,12 @@ static void list_change_do(int32_t e)
         const int to = audio_to_shown();
         if (!d)
             break;
-        if (to == AT_USB) {                      /* (0 follows volume, 1 full level) */
-            if (proj.usb_full != (uint8_t)(d > 0)) {
-                proj.usb_full = (uint8_t)(d > 0);
+        if (to == AT_USB) {                      /* (follows volume, full level, stereo: it stops at each end) */
+            static const uint8_t AT[3] = {USBA_FOLLOW, USBA_FULL, USBA_STEREO};
+            const int v = (int)USBA_AT(proj.usb_full) + d;
+            const uint8_t u = AT[v < 0 ? 0 : v > 2 ? 2 : v];
+            if (proj.usb_full != u) {
+                proj.usb_full = u;
                 mark_setting();
             }
         } else if (to == AT_BT) {                /* (BT_FOLLOW: down is follows volume, up is full level) */
@@ -547,13 +539,22 @@ static void list_change_do(int32_t e)
         proj.rsv[0] = (uint8_t)clampi(count_in() + d, 0, NCIN - 1);
         mark_setting();
         break;
-    case A_RISE: case A_TAIL:                    /* the slot picked's riser, its tail */
+    case A_RISE: case A_TAIL: case A_CUT:        /* how the slot picked ends: ENDING, RISER TAIL, LENGTH */
         if (ui.name_slot < pats.song.len) {
             song_slot_t *sl = &pats.song.slot[ui.name_slot];
             undo_arr();
-            if (id == A_RISE)
-                sl->rise = (uint8_t)clampi(sl->rise + d, 0, NRISE - 1);
-            else
+            if (id == A_RISE) {                  /* ENDING: a riser or a cut starts at its shortest */
+                const int was = slot_ending(sl), e = clampi(was + d, 0, NENDING - 1);
+                if (e != was) {
+                    sl->rise = e == END_RISER;
+                    slot_tail_set(sl, e == END_CUT);
+                }
+            } else if (id == A_CUT) {            /* LENGTH: the riser's or the cut's */
+                if (sl->rise)
+                    sl->rise = (uint8_t)clampi(sl->rise + d, 1, NRISE - 1);
+                else if (slot_tail(sl))
+                    slot_tail_set(sl, clampi(slot_tail(sl) + d, 1, NCUT - 1));
+            } else if (sl->rise)
                 slot_tail_set(sl, clampi(slot_tail(sl) + d, 0, NTAIL - 1));
             mark_dirty();
         }
@@ -572,7 +573,7 @@ static void list_change_do(int32_t e)
     case A_PLAYMODE: case A_FTYPE:               /* (a kit: the key's own, KEY FILTER; the ends are set_tp's) */
         set_tp(t, q, proj.trk[t].par[q] + d);
         break;
-    case A_FX_HP: case A_FX_LP: case A_FX_SEND:  /* (a send's filter, and FX I's feed into FX II) */
+    case A_FX_HP: case A_FX_LP: case A_FX_SEND:  /* (a send's filter, and FX 1's feed into FX 2) */
     case A_MIDI_CC:                              /* a MIDI track's knob's CC, 0..119 ("KNOB 3 CC") */
         set_tp(t, q, proj.trk[t].par[q] + (int)accel(EN_ALGO, e));
         break;

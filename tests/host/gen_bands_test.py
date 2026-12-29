@@ -42,7 +42,10 @@ class GenBands(unittest.TestCase):
         self.assertGreaterEqual(len(bands), 2)
         for b in bands:
             self.assertEqual(len(b["pre"]), 7)
-            self.assertEqual(presets[b["pre"][0]]["engine"], "felt", b["name"])
+            self.assertNotIn(b["pre"][0], b["pre"][1:], b["name"])
+        # the first, which an FM-1 with nothing saved opens: no part twice over (it was seven pianos)
+        roles = [presets[k]["role"] for k in bands[0]["pre"]]
+        self.assertEqual(len(set(roles)), 7, roles)
 
     def test_unknown_preset_fails(self):
         fails(self, recipe(("a", "Loom", ["grnad"] + GOOD[1:], None), ("b", "Loom", GOOD, None)), "grnad")
@@ -50,8 +53,26 @@ class GenBands(unittest.TestCase):
     def test_unknown_kit_fails(self):
         fails(self, recipe(("a", "Lino", GOOD, None), ("b", "Loom", GOOD, None)), "Lino")
 
-    def test_t2_not_hybrid_fails(self):
-        fails(self, recipe(("a", "Loom", ["e-piano"] + GOOD[1:], None), ("b", "Loom", GOOD, None)), "T2")
+    def test_any_engine_leads(self):
+        b = gen_bands.build(recipe(("a", "Loom", ["sun"] + GOOD[1:], None), ("b", "Loom", GOOD, None)))
+        self.assertEqual(gen_bands.presets()[b[0]["pre"][0]]["name"], "sun")
+
+    def test_kept_bands_come_after_the_drawn(self):
+        # (project.c opens band 0 when nothing is saved, and draws from the first NPROJ_BANDS)
+        f = recipe(("a", "Loom", GOOD, None), ("b", "Loom", GOOD, None))
+        f.write_text(f"B('old', kit='Loom', tracks={GOOD!r}, drawn=False)\n" + f.read_text())
+        bands = gen_bands.build(f)
+        self.assertEqual([b["name"] for b in bands], ["a", "b", "old"])
+        text = gen_bands.header(bands)
+        self.assertIn("#define NPROJ_BANDS 2\n", text)
+        self.assertIn("#define NPROJ_BANDS_ALL 3\n", text)
+        self.assertLess(text.index('{"b", '), text.rindex("#ifdef PLAT_HOST"))
+        self.assertLess(text.rindex("#ifdef PLAT_HOST"), text.index('{"old", '))
+
+    def test_kept_bands_alone_fail(self):
+        f = recipe(("a", "Loom", GOOD, None))
+        f.write_text(f.read_text() + f"B('old', kit='Loom', tracks={GOOD!r}, drawn=False)\n")
+        fails(self, f, "two")
 
     def test_wrong_track_count_fails(self):
         fails(self, recipe(("a", "Loom", GOOD[:6], None), ("b", "Loom", GOOD, None)), "a")
@@ -85,14 +106,14 @@ class GenBands(unittest.TestCase):
 
     def test_header_shape(self):
         text = gen_bands.header(gen_bands.build(gen_bands.RECIPE))
-        self.assertIn("#define NPROJ_BANDS 5", text)
+        self.assertIn("#define NPROJ_BANDS 6\n", text)
         self.assertEqual(text.count('{"parlour", '), 1)
 
     def test_cli_writes_the_header(self):
         with tempfile.TemporaryDirectory() as d:
             out = Path(d) / "bands.h"
             subprocess.run([sys.executable, str(TOOLS / "gen_bands.py"), str(out)], check=True)
-            self.assertIn("PROJ_BANDS[NPROJ_BANDS]", out.read_text())
+            self.assertIn("PROJ_BANDS[NPROJ_BANDS_ALL]", out.read_text())
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 # ALGORITHM through every track from an FX or EDIT page and round to where it began: the THROW track and a MIDI track have
 # Throws alone there, and the next track is back on the page it was turned from (#129). Throws opened by hand stays.
 wait 300
+blank
 tap FX
 wait 100
 turn SELECT 1

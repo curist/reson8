@@ -54,23 +54,22 @@ static void lock_knob(int k, int32_t e)
     int trk = sel_trk(), pt, p = tp_page_param(ui.in.edpg - 1, k, trk), ln, lo, hi;
     const uint16_t steps = ed_steps();
     const tp_info_t *in;
+    uint8_t pp[NTP];                             /* (what the first of the steps plays through: the knobs' names and
+                                                  * ranges on the page) */
     if (p < 0)
         return;
-    {                                            /* (a held step's Players pages: the step's player's ranges) */
-        uint8_t pp[NTP];
-        memcpy(pp, proj.trk[trk].par, NTP);
-        if (pl_lock_page())
-            pp[TP_PLAYER] = (uint8_t)pl_type(trk);
-        in = tp_info_par(p, pp);                 /* (its name; the range: lock_range) */
+    step_par(pp, trk, cur_pat(trk), step_shown(ed_ref()));
+    in = tp_info_par(p, pp);
+    if (is_aux(trk))
         lock_range(trk, p, &lo, &hi);
-        if (pl_lock_page()) {                    /* (lock_range reads the track's own player: the step's) */
-            const tp_info_t *sin = tp_info_par(p, pp);
-            /* lock-range: own -- an instrument's player settings (never an aux track's), by the step's own player */
-            lo = sin->lo, hi = sin->hi;
-        }
+    else                                         /* (as the knob is shown: lock_range takes in any step's) */
+        lo = in->lo, hi = in->hi;                /* lock-range: own -- an instrument's (never an aux track's) */
+    if (hi <= lo) {                              /* (no such knob: the step's LFO off, a model of three) */
+        ui.in.held_used = 1;
+        return;
     }
     if (no_lock(proj.trk[trk].par, p)) {
-        say_no_bs(S_NO_LOCK, in->name);
+        say_no(S_NO_LOCK, TXT(in->name));
         ui.in.held_used = 1;
         return;
     }
@@ -82,7 +81,7 @@ static void lock_knob(int k, int32_t e)
     if (ln < 0)
         ln = lalloc(trk, pt, p, step_shown(0));
     if (ln < 0) {
-        say_no_bb(S_NO_LANE_LEFT, S_CLEAR_LOCKS_FIRST);
+        say_no(S_NO_LANE_LEFT, S_CLEAR_LOCKS_FIRST);
         return;
     }
     for (int i = 0; i < 16; i++)
@@ -100,7 +99,7 @@ static void lock_knob(int k, int32_t e)
             }
             if (v == LOCK_NONE)
                 v = proj.trk[trk].par[p];
-            if (lfo_aims(proj.trk[trk].par) && (p == TP_LX || p == TP_LDEST)) {   /* (the LFO's target: its module's
+            if (lfo_aims(pp) && (p == TP_LX || p == TP_LDEST)) {   /* (the LFO's target: its module's
                                                   * lock with it) */
                 const uint8_t *par = proj.trk[trk].par;
                 int m = par[TP_LDEST], x = par[TP_LX], was, lm = p == TP_LDEST ? ln : lfind(trk, pt, TP_LDEST, step_shown(0));
@@ -111,7 +110,7 @@ static void lock_knob(int k, int32_t e)
                 was = m;
                 lfo_turn(par, p, e, &m, &x);
                 if (lm < 0 && m != was && (lm = lalloc(trk, pt, TP_LDEST, step_shown(0))) < 0) {
-                    say_no_bb(S_NO_LANE_LEFT, S_CLEAR_LOCKS_FIRST);
+                    say_no(S_NO_LANE_LEFT, S_CLEAR_LOCKS_FIRST);
                     return;
                 }
                 if (lm >= 0)
@@ -147,7 +146,7 @@ static void step_clear_locks_held(void)
         if (steps >> i & 1u)
             step_clear_locks(pats.lane, trk, pt, step_shown(i));
     ui.in.held_used = 1;
-    say_bs(S_LOCKS_CLEARED, 0);
+    say(S_LOCKS_CLEARED, 0);
     mark_dirty();
 }
 static void step_clear_held(void)                /* a held step's list, CLEAR STEP: every held step's notes and locks,
@@ -186,7 +185,7 @@ static void step_clear_held(void)                /* a held step's list, CLEAR ST
         ui.in.tap_copy = 0;                      /* (a held step arms the tap's copy; clearing it leaves a copy of
                                                   * nothing, and taps then write nothing until a note is played) */
     ui.in.held_used = 1;
-    say_bs(n > 1 ? S_STEPS_CLEARED : S_STEP_CLEARED, 0);
+    say(n > 1 ? S_STEPS_CLEARED : S_STEP_CLEARED, 0);
     mark_dirty();
 }
 /* step record: the cursor starts after the pattern's last written step (step 1 if it is empty or full) */
@@ -263,7 +262,7 @@ static void step_rec_move(int d)                  /* the cursor a step on (a res
     ui.cursor = (uint8_t)((ui.cursor + d + len) % len);
     ui.in.bar = (uint8_t)(ui.cursor / 16);
     if (ann_on()) {
-        num_s((uint32_t)ui.cursor + 1u, bpe_cat(t, S_STEP_7));
+        num_s((uint32_t)ui.cursor + 1u, s_cat(t, S_STEP_7));
         ann_later(t, 0, 150u, plat_ms());
     }
 }
@@ -283,8 +282,8 @@ static int step_rec_tie(int trk)
         ui.srec_span = (uint16_t)span;
         mark_dirty();
     }
-    bpe_cat(num_s(span, t), S_STEPS);
-    say("TIE", t);
+    s_cat(num_s(span, t), S_STEPS);
+    say(T(TIE), t);
     return 1;
 }
 static void step_rec_clear(void)                  /* REC held + OCT: the cursor's step emptied (a kit's: its sounds' own settings too) */
@@ -353,7 +352,7 @@ static void pool_toggle(int trk, int pat, int pc)
     m = lane_pool_get(pats.lane, trk, pat) ^ (uint16_t)(1u << pc);
     undo_pat(trk, pat, UNDO_RUN_MS);             /* lint_none: the selection's pattern (ui.in.sel_pat); ed_check ends the editor on "-" */
     if (lane_pool_set(pats.lane, trk, pat, m) < 0)
-        say_no_bb(S_NO_LANE_LEFT, S_CLEAR_LOCKS_FIRST);
+        say_no(S_NO_LANE_LEFT, S_CLEAR_LOCKS_FIRST);
     else
         mark_dirty();
 }

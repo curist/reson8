@@ -1,7 +1,7 @@
 # the phaser's STYLE and SYNC (landing 6, Task 5; LOOM 4734f38f): T3's Insert 2 phaser, its SEL list's STYLE row turned
 # to jet and deep and its SYNC row through its five, the slot held at each (jet and deep take the one block the allpass
 # phaser holds), the rows naming them (dsp/efx.c efx_extra_name: upstream's PH_STYLE_N, PH_SYNC_N) and each stopping at
-# its list's last (deep, 8 bars); then Master FX the same (its cx2, cx3), FX I, and a phaser the pool refused: its
+# its list's last (deep, 8 bars); then Master FX the same (its cx2, cx3), FX 1, and a phaser the pool refused: its
 # STYLE turned to jet says NO MEMORY jet (upstream's slot_turn hunk, 4734f38f) and stays the allpass phaser.
 wait 300
 listen
@@ -86,7 +86,7 @@ row STYLE
 turn ALGO -1
 wait 200
 expect par3.i2x2 0
-tap SEL
+tap HOME
 wait 60
 # Master FX: from off, the twelfth in the list (after the gate)
 tap GLO
@@ -123,15 +123,15 @@ wait 100
 expect mst.cx3 2
 expect rowval SYNC 2_bars
 expect slot mstr 1 1
-tap SEL
-# FX I (a send keeps STYLE and SYNC in its X2 and X3, the bytes of Insert 2 an FX track leaves free: spec Options (c)):
+tap HOME
+# FX 1 (a send keeps STYLE and SYNC in its X2 and X3, the bytes of Insert 2 an FX track leaves free: spec Options (c)):
 # the delay back five to the phaser, its STYLE and SYNC turned, the slot held; the project saved and loaded back keeps them
 tap GLO
 tap GLO
 expect page Mix
 turn SELECT 1
 wait 80
-expect page FX_I
+expect page FX_1
 expect par11.engine 11
 turn PRESET -5
 wait 60
@@ -160,7 +160,7 @@ wait 100
 expect par11.i2x3 2
 expect rowval SYNC 2_bars
 expect slot fx1 1 1
-tap SEL
+tap HOME
 # a project round trip: saved, a restart (the project loaded back) keeps the bytes
 projsave 1
 reboot
@@ -174,8 +174,8 @@ expect slot fx1 1 1
 # refused, said, the byte left at the allpass phaser
 projnew
 wait 100
-knob 12 engine lush               # (FX II's reverb at its lush: 33 blocks, FX I's delay 12 -- first, while its run can
-wait 100                          # grow in place: a new project's FX II is lush S, 17, since LOOM e1bbf4ea)
+knob 12 engine lush               # (FX 2's reverb at its lush: 33 blocks, FX 1's delay 12 -- first, while its run can
+wait 100                          # grow in place: a new project's FX 2 is lush S, 17, since LOOM e1bbf4ea)
 knob 2 i2ef chorus
 knob 3 i2ef chorus
 knob 4 i2ef chorus
@@ -209,4 +209,4 @@ wait 100
 said NO MEMORY jet
 expect par8.i2x2 64
 expect slot 8 2 0
-tap SEL
+tap HOME

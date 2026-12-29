@@ -275,51 +275,6 @@ static int scope_of(const int *notes, int nn, int pan, int split, int16_t *sb, f
     synth_all_off(S, -1);
     return finite ? got : -1;
 }
-/* a stealing pulse voice's cost (spec 4.6): priced in the stretch whose render ends the fade, from that stretch's plan --
- * a knob of the track moved between the request and the fade's end counts, the request's value does not. Short
- * stretches, so the fade spans several */
-static void pcost_at_prepare_tests(void)
-{
-    enum { SN = 16 };
-    int finite = 1, b, vi = -1, at = -1, ok;
-    int req, cost = -1, moved = -1;
-    char what[160];
-    reset();
-    sound_default(par[0], EG_PULSE);
-    par[0][TP_X4] = 0;
-    synth_init(S, par);
-    synth_tempo(S, 120.0f);
-    synth_limit(S, 1);
-    synth_note_on(S, 0, 48, 100, 0, 1);
-    for (b = 0; b < 20; b++)
-        block(SN, &finite);
-    synth_note_on(S, 0, 55, 100, 0, 2);          /* (the pool of one: the second note steals the first's voice) */
-    for (b = 0; b < NVOICE; b++)
-        if (synth_host_voice_phase(S, b) == 1)
-            vi = b;
-    req = synth_host_pulse_cost(S, 0);
-    for (b = 0; b < 200 && vi >= 0; b++) {
-        if (b == 2) {
-            synth_lock(S, 0, TP_X4, 127);        /* (two stretches after the request: the cost it prices moves) */
-            moved = synth_host_pulse_cost(S, 0);
-        }
-        cost = synth_host_pulse_cost(S, 0);       /* (this stretch's plan) */
-        block(SN, &finite);
-        if (synth_host_voice_phase(S, vi) != 1) {
-            at = b;
-            break;
-        }
-    }
-    ok = vi >= 0 && at > 2 && moved != req && synth_host_voice_note(S, vi) == 55 &&
-         synth_host_voice_pcost(S, vi) == cost && cost == moved;
-    sprintf(what, "pcost: a steal's pulse cost is its fade's end stretch's (%d at stretch %d; request %d)",
-            vi >= 0 ? synth_host_voice_pcost(S, vi) : -1, at, req);
-    check(what, ok && finite);
-    synth_limit(S, NVOICE);
-    synth_all_off(S, -1);
-    reset();                                     /* (no X4 lock, no pulse track left for the next case) */
-}
-
 /* the profiler's slowest voice, one triple a core (spec 4.6): a render on one core writes its own triple alone */
 static uint32_t vw_ticks;
 static uint32_t vw_clk(void) { return vw_ticks += 3u; }
@@ -881,7 +836,7 @@ static void menv_table_tests(void)
               tp_info(TP_ME(1, ME_R), EG_PM)->hi == ENV_HI && tp_info(TP_ME(1, ME_S), EG_PM)->hi == 127 &&
               tp_info(TP_ME(0, ME_AMT), EG_PM)->hi == 127 && tp_info(TP_ME(1, ME_LOOP), EG_PM)->hi == 1);
     check("the low cut keeps its own row (the fourteen reach ME_P, not INS_P)",
-          !strcmp(tp_info(TP_HPF, EG_PM)->name, "low cut") && !strcmp(tp_info(TP_ME(0, ME_A), EG_PM)->name, "attack"));
+          !strcmp(tp_info(TP_HPF, EG_PM)->name, NM(low_cut)) && !strcmp(tp_info(TP_ME(0, ME_A), EG_PM)->name, "attack"));
 }
 /* ---- the mod envelopes in the voice (landing 6b, Task 2: LOOM c45306c's mechanism, our seams S4, S5, S8) ---- */
 static int me_ix(int target)                      /* TGT's value for a TP_* (LD_PITCH: -2), 0 none */
@@ -4048,7 +4003,7 @@ typedef struct {
 } swap_t;
 /* e: the engine; ins, k1: Insert 1 and its amount on both notes (k1 < 0: -k1, on the new note's track alone); gate: lofi's STEP; at: the tail's level at the second
  * key; atk: the notes' attack; pool: 1 the note takes the tail, 2 it has a free voice beside it; e2: the tail's engine (on track 1) */
-static int swap_lift, swap_send;                 /* synth_lift's word through the run; both tracks' FX I send */
+static int swap_lift, swap_send;                 /* synth_lift's word through the run; both tracks' FX 1 send */
 static swap_t swap_run(int e, int e2, int ins, int k1, int gate, float at, int pool, int atk)
 {
     swap_t o = {0};
@@ -4150,13 +4105,13 @@ static void quiet_steal_tests(void)
                  "voice's %.5f)", (double)q.step, (double)f.step);
         check(what, q.fast == 0 && q.start == ST_SUBS && !q.fadein);
     }
-    for (int c = 0; c < 3; c++) {                /* (behind a lifting master; a lifting FX I, sent to and not) */
+    for (int c = 0; c < 3; c++) {                /* (behind a lifting master; a lifting FX 1, sent to and not) */
         swap_lift = c ? SL_FX1 : SL_MASTER;
         swap_send = c == 1 ? 40 : 0;
         const swap_t q = swap_run(EG_PULSE, EG_PULSE, 0, 0, 0, 0.005f, 1, 0);
         swap_lift = swap_send = 0;
         snprintf(what, sizeof what, "quiet_steal: %s: the note at sub-block %d", c == 0 ? "a lifting master: 6 ms whole" :
-                 c == 1 ? "a lifting FX I the track sends to: the same" : "one it does not send to: sooner", q.start);
+                 c == 1 ? "a lifting FX 1 the track sends to: the same" : "one it does not send to: sooner", q.start);
         check(what, !q.fadein && (c < 2 ? q.fast == 0 && q.start == ST_SUBS : q.fast == 3 && q.start <= 6));
     }
     {   /* (the tail plays its last through the new note's track: a pad's, undriven, under a note on a driven one) */
@@ -5321,8 +5276,7 @@ static void pulse_saw_tests(void)
     }
 }
 
-/* ---- the pulse pad's cap: the pulse's voices together stay
- * inside a budget of estimated cost; a heavy patch's new note past it takes the oldest pulse voice ---- */
+/* ---- the pulse has no cap of its own: sixteen notes of its fullest pad sound, as sixteen of a plain one ---- */
 static void pad_max_track(int t)
 {
     pad_track(t, 0, 64, 7);
@@ -5339,20 +5293,12 @@ static int pulse_sounding(void)
         n += synth_host_voice_engine(S, k) == EG_PULSE;
     return n;
 }
-static void pulse_cap_tests(void)
+static void pulse_sixteen_tests(void)
 {
     static const uint8_t KEYS[4][4] = {{48, 52, 55, 59}, {50, 53, 57, 60}, {62, 65, 69, 72}, {64, 67, 71, 74}};
     int fin = 1, t, j, b, n;
     char what[200];
-    { /* pad_cap_cost: the estimates (tenths of a tick a sample) the budget adds up */
-        const int reed = pulse_voice_cost(0, 0, 0, 0, 0), u7 = pulse_voice_cost(6, 0, 0, 0, 0),
-                  mx = pulse_voice_cost(6, 32, 37, 64, 64);
-        snprintf(what, sizeof what, "pad_cap_cost: one voice %d, unison 7 %d, the fullest pad %d; budget %d", reed, u7, mx,
-                 PULSE_BUDGET);
-        check(what, reed == 150 && u7 > reed && mx > u7 && 16 * u7 <= PULSE_BUDGET && 15 * mx <= PULSE_BUDGET &&
-                        16 * mx > PULSE_BUDGET);
-    }
-    for (b = 0; b < 2; b++) { /* pad_cap_light / pad_cap_heavy: sixteen notes on four pulse tracks */
+    for (b = 0; b < 2; b++) { /* pad_sixteen_plain / _fullest: on four tracks */
         reset();
         for (t = 0; t < 4; t++) {
             if (b)
@@ -5365,33 +5311,22 @@ static void pulse_cap_tests(void)
             for (j = 0; j < 4; j++)
                 synth_note_on(S, t, KEYS[t][j], 100, 0, (uint32_t)(1 + t * 4 + j));
         for (j = 0; j < 40; j++)
-            block(N, &fin);                      /* (the steals' fades done) */
-        n = pulse_sounding();
-        snprintf(what, sizeof what, "pad_cap_%s: sixteen notes, %d pulse voices sounding (%s)", b ? "heavy" : "light", n,
-                 b ? "15: the budget" : "16: under it");
-        check(what, fin && n == (b ? 15 : 16));
-        if (b) {   /* the newest note sounds: the cap took the oldest, not the asking one */
-            int newest = 0, k;
-            for (k = 0; k < NVOICE; k++)
-                newest |= synth_host_voice_engine(S, k) == EG_PULSE && synth_host_voice_note(S, k) == KEYS[3][3];
-            check("pad_cap_heavy: the last note struck sounds (the oldest pulse voice gave way)", newest);
-            /* pad_cap_restrike: the chords let go and struck again in their release (measure_load's sixteen, bar to
-             * bar): each note takes a tail, and the last finds every tail fading for a note; it must not take a free
-             * voice (the device's first run read 16 here) */
-            for (t = 0; t < 4; t++)
-                for (j = 0; j < 4; j++)
-                    synth_note_off(S, t, (uint32_t)(1 + t * 4 + j));
             block(N, &fin);
-            for (t = 0; t < 4; t++)
-                for (j = 0; j < 4; j++)
-                    synth_note_on(S, t, KEYS[t][j], 100, 0, (uint32_t)(101 + t * 4 + j));
-            for (j = 0; j < 40; j++)
-                block(N, &fin);
-            n = pulse_sounding();
-            snprintf(what, sizeof what, "pad_cap_restrike: sixteen notes struck again in the tails, %d pulse voices (15)",
-                     n);
-            check(what, fin && n == 15);
-        }
+        n = pulse_sounding();
+        snprintf(what, sizeof what, "pad_sixteen_%s: sixteen notes, %d pulse voices sounding", b ? "fullest" : "plain", n);
+        check(what, fin && n == 16);
+        for (t = 0; t < 4; t++)                  /* (let go and struck again in their release) */
+            for (j = 0; j < 4; j++)
+                synth_note_off(S, t, (uint32_t)(1 + t * 4 + j));
+        block(N, &fin);
+        for (t = 0; t < 4; t++)
+            for (j = 0; j < 4; j++)
+                synth_note_on(S, t, KEYS[t][j], 100, 0, (uint32_t)(101 + t * 4 + j));
+        for (j = 0; j < 40; j++)
+            block(N, &fin);
+        n = pulse_sounding();
+        snprintf(what, sizeof what, "pad_sixteen_%s: struck again in the tails, %d pulse voices", b ? "fullest" : "plain", n);
+        check(what, fin && n == 16);
         synth_all_off(S, -1);
     }
 }
@@ -5515,7 +5450,7 @@ static void release_end_test(void)
                 block(16, &fin);
             }
             snprintf(what, sizeof what, "release_end: a lift after the voices (%s%s%s), sends %d %d: ends from %.6f",
-                     l & SL_MASTER ? "master " : "", l & SL_FX1 ? "FX I " : "", l & SL_FX2 ? "FX II" : "",
+                     l & SL_MASTER ? "master " : "", l & SL_FX1 ? "FX 1 " : "", l & SL_FX2 ? "FX 2" : "",
                      par[0][TP_SEND1], par[0][TP_SEND2], (double)lo);
             check(what, fin && (keep ? lo < 0.00011f : lo >= 0.001f && lo < 0.0011f));
         }
@@ -6669,7 +6604,7 @@ static void frames_scan_tests(void)
  * sound_default must write the page's four zeros over whatever the buffer held */
 static void frames_pages_tests(void)
 {
-    static const char *const NAME[4] = {"scan env", "attack", "decay", "direction"};
+    static const char *const NAME[4] = {NM(scan_env), "attack", "decay", "direction"};
     static const uint8_t KIND[4] = {PK_PCT, PK_MS, PK_MS, PK_NAMES};
     static const uint8_t HI[4] = {127, 127, 127, 1};
     uint8_t p[NTP];
@@ -7507,19 +7442,21 @@ static void vox_render_tests(void)
 static void h1_roster_tests(void)
 {
     h1_inst_t cut = h1_tide;                     /* (a host-only TIDE whose sixth algorithm was cut) */
-    const char *algo[H1_NALGO];
     int k;
+    cut.gone = 1u << 5;
     check("h1_roster: EG_H1 is 7, named h1, offered, a voice engine",
           EG_H1 == 8 && NENGINE == 9 && !strcmp(EG_NAME[EG_H1], "h1") && ((EG_OFFERED >> EG_H1) & 1u) && eg_synth(EG_H1) &&
               eg_meng(EG_H1));
     check("h1_x_page: X1 the instrument (0..H1_NINST-1), X3 and X4 unused",
-          tp_info(TP_X1, EG_H1)->hi == H1_NINST - 1 && !strcmp(tp_info(TP_X1, EG_H1)->name, "inst") &&
+          tp_info(TP_X1, EG_H1)->hi == H1_NINST - 1 && !strcmp(tp_info(TP_X1, EG_H1)->name, "instrument") &&
               tp_info(TP_X1, EG_H1)->kind == PK_NAMES && !strcmp(tp_info(TP_X2, EG_H1)->name, "algo") &&
               tp_info(TP_X3, EG_H1)->hi == tp_info(TP_X3, EG_H1)->lo && tp_info(TP_X4, EG_H1)->hi == tp_info(TP_X4, EG_H1)->lo);
-    for (k = 0; k < H1_NALGO; k++)
-        algo[k] = h1_tide.algo[k];
-    algo[5] = "-";
-    memcpy(cut.algo, algo, sizeof algo);
+    for (k = 0; k < H1_NINST; k++) {             /* (a cut slot is said twice: by its bit, and by its name "-") */
+        int same = 1;
+        for (int a = 0; a < H1_NALGO; a++)
+            same &= (H1_INST[k]->gone >> a & 1u) == (unsigned)!strcmp(H1_INST[k]->algo[a], "-");
+        check("h1_inst: the cut slots' bits are its \"-\" names", same);
+    }
     check("h1_clamp: an instrument byte past the count is the last; an algorithm byte the nearest kept at or below it",
           h1_clamp_inst(200) == H1_NINST - 1 && h1_clamp_inst(0) == 0 && h1_clamp_inst(1) == 1 &&
               h1_clamp_algo(H1_INST[H1_TIDE], 9) == 6 && h1_clamp_algo(H1_INST[H1_KNOT], 255) == 7 &&
@@ -11754,7 +11691,17 @@ int main(void)
     tp_text(TP_LSPEED, 0, EG_HYBRID, num, unit);
     check("LFO speed 0 shows 2/1", !strcmp(num, "2/1"));
     tp_text(TP_LSPEED, 8, EG_HYBRID, num, unit);
-    check("LFO speed 8 shows 0.1 Hz", !strcmp(num, "0.1") && !strcmp(unit, "Hz"));
+    check("LFO speed 8 shows 0.10 Hz", !strcmp(num, "0.10") && !strcmp(unit, "Hz"));
+    {   /* a click of the rate shows (#154): hundredths below 10 Hz; four clicks under 0.16 Hz are closer than that */
+        char was[24] = "";
+        int v, same = 0;
+        for (v = 8; v <= 127; v++) {
+            tp_text(TP_LSPEED, v, EG_HYBRID, num, unit);
+            same += v >= 18 && !strcmp(num, was);
+            strcpy(was, num);
+        }
+        check("every LFO speed from 18 up reads differently", same == 0);
+    }
     tp_text(TP_LSPEED, 127, EG_HYBRID, num, unit);
     check("LFO speed 127 shows 30.0 Hz", !strcmp(num, "30.0") && !strcmp(unit, "Hz"));
     tp_text(TP_A, 0, EG_HYBRID, num, unit);
@@ -11772,7 +11719,7 @@ int main(void)
         check("a drum key's default kit", p[TP_DRUM(0, DP_MODEL)] == DM_KICK && p[TP_DRUM(0, DP_VOLUME)] == 76);
         tp_text_par(TP_DRUM(0, DP_VOLUME), 76, p, num, unit);
         check("drum volume 76 is 0 dB", !strcmp(num, "0") && !strcmp(unit, "dB"));
-        check("a drum track's filter is dynamic", p[TP_FTYPE] == FT_DYNAMIC && !strcmp(tp_info(TP_CUT, EG_DRUMLINE)->name, "low cut"));
+        check("a drum track's filter is dynamic", p[TP_FTYPE] == FT_DYNAMIC && !strcmp(tp_info(TP_CUT, EG_DRUMLINE)->name, NM(low_cut)));
         check("a drum track's envelope is delay / attack / random / length", !strcmp(tp_info(TP_A, EG_DRUMLINE)->name, "delay"));
     }
     {
@@ -11791,7 +11738,7 @@ int main(void)
         tp_text_par(TP_P2, 3, p, num, unit);
         check("arp pattern 3 is bounce+", !strcmp(num, "bounce+"));
         {   /* the speed's twelve names, in upstream's order: 1/4D first, each the "1/" note mark of its division */
-            static const char *const NM[12] = {"1/4D", "1/4", "1/8D", "1/4T", "1/8", "1/16D", "1/8T", "1/16", "1/16T",
+            static const char *const WANT[12] = {"1/4D", "1/4", "1/8D", "1/4T", "1/8", "1/16D", "1/8T", "1/16", "1/16T",
                                                "1/32", "1/32T", "1/64"};
             const tp_info_t *sp = tp_info_par(TP_P1, p);
             int ok = sp->kind == PK_NAMES && sp->hi == NARPSPD - 1 && NARPSPD == 12 && sp->def == ARP_1_16 &&
@@ -11800,20 +11747,25 @@ int main(void)
                 char want[8];
                 const int d = ARP_DIV[j];
                 snprintf(want, sizeof want, "1/%d%c", DIV_NOTE[d], DIV_MARK[d]);
-                ok &= !strcmp(sp->names[j], NM[j]) && !strcmp(sp->names[j], want);
+                ok &= !strcmp(sp->names[j], WANT[j]) && !strcmp(sp->names[j], want);
             }
             check("the arp's rate is a names knob, twelve of them, 1/4D .. 1/64, each its division's name", ok);
         }
         p[TP_PLAYER] = PL_RAND;
         check("the random knobs follow the player",
               !strcmp(tp_info_par(TP_P1, p)->name, "density") && !strcmp(tp_info_par(TP_AP2, p)->name, "length") &&
-                  !strcmp(tp_info_par(TP_P4, p)->name, "oct down") && !strcmp(tp_info_par(TP_RUP, p)->name, "oct up"));
+                  !strcmp(tp_info_par(TP_P4, p)->name, NM(oct_down)) && !strcmp(tp_info_par(TP_RUP, p)->name, NM(oct_up)));
         check("the random octaves: down and up 0..3, 0 by default",
               tp_info_par(TP_P4, p)->lo == 0 && tp_info_par(TP_P4, p)->hi == 3 && tp_info_par(TP_P4, p)->def == 0 &&
                   tp_info_par(TP_RUP, p)->lo == 0 && tp_info_par(TP_RUP, p)->hi == 3 && tp_info_par(TP_RUP, p)->def == 0 &&
                   rand_oct_lo(5) == 3 && rand_oct_hi(-1) == 0);
         p[TP_PLAYER] = PL_ARP;
-        check("oct up is the random player's alone", tp_info_par(TP_RUP, p)->hi == 0);
+        check("on an arp it is its hits, off by default",
+              !strcmp(tp_info_par(TP_RUP, p)->name, "hits") && tp_info_par(TP_RUP, p)->hi == ARP_STEPS && tp_info_par(TP_RUP, p)->def == 0);
+        tp_text_par(TP_RUP, 0, p, num, unit);
+        check("no hits is off", !strcmp(num, "off"));
+        p[TP_PLAYER] = PL_STRUM;
+        check("a strum has neither", tp_info_par(TP_RUP, p)->hi == 0);
         p[TP_PLAYER] = PL_RAND;
         tp_text_par(TP_P2, 127, p, num, unit);
         check("random 127 is 100 %", !strcmp(num, "100") && !strcmp(unit, "%"));
@@ -11851,7 +11803,7 @@ int main(void)
             check("wave LFO on pm: the synth module's controls go on past four", tp_info_par(TP_LX, q)->hi == 5);
             for (k = 4; k <= tp_info_par(TP_LX, q)->hi; k++) {
                 tp_text_par(TP_LX, k, q, num, unit);
-                hold = !strcmp(num, "fm hold") ? k : hold;
+                hold = !strcmp(num, NM(fm_hold)) ? k : hold;
                 keyscale = !strcmp(num, "keyscale") ? k : keyscale;
             }
             check("... pm's fm hold and keyscale (X1, X2), in that order", hold == 4 && keyscale == 5);
@@ -12051,10 +12003,10 @@ int main(void)
     {
         int ok = 1;
         for (k = 0; k < NPRESETS; k++)
-            if (preset_role(&PRESETS[k]) >= NRL || preset_role2(&PRESETS[k]) >= NRL ||
-                preset_role2(&PRESETS[k]) == preset_role(&PRESETS[k])) {
-                printf("    preset %s: role %d, second %d\n", PRESETS[k].name, preset_role(&PRESETS[k]),
-                       preset_role2(&PRESETS[k]));
+            if (role_main(PRESETS[k].roles) >= NRL || role_2nd(PRESETS[k].roles) >= NRL ||
+                role_2nd(PRESETS[k].roles) == role_main(PRESETS[k].roles)) {
+                printf("    preset %s: role %d, second %d\n", PRESETS[k].name, role_main(PRESETS[k].roles),
+                       role_2nd(PRESETS[k].roles));
                 ok = 0;
             }
         check("every preset has a role, and a second one of its own or none", ok);
@@ -12552,7 +12504,7 @@ int main(void)
     {
         static const struct { int e, mod, lx; const char *name; } C[] = {
             {EG_HYBRID, LD_FILTER, 4, "low cut"}, {EG_HYBRID, LD_SYNTH, 4, "stretch"}, {EG_PM, LD_SYNTH, 5, "keyscale"},
-            {EG_PULSE, LD_SYNTH, 5, "saw"}, {EG_LOFI, LD_SYNTH, 4, "crush"}, {EG_FRAMES, LD_SYNTH, 4, "scan env"}};
+            {EG_PULSE, LD_SYNTH, 5, "saw"}, {EG_LOFI, LD_SYNTH, 4, "crush"}, {EG_FRAMES, LD_SYNTH, 4, NM(scan_env)}};
         static float ref[200][N];
         char num[24], unit[8];
         for (int c = 0; c < (int)(sizeof C / sizeof C[0]); c++) {
@@ -12844,7 +12796,6 @@ int main(void)
     char_tests();
     kit_char_tests();
     scope_tests();
-    pcost_at_prepare_tests();
     vworst_per_core_tests();
     core_own_static_tests();
     hyb_e1_past_tests();
@@ -12889,7 +12840,7 @@ int main(void)
     pulse_spread_tests();
     pulse_x_tests();
     pulse_saw_tests();
-    pulse_cap_tests();
+    pulse_sixteen_tests();
     lofi_tests();
     lofi_step_tests();
     frames_life_tests();

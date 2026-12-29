@@ -7,8 +7,8 @@ wait 300
 listen                    # (a screen reader on: what is said is kept for `said`)
 projnew
 wait 300
-knob 12 engine lush               # (FX II on lush, 33 blocks: the pool's pressure these counts were written at -- a
-wait 200                          # new project's FX II is lush S, 17, since LOOM e1bbf4ea, 2026-12-18)
+knob 12 engine lush               # (FX 2 on lush, 33 blocks: the pool's pressure these counts were written at -- a
+wait 200                          # new project's FX 2 is lush S, 17, since LOOM e1bbf4ea, 2026-12-18)
 tap GLO
 tap GLO                   # (GLO again on a GLO page: Mix, whatever it remembered)
 expect page Mix
@@ -178,7 +178,7 @@ row WIDTH
 turn ALGO -1
 wait 40
 expect mst.cx2 126
-tap SEL
+tap HOME
 wait 40
 expect listopen 0
 # mix 0: the stage is skipped and the delay's blocks come back once it has faded; turned up, it claims them again
@@ -215,7 +215,7 @@ turn ALGO 10
 wait 60
 said NO MEMORY PSX room
 expect mst.cx1 0
-tap SEL
+tap HOME
 wait 40
 # HOME + KNOB 1 / 2 / 3: the reverb's own defaults, not the master's
 spin K1 -9
@@ -288,7 +288,7 @@ row FINE
 turn ALGO 7
 wait 40
 expect mst.cx1 71
-tap SEL
+tap HOME
 wait 40
 spin K3 5
 expect mst.ck3 69               # (the pick put the delay's own defaults back: 83, 56, 64)
@@ -317,7 +317,7 @@ row WIDTH
 turn ALGO -4
 wait 40
 expect mst.cx2 123
-tap SEL
+tap HOME
 wait 40
 wait 1100
 turn PRESET 1
@@ -345,8 +345,8 @@ expect mst.cx2 127
 # in the list and refused from it
 projnew
 wait 300
-knob 12 engine lush               # (FX II on lush, 33 blocks: the pool's pressure these counts were written at -- a
-wait 200                          # new project's FX II is lush S, 17, since LOOM e1bbf4ea, 2026-12-18)
+knob 12 engine lush               # (FX 2 on lush, 33 blocks: the pool's pressure these counts were written at -- a
+wait 200                          # new project's FX 2 is lush S, 17, since LOOM e1bbf4ea, 2026-12-18)
 knob 2 i2ef chorus
 knob 3 i2ef chorus
 wait 200

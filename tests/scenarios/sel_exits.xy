@@ -1,36 +1,42 @@
 # SEL's exits (docs/superpowers/specs/2026-12-14-sel-list-exits-design.md): HOME backs up one list, SEL opens a child
 # or completes the row, and a completed row goes up one list (at the top that closes the list). A setting or a knob is
-# changed by ALGORITHM and SEL only goes back, its row's hint saying so; a refusal stays on its row, and a question is
+# changed by ALGORITHM and SEL does nothing on it, its row's hint saying so (LOOM b999b88e); an on / off row is a switch
+# SEL flips, and the list stays (LOOM 02289fb3); a refusal stays on its row, and a question is
 # answered over the list it came from. The project's three rows are the exception: they close every level once the
 # project is in place. The device lists are bluetooth.xy's; the refusals that keep their row are condpaste.xy's,
 # barroom.xy's, kitcopy.xy's, throwcopy.xy's and modtrack.xy's.
 wait 600
 listen
-# ---- a setting: FX II's TYPE. ALGORITHM changes it at once, SEL goes up one and closes the list at the top
+# ---- a setting: FX 2's TYPE. ALGORITHM changes it at once, SEL does nothing, HOME closes the list at the top
 tap GLO
 tap GLO
 expect page Mix
 turn SELECT 2
-expect page FX_II
+expect page FX_2
 tap SEL
 wait 100
 expect listopen 1
 row TYPE
 wait 100
-expect hint ALGO_change|SEL_back
+expect hint ALGORITHM_change|HOME_back
 turn ALGO -10
 expect par12.fxmode 12            # (lush S: the TYPE row's first, LOOM e1bbf4ea's RV_ORDER)
 expect listopen 1
 tap SEL
 wait 100
+expect listopen 1
+expect listsel TYPE
+expect par12.fxmode 12
+tap HOME
+wait 100
 expect listopen 0
-expect page FX_II
+expect page FX_2
 tap SEL
 wait 100
 row TYPE
 turn ALGO 7
 expect par12.fxmode 7
-tap SEL
+tap HOME
 wait 100
 expect listopen 0
 expect par12.fxmode 7
@@ -48,8 +54,12 @@ wait 100
 expect listopen 1
 row rate
 wait 100
-expect hint ALGO_change|SEL_back
+expect hint ALGORITHM_change|HOME_back
 tap SEL
+wait 100
+expect listopen 1
+expect listsel rate
+tap HOME
 wait 100
 expect listopen 0
 expect page LFO
@@ -80,7 +90,7 @@ expect modsel 1
 tap HOME
 wait 100
 expect listopen 0
-# ---- a page's knobs one level down: SEL on a knob and HOME both return to the row that opened them, and a second
+# ---- a page's knobs one level down: SEL on a knob does nothing, HOME returns to the row that opened them, and a second
 # HOME closes the list
 tap HOME
 turn SELECT 1
@@ -94,6 +104,9 @@ wait 100
 expect listopen 1
 row SLOT
 tap SEL
+wait 100
+expect listsel SLOT
+tap HOME
 wait 100
 expect listopen 1
 expect listsel Song
@@ -198,7 +211,7 @@ expect dirty 0
 expect projslot 0
 tap SEL
 wait 100
-row PROJ 1 (OPEN)
+row PROJECT 1
 tap SEL
 wait 300
 expect listopen 0
@@ -209,30 +222,30 @@ turn SELECT 1
 expect page Song
 tap SEL
 wait 100
-row PROJ 1 (OPEN)
+row PROJECT 1
 tap SEL
 wait 300
 expect listopen 0
 expect page Song
-# from GLO's PROJECTS list, on FX I: the page stays FX I
+# from GLO's PROJECTS list, on FX 1: the page stays FX 1
 tap GLO
 tap GLO
 expect page Mix
 turn SELECT 1
-expect page FX_I
+expect page FX_1
 tap SEL
 wait 100
 row Projects
 tap SEL
 wait 100
 expect listopen 1
-row PROJ 1 (OPEN)
+row PROJECT 1
 tap SEL
 wait 300
 expect listopen 0
-expect page FX_I
+expect page FX_1
 expect projslot 0
-# a NEW PROJECT cancelled from the same place keeps FX I too: the page a project's row lands on is the one it was
+# a NEW PROJECT cancelled from the same place keeps FX 1 too: the page a project's row lands on is the one it was
 # opened from, whichever of the three asked
 tap SEL
 wait 100
@@ -248,12 +261,12 @@ wait 100
 expect ask 0
 expect listopen 1
 expect listsel NEW_PROJECT
-expect page FX_I
+expect page FX_1
 tap HOME
 tap HOME
 wait 100
 expect listopen 0
-expect page FX_I
+expect page FX_1
 # ---- a dirty LOAD asks over the list it came from: no keeps the page, the row and the project; yes replaces it
 spin K1 1                            # (the delay's time: an edit, so the project is unsaved)
 wait 100
@@ -263,7 +276,7 @@ wait 100
 row Projects
 tap SEL
 wait 100
-row PROJ 1 (OPEN)
+row PROJECT 1
 tap SEL
 wait 100
 expect ask 1
@@ -271,17 +284,17 @@ tap HOME
 wait 100
 expect ask 0
 expect listopen 1
-expect listsel PROJ_1_(OPEN)
+expect listsel PROJECT_1
 expect par11.e1 97
 expect projslot 0
-expect page FX_I
+expect page FX_1
 tap SEL                               # (the row again: the no took the question, not the load)
 wait 100
 expect ask 1
 tap SEL
 wait 300
 expect listopen 0
-expect page FX_I
+expect page FX_1
 expect par11.e1 83          # (the project the flash holds, its edit gone)
 expect projslot 0
 # ---- SAVE TO: an empty slot writes at once and closes every level; onto another project it asks first
@@ -475,7 +488,7 @@ tap HOME
 expect page Arrange
 tap SEL
 wait 100
-row PROJ 3 (OPEN)
+row PROJECT 3
 tap SEL
 wait 100
 expect ask 1
@@ -661,11 +674,11 @@ wait 160
 expect page Sends
 tap SEL
 wait 100
-row FX II
+row FX 2
 tap SEL
 wait 100
 expect listopen 0
-expect page FX_II
+expect page FX_2
 forget
 tap EDIT
 forget
@@ -675,8 +688,8 @@ wait 160
 expect page Sends
 tap SEL
 wait 100
-row FX I
+row FX 1
 tap SEL
 wait 100
 expect listopen 0
-expect page FX_I
+expect page FX_1

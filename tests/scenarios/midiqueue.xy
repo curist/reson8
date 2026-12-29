@@ -1,0 +1,21 @@
+# the main loop's MIDI queue (engine.c ccq_put): CCs leave room for notes, so an off behind a burst of them between two
+# frames is not lost and its throw lets go
+wait 300
+turn ALGO 9
+expect trk 10
+tap EDIT
+tap PLAY
+wait 200
+midi 9A 4A 64
+wait 100
+expect punch_drum 2
+ccburst 100 0x8A 0x4A 0
+wait 100
+expect punch_drum 0
+# and a note-on behind one starts it
+ccburst 100 0x9A 0x4A 0x64
+wait 100
+expect punch_drum 2
+midi 8A 4A 00
+wait 100
+expect punch_drum 0

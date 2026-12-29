@@ -31,7 +31,7 @@ scenedef 2 2 1 1 1 1 1 1 1 1 1
 scenemute 2 x.........
 song 1:2 2:4
 songloop 1
-# FX I a phaser at jet, sync 2: its STYLE and SYNC the X2 and X3 of the bytes its Insert 2 leaves free (app/dump.c)
+# FX 1 a phaser at jet, sync 2: its STYLE and SYNC the X2 and X3 of the bytes its Insert 2 leaves free (app/dump.c)
 param 11 engine 9
 param 11 i2x2 1
 param 11 i2x3 2

@@ -21,6 +21,6 @@ def haze(song: Song):
     rain = song.track(6, "koi rain", "the rain", r=70, level=112, pan=30, send1=40, send2=72)
     bell = song.track(7, "pure", "the bell", r=72, level=124, pan=92, send1=50, send2=70)
     comet = song.track(8, "comet", "the sweeps", r=86, level=100, pan=64, send1=0, send2=90)
-    song.track(FX1, None, "FX I: a quarter echo, dark", fx=Slot("delay", 64, 52, 48, mix=70))
-    song.track(FX2, None, "FX II: the hall", fx=Slot("hall", 108, 66, 44, mix=86))
+    song.track(FX1, None, "FX 1: a quarter echo, dark", fx=Slot("delay", 64, 52, 48, mix=70))
+    song.track(FX2, None, "FX 2: the hall", fx=Slot("hall", 108, 66, 44, mix=86))
     return kit, bass, pad, piano, lead, rain, bell, comet

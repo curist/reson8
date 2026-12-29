@@ -19,7 +19,9 @@ so that sharing a repeated instruction sequence never adds a call on an interrup
 The DSP units (build.py O2_UNITS, built at -O2) name theirs in COLD: what runs once a note, a hit, a step
 or a setting change (and the UI's text). Their COLD functions may be machine outlined too (upstream LOOM 4b22f80b:
 build.sh's FM1B_OPEN_PASS_CFLAGS, every unit made from this pass's output); every other function of an o2 unit, so
-all its per-sample and RAM code, is marked `nooutline`. Exception: the FM drum port also uses minsize for its
+all its per-sample and RAM code, is marked `nooutline`. A COLD function that the unit's other code, RAM code or
+another unit calls stays a function of its own, so its code never goes into a fast one; the rest may be inlined into
+each other. Exception: the FM drum port also uses minsize for its
 sample path to fit the radio build; its on-device load check is required before acceptance. The same IR round trip.
 
 Code built for size computes the same samples: the FPU is single precision only and no fused multiply-add
@@ -46,7 +48,7 @@ from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[1]
 SIZE_FILES = [*sorted(str(p.relative_to(SRC)) for d in ("app/ui", "app/pages") for p in (SRC / d).glob("*.c")),   # (every part)
-              "app/undo.c", "app/project.c", "app/lz.c", "app/samples.c", "app/gfx_loom.c", "app/app.c",
+              "app/undo.c", "app/project.c", "app/presets.c", "app/lz.c", "app/samples.c", "app/gfx_loom.c", "app/app.c",
               "app/plat_loom.c", "base/device/panel.c", "base/device/main_fm1.c", "base/device/gfx.c",
               "base/device/storage.c", "base/bsp/chip/ota.c", "base/device/announce.c", "base/device/backup.c"]
 # (voice_chunk and voice_subblock left it 2026-11-14: a voice's set-up runs every 64 / 16 samples; at -O2 2.9 KB of
@@ -56,8 +58,9 @@ COLD = {
     # Coefficients and pitch sweeps (Sophie updates its target every 16 samples).
     "dsp/drumline.c": ["qm_exp2", "qm_exp", "qm_expm1", "qm_log2", "qm_tan_pi",   # (qmath.h: was fastmath.h's four)
                        "start", "control", "knob", "drumline_filter", "drumline_hit", "reso_set", "drumline_init",
-                       "drumline_shareable"],   # (local fork 2026-11-04: once a stretch; and below, the room the
-                                                # kit the cores share took: what runs at a knob or a heal)
+                       "drumline_shareable",   # (local fork 2026-11-04: once a stretch; and below, the room the
+                                               # kit the cores share took: what runs at a knob or a heal)
+                       "drumline_choke", "drumline_release"],   # (panic, an engine's change; a drum's key or step let go: LOOM d5149de6)
     "dsp/fx.c": ["fx_derive", "eq_coefs", "fx_filter", "fx_filt_coefs", "onepole_k", "fx_filt_set", "fx_width", "master_set", "master_init", "comp_coefs",
                  "fx_set", "fx_init", "biq_shelf", "fx_clear",
                  "delay_time", "delay_secs", "fx_delay_halves", "master_clear", "coef_ms", "master_pump_ms",
@@ -84,8 +87,13 @@ COLD = {
     "dsp/audit.c": [],                    # (the host's audit, dsp/audit.h: empty on the device)
     "dsp/efx.c": ["efx_knob_name", "efx_knob_word", "efx_need", "efx_tempo", "efx_list_name",
                   "efx_extra_name", "efx_extra_top",
-                  "efx_slot_need", "dl_bytes", "ask_defaults", "efx_slot_fits", "efx_slot_alloc",
-                  "slot_smear_room", "efx_slot_set", "efx_slot_extras", "efx_slot_want", "efx_slot_clear",
+                  "efx_slot_need", "dl_bytes", "ask_defaults", "efx_slot_fits", "slot_claim", "run_move", "pool_pack",
+                  # (a claim's helpers and the masks', a slot between two states, a delay's turn: at a change, or once a
+                  # stretch while a delay waits for memory)
+                  "efx_slot_time", "delay_keep", "slot_room", "efx_free_blocks", "efx_slot_held", "slot_resume",
+                  "mark_fresh", "delay_turn", "efx_fit", "efx_mark", "efx_meets", "slot_unmark", "slot_give",
+                  "efx_pool_reset",
+                  "slot_lines", "efx_slot_set", "efx_slot_extras", "efx_slot_want", "efx_slot_clear",
                   "efx_place", "slot_start", "slot_defaults", "phaser_mode"],   # (2026-12-18: a slot's ask and its claim -- at a page, a load, once a block
                                         # a compare; the image's room for the reverb modes and the delay's extras)   # (the catalog: the
                                                 # knobs' names, a list knob's value's name (the gate's pattern:
@@ -123,7 +131,7 @@ COLD = {
                     "sound_default", "synth_init", "eknob_init", "synth_prepare",
                     "synth_cut", "dknob_of", "tp_info", "hz_text", "ms_text",
                     # (LOOM 59bfb7cb: a steal's new note, once a note -- voice_subblock calls it through RAM_FAR's
-                    # pointer -- and the mod envelopes' targets: a note's start (pulse_open), a change of the
+                    # pointer -- and the mod envelopes' targets: a change of the
                     # envelope's settings (synth_prepare's test), the pages and a project's defaults)
                     "voice_steal", "menv_target_ok", "menv_target_par", "menv_targets", "menv_def", "menv_defaults", "lfo_target_at",
                     # (2026-12-23, the room for the LFO's target list: a note's start, once a note)
@@ -132,7 +140,9 @@ COLD = {
                     # (the tail pool, tail.h and pulse_tail.h: a note's hand-over and a slot's turn, once a chunk; what runs a
                     # sample, tail_render's loops and the engines' runs, stays -O2)
                     "tail_sweep", "tail_quiet", "tail_follow", "tail_flt_move", "tail_flt_take", "pulse_tail_take", "pulse_tail_move",
-                    "tail_par"],
+                    "tail_par",
+                    # (panic; a lock's or a MOD lane's value, as it changes; a project's defaults: LOOM e2e80d72)
+                    "synth_choke_all", "synth_lock", "dfe_defaults"],
     "seq/pattern.c": ["pattern_init", "patterns_init", "lane_alloc", "lane_clear", "lane_count", "lane_pool_set",
                       "step_clear_locks", "pattern_clear_locks", "step_set_notes", "step_toggle_note",
                       "kit_set", "kit_toggle", "kit_add", "pattern_woven", "weave_step",
@@ -160,6 +170,64 @@ COLD = {
                   "mod_plan", "mod_let_go", "lane_forget", "pedal_set", "player_switch", "seq_step_rec",
                   "seq_step_add_notes", "seq_rec", "seq_mod_resend", "ext_trim", "rec_pos", "tie_apply"],
 }
+# functions kept apart from their callers, by file. The compiler copies a function with one caller into it, and in a large one
+# that often makes the two larger together. Which ones was found by trying each on the linked image, on top of those kept
+# before (upstream LOOM a61f40d6, 942a629d, 9522284f; the list is our own code's). First the o2 units': COLD functions that
+# stay out of their cold callers too (kit_step_hit is there for the interrupts' stack, 4 B). Then the unity build's, the main
+# loop's code alone: a name that is gone stops the build, and so does one that an interrupt or RAM code reaches. Left out for
+# speed: what one drawn frame calls more than 16 times (steps_page, tp_len); and engine_set_core2 and fm1_led_dim_level,
+# which take data RAM for it
+NOINLINE = {
+    "dsp/fx.c": ["fx_delay_div"],
+    "dsp/hybrid.c": ["hyb_zrow"],
+    "dsp/vox.c": ["qm_pow"],
+    "seq/pattern.c": ["pat_n"],
+    "seq/seq.c": ["step_len_code", "pat_len", "rand_pool", "cut_start", "step_len_q", "rec_count_in", "cl_plan",
+                  "kit_tune", "arp_style_pos", "rand_oct_lo", "kit_step_hit"],
+    "app/app.c": ["splash_name_frame"],
+    "app/audition.c": ["aud_released"],
+    "app/bt.c": ["bt_state_word"],
+    "app/engine.c": ["engine_transport"],
+    "app/pages/cards.c": ["card_paint"],
+    "app/pages/draw_engine.c": ["begin_main_wave"],
+    "app/pages/draw_mix.c": ["draw_glfo", "draw_status"],
+    "app/pages/draw_steps.c": ["steps_head"],
+    "app/pages/footer.c": ["draw_footer_as"],
+    "app/pages/knob_text.c": ["pump_by_text"],
+    "app/pages/knobs.c": ["comp_knobs"],
+    "app/pages/lists.c": ["list_sound"],
+    "app/pages/mod_view.c": ["mod_shows"],
+    "app/pages/slots.c": ["lt_aims"],
+    "app/pages/state.c": ["until_in", "sm_parent"],
+    "app/seq/pattern.h": ["lane_is_hit", "meter_of", "md_len_set"],
+    "app/ui/lights.c": ["leds"],
+    "app/ui/mod.c": ["mod_retarget_step"],
+    "app/ui/saves.c": ["act_remove_note"],
+    "app/ui/say.c": ["mark_dirty_at"],
+    "app/ui/sound.c": ["tap_reset"],
+    "app/ui/speak.c": ["sp_page"],
+    "app/ui/stages.c": ["do_undo"],
+    "app/ui/steps.c": ["tc_index"],
+    "base/bsp/chip/ota.c": ["ota_wr32", "ota_boot_valid"],
+    "base/bsp/chip/usb_host_desc.h": ["uh_parse_midi"],
+    "base/bt/ble/ble_scan.c": ["ble_ad_parse"],
+    "base/bt/br/bt_acl.c": ["ba_in"],
+    "base/bt/br/bt_afh.c": ["bt_afh_classify"],
+    "base/bt/br/bt_avrcp.c": ["bavr_in"],
+    "base/bt/br/bt_inq.c": ["bti_clk_end"],
+    "base/bt/br/bt_inq_con.c": ["bti_print_rx"],
+    "base/bt/br/bt_page.c": ["bp_sec_tick"],
+    "base/bt/br/bt_ssp.c": ["btp_iocap_spec"],
+    "base/device/announce.c": ["ann_tick"],
+    "base/device/backup.c": ["bu_wr32"],
+    "base/device/bta_retry.h": ["bta_retry_stop", "bta_retry_start"],
+    "base/device/main_fm1.c": ["boot_mark"],
+    "base/device/plat_fm1.c": ["led_pos_init"],
+    "base/device/radio.c": ["radio_boot_note"],
+    "base/device/storage.c": ["st_pooled", "st_load"],
+}
+ONE_COPY = re.compile(r"^dsp/h1/(?!h1\.c$)")   # (the h1 instruments' cold functions all stay apart: each has the same
+                                              # math, which the linker keeps once while it is a function)
 # the two FX slots' and the master's per-sample code, closed under calls (~18 KB; the 24 KB RAMTEXT region holds
 # .ram_text's ~3 KB and the second core's loop besides)
 # the master's per-sample code (in RAM since 2026-10-18; the effects joined it then and left it 2026-10-23: they run on the
@@ -199,7 +267,7 @@ RAM_SETS["dsp/synth.c"] = (RAM_SETS["dsp/synth.c"][0] + ["eng_run", "voice_rende
 # that buys nothing measurable goes. The flash's synth_render_trk is that call, both builds; the host's range form,
 # synth_render_on, is the host's alone)
 RAM_SETS["dsp/drumline.c"] = ([], [])        # (drumline_render in the flash since 2026-11-03: Bluetooth's room)
-RAM_FAR = {"dsp/synth.c": ["tail_render", "voice_chunk", "voice_steal", "scope_take", "tap_bus", "bus_out_any", "meng_note", "meng_run",
+RAM_FAR = {"dsp/synth.c": ["tail_render", "voice_steal", "scope_take", "tap_bus", "bus_out_any", "meng_note", "meng_run",
                               "bus_took", "bus_ranges",  # (the settled post's scope feed, and its ranges in a fault)
                               "was_take", "was_diff",   # (the scope's and the tap's snapshot of a group's pair: only
                                                         # while they read, data-centric render Task 16)
@@ -231,7 +299,7 @@ RAM_FAR["dsp/hybrid.c"] = ["hyb_tune", "hyb_setup", "hyb_tail_begin", "hyb_restr
 # takes RAM only for a point of load a KB on its heaviest preset. KNOT's 2,844 B: pure 73 -> 70 %,
 # kept; TIDE's 7,120 B bought aurora 81.5 -> 79 %, under half a point a KB, so it renders from the flash
 RAM_SETS["dsp/h1/knot.c"] = (["knot_render"], [])
-# KOI's render (the RAM rule, 0.5 points a KB, 2026-12-04): sixteen voices of koi rain, its heaviest, 92.9 -> 90.2 %
+# KOI's render: sixteen voices of koi rain, its heaviest, 92.9 -> 90.2 %
 # (aud all, unit 1, 2026-12-09) for 3,916 B: 0.68 points a KB, kept. Its block() and note() stay in the flash.
 RAM_SETS["dsp/h1/koi.c"] = (["koi_render"], [])
 # the master tape's per-sample path (rainy_sunday's master: Slot("tape", 45, 64, mix=60), core 1's master share ~6.6 points
@@ -243,7 +311,7 @@ RAM_SETS["dsp/h1/koi.c"] = (["koi_render"], [])
 RAM_SETS["dsp/efx.c"] = (["wow_run", "slot_dry", "slot_hold_mix"], [])
 # (the chorus, 2026-12-12, unit 1, a 165 s song under a master chorus at mix 26: its master's settled loop and the pool's rest mix in the RAM code --
 # cho_rest and slot_wet_mix, 596 B -- bought 0.15 points of the mean over the same code in the flash (72.35 against
-# 72.50 %, after the modulation went a piece at a time), 0.25 a KB: under the RAM rule's 0.5, so both run from the flash.
+# 72.50 %, after the modulation went a piece at a time), 0.25 a KB: under the RAM rule (docs/performance.md), so both run from the flash.
 # The whole first loop, 2,132 B, had bought 0.80: 0.38 a KB)
 RAM_SETS["dsp/synth.c"] = (RAM_SETS["dsp/synth.c"][0] + ["char_tape_whole"], RAM_SETS["dsp/synth.c"][1])
 # lush's still tank and its half-band pair (lush, lush S and shimmer, on inserts and sends): Halation whole on the FM-1, two pairs of
@@ -260,8 +328,12 @@ RAM_UNITS = list(RAM_SETS)
 # RAM_FAR's; what is in neither list is inlined into them, so a new cold helper of theirs goes in the second list).
 # A poly note's start (synth_note_on, find_voice, voice_take, voice_begin) is the one part that is not every block's: it
 # is in the slowest block's, a chord's start, where its lines are cold. Mono, carry, steals and prices stay in the flash.
-# (On a unit, 1,176 B: 0.3 to 0.5 points off the windows' slowest blocks, under the rule's 0.5 a KB; kept while the SRAM
-# has the room, the first to go back when it does not.)
+# (On a unit, 1,176 B: 0.3 to 0.5 points off the windows' slowest blocks, for a KB and more; kept.)
+# A voice's chunk (voice_chunk, eng_chunk: every sounding voice, each 64 samples; LOOM 46fbb9af) is 864 B of SRAM. Two songs
+# whole on a unit, over Bluetooth, the mean against the same code in the flash: Halation 55.63 -> 55.54 %, Long Exposure
+# 52.32 -> 51.87 %, so about 0.3 points a KB, at the rule and within what two runs of one build differ by. With the chunk of
+# a voice its track's LFO or a glide moves as well (chunk_lone, chunk_pitch, tape_wow; 2,528 B in all) 55.71 and 51.48 %:
+# half the rule over the two, so those stay in the flash.
 # Two things to know when one is added: a call through the constant SINK becomes a direct one after this pass and
 # does not reach (la_event, out of la_play, is there for that), and tools/stack_depth.py finds a far call's target by
 # its name, so a helper must not share its name with a static of another file.
@@ -278,9 +350,12 @@ RAM_MORE = {
     "dsp/synth.c": (["synth_order", "synth_idle", "fresh_fold", "trk_key", "synth_slot",
          "synth_voices_used", "synth_stretch_end", "synth_held", "synth_perf", "synth_tempo", "synth_glfo_now", "ins1_tails",
          "synth_prepare", "glfo_prepare", "h1_clocks", "synth_kit_set", "kk_move", "synth_kit_hears", "synth_voice_cost",
-         "synth_note_on", "find_voice", "voice_take", "voice_begin"],
-        ["find_taken", "tail_sweep", "tail_end", "tail_quiet", "tail_render", "glfo_run", "h1_inst_check", "h1_track_clock", "hyb_tab_fill", "kit_tell", "lfo_restart", "h1_stroke", "mod_publish",
-         "note_carried", "note_mono", "pulse_cost_of", "pulse_over", "scope_note", "sy_coef", "track_ins", "track_voice", "track_mod",
+         "synth_note_on", "find_voice", "voice_take", "voice_begin",
+         "voice_chunk", "eng_chunk"],
+        ["chunk_lone", "chunk_pitch", "tape_wow", "chunk_moving", "chunk_lfo", "chunk_plan", "lfo_fade", "res_step",
+         "fr_chunk", "pm_chunk", "lf_chunk", "pulse_chunk", "vx_chunk",
+         "find_taken", "tail_sweep", "tail_end", "tail_quiet", "tail_render", "glfo_run", "h1_inst_check", "h1_track_clock", "hyb_tab_fill", "kit_tell", "lfo_restart", "h1_stroke", "mod_publish",
+         "note_carried", "note_mono", "scope_note", "sy_coef", "track_ins", "track_voice", "track_mod",
          "track_lfo", "voice_request"]),
     "dsp/fx.c": (["fx_set_keep", "fx_filter", "fx_delay_page", "fx_tempo", "fx_process_lag", "master_pump_db",
          "master_clip_depth", "master_group_on"],
@@ -288,8 +363,8 @@ RAM_MORE = {
     "dsp/efx.c": (["render_pieces", "efx_send_end", "efx_send_piece", "efx_slot_need", "efx_need", "efx_place",
          "efx_slot_lags", "efx_slot_run_in", "efx_slot_run_master", "efx_slot_rings",
          "efx_song_set", "efx_tempo", "efx_hears", "efx_slot_ef", "efx_slot_run_ef", "slot_pre"],
-        ["delay_turn", "dl_bytes", "efx_ins_rings", "efx_send_begin", "efx_slot_alloc", "fx_rv_ring", "pieces_mix",
-         "render_head", "slot_resume", "slot_run", "slot_smear_room", "slot_starts", "slot_wet_mix"]),
+        ["delay_turn", "dl_bytes", "efx_ins_rings", "efx_send_begin", "slot_claim", "fx_rv_ring", "pieces_mix",
+         "render_head", "slot_resume", "slot_run", "slot_lines", "slot_starts", "slot_wet_mix"]),
     "dsp/drumline.c": (["drumline_shareable", "drumline_amute"], []),
     "seq/seq.c": (["seq_song_inc", "seq_song_six", "seq_tempo", "seq_is_perc", "resync_all", "pat_sig_of",
          "brain_follow_par", "clk_realign", "seq_until_event", "players_follow_par", "seq_advance", "locks_tick", "lane_gone"],
@@ -373,11 +448,11 @@ def ir_bodies(ir):
     return funcs, glob
 
 
-def reachable(funcs, glob):
-    """everything the interrupt roots name, transitively (functions and globals)"""
+def reachable(funcs, glob, roots=None):
+    """everything the roots (the interrupts', or these) name, transitively (functions and globals)"""
     refs = {n: set(re.findall(r"@\"?([\w.]+)", b)) for n, (_, b) in funcs.items()}
     refs.update({n: set(re.findall(r"@\"?([\w.]+)", v)) for n, v in glob.items()})
-    todo = [n for n in funcs if ROOTS.match(n)]
+    todo = [n for n in funcs if ROOTS.match(n)] if roots is None else list(roots)
     seen = set(todo)
     while todo:
         for r in refs.get(todo.pop(), ()):
@@ -385,6 +460,23 @@ def reachable(funcs, glob):
                 seen.add(r)
                 todo.append(r)
     return seen
+
+
+def apart_names(funcs, glob, hot):
+    """NOINLINE's functions of the unity build. A file with nothing in this build (backup.c without the backup) is
+    passed over: none of its functions is in the IR. Any other name must be there, and be the main loop's alone"""
+    ram = reachable(funcs, glob, [n for n, (h, _) in funcs.items() if " section " in h])
+    out = set()
+    for rel in NOINLINE.keys() - COLD.keys():
+        names = set(NOINLINE[rel])
+        if not names & set(funcs) and not set(definitions((SRC / rel).read_text())) & set(funcs):
+            continue
+        if gone := names - set(funcs):
+            raise SystemExit(f"size_fns: NOINLINE: {rel} defines no {sorted(gone)}")
+        if fast := names & (hot | ram):
+            raise SystemExit(f"size_fns: NOINLINE: {rel}: an interrupt or RAM code reaches {sorted(fast)}")
+        out |= names
+    return out
 
 
 def cold_helpers(funcs, glob, cold):
@@ -530,14 +622,14 @@ def ram_helpers(ir, names, more, stay):
     return re.sub(r"^(define [^\n]*\{)\n(.*?)^\}", each, ir, flags=re.M | re.S)
 
 
-def ram_place(ir, names, inl, groups, made, kept, stay=(), cold=(), near=()):
+def ram_place(ir, names, inl, groups, marked, stay=(), cold=(), near=()):
     """the named definitions into section .ram_dsp; the inl ones, and whatever else this file defines that
     the placed ones call, always inlined (a group of their own), so the placed code calls only itself. stay: what they
     call that keeps its place in the flash; those calls, and any other across the line, go through a pointer.
     A helper the flash calls too, only from COLD functions (cold), is cloned for the RAM (@"fn.ram", always inlined)
     and the flash keeps its own copy as it was (upstream LOOM adc13b32): its cold callers call it, not a copy each.
     One a hot flash function calls stays always inlined everywhere, as before. near: other units' RAM code, called
-    directly"""
+    directly. marked: main()'s new attribute groups, each by the old one it comes from"""
     extra = {}
     funcs = ir_bodies(ir)[0]
     todo = [n for n in names if n in funcs]
@@ -584,7 +676,7 @@ def ram_place(ir, names, inl, groups, made, kept, stay=(), cold=(), near=()):
         if n in inl or n.endswith(".ram") and n[:-4] in shared:
             g = re.search(r" #(\d+) ", line).group(1)
             if g not in extra:
-                extra[g] = 1 + max([int(x) for x in groups] + list(made.values()) + list(kept.values()) +
+                extra[g] = 1 + max([int(x) for x in groups] + [n for d in marked for n in d.values()] +
                                    list(extra.values()))
             line = line.replace(f" #{g} ", f" #{extra[g]} ", 1)
         if n in names and " section " not in line:
@@ -593,7 +685,7 @@ def ram_place(ir, names, inl, groups, made, kept, stay=(), cold=(), near=()):
         return line
     ir = re.sub(r"^define [^\n]* #\d+ [^\n]*\{$", place, ir, flags=re.M)
     # (a cold or a kept helper's new group: its attributes come later; its old ones)
-    back = {str(v): k for d in (made, kept) for k, v in d.items()}
+    back = {str(v): k for d in marked for k, v in d.items()}
     for g, new in extra.items():
         src = groups[back.get(g, g)]
         src = " ".join(a for a in src.split() if a not in ("noinline", "minsize", "optnone", "inlinehint", "nooutline"))
@@ -627,15 +719,29 @@ def main(src, dst, unit=None):
     # each picked definition gets its own attribute group: the old one plus minsize
     groups = dict(re.findall(r"^attributes #(\d+) = \{ (.*) \}$", ir, re.M))
     nxt = max(map(int, groups)) + 1 if groups else 0
-    made, kept = {}, {}
+    made, kept, apart = {}, {}, {}
+    alone = set()
+    if unit:                          # what the unit's other code calls, or other units: functions of their own. The rest
+        far = {*RAM_FAR.get(unit, ()), *MORE_UNITS.get(unit, ([], []))[1]}   # of COLD goes into its cold callers
+        fast = set(funcs) - pick | set(ram_names(unit)) | far
+        called = {r for n in fast & set(funcs) for r in re.findall(r"@\"?([\w.]+)", funcs[n][1])}
+        called |= {r for v in glob.values() for r in re.findall(r"@\"?([\w.]+)", v)}
+        alone = {n for n in pick if n in called or n in fast or " internal " not in funcs[n][0] or
+                 ONE_COPY.match(unit)}
+        alone |= set(NOINLINE.get(unit, ()))
+        if gone := alone - pick:
+            raise SystemExit(f"size_fns: NOINLINE: {unit} builds no {sorted(gone)} for size")
+    else:
+        alone = apart_names(funcs, glob, hot)
 
     def mark(m):
         nonlocal nxt
         n = IR_DEF.match(m.group(0)).group(1)
         g = m.group(1)                # (not picked: kept as it was, nooutline -- in an o2 unit its hot code)
-        if not unit and n not in pick and n not in hot and " section " not in m.group(0) and not KEEP_WHOLE.match(n):
+        if (not unit and n not in pick | alone and n not in hot and " section " not in m.group(0) and
+                not KEEP_WHOLE.match(n)):
             return m.group(0)         # (the unity build's main-loop code outside SIZE_FILES: -Oz, outlined as it is)
-        table = made if n in pick else kept
+        table = apart if n in alone else made if n in pick else kept
         if g not in table:
             table[g] = nxt
             nxt += 1
@@ -650,7 +756,7 @@ def main(src, dst, unit=None):
             raise SystemExit(f"size_fns: {key} defines no {sorted(gone)}")
         ir = ram_helpers(ir, ram_names(key), more, {*far, *RAM_FAR.get(key, ())})
     if unit in RAM_SETS or more:
-        ir = ram_place(ir, ram_names(key), RAM_SETS.get(key, ([], []))[1], groups, made, kept,
+        ir = ram_place(ir, ram_names(key), RAM_SETS.get(key, ([], []))[1], groups, (made, apart, kept),
                        [*RAM_FAR.get(key, ()), *(far if more else ())], pick, other if MORE_UNITS else ())
     if unit:                          # a call from this unit's flash into another unit's RAM code (synth.c's hy_run
         mine = set(ram_names(unit))   # into hybrid.c's): a pointer
@@ -661,9 +767,9 @@ def main(src, dst, unit=None):
         ir = far_calls(ir, lambda a, b: b in ram and a not in here, "farx" if more else "far")
     if unit:
         ir = share_math(ir, pick)
-    for g, new in made.items():
+    for g, new in [*made.items(), *apart.items()]:
         a = groups[g] if "optsize" in groups[g].split() else "optsize " + groups[g]
-        if unit and "noinline" not in a.split() and "alwaysinline" not in a.split():
+        if new in apart.values() and "noinline" not in a.split() and "alwaysinline" not in a.split():
             a = "noinline " + a           # (inlined, a cold function would take its hot caller's code with it; an
                                           # always_inline one is a single instruction's wrapper: the BSP's fm1_fpu.h)
         ir += f"\nattributes #{new} = {{ minsize {a} }}\n"

@@ -532,7 +532,7 @@ tap PLAY
 turn K1 -6
 wait 40
 expect epar1.99 76
-# HOME's list: the slot open marked "(OPEN)", and SAVE TO starting on it
+# HOME's list: the slot open marked "open, ", and SAVE TO starting on it
 projsave 3 three
 forget
 tap EDIT

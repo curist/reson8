@@ -219,18 +219,18 @@ static int smp_frame(const uint8_t *p, uint32_t n)
     }
     case SB_SOUND: {
         uint32_t t = na ? a[0] : 0u, k = na > 2u ? (uint32_t)a[1] | (uint32_t)a[2] << 7 : 0x3FFFu;
+        char nm[PRESET_NAME];
         rp_byte(t);
         rp_num((uint32_t)NPRESETS, 2);
-        if (t >= NTRK || k >= (uint32_t)NPRESETS || !preset_at((int)k)) {   /* (not in this build's set: as none) */
+        if (t >= NTRK || !load_preset((int)t, (int)k)) {   /* (not in this build's set: as none) */
             rp_byte(127);
             rp_byte(0);
             break;
         }
-        load_preset((int)t, preset_at((int)k));
         proj.trk_sel = (uint8_t)t;
         band_follow();                           /* (the track picked here, past track_select) */
-        rp_byte(preset_at((int)k)->par[TP_ENGINE]);
-        rp_text(preset_at((int)k)->name, NAME_LEN);
+        rp_byte((uint32_t)preset_eg((int)k));
+        rp_text(preset_text((int)k, nm), NAME_LEN);
         break;
     }
     case SB_AUD_BEGIN:

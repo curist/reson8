@@ -1,0 +1,85 @@
+# LOOP BAR (SEL on Steps, issue 135): the bar on screen over and over, OCT takes the loop with it, off: the whole pattern
+# where it would be; one bar: nothing to loop; not undone, not copied
+wait 300
+turn ALGO 1
+expect trk 2
+pat 2 1 64
+step 2 1 1 60 100
+step 2 1 17 62 100
+step 2 1 33 64 100
+step 2 1 49 65 100
+tap EDIT
+tap SEQ
+tap OCT+
+wait 50
+expect bar 2
+listen
+tap SEL
+row LOOP BAR
+shot loopbar_list
+tap SEL
+wait 50
+said LOOPING bar 2
+wait 2500
+shot loopbar_on
+expect loopf 17
+expect loope 32
+tap OCT+
+wait 50
+expect loopf 33
+expect loope 48
+listen
+tap SEL
+row LOOP BAR
+tap SEL
+wait 50
+said LOOP BAR off
+expect loopf 1
+expect loope 64
+
+# (ours) an undo leaves the loop as it is, and the loop is no edit of its own: the note comes and goes, bar 3 stays looped
+tap SEL
+row LOOP BAR
+tap SEL
+wait 50
+expect loopf 33
+tapkey w1
+wait 50
+expect note 2 1 34 60
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect note 2 1 34 0
+expect loopf 33
+# DELETE BAR: the bar after it takes its place, looped
+listen
+tap SEL
+row DELETE BAR
+tap SEL
+wait 50
+said DELETED bar 3
+expect plen2 48
+expect loopf 33
+expect loope 48
+# a loop is the pattern's: another bar shown on the way does not undo it, and a queued one waits for the bar line
+tap PLAY
+wait 300
+tap OCT-
+wait 50
+expect loopf 33
+wait 2100
+expect loopf 17
+expect loope 32
+tap PLAY
+wait 200
+# one bar: nothing to loop
+turn K2 -40
+wait 50
+expect plen2 8
+listen
+tap SEL
+row LOOP BAR
+tap SEL
+wait 50
+said ONE BAR

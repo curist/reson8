@@ -4,7 +4,7 @@
  * as there (felucca-bsp#4) */
 /* LOOM-8's drawing over fm1-base's canvas (base/device/gfx.c: cv_px, cv_begin, cv_rect, cv_blit, the palette):
  * its own fonts in a compact format (each glyph its ink box only, XS/S/B stored decoded for drawing without a Huffman
- * walk, the big faces run-length coded: tools/gen_font.py, a third of fm1-base's), anti-aliased lines and dots, and
+ * walk, the big faces Huffman-coded: tools/gen_font.py, a third of fm1-base's), anti-aliased lines and dots, and
  * on the host the layout audit (GFX_AUDIT). Included first by app.c; from its end on, the app's FONT_*, cv_text,
  * text_w, draw_text_box, cv_begin and cv_line are these (the platform's own screens, compiled before the app, keep
  * fm1-base's). */
@@ -12,19 +12,18 @@ typedef struct {               /* proportional, see tools/gen_font.py */
     uint8_t h;
     uint8_t pad;               /* bitmap starts this many pixels left of the pen */
     uint8_t first, last;
-    uint8_t rle;               /* 1: the nibbles code runs of 0 and 15; 2: Huffman-coded alphas; 3: plain alphas decoded
-                                * (gen_font.py) */
     const uint8_t *adv;        /* advance per glyph */
-    const uint8_t (*box)[4];   /* ink box per glyph: x (from FONT_PAD left of the pen), y, w, h */
-    const uint16_t *off;       /* byte offset of each glyph's nibbles */
-    const uint8_t *data;       /* 0: M's and L's, whose glyph data is in the resource region (loom_big) */
+    const uint16_t *ink;       /* a face of plain alphas (XS, S, B): the ink box per glyph in 16 bits (loom_ink); 0: Huffman-
+                                * coded alphas (M, L) */
+    const uint8_t (*box)[4];   /* M's and L's: ink box per glyph: x (from FONT_PAD left of the pen), y, w, h */
+    const uint16_t *off;       /* byte offset of each glyph's alphas; with ink, of every 8th's */
+    const uint8_t *data;       /* B, M and L are whole in the resource region: these five are 0 until loom_bigface finds it */
 } loom_font_t;
 #include "loom_font.h"
-/* the big faces' (M's and L's) glyph data in the resource region (instruments.c instr_bigface; upstream LOOM 4dbbc8f1's
- * LFL1), 0 while the region lacks it: then FONT_M and FONT_L are the bold face, smaller in the same places, so nothing
- * draws with LFONT_M or LFONT_L but through those. loom_bigface (app.c res_load) sets them at the splash and whenever
- * the screen starts again (a resource write runs app_ui_init) */
-static const uint8_t *loom_big;
+/* B, M and L are in the resource region (instruments.c instr_bigface; upstream LOOM 4dbbc8f1's LFL1). While it lacks them
+ * FONT_B, FONT_M and FONT_L are S, no wider in the same places, so nothing measures or draws with LFONT_B, LFONT_M or
+ * LFONT_L but through those. loom_bigface (app.c res_load) sets them at the splash and whenever the screen starts again
+ * (a resource write runs app_ui_init) */
 
 /* (local fork, rated-320) a canvas taller than the strip (app.h APP_CANVAS_PX: 40
  * rows, the pool's rest is RAM code) is drawn in bands. Inside gfx_bands every canvas taller than the strip is, in
@@ -69,8 +68,6 @@ static void ga_text(const char *s, int32_t x0, int32_t y0, int32_t x1, int32_t y
         return;                                      /* no ink (spaces); a banded canvas: its first pass audits it */
     if (clipped)
         ga_report("CLIPPED", s, "", x0, y0);
-    else if (cv_w == 240u && (x0 < 2 || x1 > 237))   /* a full-width band: ink right at the glass's edge */
-        ga_report("AT THE SCREEN EDGE", s, "", x0, y0);
     for (i = 0; i < ga_ntxt; i++) {
         ga_box_t *o = &ga_txt[i];
         if (x0 <= o->x1 && o->x0 <= x1 && y0 <= o->y1 && o->y0 <= y1) {
@@ -260,7 +257,25 @@ static uint32_t loom_glyph(const loom_font_t *f, uint32_t ch)
     return ch - f->first;
 }
 
-/* the next alpha of a Huffman-coded glyph (rle 2, gen_font.py huff_face): t the code for the alpha before (the counts of
+/* a glyph of a plain face: its ink box (gen_font.py ink_word) into bx, and its alphas' offset (every 8th's is stored; from
+ * there on each glyph takes its box's pixels, two to a byte) */
+static uint32_t loom_ink(const loom_font_t *f, uint32_t gi, uint8_t *bx)
+{
+    uint32_t at = f->off[gi >> 3], b;
+    for (uint32_t k = gi & ~7u;; k++) {
+        b = f->ink[k];
+        bx[2] = b >> 6 & 15u;
+        bx[3] = (uint8_t)(b >> 10);
+        if (k == gi)
+            break;
+        at += (bx[2] * bx[3] + 1u) >> 1;
+    }
+    bx[0] = b & 3u;
+    bx[1] = b >> 2 & 15u;
+    return at;
+}
+
+/* the next alpha of a Huffman-coded glyph (gen_font.py huff_face): t the code for the alpha before (the counts of
  * each length 1..12, then the alphas in code order), d the face's data, *bit the next bit's index */
 static uint32_t loom_alpha(const uint8_t *t, const uint8_t *d, uint32_t *bit)
 {
@@ -278,8 +293,8 @@ static uint32_t loom_alpha(const uint8_t *t, const uint8_t *d, uint32_t *bit)
     return 0;
 }
 
-/* (RESON-8) the small faces (XS, S and B: the lists' and most labels') are stored decoded in flash (rle 3,
- * tools/gen_font.py): each glyph's alphas row by row, two to a byte, from its own byte. Drawn from flash, every pixel
+/* (RESON-8) the small faces (XS, S and B: the lists' and most labels') are stored decoded in flash
+ * (tools/gen_font.py): each glyph's alphas row by row, two to a byte, from its own byte. Drawn from flash, every pixel
  * of a Huffman-coded glyph was a walk down the code (loom_alpha, up to 12 steps a pixel, every time it is drawn): the
  * drawing's largest cost, and while a song plays the screen has about a tenth of core 0 (the
  * drawing made cheap). The generator writes the same alphas, so the pixels are as before, and no RAM copy is needed.
@@ -291,7 +306,7 @@ static uint32_t loom_alpha(const uint8_t *t, const uint8_t *d, uint32_t *bit)
 /* text in colour c, each pixel's coverage blended over what is already on the canvas (an
  * anti-aliased face on a coloured box gets no dark fringe); returns the end x */
 static int32_t loom_track;                           /* letters this much closer (a label a few pixels too wide: 1) */
-static int32_t loom_text(int32_t x, int32_t y, const loom_font_t *f, const char *s, uint16_t c)
+static int32_t loom_text_s(int32_t x, int32_t y, const loom_font_t *f, const char *s, uint16_t c)
 {
     uint32_t r = c >> 11, g = (c >> 5) & 63u, b = c & 31u, mbg = 1u << 16, mset = 0;   /* (mbg: no background yet, past any pixel) */
     const uint16_t ink = swap16(c);
@@ -300,23 +315,21 @@ static int32_t loom_text(int32_t x, int32_t y, const loom_font_t *f, const char 
     const char *s0 = s;
     int32_t ix0 = 1 << 20, iy0 = 1 << 20, ix1 = -(1 << 20), iy1 = -(1 << 20), clip = 0, shown = 0;
 #endif
-    const uint8_t *fdata = f->data;
-    if (!fdata) {
-        if (!loom_big) {                             /* (without the region FONT_M and FONT_L are never these) */
+    const uint8_t *const fdata = f->data;
+    if (!fdata) {                                    /* (without the region FONT_B, FONT_M and FONT_L are never these) */
 #ifdef GFX_AUDIT
-            ga_report("NO GLYPHS FOR", s, "", x, y + cv_oy);
+        ga_report("NO GLYPHS FOR", s, "", x, y + cv_oy);
 #endif
-            return x;
-        }
-        fdata = loom_big + (f == &LFONT_M ? LFONT_M_AT : LFONT_L_AT);
+        return x;
     }
     for (; *s; s++) {
-        uint32_t gi = loom_glyph(f, (uint8_t)*s), gx, gy, w, bh, nib = 0, run = 0, a = 0, k = 0;
-        const uint8_t *gd = fdata + f->off[gi], *bx = f->box[gi], *gc = f->rle == 3u ? gd : 0;
+        uint32_t gi = loom_glyph(f, (uint8_t)*s), gx, gy, w, bh, nib, a = 0, k = 0;
+        uint8_t ib[4];
+        const uint8_t *bx = f->ink ? ib : f->box[gi], *gc = f->ink ? fdata + loom_ink(f, gi, ib) : 0;
         int32_t x0 = x + cv_ox - f->pad + bx[0], y0 = y + bx[1] + cv_oy;
         w = bx[2];
         bh = bx[3];
-        if (gc) {                                    /* decoded (rle 3): clipped once, its pixels read in place */
+        if (gc) {                                    /* plain: clipped once, its pixels read in place */
             int32_t gx0 = x0 < 0 ? -x0 : 0, gx1 = x0 + (int32_t)w > (int32_t)cv_w ? (int32_t)cv_w - x0 : (int32_t)w;
             int32_t gy0 = y0 < cv_y0 ? cv_y0 - y0 : 0, gy1 = y0 + (int32_t)bh > cv_y1 ? cv_y1 - y0 : (int32_t)bh;
 #ifdef GFX_AUDIT
@@ -374,24 +387,11 @@ static int32_t loom_text(int32_t x, int32_t y, const loom_font_t *f, const char 
                                                       * code starts at its own) */
         }
 #endif
+        nib = (uint32_t)f->off[gi] * 8u;             /* (Huffman: the code for the alpha before; bits from the glyph's) */
         for (gy = 0; gy < bh; gy++)
             for (gx = 0; gx < w; gx++) {
                 int32_t px = x0 + (int32_t)gx, py = y0 + (int32_t)gy;
-                if (f->rle == 2u) {           /* (Huffman: the code for the alpha before; bits from the glyph's) */
-                    if (!gx && !gy)
-                        nib = (uint32_t)f->off[gi] * 8u, a = 0;
-                    a = loom_alpha(fdata + 28u * (a == 0 ? 0u : a == 15u ? 1u : 2u), fdata, &nib);
-                    run = 1;
-                } else if (!run) {                   /* the next nibble: a pixel, or a run of them */
-                    a = (nib & 1u) ? gd[nib >> 1] & 15u : gd[nib >> 1] >> 4;
-                    nib++;
-                    run = 1;
-                    if (f->rle && (a == 0 || a == 15u)) {
-                        run += (nib & 1u) ? gd[nib >> 1] & 15u : gd[nib >> 1] >> 4;
-                        nib++;
-                    }
-                }
-                run--;
+                a = loom_alpha(fdata + 28u * (a == 0 ? 0u : a == 15u ? 1u : 2u), fdata, &nib);
 #ifdef GFX_AUDIT
                 if (a >= 4u) {                       /* ink that shows (the faintest edge pixels aside) */
                     if (px < ix0) ix0 = px;
@@ -424,13 +424,24 @@ static int32_t loom_text(int32_t x, int32_t y, const loom_font_t *f, const char 
 #endif
     return x;
 }
+/* the same of a text packed or plain (a crash's screen, on the interrupt's stack, calls the one above) */
+static __attribute__((noinline)) int32_t loom_text(int32_t x, int32_t y, const loom_font_t *f, text_in t, uint16_t c)
+{
+    char u[TXT_MAX];
+    return loom_text_s(x, y, f, txt(t, u), c);
+}
 
-static int32_t loom_text_w(const loom_font_t *f, const char *s)
+static int32_t loom_text_w_s(const loom_font_t *f, const char *s)
 {
     int32_t w = 0;
     for (; *s; s++)
         w += f->adv[loom_glyph(f, (uint8_t)*s)] - (s[1] ? loom_track : 0);
     return w;
+}
+static __attribute__((noinline)) int32_t loom_text_w(const loom_font_t *f, text_in t)
+{
+    char u[TXT_MAX];
+    return loom_text_w_s(f, txt(t, u));
 }
 
 static void loom_blit(uint32_t x, uint32_t y)        /* fm1-base's cv_blit; a banded canvas: this pass's rows */
@@ -510,34 +521,41 @@ static void gfx_bands(void (*draw)(void), uint32_t *sig, uint32_t n, int rg)
 /* one-shot: text in a box, cleared to black, blitted */
 static void loom_text_box(uint32_t x, uint32_t y, uint32_t w, const loom_font_t *f, const char *s, uint16_t c, int align)
 {
-    int32_t tw = loom_text_w(f, s), tx = 0;
+    int32_t tw = loom_text_w_s(f, s), tx = 0;
     loom_begin(w, f->h, C_BLACK);
     if (align == 1)
         tx = ((int32_t)w - tw) / 2;
     else if (align == 2)
         tx = (int32_t)w - tw;
-    loom_text(tx, 0, f, s, c);
+    loom_text_s(tx, 0, f, s, c);
     cv_blit(x, y);
     lcd_sync();
 }
 
-/* fm1-base's own screens in LOOM-8's faces (base/device/sys_text.c, APP_SYS_TEXT): the body, a heading, the big
- * one (the panel's screens: the heading's face, as before) */
-static const loom_font_t *const SYS_FACE[3] = {&LFONT_S, &LFONT_B, &LFONT_B};
-static int32_t app_sys_h(int face) { return SYS_FACE[face]->h; }
-static int32_t app_sys_w(int face, const char *s) { return loom_text_w(SYS_FACE[face], s); }
-static void app_sys_text(int32_t x, int32_t y, int face, const char *s, uint16_t c) { loom_text(x, y, SYS_FACE[face], s, c); }
-
 /* large type (upstream's Setup > SEL > LARGE TYPE): gone from this fork (rated-320, 2026-11-03: its three faces' 15.8 KB of
  * the image went to engines since removed). loom_type keeps the regular faces whatever it is asked; the layouts that ask
  * for large type are never chosen (pages/state.c large_type) */
-static const loom_font_t *const lt_f[3] = {&LFONT_XS, &LFONT_S, &LFONT_B}, *lt_big[2] = {&LFONT_B, &LFONT_B};
-static void loom_bigface(const uint8_t *d)          /* M's and L's glyphs (the region's), or 0: the bold face draws for both */
+static const loom_font_t *lt_f[5] = {&LFONT_XS, &LFONT_S, &LFONT_S, &LFONT_S, &LFONT_S};
+static void loom_bigface(const uint8_t *d)          /* the region's B, M and L, or 0: S draws for all three */
 {
-    loom_big = d;
-    lt_big[0] = d ? &LFONT_M : &LFONT_B;
-    lt_big[1] = d ? &LFONT_L : &LFONT_B;
+    for (uint32_t i = 0; i < 3u; i++) {
+        loom_font_t *f = LFONT_BIG[i].f;
+        lt_f[2u + i] = d ? f : &LFONT_S;
+        f->data = d ? d + LFONT_BIG[i].data : 0;     /* (0: the audit reports a text drawn with it) */
+        if (!d)
+            continue;
+        f->adv = d + LFONT_BIG[i].adv;
+        f->ink = LFONT_BIG[i].plain ? (const uint16_t *)(const void *)(d + LFONT_BIG[i].boxes) : 0;
+        f->box = (const uint8_t (*)[4])(d + LFONT_BIG[i].boxes);   /* (M's and L's: loom_text asks ink first) */
+        f->off = (const uint16_t *)(const void *)(d + LFONT_BIG[i].off);
+    }
 }
+/* fm1-base's own screens in LOOM-8's faces (base/device/sys_text.c, APP_SYS_TEXT): S the body, FONT_B a heading and the
+ * big one (the panel's screens) */
+static const loom_font_t *app_sys_face(int face) { return lt_f[face ? 2 : 1]; }   /* (SYS_S is 0) */
+static int32_t app_sys_h(int face) { return app_sys_face(face)->h; }
+static int32_t app_sys_w(int face, const char *s) { return loom_text_w_s(app_sys_face(face), s); }
+static void app_sys_text(int32_t x, int32_t y, int face, const char *s, uint16_t c) { loom_text_s(x, y, app_sys_face(face), s, c); }
 static int loom_type(int large)                      /* -> large type on: never */
 {
     (void)large;
@@ -546,11 +564,11 @@ static int loom_type(int large)                      /* -> large type on: never 
 
 /* from here on, the app draws with these */
 #define felucca_font_t loom_font_t
-#define FONT_XS (*lt_f[0])
-#define FONT_S (*lt_f[1])
+#define FONT_XS LFONT_XS
+#define FONT_S LFONT_S
 #define FONT_B (*lt_f[2])
-#define FONT_M (*lt_big[0])
-#define FONT_L (*lt_big[1])
+#define FONT_M (*lt_f[3])
+#define FONT_L (*lt_f[4])
 #define FONT_HINT LFONT_XS                           /* (the hints: small in large type too) */
 #define cv_begin loom_begin
 #define cv_blit loom_blit

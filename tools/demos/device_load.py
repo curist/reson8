@@ -123,7 +123,7 @@ def release_all():
     time.sleep(0.2)
 
 
-GLO = ["Mix", "FX I", "FX II", "Master EQ", "Master FX", "Master filter", "Master out", "LFO", "Debug"]   # (app/pages/ GLP)
+GLO = ["Mix", "FX 1", "FX 2", "Master EQ", "Master FX", "Master Filter", "Master Out", "LFO", "Debug"]   # (app/pages/ GLP)
 
 
 def glo(page):
@@ -170,6 +170,8 @@ def usb_full():
     """for a recording: SETTINGS' USB AUDIO full (the USB audio at full level whatever MASTER is; the restored backup brings
     the FM-1's own setting back), so the speaker can stay at MASTER 0 (play_song) while the recording has the song"""
     s = settings("USB AUDIO")
+    if "USB AUDIO stereo" in s:              # (turning it drops USB for a second, this tool's MIDI with it)
+        raise SystemExit("device_load: USB AUDIO is at stereo: turn it to full level on the FM-1 first (SETTINGS)")
     if "USB AUDIO full" not in s:
         run("turn", "ALGO", 1, "wait", 300)
         s = where()
@@ -211,7 +213,7 @@ def is_song_page(screen):
 
 
 def load_slot(slot, name):
-    """HOME's SEL list: SELECT to the slot's own row ("PROJ <slot>", the open one "PROJ <slot> (OPEN)": SEL loads it
+    """HOME's SEL list: SELECT to the slot's own row ("PROJECT <slot>", "PROJ <slot>" before 2026-12-28; SEL loads the open one
     again), SEL; then (on Arrange) SELECT: the Song page. (A project is its slot; name is the song's, for the log;
     a tool-set project name would show on the Song tag)"""
     arrange()
@@ -224,13 +226,13 @@ def load_slot(slot, name):
     else:
         raise SystemExit(f"device_load: HOME's list did not open: {s!r}")
     for d in [1] * 32 + [-1] * 64:           # to the slot's row (the list reopens on the row it was left on and does
-        m = re.search(r"\bPROJ (\d)\b", s)  # not wrap: forward, then back; on a PROJ row, straight towards the slot)
+        m = re.search(r"\bPROJ(?:ECT)? (\d)\b", s)  # not wrap: forward, then back; on a project's row, straight towards the slot)
         if m and int(m.group(1)) == slot:
             break
         run("turn", "SELECT", (1 if int(m.group(1)) < slot else -1) if m else d, "wait", 200)
         s = where()
     else:
-        raise SystemExit(f"device_load: no row PROJ {slot} in HOME's list: {s!r}")
+        raise SystemExit(f"device_load: no row PROJECT {slot} in HOME's list: {s!r}")
     run("tap", "SEL", "wait", 700)
     answer_yes()                             # LOSE UNSAVED CHANGES?
     s = where()

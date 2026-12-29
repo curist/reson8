@@ -17,7 +17,7 @@ bad=0
 base() {
     cat <<'EOF'
 wait 300
-projnew
+bandnew keys
 wait 100
 load 0
 load 95

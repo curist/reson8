@@ -76,6 +76,6 @@ P('sq 50', 'lead', 'lofi', knobs={"chip": 0, "wave": 0, "duty": 3, "tone": 60},
 # release; the owner heard this triangle, without the octave, as close enough once the release was long, and lighter
 # than frames' triangle. Its bytes: the triangle at 8bit with the tone open, lp12 at 3.2 kHz (cut 88) and no key
 # tracking, of-chords' attack, decay and sustain, and release 104 (~1.9 s), whose curve holds the straight line's level
-# through its first 300 ms. The send is to FX II's reverb, as of-chords' room.
+# through its first 300 ms. The send is to FX 2's reverb, as of-chords' room.
 P('soft keys', 'keys', 'lofi', knobs={"chip": 2, "wave": 1, "duty": 3, "tone": 127},
   amp=(34, 81, 76, 104), filter=('lp12', 88, 0, 64, 0), fenv=(0, 60, 0, 40), sends=(0, 25), x=(0, 0, 0, 0))

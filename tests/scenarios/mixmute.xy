@@ -2,11 +2,11 @@
 # track's audio (its dry and its sends), SEL held + a tap leaves its sends alone (wet only), again: on; a kit's black
 # key held + white keys mutes its keys' audio one by one; HOME + a black key solos (the others muted at the mixer). Scene changes
 # leave them; they are the project's (kept over a save and a restart); Arrange's black keys are still the note mutes.
-# The sound: T2 alone, a held note into FX I: on, wet only (the return alone), muted (silent once FX I rings out)
+# The sound: T2 alone, a held note into FX 1: on, wet only (the return alone), muted (silent once FX 1 rings out)
 # (Large type is gone from this fork, pages/state.c large_type is 0: upstream's second run of this scenario in it is dropped.)
 # The engine side (a kit muted rings out its inserts, the wet loop, no click) is pinned by mixmute_test and engine_slot_test.
 wait 300
-projnew
+bandnew keys
 wait 100
 tap GLO
 expect page Mix
@@ -143,7 +143,7 @@ expect mix5 2
 expect mixk1 1
 expect amute 4
 expect awet 16
-# the sound: T2's held note into FX I (T1's kick and T3, T5 left as they are, silent here)
+# the sound: T2's held note into FX 1 (T1's kick and T3, T5 left as they are, silent here)
 tap GLO
 expect page Mix
 press SEL
@@ -172,7 +172,7 @@ wait 400
 expect awet 2
 expect peak_db_max -46
 expect peak_db_min -80
-# a tap on it: on again (from wet only, as from muted); another: muted, its sends too, FX I rings out to silence
+# a tap on it: on again (from wet only, as from muted); another: muted, its sends too, FX 1 rings out to silence
 tapkey b1
 wait 400
 expect mix2 0
@@ -222,7 +222,7 @@ tapkey b0
 wait 400
 expect mix1 0
 # undo: a mixer mute is performance, like a scene's: GLO + OCT- after one takes the note before it and leaves the mute
-projnew
+bandnew keys
 wait 40
 turn ALGO 1
 tap SEQ

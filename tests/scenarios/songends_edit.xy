@@ -1,0 +1,95 @@
+# (ours) how a slot ends goes with the slot: a slot duplicated, inserted before it, deleted, and each undone; the song's loop
+# off and on leaves it; CLEAR SONG and its undo; the cut in a change looped
+wait 300
+master 0
+bpm 120
+wait 50
+hits 1 1 1 x...x...x...x...
+scenedef 1 1 1 1 1 1 1 1 1 1
+scenedef 2 1 1 1 1 1 1 1 1 1
+song 1:4 2:4
+songcut 1 2
+riser 2 2 bar
+snap 1
+turn SELECT 1
+expect page Song
+wait 50
+tap SEL
+row DUPLICATE SLOT
+tap SEL
+wait 50
+expect songlen 3
+tap SEL
+expect rowval ENDING cut
+expect rowval LENGTH 2_beats
+tap HOME
+turn K1 -1
+wait 50
+tap SEL
+expect rowval ENDING cut
+expect rowval LENGTH 2_beats
+tap HOME
+turn K1 2
+wait 50
+tap SEL
+expect rowval ENDING riser
+expect rowval LENGTH 2_bars
+expect rowval RISER_TAIL 1_bar
+tap HOME
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+# a slot deleted takes its end along
+turn K1 -2
+wait 50
+tap SEL
+row DELETE SLOT
+tap SEL
+wait 50
+expect songlen 1
+tap SEL
+expect rowval ENDING riser
+expect rowval LENGTH 2_bars
+tap HOME
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+# an ENDING turned is undone
+tap SEL
+row ENDING
+turn ALGO -2
+expect rowval ENDING none
+tap HOME
+wait 50
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+songloop 0
+songloop 1
+expect snap 1
+# a change looped into slot 2: its bars before it end in the cut, each time round
+turn K1 1
+wait 50
+press SEQ
+tap PLAY
+release SEQ
+wait 100
+expect chloop 4
+bars 3.7
+expect songcut 1
+bars 0.5
+expect songcut 0
+expect songpos 2
+bars 5.5
+expect songcut 1
+bars 0.5
+expect songcut 0
+tap PLAY
+wait 50
+expect songcut 0

@@ -6,8 +6,8 @@ The sync programme's features, each doing a dub's job (so a listener hears a tun
 
   Master FX tape   the whole mix on worn tape, its wow moderate (amount 55, mix 70): the lo-fi of the record
   CLIP's drive     55, gluing the mix and rounding the peaks the echoes pile up
-  FX I             the dub delay: a dotted eighth with long repeats and a dark tone (the skank, the lead, the snare)
-  FX II            a plate reverb, dark, for the pad, the lead and the rim
+  FX 1             the dub delay: a dotted eighth with long repeats and a dark tone (the skank, the lead, the snare)
+  FX 2            a plate reverb, dark, for the pad, the lead and the rim
   THROW track      perc echo on the snare in the fills, perc ring on the rim, melodic echo and ring on the skank
   Insert 2         rumble on the kit (a sub tail between the kicks), univibe on the skank, juno chorus on the keys
   low cut          the skank and the lead (and the pad), so their echoes come back without lows
@@ -37,7 +37,7 @@ song = Song("dusk_dub", "Dusk dub: a lo-fi dub at dusk, D minor", 84, project="d
             master=Master(eq=(68, 64, 56), clip=55, fx=Slot("tape", 55, 72, mix=70)),
             about=["A one-drop riddim, the e-bass leading, a clav skank on the offbeats, the reed's few lines over a "
                    "dotted-eighth delay.",
-                   "Master FX tape (wow, mix 70) and CLIP 55 on the whole mix; FX I the dub delay, FX II a plate; "
+                   "Master FX tape (wow, mix 70) and CLIP 55 on the whole mix; FX 1 the dub delay, FX 2 a plate; "
                    "the THROW track echoes the snare and the skank.",
                    "Rumble on the kit, univibe on the skank, juno on the keys; the low cut on the skank, the lead and "
                    "the pad (their echoes stay clean).",
@@ -47,8 +47,8 @@ song = Song("dusk_dub", "Dusk dub: a lo-fi dub at dusk, D minor", 84, project="d
                    "return (steppers), outro; the drop comes back after the return."])
 
 # ---- the tracks ---------------------------------------------------------------------------------------------------
-song.track(11, None, "FX I: the dub delay", fx=Slot("delay", 110, 70, 44, mix=96))      # 1/8D, ~16 echoes, dark
-song.track(12, None, "FX II: the plate", fx=Slot("plate", 84, 70, 40, mix=84))
+song.track(11, None, "FX 1: the dub delay", fx=Slot("delay", 110, 70, 44, mix=96))      # 1/8D, ~16 echoes, dark
+song.track(12, None, "FX 2: the plate", fx=Slot("plate", 84, 70, 40, mix=84))
 kit = song.track(1, None, "Velvet: a round kick, a rim, dusty hats", level=100,
                  params={"d2.send1": 70, "d2.send2": 36, "d8.send1": 52, "d8.send2": 40, "d3.send1": 12,
                          "d4.send1": 30},

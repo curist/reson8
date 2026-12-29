@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* The factory presets for tools/render_presets.sh: for each preset a script for build/app/host/reson8_host that
- * loads it onto track 2 of a new project (the default FX I delay and FX II reverb) and plays a short phrase: three notes, then a four-note chord held, then its
+ * loads it onto track 2 of a new project (the default FX 1 delay and FX 2 reverb) and plays a short phrase: three notes, then a four-note chord held, then its
  * tail; basses an octave down. And the same phrase through the voices alone (dsp/synth.c, dry, the
  * track's level at 100), its peak, RMS and loudest 100 ms in dBFS into OUTDIR/dry.txt: the levels to balance the presets
  * by, before the master's compressor and limiter even them out; the dry phrase itself (mono, 16 bit) into
@@ -32,7 +32,7 @@ static long frames, bad, nblk;
 static float dry_buf[DRY_MAX];                   /* the dry phrase, mono */
 static long dry_n;
 
-static int is_bass(int k) { return preset_role(&PRESETS[k]) == RL_BASS; }
+static int is_bass(int k) { return role_main(PRESETS[k].roles) == RL_BASS; }
 
 /* the role phrases (--roles): notes as key, start and length in ms (keys 0..26 = F3..G5; a bass sounds an octave
  * down by its own octave, TP_OCT) */
@@ -257,7 +257,7 @@ int main(int argc, char **argv)
                 fprintf(f, "param 2 %d %d\n", p, pr->par[p]);
         fprintf(f, "wait 100\nwav %s.wav\n", base);
         if (roles)
-            phrase(f, preset_role(pr));
+            phrase(f, role_main(pr->roles));
         else
             fprintf(f, "key 7 down\nwait 260\nkey 7 up\nwait 40\nkey 11 down\nwait 260\nkey 11 up\nwait 40\n"
                    "key 14 down\nwait 260\nkey 14 up\nwait 40\n"

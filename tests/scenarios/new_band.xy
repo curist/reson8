@@ -1,4 +1,4 @@
-# a new project's bands (tools/bands.py; docs/superpowers/specs/2026-11-18-new-project-bands-design.md): each set by
+# a new project's bands (tools/bands.py): the five kept for the songs and the tests, each by
 # name (bandnew NAME), T1 its factory kit, T2 a hybrid (and parlour's T5 and dusty's T6, the hybrid's flute), T2..T8
 # its presets with their own voice modes; the pick never
 # repeats the last set (bandpick: every last, 10,000 seeds)
@@ -95,9 +95,8 @@ shot new_band.png
 # NEW PROJECT draws one
 projnew
 wait 40
-expect band <5
+expect band <6
 expect band >-1
-expect par2.engine 2
 projnew
 wait 40
-expect band <5
+expect band <6

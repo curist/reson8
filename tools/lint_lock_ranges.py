@@ -3,8 +3,8 @@
 """A lock's value is ranged through lock_range (app/project.c), never off a tp_info_t's lo / hi, in app/.
 
 What failed, and when: 2026-12-04, a reviewer's finding. patterns_clamp (the store's load) held each lane to
-tp_info_par(param, par)->hi. tp_info_par reads an instrument's par: an aux track's (the conductor, the throws, FX I, FX II)
-TP_ENGINE is no engine number -- an effect track's is a catalog id -- so it ranged FX I's delay time by the hybrid's set list
+tp_info_par(param, par)->hi. tp_info_par reads an instrument's par: an aux track's (the conductor, the throws, FX 1, FX 2)
+TP_ENGINE is no engine number -- an effect track's is a catalog id -- so it ranged FX 1's delay time by the hybrid's set list
 and a load cut a lock of 120 to 5, where the panel's set_tp holds an aux knob to 0..127. The lock editor (lock_knob), the
 pattern paste (act_paste_pat) and the step paste (paste_steps) ranged their lanes the same way, and the host's lanefill too.
 The rule: a function that writes a lane's value (`.val[i] =` / `->val[i] =`) reads no `->lo` / `->hi` (a tp_info_t's range);

@@ -3,7 +3,7 @@
 # shuffle test, tests/host/shuffle_test.sh). Four kits, T1..T4, each a 32nd grid (scale h) nudged two ticks from the
 # next, so a block holds several stretches: after each but the last the second core runs the master and the encode
 # (mst_job's arg 1, c2_tail) and then looks for the next stretch's voices (c2_chain). Keys 1 and 3 of every kit send
-# into FX I's delay and FX II's hall, which both lag, so their returns join in the stretch's voices' job (ws_ret, on
+# into FX 1's delay and FX 2's hall, which both lag, so their returns join in the stretch's voices' job (ws_ret, on
 # whichever core runs it). Only kits sound and the stretches are mostly short (no kit shared): the first core renders
 # them in render_drums and reaches the queue's end with few looks, so at some seeds the second core is still at the
 # encode there. The window: it reads the slot, the first core looks at c2_chained (0) and clears the slot, the second

@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: MPL-2.0
 # Audition the factory presets: each one plays a short phrase (three notes, then a chord held) on
-# track 2 of a new project in the host simulator, through the default FX I delay and FX II reverb
+# track 2 of a new project in the host simulator, through the default FX 1 delay and FX 2 reverb
 # and the master, into OUT/NN-engine-name.wav; then their levels (peak, RMS, the loudest
 # 100 ms) into OUT/levels.txt and a page to listen through, OUT/index.html.
 # Silent: nothing is played. With --roles each preset plays as its role
@@ -65,7 +65,7 @@ echo "render_presets: this run's directory is $OUT"
 [ "${RENDER_HOST_BUILT:-0}" = 1 ] ||
     PYTHON="$PY" sh build.sh --host >build/preset-build.log 2>&1 || { cat build/preset-build.log; exit 1; }
 mkdir -p build/host
-$CC -O2 -std=c99 -DPLAT_HOST -Iapp/dsp -Iapp -Ibase/include -Ibuild/app/gen -Itests/host \
+$CC -O2 -std=c99 -DPLAT_HOST -DNAMES_PLAIN_C -Iapp/dsp -Iapp -Ibase/include -Ibuild/app/gen -Itests/host \
     -DRES_FIXTURE_FILE='"build/app/gen/instr_res.bin"' -DRES2_FIXTURE_FILE='"build/app/gen/instr_res2.bin"' \
     -o build/host/preset_scripts \
     tools/preset_scripts.c app/dsp/synth.c app/dsp/drumline.c $DSP_MODS app/instruments.c -lm

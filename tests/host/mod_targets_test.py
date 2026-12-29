@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
 """MOD's targets, walked (spec §7, S10): every kind a lane can take a knob of -- a synth track (T2, on each engine), a
-kit (T1), a MIDI track (T3), FX I with a delay, FX II with a plate, the master with a chorus -- and every parameter of it.
+kit (T1), a MIDI track (T3), FX 1 with a delay, FX 2 with a plate, the master with a chorus -- and every parameter of it.
 
 1. The rules (the host's `modtargets T`: mod_target_ok and the page mod_locate finds a target on): every exclusion of
    upstream's and of S9 / S10 is refused (a choice, a player's knob, the bend, knit's fine; a kit's sends and voice LFO;
    a MIDI track's knobs but its eight CCs; the master's effect, pump source and accent; COND, THROW and WEAVE whole), and
    every target taken is on a page mod_pages offers, so LEARN and the ADD LANE list agree -- but the SEL list's own rows
-   (LIST_ONLY: an effect's extras, Master out's list), which LEARN reaches from the list and no page's knob shows.
+   (LIST_ONLY: an effect's extras, Master Out's list), which LEARN reaches from the list and no page's knob shows.
 2. The destination: each target taken gets a lane of one step at its lo, then its hi, through the playing path (modlane,
    modval, a bar): it arrives where the engine keeps it -- liveT.P for a synth, eparT.P for a kit and an FX track, mlive
    for the master, a CC out for a MIDI track's eight.
@@ -59,7 +59,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import csrc  # noqa: E402
 PAGES = re.sub(r"\s", "", re.search(r"enum \{ (P_ARRANGE,.*?), NPAGES \}", csrc.unit(os.path.join(ROOT, "app/pages/pages.c")),
                                     re.S).group(1)).split(",")
-P_ENV2 = PAGES.index("P_ENV2")                        # (pages.c's enum: ENV's third page, a kit's Filter env)
+P_ENV2 = PAGES.index("P_ENV2")                        # (pages.c's enum: ENV's third page, a kit's Filter Env)
 MS_CTYPE, MS_PUMP_BY, MS_PUMP_ACC = 4, 12, 14         # (fx.h MS_*: the master's effect, pump source, accent)
 
 # the kinds: a setup each (a track, its sound, what sounds while a lane plays on it), the track the lane is on. A knob
@@ -115,8 +115,8 @@ LIST_ONLY = {
     ("fx2", T["TP_E4"]): "the plate's damp: an extra, the slot page's SEL row (slot_id SL_X2)",
     ("fx1", T["TP_I2X3"]): "the delay's wobble: an extra, the slot page's SEL row (slot_id SL_X3; spec 2026-12-18)",
     ("fx1", T["TP_I2X4"]): "the delay's smear: an extra, the slot page's SEL row (slot_id SL_X4; spec 2026-12-18)",
-    ("mst", 13): "Master out's release: its SEL list's row (MS_PUMP_REL)",
-    ("mst", 15): "Master out's level: its SEL list's row (MS_LEVEL)",
+    ("mst", 13): "Master Out's release: its SEL list's row (MS_PUMP_REL)",
+    ("mst", 15): "Master Out's level: its SEL list's row (MS_LEVEL)",
     ("mst", 17): "Master FX's first extra (the chorus's width): its SEL row",
     ("mst", 18): "Master FX's second extra: taken by upstream's rule (every MS_* but the three); the test's chorus has one "
                  "extra, so no SEL row shows it (an effect with a second extra has one)",
@@ -125,7 +125,7 @@ LIST_ONLY = {
 }
 for _e in (0, 1):                                     # (the mod envelopes' SEL rows: sustain and loop, no page knob)
     for _f, _n in (("ME_S", "sustain"), ("ME_LOOP", "loop")):
-        LIST_ONLY[("synth", T["TP_ME0"] + _e * T["ME_N"] + T[_f])] = f"Mod env {_e + 1}'s {_n}: its SEL list's row (list_menv)"
+        LIST_ONLY[("synth", T["TP_ME0"] + _e * T["ME_N"] + T[_f])] = f"Mod Env {_e + 1}'s {_n}: its SEL list's row (list_menv)"
 # taken, and read, but not in one bar from a lane's first step: (kind or family, parameter) -> why
 WAIVED = {}
 
@@ -142,7 +142,7 @@ def run(name, lines):
 
 def targets(kind):
     fam, trk, setup = KINDS[kind]
-    rc, out = run(f"mt_{kind.replace('/', '_')}", ["wait 300", "load 0", "projnew", "bpm 120", *setup, f"modtargets {trk}"])
+    rc, out = run(f"mt_{kind.replace('/', '_')}", ["wait 300", "load 0", "bandnew keys", "bpm 120", *setup, f"modtargets {trk}"])
     if rc:
         sys.exit(f"FAIL modtargets {kind}: {out[-400:]}")
     rows = {}
@@ -167,7 +167,7 @@ def lane_run(kind, p, key, v):
     else:                                             # (a MIDI track's knob k: CC 20 + k on its channel, 3)
         k = (p - T["TP_E1"]) if p < T["TP_X1"] else 4 + p - T["TP_X1"]
         want = ["expect_out USB B2 %02X %02X" % (20 + k, v)]
-    L = ["wait 300", "load 0", "projnew", "bpm 120", *setup, *(kit_hits(p) if fam == "kit" else []), *(menv_set(p) if fam == "synth" else []), "modpat 1 16", f"modlane 1 {tg} {key} step",
+    L = ["wait 300", "load 0", "bandnew keys", "bpm 120", *setup, *(kit_hits(p) if fam == "kit" else []), *(menv_set(p) if fam == "synth" else []), "modpat 1 16", f"modlane 1 {tg} {key} step",
          f"modval 1 {tg} {key} 1 {v}", "scenemod 1 1", "wait 200"]
     L += [f"wav {name}.wav"] if fam in AUDIO else ["out"]
     L += ["tap PLAY", "wait 700", *want, "wait 1300", "tap PLAY", "wait 300"] + (["wavstop"] if fam in AUDIO else [])
@@ -238,9 +238,9 @@ for kind in KINDS:
             check(f"{kind}: mod_target_ok takes {p} ({rows[p]['name']}), an exclusion", False)
         if fam == "midi":
             check(f"{kind}: the eight CC knobs taken", MIDI_KNOBS <= ok)
-        if fam == "kit":                              # (each drum's filter envelope: taken, on the Filter env page)
+        if fam == "kit":                              # (each drum's filter envelope: taken, on the Filter Env page)
             for p in range(T["TP_DFE0"], T["TP_S1MODE"]):
-                check(f"{kind}: {p} ({rows[p]['name']}) taken on the Filter env page ({P_ENV2}): ok {rows[p]['ok']}, "
+                check(f"{kind}: {p} ({rows[p]['name']}) taken on the Filter Env page ({P_ENV2}): ok {rows[p]['ok']}, "
                       f"page {rows[p]['page']}", p in ok and rows[p]["page"] == P_ENV2)
     for p in sorted(ok):
         r, lo = rows[p], (fam, p) in LIST_ONLY
@@ -252,7 +252,7 @@ for kind in KINDS:
         if key[0] == fam and key[1] not in ok:
             check(f"{kind}: LIST_ONLY's {key[1]} no longer applies: refused", False)
 for trk in (9, 10, 13):                               # COND, THROW, WEAVE: no targets at all
-    rc, out = run(f"mt_aux{trk}", ["wait 300", "projnew", f"modtargets {trk}"])
+    rc, out = run(f"mt_aux{trk}", ["wait 300", "bandnew keys", f"modtargets {trk}"])
     taken = [ln for ln in out.splitlines() if ln.startswith("mt ") and ln.split()[2] == "1"]
     check(f"track {trk}: no target taken ({len(taken)})", rc == 0 and not taken)
 # the phaser's STYLE and SYNC (landing 6, spec §3): named extras, a choice a ramp would walk (and every step fade or
@@ -265,7 +265,7 @@ for setup, trk, named, share in ((["param 2 i2ef phaser", "param 2 i2mix 90"], 2
                                  (["mst color phaser", "mst cmix 64"], "mst", ("MS_CX2", "MS_CX3"), "MS_CX1"),
                                  (["param 2 i2ef gate", "param 2 i2mix 90"], 2, (), "TP_I2X2"),
                                  (["mst color gate", "mst cmix 64"], "mst", (), "MS_CX2")):
-    rc, out = run(f"mt_named_{trk}_{setup[0].split()[-1]}", ["wait 300", "projnew", *setup, f"modtargets {trk}"])
+    rc, out = run(f"mt_named_{trk}_{setup[0].split()[-1]}", ["wait 300", "bandnew keys", *setup, f"modtargets {trk}"])
     ok = {int(ln.split()[1]) for ln in out.splitlines() if ln.startswith("mt ") and ln.split()[2] == "1"}
     gate = setup[0].split()[-1] == "gate"
     check(f"{setup[0]}: {', '.join(named) or 'nothing'} refused, {share} taken",
@@ -275,7 +275,7 @@ for setup, trk, named, share in ((["param 2 i2ef phaser", "param 2 i2mix 90"], 2
 # every name fits its buffers (pages/mod_lanes.c MOD_NAME, its end counted): the kinds above, and a kit's keys on each
 # drum model, whose knobs name themselves (key 9, the shaker: no key's name is longer)
 NAME = int(re.search(r"#define MOD_NAME (\d+)", open(os.path.join(ROOT, "app/pages/mod_lanes.c")).read()).group(1))
-rc, out = run("mt_names", ["wait 300", "projnew", "knob 1 engine kit"] +
+rc, out = run("mt_names", ["wait 300", "bandnew keys", "knob 1 engine kit"] +
               [x for m in range(21) if m != 10 for x in (f"param 1 d9.model {m}", "modtargets 1")])   # (10: a hole)
 names = {ln.split(" ", 10)[10] for ln in out.splitlines() if ln.startswith("mt ")}
 check("the kit's names on every model read", rc == 0 and {"T1 shaker mod decay", "T1 shaker crush", "T1 shaker swell"} <= names)

@@ -3,7 +3,11 @@
 
 void ui_init(void)
 {
+    const ui_ink_t ink = ui.ink;                 /* (the theme and the inks stay as they were drawn) */
     memset(&ui, 0, sizeof ui);
+    ui.ink = ink;
+    if (!theme)
+        theme = &THEMES[THEME_BW];
     memset(&lst, 0, sizeof lst);
     /* a button held across this screen starting again belongs to whatever was up before it, not to this one: it was
      * already taken (the restore's question takes HOME itself), and its release must not act here. This is the one
@@ -101,8 +105,10 @@ void ui_frame(void)
     cc_out_mutes();
     mix_send();
     kits_check();
-    for (int t = 0; t < NTRK; t++)               /* each track's arp KEYS for the sequencer (140b9ab) */
+    for (int t = 0; t < NTRK; t++) {             /* each track's arp KEYS and STEPS for the sequencer (140b9ab) */
         seq.player[t].arp_chords = (uint8_t)arp_chords(t);
+        seq.player[t].arp_steps = proj.trk[t].wv_plays >> 4;
+    }
     for (int t = 0; t < NTRK; t++)               /* each synth track's group for the sequencer (a MIDI track's: none) */
         seq.t[t].perc = (uint8_t)(is_midi(t) ? 0 : proj.trk[t].wv_plays >> GRP_SHIFT & 3u);
     if (cur_scene() != ui.scene_seen) {
@@ -134,7 +140,7 @@ void ui_frame(void)
                                                   * draws or predicts from them) */
     if (pat_no_room) {                           /* a step written with no page free (pattern.c pat_stw): it went nowhere */
         pat_no_room = 0;
-        say_no_bb(S_NO_ROOM, S_THE_PATTERNS_ARE_FULL);
+        say_no(S_NO_ROOM, S_THE_PATTERNS_ARE_FULL);
     }
     if (seq.note_dirty) {                        /* (local fork) a take wrote notes or the weave */
         mv_written();                            /* (an open move/rotate preview: the write is not its) */

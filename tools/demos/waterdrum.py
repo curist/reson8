@@ -15,7 +15,7 @@ on G, so the drop is where the harmony opens.
   T4  kalimba (KOI)  the answer: triplet calls in the turn's second and fourth bars, then in the second drop a 12/8
                      ostinato under everything
   T5  vowel pad      the choir: the turn's chords held, rootless, in the drops and the break
-  FX I a dotted-eighth delay, dark; FX II the plate
+  FX 1 a dotted-eighth delay, dark; FX 2 the plate
 
 KOI's SINK is the song's water line. It moves per voice, so it is locked per note (the pedal notes sunk, the accents
 dry) and drawn on the MOD track a bar a step for the long moves:
@@ -58,8 +58,8 @@ bass = song.track(2, "rubber", "the bass", params={"oct": 2, "vmode": 1, "r": 40
 mar = song.track(3, "marimba", "the ostinato", params={"r": 64}, level=122, pan=56, send1=12, send2=24)
 kal = song.track(4, "kalimba", "the answer", params={"r": 64}, level=124, pan=78, send1=34, send2=34)
 pad = song.track(5, "vowel pad", "the choir", params={"r": 70}, level=96, pan=46, send1=0, send2=52)
-song.track(FX1, None, "FX I: a dotted-eighth delay, dark", fx=Slot("delay", 110, 58, 46, mix=80))
-song.track(FX2, None, "FX II: the plate", fx=Slot("plate", 84, 70, 40, mix=80))
+song.track(FX1, None, "FX 1: a dotted-eighth delay, dark", fx=Slot("delay", 110, 58, 46, mix=80))
+song.track(FX2, None, "FX 2: the plate", fx=Slot("plate", 84, 70, 40, mix=80))
 
 SWING = 18                                        # the floor's swing (the project's groove type), kit, bass and marimba
 

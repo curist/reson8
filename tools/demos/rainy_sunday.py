@@ -16,7 +16,7 @@ chord is held by another engine, so KOI's voices go to the notes that are heard 
   T5  koi rain (KOI)  the rain on the window: two keys held, so it strikes for as long as they are, here and octaves
                       up; SINK 80, so it is heard through the glass, and it bends the held G#6 and B6 two semitones
                       down to F#6 and A6, which are in every chord of the song; RIPPLE up, for more drops
-  FX I a dark quarter echo (the tune, the rain); FX II a plate (the keys, the tune, the rain)
+  FX 1 a dark quarter echo (the tune, the rain); FX 2 a plate (the keys, the tune, the rain)
   Master              tape's wow on the whole mix, the top rolled off, a little compression
 
 The A section is IV - iii - ii - V and never lands (Gmaj9 - F#m11 - Em9 - A13), the B section vi - II - IV - V (Bm9 -
@@ -38,8 +38,8 @@ song = Song("rainy_sunday", "Rainy Sunday: chillhop at 80, a kalimba tune and ra
                    "Gmaj9 - F#m11 - Em9 - A13 never landing, Bm9 - E9 - Gmaj9 - A13 for the B; Dmaj9 only at the end."])
 
 # ---- the sounds -----------------------------------------------------------------------------------------------------
-song.track(FX1, None, "FX I: a dark quarter echo", fx=Slot("delay", 64, 64, 34, mix=54))
-song.track(FX2, None, "FX II: the plate", fx=Slot("plate", 84, 66, 40, mix=80))
+song.track(FX1, None, "FX 1: a dark quarter echo", fx=Slot("delay", 64, 64, 34, mix=54))
+song.track(FX2, None, "FX 2: the plate", fx=Slot("plate", 84, 66, 40, mix=80))
 kit = song.track(1, None, "Velvet, swung", level=104, params={"d2.send2": 30, "d8.send2": 40})
 # (the factory bass preset carries the role's octave -2: oct 2 is neutral, so a written G2 sounds G2)
 bass = song.track(2, "e-bass", "the round bass, mono", params={"oct": 2}, vmode="mono", r=40, level=108, pan=64,

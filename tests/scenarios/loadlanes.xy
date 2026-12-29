@@ -94,7 +94,7 @@ wait 300
 expect playing 0
 expect par1.d1.k1 77
 expect live1.d1.k1 -1
-# (5) an FX track's knob: FX I's e2 (a delay's) held at 30; the loaded project's slot-0 lane on its e1
+# (5) an FX track's knob: FX 1's e2 (a delay's) held at 30; the loaded project's slot-0 lane on its e1
 projnew
 wait 100
 knob 11 engine delay

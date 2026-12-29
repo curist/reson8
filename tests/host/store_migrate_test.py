@@ -9,8 +9,8 @@ as this build's dump reads it; only the text is ever rewritten (--save, after a 
 factory data its guesses name), and always from the frozen store.
 
 tests/fixtures/store_v2.bin is a store the simulator wrote at 93ce0410 (container version 1, ten delay divisions, the
-build just before the effects list's store move): its project in slot 2 holds what the conversion changes -- FX I the
-delay with its TIME at 127 (the top of the 1/4 under ten divisions, so 122..127 could not have meant the 1/4D), FX II
+build just before the effects list's store move): its project in slot 2 holds what the conversion changes -- FX 1 the
+delay with its TIME at 127 (the top of the 1/4 under ten divisions, so 122..127 could not have meant the 1/4D), FX 2
 PSX space echo (a reverb mode that is not the plate), the character (Insert 1) on two tracks, a cutoff of its own on
 T2, T3 and T8 (a shifted stride reads a track as its neighbour) -- and its user preset U1. It is frozen the same way,
 and for the same reason: a build after the move writes version 2, which would make the conversion's test read itself.
@@ -288,12 +288,12 @@ def convert_case():
     lines = (d / "two.txt").read_text().splitlines()
     want = [
         (r"format 3", "the load touched the slot: it is a version 3 project now"),
-        (r"fx1 engine 11", "FX I's pick 1 (the delay) is the catalog's delay (EF_DELAY 11)"),
+        (r"fx1 engine 11", "FX 1's pick 1 (the delay) is the catalog's delay (EF_DELAY 11)"),
         (r"fx1 fxmode 0", "a delay has no mode"),
         (r"fx1 e1 121", "its TIME, saved at 127 (the 1/4's top under ten divisions), is the 1/4's own byte: 122..127 "
                         "was the 1/4"),
         (r"fx1 e2 50", "its fine, as it was"), (r"fx1 e3 70", "its repeats"), (r"fx1 e4 90", "its tone"),
-        (r"fx2 engine 12", "FX II's pick 11 (PSX space echo) is the catalog's reverb (EF_REVERB 12)"),
+        (r"fx2 engine 12", "FX 2's pick 11 (PSX space echo) is the catalog's reverb (EF_REVERB 12)"),
         (r"fx2 fxmode 7", "and its mode is the same mode (RV_SPACE_ECHO 7), in its own byte"),
         (r"fx2 e1 100", "its size, as it was"), (r"fx2 e2 60", "its decay"), (r"fx2 e3 70", "its tone"),
         (r"fx2 e4 30", "its damp"),
@@ -363,6 +363,44 @@ def engine_order_case():
         "saved at version 3 it reads differently: " + repr(sorted(set(again) ^ set(want)))[:600])
     print("  ok    a version 2 store's engines (frames 6, h1 7, vox 8) and user presets convert, once, also beside a "
           "preset saved")
+
+
+def song_ends_case():
+    """tests/fixtures/store_riser.bin, a store the build before pattern.h SONG_ENDS wrote (make_riser.sh: song_t's last byte
+    0, a slot's riser leads into it): slot 1's song loops, slot 2's does not, slot 3's is one slot into itself, slot 4's
+    is in 3/4. Each riser reads here at the end of the slot before, a tail left without one is no cut, and the riser is
+    heard where the old build played it (store_riser_heard.txt: its kind at every sixteenth). Saved, it is not turned
+    again"""
+    fix = ROOT / "tests/fixtures/store_riser.bin"
+    want = {1: ["song 1 scene 1 bars 2 riser 2 tail bar", "song 2 scene 2 bars 2", "song 3 scene 1 bars 1 riser 1 tail beat"],
+            2: ["song 1 scene 1 bars 2 riser 2 tail bar", "song 2 scene 2 bars 2", "song 3 scene 1 bars 1"],
+            3: ["song 1 scene 1 bars 2 riser 1 tail beat"],
+            4: ["song 1 scene 1 bars 3 riser 1 tail cut", "song 2 scene 2 bars 1 riser 4 tail 2bars", "song 3 scene 1 bars 2"]}
+    heard = (ROOT / "tests/fixtures/store_riser_heard.txt").read_text().split()
+    songs = lambda p: [ln for ln in p.read_text().splitlines() if re.match(r"song \d", ln)]
+    for k in want:
+        play = "".join("expect rise %s\nexpect songcut 0\nwait 125\n" % c for c in heard[k - 1])
+        _out, d = run("ends%d" % k, "storeload %s\npresetsreload\nprojload %d\ndump @D@/a.txt %d\nwait 300\n"
+                      "projsave 5\nwait 300\nprojload 5\ndump @D@/b.txt 5\nprojload %d\nturn SELECT 1\nwait 300\n"
+                      "tap PLAY\nwait 60\n%s" % (fix, k, k, k, play))
+        assert songs(d / "a.txt") == want[k], (k, songs(d / "a.txt"))
+        assert songs(d / "b.txt") == want[k], ("saved and read again", k, songs(d / "b.txt"))
+    print("  ok    a song from before SONG_ENDS: each riser at the end of the slot before it, heard where it was (%d "
+          "sixteenths of four songs), and turned once" % sum(map(len, heard)))
+
+
+def octup_case():
+    """tests/fixtures/store_octup.bin, a store the build before the arp's HITS wrote (make_octup.sh): its arps play every
+    step (the notes that build counted), whatever the random player left in the byte that is HITS now, on the knob, a step
+    or a MOD lane; a track or a step on random keeps its octaves up. Saved, HITS set since stay"""
+    old = ("expect par2.rup 0\nexpect par3.rup 0\nexpect par4.rup 2\nexpect par5.rup 0\nexpect lock 3 1 1 rup 255\n"
+           "expect lock 3 1 9 rup 2\nexpect lock 4 1 1 rup 255\nexpect modval 1 2 rup 1 255\nexpect arpkeys5 0\n" +
+           "".join("expect arpsteps%d 16\n" % t for t in range(1, 9)))
+    run("octup", "storeload %s\npresetsreload\nprojload 1\n%swait 300\ntap PLAY\nwait 4000\nexpect noteons 53\n"
+        "tap PLAY\nwait 300\nprojsave 5\nwait 300\nprojload 5\n%sknob 2 rup 3\nlock 3 1 1 rup 5\nmodval 1 2 rup 1 7\n"
+        "projsave 5\nwait 300\nprojload 5\nexpect par2.rup 3\nexpect lock 3 1 1 rup 5\nexpect lock 3 1 9 rup 2\n"
+        "expect modval 1 2 rup 1 7\nexpect par4.rup 2\n" % (ROOT / "tests/fixtures/store_octup.bin", old, old))
+    print("  ok    a project from before the arp's HITS: its arps play every step, random keeps its octaves")
 
 
 def convert_round_trip():
@@ -804,7 +842,7 @@ MOD_LINES = [
 
 
 def mod_round_trip_case():
-    """lanes on T2's cutoff, a kit key's cutoff (T1 is the kit), FX I's first knob and the master (lo, camount with a
+    """lanes on T2's cutoff, a kit key's cutoff (T1 is the kit), FX 1's first knob and the master (lo, camount with a
     chorus, dfilt), each shape once, eight patterns of different lengths and scales, scenes 1-3 picking P1, P8 and
     none: saved, the store loaded in a fresh run, opened -- the data as written, and SAVE TO reads the same"""
     out, d = run("mod1", MOD_WRITE + MOD_EXPECT + "projsave 1\nwait 100\nstoresave @D@/s.bin\ndump @D@/one.txt 1\n")
@@ -819,7 +857,7 @@ def mod_round_trip_case():
     assert "FAIL" not in out2 and "(defaults)" not in out2, out2[-600:]
     assert body(d2 / "two.txt") == lines, "the MOD project reloaded and saved reads differently: " + \
         repr(set(body(d2 / "two.txt")) ^ set(lines))[:600]
-    print("  ok    MOD round trip: lanes on a track, a kit key, FX I and the master, each shape, eight patterns, "
+    print("  ok    MOD round trip: lanes on a track, a kit key, FX 1 and the master, each shape, eight patterns, "
           "scenes picking P1, P8 and none, saved and reloaded as written (%d MOD lines)" % len(MOD_LINES))
 
 
@@ -1193,6 +1231,8 @@ def main():
     converted = convert_case()
     version_key_case(converted)
     engine_order_case()
+    song_ends_case()
+    octup_case()
     convert_round_trip()
     half_read_case()
     trailing_case()

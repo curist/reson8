@@ -42,19 +42,19 @@ static void page_button(int b)
     if (b == B_SEQ && ui.page == P_STEPS && !ui.in.held && !ui.in.sel && !ui.in.ed && !ui.in.tap_copy && is_seqt(sel_trk()) &&
         !is_aux(sel_trk())) {   /* (a copy a tap armed: SEQ's own press changes nothing) */
         ui.freeplay = (uint8_t)!ui.freeplay;     /* free play: the keys play, the steps stay shown (SEQ blinks) */
-        say_bb(S_FREE_PLAY, ui.freeplay ? S_ON : S_OFF);
+        say(S_FREE_PLAY, ui.freeplay ? S_ON : S_OFF);
         return;
     }
     if (mod_sel() && (b == B_ENV || b == B_FX || b == B_LFO || b == B_ARP))
         track_select(ui.last_inst);              /* (as the conductor's: the track played last) */
-    if (b != B_GLO && !fx_edit && is_fx(sel_trk()) && !mod_sel())   /* (FX I and FX II are Mix's strips: elsewhere the
+    if (b != B_GLO && !fx_edit && is_fx(sel_trk()) && !mod_sel())   /* (FX 1 and FX 2 are Mix's strips: elsewhere the
                                                   * instrument again) */
         track_select(ui.last_inst);
     if (is_aux(sel_trk()) && (b == B_ENV || b == B_LFO || (b == B_ARP && sel_trk() == AUX_WEAVE)))
         track_select(ui.last_inst);              /* (the conductor, the throws, WEAVE have no such page: the track
                                                   * played last, as Mix's FX strips do; each track's weave is its ARP's) */
     if (b == B_ENV && is_midi(sel_trk()))
-        say_no_bb(S_NO_ENVELOPE, S_ON_A_MIDI_TRACK);
+        say_no(S_NO_ENVELOPE, S_ON_A_MIDI_TRACK);
     for (uint32_t i = 0; i < NPAGE_BTN; i++)
         if (PAGE_BTN[i].btn == b) {
             const int on = page_group(ui.page) == (int)i, last = ui.pg_last[i & 7u];
@@ -112,7 +112,7 @@ static void button_down(int b)
 static void say_octave(int o)                    /* "OCTAVE +1" */
 {
     char t[3] = {o < 0 ? '-' : '+', (char)('0' + (o < 0 ? -o : o)), 0};
-    say_bs(S_OCTAVE, t);
+    say(S_OCTAVE, t);
 }
 static void keys_octave(int d)                   /* the keyboard's octave */
 {
@@ -123,7 +123,7 @@ static void track_octave(int t, int d)           /* track t's octave (TP_OCT: it
                                                   * a MIDI track have none (only a synth voice reads it) */
 {
     if (is_drum(t) || is_midi(t)) {
-        say_no_bb(S_NO_OCTAVES, is_drum(t) ? S_ON_A_KIT : S_ON_A_MIDI_TRACK);
+        say_no(S_NO_OCTAVES, is_drum(t) ? S_ON_A_KIT : S_ON_A_MIDI_TRACK);
         return;
     }
     set_tp(t, TP_OCT, proj.trk[t].par[TP_OCT] + d);   /* (its range is set_tp's) */
@@ -176,7 +176,7 @@ static __attribute__((noinline)) void button_up(int b)
         if (proj_slot >= NPROJ)                  /* no slot yet: the one SAVE TO shows (asked if it holds another) */
             act_save_slot(ui.pick_save % NPROJ);
         else if (save_project(proj_slot) == 0)
-            say_bs(S_SAVED, 0);
+            say(S_SAVED, 0);
         break;
     case B_OCTDN: case B_OCTUP: {
         int d = b == B_OCTUP ? 1 : -1;
@@ -203,18 +203,18 @@ static __attribute__((noinline)) void button_up(int b)
                 ui.btn_used |= 1u << B_REC;         /* (REC's release: not a tap, step record stays on) */
                 if (d < 0)
                     step_rec_move(-1);
-                num_s((uint32_t)ui.cursor + 1u, bpe_cat(t, S_STEP_7));
+                num_s((uint32_t)ui.cursor + 1u, s_cat(t, S_STEP_7));
                 step_rec_clear();
                 if (d > 0)
                     step_rec_move(1);
-                say_bs(S_CLEARED, t);
+                say(S_CLEARED, t);
                 break;
             }
             if (d > 0 && step_rec_tie(sel_trk()))
                 break;
             step_rec_move(d);
             num_s((uint32_t)ui.cursor + 1u, t);
-            say_bs(d > 0 ? S_SKIP : S_BACK_2, t);
+            say(d > 0 ? S_SKIP : S_BACK_2, t);
             break;
         }
         if (steps_page(ui.page) && (ui.btn >> B_SEQ & 1u)) {
@@ -224,7 +224,7 @@ static __attribute__((noinline)) void button_up(int b)
         }
         if (ui.page == P_ARRANGE || ui.page == P_SONG) {   /* the white keys' scenes: 1-16, 17-32 */
             ui.scene_pg = (uint8_t)(d > 0);
-            say_bb(S_SCENES, ui.scene_pg ? S_17_TO_32 : S_1_TO_16);
+            say(S_SCENES, ui.scene_pg ? S_17_TO_32 : S_1_TO_16);
             break;
         }
         if ((steps_page(ui.page) && !(ui.btn >> B_SEQ & 1u) && !ui.freeplay) || (ui.page == P_WEAVE && wv_from(sel_trk())) ||
@@ -237,8 +237,10 @@ static __attribute__((noinline)) void button_up(int b)
                                                                            : ui.page == P_WEAVE ? NBAR - 1 : bar_last());   /* (SEQ held: the keyboard's
                                                   * octave, below; Weave: the bar its rows show; the MOD page: its
                                                   * pattern's) */
+            if (steps_page(ui.page))
+                bar_loop_follow();
             num_s((uint32_t)ui.in.bar + 1u, t);
-            say_bs(S_BAR, t);
+            say(S_BAR, t);
             break;
         }
         if (ui.page == P_BAND && !(ui.btn >> B_SEQ & 1u)) {   /* Band: the track's octave (SEQ held: the keyboard's) */
@@ -289,8 +291,8 @@ static void holds(void)
             if (scene_hold(ui.knote[k]))
                 continue;
             ui.ask_arg = ui.knote[k];
-            num_s((uint32_t)ui.ask_arg + 1u, bpe_cat(q, S_CLEAR_SCENE));
-            bpe_cat(q + s_len(q), S_LIT_8);
+            num_s((uint32_t)ui.ask_arg + 1u, s_cat(q, S_CLEAR_SCENE));
+            s_cat(q + s_len(q), S_LIT_8);
             {
                 uint32_t i;
                 for (i = 0; i < sizeof ui.ask_q - 1u && q[i]; i++)

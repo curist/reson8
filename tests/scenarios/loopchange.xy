@@ -44,7 +44,7 @@ row LOOP LEAD-IN
 turn ALGO -1
 wait 50
 shot loop_lead.png
-tap SEL
+tap HOME
 press SEQ
 tap PLAY
 release SEQ

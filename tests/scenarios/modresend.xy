@@ -1,7 +1,7 @@
 # (ours, S29: landing 6's final review, I1) a MOD lane holds its target through a fresh write of the target's values:
-# the engine's C_ALL (a sound, an effect picked, an undo, a load) clears a track's locks, FX I/II's settings rewrite
+# the engine's C_ALL (a sound, an effect picked, an undo, a load) clears a track's locks, FX 1/2's settings rewrite
 # its four knobs, and the master's undo rewrites every master value; the sequencer sends the lanes holding them again
-# (lock_put sends only a change). Step lanes, one value each at step 1, held past it: FX I's e2, kit T1's cutoff and
+# (lock_put sends only a change). Step lanes, one value each at step 1, held past it: FX 1's e2, kit T1's cutoff and
 # the master's drums filter
 wait 100
 knob 11 engine delay
@@ -19,13 +19,13 @@ wait 600
 expect live11.e2 40
 expect live1.cut 40
 expect emst.dfilt 20
-# (1) a hand on another of FX I's knobs: the page sends FX I's settings again (C_FX); a hand on another of T1's
+# (1) a hand on another of FX 1's knobs: the page sends FX 1's settings again (C_FX); a hand on another of T1's
 knob 11 e1 10
 knob 1 res 10
 wait 100
 expect live11.e2 40
 expect live1.cut 40
-# (2) an undo of each: FX I's sound again (C_ALL, C_FX), T1's (C_ALL)
+# (2) an undo of each: FX 1's sound again (C_ALL, C_FX), T1's (C_ALL)
 press GLO
 tap OCT-
 release GLO
@@ -38,7 +38,7 @@ expect par11.e1 83
 expect par1.res 0
 expect live11.e2 40
 expect live1.cut 40
-# (3) FX I picks another effect (C_ALL, C_FX): the lane keeps its knob (spec 4.1: FX I's lanes stay), its value on
+# (3) FX 1 picks another effect (C_ALL, C_FX): the lane keeps its knob (spec 4.1: FX 1's lanes stay), its value on
 # the new effect's
 knob 11 engine plate
 wait 600
@@ -47,7 +47,7 @@ expect live11.e2 40
 # any master value, not only the first four the hands' queue holds)
 tap GLO
 turn SELECT 5
-expect page Master_filter
+expect page Master_Filter
 spin K3 -10
 wait 100
 expect emst.dfilt 20

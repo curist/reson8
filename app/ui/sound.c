@@ -51,11 +51,12 @@ static void undo_sound(int trk);
 static void undo_sounds(int first, int n);
 static void undo_master(void);
 static void undo_arr(void);
+static void bar_loop_follow(void);               /* LOOP BAR goes with the bar on screen (edits.c) */
 static void undo_cond(void);
 static void undo_aside(void);
 static void browse_back(void);
 static int act_res;
-static void undo_lanes(int trk, const uint32_t *set);
+static void xl_drop(int k, int s, int trk, int *n);
 static void undo_join(void);
 static void cc_in_drain(void);                    /* midicc.c: MIDI in's CCs, Program Changes, scene notes */
 static void cc_out_param(int trk, int p);         /* midicc.c: a parameter changed (sent when by hand, CC OUT on) */
@@ -71,8 +72,8 @@ static void kits_check(void)                      /* three kits sound at once (e
     for (int t = 0; t < NTRK; t++)
         if (n >> t & 1u) {
             char a[16];
-            bpe_cat(s_cat(a, TRACK_NAME[t]), S_SILENT_2);
-            say_no_sb(a, S_ONLY_3_KITS_PLAY);
+            s_cat(s_cat(a, TRACK_NAME[t]), S_SILENT_2);
+            say_no(a, S_ONLY_3_KITS_PLAY);
             break;
         }
 }
@@ -87,59 +88,119 @@ static void sound_reset(uint8_t *par, int engine, int was_kit)   /* the engine's
     if (engine == EG_DRUMLINE)                    /* (TP_X4 is another engine's knob: only a kit's is the FIRST NOTE) */
         par[TP_KNOTE] = (uint8_t)kn;              /* (a kit's FIRST NOTE: routing too, kept on a kit) */
 }
+/* an insert's knob (its mode, its extras) under two effects: a drive's amount is no delay's time, though the tables call
+ * both "amount" or "knob 1" (their names are the effect's, efx_knob_name). Between the character's seven they are taken for
+ * the same; the mix is the same on all */
+static __attribute__((noinline)) int other_effect(int p, const uint8_t *a, const uint8_t *b)
+{
+    const int ef = p == TP_CAMT || p == TP_CTONE || p >= TP_S1MODE ? TP_CTYPE
+                   : p >= TP_I2MODE && p <= TP_I2X4 && p != TP_I2MIX ? TP_I2EF : TP_ENGINE;
+    return ef != TP_ENGINE && a[ef] != b[ef] && (a[ef] > EF_SAMPLER || b[ef] > EF_SAMPLER);
+}
 /* the meaning of one param under two par[] arrays: its name, its range, its format and its value list, the way the
  * screen reads them (tp_info_par), "-" being no meaning at all (NONE_P, an engine's unused second page). The name
- * alone is not enough: the LFO's parameter knob is "control" 0..3 everywhere and its list is the engine's */
+ * alone is not enough: the LFO's parameter knob is "control" 0..3 everywhere and its list is the engine's; an insert's
+ * knobs are its effect's (other_effect) */
 static int same_param_info(unsigned p, const uint8_t *a_par, const uint8_t *b_par)
 {
     const tp_info_t *a = tp_info_par((int)p, a_par), *b = tp_info_par((int)p, b_par);
-    return !s_eq(a->name, "-") && !s_eq(b->name, "-") && s_eq(a->name, b->name) && a->lo == b->lo &&
+    return !other_effect((int)p, a_par, b_par) && !NM_IS_NONE(a->name) && a->name == b->name && a->lo == b->lo &&
            a->hi == b->hi && a->kind == b->kind && a->names == b->names;
+}
+/* two sounds (or steps of them) whose LFO aims at the same: a wave's or a drift's target is a pair, the module and the
+ * control in it. The control by its name's text: the lists of two sounds are one static array (synth.c lparam_*), so
+ * same_param_info cannot tell them apart. A MIDI track's has no module */
+static __attribute__((noinline)) int lfo_same_aim(const uint8_t *a, const uint8_t *b)
+{
+    char na[16], nb[16], unit[6];
+    if (!lfo_aims(a) || !lfo_aims(b) || (a[TP_ENGINE] != EG_MIDI && (a[TP_LDEST] ^ b[TP_LDEST]) & 3))
+        return 0;
+    tp_text_par(TP_LX, a[TP_LX], a, na, unit);
+    tp_text_par(TP_LX, b[TP_LX], b, nb, unit);
+    return s_eq(na, nb);
 }
 /* (local fork, rated-320: the Jacquard plan of 2026-10-28) a lock belongs to the sound it was made under: a param's
  * meaning is the engine's, the player's or a MIDI CC's, so a sound taking a track drops every lock of it that the
- * other side does not name the same way, every pattern's (an undo of the change brings the sound and those lanes
- * back). to_par: that other side's par - the sound about to take the track, laid on the par it has now. (ours, S23)
- * A MOD lane on the track the same way: its knob is a param of the track's sound. No to_par: the track leaves the random
- * player, and only its pools go */
-static int xl_dead(const lane_t *l, int trk, const uint8_t *to_par)
+ * other side does not name the same way, every pattern's (an undo of the change brings the sound and those locks
+ * back). a, b: a step under the sound before and under the one after (to), its locks over both, so a lock whose meaning
+ * another of them decides (an LFO's type, a player, a kit's model) is read as the step plays it. An LFO's target: the
+ * step's locks of the pair and the type stay where it is still aimed as it was, or where the new sound's own is, and go
+ * together where not */
+static int xl_dead(int p, const uint8_t *a, uint8_t *b, const uint8_t *to)
 {
-    if (!to_par)
-        return l->used && l->trk == trk && l->param == LANE_POOL;
-    if (l->used && l->param == LANE_EUC && l->trk == trk && (to_par[TP_ENGINE] == EG_DRUMLINE) != is_drum(trk))
-        return 1;                                  /* (ours) Euclid's entry 0 is the kick on a kit and the note on a synth:
-                                                    * a sound of the other kind drops it (LOOM leaves it) */
-    if (!(l->used && (l->trk == trk || (lane_is_mod(l) && lane_mod_tgt(l) == trk)) && (int)l->param < NTP))
-        return 0;
-    if (l->param >= TP_ME0 && l->param < TP_DFE0)   /* (landing 6b, S14) the mod envelopes: same_param_info sees ME_P on every
+    if (lfo_aims(a) || lfo_aims(b)) {
+        const int keep = lfo_same_aim(a, b) || (lfo_aims(a) && lfo_same_aim(b, to));
+        if (p == TP_LTYPE || p == TP_LDEST || p == TP_LX)
+            return !keep;
+        if (!keep)
+            b[TP_LTYPE] = to[TP_LTYPE];          /* (its type goes: the rate and amount are the new sound's LFO's) */
+    }
+    if (p >= TP_ME0 && p < TP_DFE0)              /* (landing 6b, S14) the mod envelopes: same_param_info sees ME_P on every
                                                   * engine, so the rule is the engine's: a kit or MIDI has none (S10's
                                                   * refusal), the synth engines keep them between each other. Bounded
                                                   * at TP_DFE0: a kit's drum filter envelope lane is no mod envelope's,
-                                                  * and unbounded it would be dropped on the way back to the kit (to_par
+                                                  * and unbounded it would be dropped on the way back to the kit (to
                                                   * is the kit) after ENGINE turned to a synth. PASTE SOUND and KIT on a
                                                   * kit go through kit_pack / kit_apply and never reach here */
-        return to_par[TP_ENGINE] == EG_DRUMLINE || to_par[TP_ENGINE] == EG_MIDI;
-    if ((l->param == TP_CAMT || l->param == TP_CTONE || (l->param >= TP_S1MODE && l->param < NTP)) &&
-        to_par[TP_CTYPE] != proj.trk[trk].par[TP_CTYPE] &&
-        (to_par[TP_CTYPE] > EF_SAMPLER || proj.trk[trk].par[TP_CTYPE] > EF_SAMPLER))
-        return 1;                                /* (landing 3 of 90) Insert 1's knobs and its six: their words are its
-                                                  * effect's (efx_knob_name), which same_param_info's INS_P does not see --
-                                                  * a sound that brings another effect past the character's seven drops
-                                                  * them (a delay's time is no drive's amount); between the character's
-                                                  * types they keep, as before */
-    return !same_param_info(l->param, proj.trk[trk].par, to_par);
+        return b[TP_ENGINE] == EG_DRUMLINE || b[TP_ENGINE] == EG_MIDI;
+    return !same_param_info((unsigned)p, a, b);
 }
-#define XL_SET ((NLANE + 31) / 32)               /* a set of lanes: a bit each, by their places in the pool */
-static int xl_mark(uint32_t *set, int trk, const uint8_t *to_par)   /* the lanes the track loses to to_par, into set: 0
-                                                  * when none (then no stage: the sound still merges) */
+/* what track trk's lanes lose as its sound goes from from to to, dropped: 1 when any is (none: no stage, the sound still
+ * merges). n: 0, or 2 to join its stage to the one open; what it returned goes to the next track's (1: a stage open). A
+ * lock goes on the steps that lose it, the lane's other steps keep theirs. (ours, S23) A MOD lane on the track has no
+ * step: every value its knob can have is asked, and it goes whole; lanes on both halves of the LFO's target are asked
+ * every pair, so they go or stay together. No to: the track leaves the random player, and only its pools go */
+static int xl_lanes(int n, int trk, const uint8_t *from, const uint8_t *to)
 {
-    int any = 0;
-    for (int k = 0; k < NLANE; k++)
-        if (xl_dead(&pats.lane[k], trk, to_par)) {
-            set[k / 32] |= 1u << k % 32;
-            any = 1;
+    uint8_t a[NTP], b[NTP], pair = 0;            /* (pair: the MOD patterns that lost both halves) */
+    uint32_t pages = 0;                          /* the pages of 64 steps with a lock of the track's, a bit each: the
+                                                  * others have no step to ask (every click of PRESETS or Band's ROLE
+                                                  * comes here, and most tracks have no lock) */
+    _Static_assert(NPATT * NSTEP == 32 * PAGE_STEPS, "a bit for every page of a track's patterns");
+    for (const lane_t *l = pats.lane; to && l < pats.lane + NLANE; l++)
+        if (l->used && l->trk == trk && l->pat < NPATT && l->param < NTP)
+            pages |= 1u << (l->pat * (NSTEP / PAGE_STEPS) + lane_page(l));
+    for (int s = 0; to && s < NPATT * NSTEP; s++) {
+        const int pt = s / NSTEP, st = s % NSTEP;
+        if (!(pages >> s / PAGE_STEPS & 1u)) {
+            s += PAGE_STEPS - 1;
+            continue;
         }
-    return any;
+        if (!step_over(a, from, trk, pt, st))
+            continue;
+        step_over(b, to, trk, pt, st);
+        for (int k = 0; k < NLANE; k++) {
+            const lane_t *l = &pats.lane[k];
+            if (lane_on(l, st) && l->trk == trk && l->pat == pt && l->param < NTP && l->val[LV(st)] != LOCK_NONE &&
+                xl_dead(l->param, a, b, to))
+                xl_drop(k, st, trk, &n);
+        }
+    }
+    for (int k = 0; k < NLANE; k++) {
+        const lane_t *l = &pats.lane[k];
+        const int p = (int)l->param;
+        int go = 0;
+        if (l->used && l->trk == trk)            /* (ours: Euclid's entry 0 is the kick on a kit and the note on a synth: a
+                                                  * sound of the other kind drops it; LOOM leaves it) */
+            go = !to ? p == LANE_POOL : p == LANE_EUC && (to[TP_ENGINE] == EG_DRUMLINE) != (from[TP_ENGINE] == EG_DRUMLINE);
+        else if (to && l->used && l->trk == LANE_MOD + trk) {
+            const int m = lane_mod_pat(l), q = TP_LX + TP_LDEST - p;   /* (q: the target's other half) */
+            const int two = (p == TP_LX || p == TP_LDEST) &&
+                            (pair >> m & 1 || mod_lane_find(pats.lane, m, trk, q) >= 0);
+            memcpy(a, from, NTP);
+            memcpy(b, to, NTP);
+            for (int v = 0; v < 256; v++) {
+                a[p] = b[p] = (uint8_t)(v & 15);
+                if (two)
+                    a[q] = b[q] = (uint8_t)(v >> 4);
+                go |= xl_dead(p, a, b, to);
+            }
+            pair |= (uint8_t)((go & two) << m);
+        }
+        if (go)
+            xl_drop(k, -1, trk, &n);
+    }
+    return n;
 }
 /* A browse: PRESETS, ROLE and ENGINE turned on Band on one track, however slowly, one undo step. Its step is the
  * history's newest (a sound's stage, the dropped locks' joined under it), closed at once, so no edit runs on into it; the
@@ -152,10 +213,9 @@ static uint8_t undo_browse;
  * merges). In a turn of a browse the browse's step is taken back first (browse_back) */
 static void xl_stage(int trk, const uint8_t *to_par)
 {
-    uint32_t set[XL_SET] = {0};
     browse_back();
-    if (xl_mark(set, trk, to_par)) {
-        undo_lanes(trk, set);
+    if (xl_lanes(0, trk, proj.trk[trk].par, to_par)) {
+        uh_close(0, 0);
         undo_join();
     }
 }
@@ -237,15 +297,13 @@ static void take_stage(int tg, int p, uint8_t *at)
         take_tg = -1;
     }
 }
-static void load_preset(int trk, const preset_t *pr);
+static int load_preset(int trk, int k);
 static void preset_say(int trk, int i);
 static int h1_first_preset(int x1)               /* an h1 instrument's first factory preset (-1: none) */
 {
-    for (int i = 0; i < NPRESETS; i++) {
-        const preset_t *pr = preset_at(i);
-        if (pr && pr->par[TP_ENGINE] == EG_H1 && h1_clamp_inst(pr->par[TP_X1]) == h1_clamp_inst(x1))
+    for (int i = 0; i < NPRESETS; i++)
+        if (preset_eg(i) == EG_H1 && h1_clamp_inst(preset_inst(i)) == h1_clamp_inst(x1))
             return i;
-    }
     return -1;
 }
 static void set_tp(int trk, int p, int v)
@@ -278,9 +336,11 @@ static void set_tp(int trk, int p, int v)
         if ((p == TP_ENGINE && !is_aux(trk)) || x1p >= 0) {
             uint8_t to[NTP];                     /* (the sound the pick lays on the track: sound_reset, below; an h1
                                                   * instrument's: its first preset, load_preset's) */
-            if (x1p >= 0)
-                par_sound(to, trk, preset_at(x1p)->par, 0);
-            else {
+            if (x1p >= 0) {
+                preset_t pr;
+                preset_get(x1p, &pr);
+                par_sound(to, trk, pr.par, 0);
+            } else {
                 memcpy(to, par, NTP);
                 sound_reset(to, v, par[TP_ENGINE] == EG_DRUMLINE);
             }
@@ -295,14 +355,14 @@ static void set_tp(int trk, int p, int v)
                                                   * value (wave and drift share speed, amount, dest, param); one
                                                   * that means another thing starts from its default */
         static const uint8_t LQ[5] = {TP_LSPEED, TP_LAMT, TP_LDEST, TP_LX, TP_LX2};
-        const char *was[5];
+        name_t was[5];
         for (int i = 0; i < 5; i++)
             was[i] = tp_info_par(LQ[i], par)->name;
         par[p] = (uint8_t)v;
         engine_set(trk, p, v);
         for (int i = 0; i < 5; i++) {
             const tp_info_t *in = tp_info_par(LQ[i], par);
-            if (!s_eq(was[i], in->name) || par[LQ[i]] < in->lo || par[LQ[i]] > in->hi)
+            if (was[i] != in->name || par[LQ[i]] < in->lo || par[LQ[i]] > in->hi)
                 par[LQ[i]] = in->def;
             engine_set(trk, LQ[i], par[LQ[i]]);
         }
@@ -312,15 +372,16 @@ static void set_tp(int trk, int p, int v)
     if (p == TP_PLAYER && !is_aux(trk) && !is_drum(trk)) {   /* another player: as the LFO's types above, a knob
                                                   * that means the same there keeps its value, another starts from its
                                                   * default (the arp's gate after random's late %, or after none) */
-        const char *was[8];
-        for (int i = 0; i < 8; i++)
-            was[i] = tp_info_par(TP_P1 + i, par)->name;
+        name_t was[9];                           /* (the ninth: random's oct up, the arp's hits) */
+        for (int i = 0; i < 9; i++)
+            was[i] = tp_info_par(i < 8 ? TP_P1 + i : TP_RUP, par)->name;
         par[p] = (uint8_t)v;
-        for (int i = 0; i < 8; i++) {
-            const tp_info_t *in = tp_info_par(TP_P1 + i, par);
-            if (!s_eq(was[i], in->name) || par[TP_P1 + i] < in->lo || par[TP_P1 + i] > in->hi) {
-                par[TP_P1 + i] = in->def;
-                engine_set(trk, TP_P1 + i, in->def);
+        for (int i = 0; i < 9; i++) {
+            const int q = i < 8 ? TP_P1 + i : TP_RUP;
+            const tp_info_t *in = tp_info_par(q, par);
+            if (was[i] != in->name || par[q] < in->lo || par[q] > in->hi) {
+                par[q] = in->def;
+                engine_set(trk, q, in->def);
             }
         }
     }
@@ -345,7 +406,7 @@ static void set_tp(int trk, int p, int v)
         static const uint8_t RS[5] = {TP_X2, TP_E1, TP_E2, TP_E3, TP_E4};
         int i = h1_first_preset(v);
         if (i >= 0) {
-            load_preset(trk, preset_at(i));
+            load_preset(trk, i);
             ui.preset_i = ui.pick_preset = (uint16_t)i;
             preset_say(trk, i);                  /* (as a PRESETS step says it: "LEAD 1/6 PIP PULSE") */
             return;
@@ -376,8 +437,6 @@ static void set_tp(int trk, int p, int v)
             par[TP_P1 + i] = SD[i];
             engine_set(trk, TP_P1 + i, SD[i]);
         }
-        par[TP_RUP] = 0;                                             /* (oct up) */
-        engine_set(trk, TP_RUP, 0);
     }
     if (p == TP_LDEST && !is_aux(trk) && par[TP_LX] > tp_info_par(TP_LX, par)->hi) {   /* another module: a control
                                                   * past its last (the synth's extras, #52) from its first */
@@ -385,11 +444,8 @@ static void set_tp(int trk, int p, int v)
         engine_set(trk, TP_LX, 0);
     }
     if (was_rand && (is_drum(trk) || par[TP_PLAYER] % NPL != PL_RAND)) {
-        uint32_t set[XL_SET] = {0};
-        if (xl_mark(set, trk, 0)) {              /* (its pools: joined to the sound change's stage) */
-            undo_join();
-            undo_lanes(trk, set);
-        }
+        if (xl_lanes(2, trk, par, 0) == 1)       /* (its pools: joined to the sound change's stage) */
+            uh_close(0, 0);
     }
     if (is_aux(trk))
         apply_aux(trk);
@@ -424,7 +480,7 @@ static void tempo_tap(void)
     int n, i, fresh = 0;
     if (seq.ext) {
         tap_reset();
-        say_no_bb(S_MIDI_CLOCK_IN, S_IT_SETS_THE_TEMPO);
+        say_no(S_MIDI_CLOCK_IN, S_IT_SETS_THE_TEMPO);
         return;
     }
     if (tap.taps && g < TAP_BOUNCE_MS)
@@ -470,7 +526,7 @@ static void kit_sound_mute(int trk, int snd)     /* kit track trk's sound muted 
     int k = kit_slot(trk);
     uint16_t m;
     if (k < 0) {
-        say_no_bb(S_NO_SOUND_MUTES, S_ONLY_ON_THE_FIRST_FOUR_KITS);
+        say_no(S_NO_SOUND_MUTES, S_ONLY_ON_THE_FIRST_FOUR_KITS);
         return;
     }
     undo_aside();
@@ -478,7 +534,7 @@ static void kit_sound_mute(int trk, int snd)     /* kit track trk's sound muted 
     seq.kmute[k] = m;
     pats.scene[cur_scene()].kmute[k] = m;
     mark_dirty();
-    say_bs(m >> snd & 1u ? S_MUTED : S_UNMUTED, DL_SOUND_NAME[snd]);
+    say(m >> snd & 1u ? S_MUTED : S_UNMUTED, TXT(DL_SOUND_NAME[snd]));
 }
 static void set_mute(int trk, int on)            /* a track's note mute, in the scene playing (Arrange, CC 9) */
 {
@@ -494,7 +550,7 @@ static void set_mute(int trk, int on)            /* a track's note mute, in the 
     mark_dirty();
 }
 /* the Mix page's audio mutes (proj.mixm, mixk: the project's, never the scenes'): a track's channel on, muted (its dry
- * and its sends off: FX I and II ring out what they have) or wet only (its dry off, its sends on); a kit's keys one by
+ * and its sends off: FX 1 and 2 ring out what they have) or wet only (its dry off, its sends on); a kit's keys one by
  * one. The notes play on (the scenes' mutes, Arrange's, stop them). Into the engine every frame (mix_send), a solo's
  * others muted there. Performance, like the scenes' mutes: outside the undo history (undo_aside) */
 static int mix_keys(int t) { return proj.mixk[t][0] | proj.mixk[t][1] << 8; }
@@ -509,7 +565,7 @@ static void mix_send(void)
 }
 static void mix_say(int t)
 {
-    say_bs(proj.mixm[t] == MIX_MUTE ? S_MUTED : proj.mixm[t] == MIX_WET ? S_WET_ONLY : S_UNMUTED, TRACK_NAME[t]);
+    say(proj.mixm[t] == MIX_MUTE ? S_MUTED : proj.mixm[t] == MIX_WET ? S_WET_ONLY : S_UNMUTED, TRACK_NAME[t]);
 }
 static void solo_end(void);
 static void mix_put(int t, int st)
@@ -530,7 +586,7 @@ static void mix_sound(int t, int snd)            /* a kit's key muted at the mix
     proj.mixk[t][0] = (uint8_t)m;
     proj.mixk[t][1] = (uint8_t)(m >> 8);
     mark_dirty();
-    say_bs(m >> snd & 1 ? S_MUTED : S_UNMUTED, DL_SOUND_NAME[snd]);
+    say(m >> snd & 1 ? S_MUTED : S_UNMUTED, TXT(DL_SOUND_NAME[snd]));
 }
 /* Mix (or GLO held): the key of a kit's black key held (its white keys 1-11 then its keys' audio), -1 none */
 static int mix_kit_hold(void)
@@ -540,14 +596,18 @@ static int mix_kit_hold(void)
             return i;
     return -1;
 }
-/* a preset is the sound (its sends too); the track's level and pan stay its own */
-static void load_preset(int trk, const preset_t *pr)
+/* factory preset k on the track (0: this build does not have it): a preset is the sound (its sends too); the track's
+ * level and pan stay its own */
+static int load_preset(int trk, int k)
 {
     uint8_t *par = proj.trk[trk].par, to[NTP];
-    xl_stage(trk, par_sound(to, trk, pr->par, 0));   /* (the locks it drops go in a stage below the sound's;
+    preset_t pr;
+    if (!preset_get(k, &pr))
+        return 0;
+    xl_stage(trk, par_sound(to, trk, pr.par, 0));   /* (the locks it drops go in a stage below the sound's;
                                                   * none to drop: no stage, so the sound still merges) */
     undo_sound(trk);
-    memcpy(par, pr->par, NTP_SOUND);
+    memcpy(par, pr.par, NTP_SOUND);
     slot1_defaults(par);                         /* (Insert 1's six: the preset keeps none, its effect's defaults) */
     par[TP_O2FINE] = 64;                         /* (the factory presets: no fine tune) */
     par[TP_HPF] = 0;                             /* (and no low cut: the factory sounds carry none) */
@@ -555,13 +615,14 @@ static void load_preset(int trk, const preset_t *pr)
     ui.preset_own = 0;
     {                                            /* (local fork: stops at the name's end; upstream read on past it) */
         int i = 0;
-        for (; i < NAME_LEN && pr->name[i]; i++)
-            proj.trk[trk].name[i] = pr->name[i];
+        for (; i < NAME_LEN && pr.name[i]; i++)
+            proj.trk[trk].name[i] = pr.name[i];
         for (; i < NAME_LEN; i++)
             proj.trk[trk].name[i] = 0;
     }
     engine_set_all(trk);
     mark_dirty();
+    return 1;
 }
 static int presets_all(void) { return NPRESETS + NUSER_PRESETS; }
 /* the SEL list's PRESET row turned d from factory preset i: i + d round, or past it in d's direction to the first one
@@ -571,20 +632,20 @@ static int preset_turn(int i, int d)
     const int s = d < 0 ? -1 : 1;
     for (int k = 0, j = i + d; k < NPRESETS; k++, j += s) {
         j = (j % NPRESETS + NPRESETS) % NPRESETS;
-        if (preset_at(j))
+        if (preset_eg(j) >= 0)
             return j;
     }
     return i;
 }
-static const char *preset_name(int i, char *t)
+static const char *preset_name(int i, char *t)   /* (in t: "U64 " and a name fit) */
 {
     if (i < NPRESETS)
-        return preset_at(i) ? preset_at(i)->name : "-";
+        return preset_eg(i) >= 0 ? preset_text(i, t) : "-";
     {
         int u = i - NPRESETS;
-        char *e = num_s((uint32_t)u + 1u, bpe_cat(t, S_U));
+        char *e = num_s((uint32_t)u + 1u, s_cat(t, S_U));
         if (user_name[u][0]) {
-            e = bpe_cat(e, S_LIT);
+            e = s_cat(e, S_LIT);
             for (int k = 0; k < NAME_LEN && user_name[u][k]; k++)
                 *e++ = user_name[u][k];
             *e = 0;
@@ -596,12 +657,14 @@ static int preset_engine(int i)                  /* a preset's engine (a user sl
                                                   * this build's set does not have: -1) */
 {
     if (i < NPRESETS)
-        return preset_at(i) ? preset_at(i)->par[TP_ENGINE] : -1;
+        return preset_eg(i);
     i -= NPRESETS;
     return user_name[i][0] ? user_engine[i] : -1;
 }
-static int name_is(const char *a, const char *b) /* two preset names (NAME_LEN, maybe unterminated) */
+static int name_is(text_in name, const char *b)      /* two preset names (NAME_LEN, maybe unterminated) */
 {
+    char u[TXT_MAX];
+    const char *a = txt(name, u);
     for (int i = 0; i < NAME_LEN; i++) {
         if (a[i] != b[i])
             return 0;
@@ -610,8 +673,6 @@ static int name_is(const char *a, const char *b) /* two preset names (NAME_LEN, 
     }
     return 1;
 }
-static const char *preset_nm(int i) { return i < NPRESETS ? preset_at(i)->name : user_name[i - NPRESETS]; }   /* (one
-                                                  * preset_engine has: its name alone) */
 enum { BAND_H1 = EG_H1 - 1, NBAND_EG = BAND_H1 + H1_NINST };   /* the engines' entries: 0 all, hybrid to frames in EG_*'s
                                                   * order, then h1's instruments; past them MIDI's and the kit's own, in
                                                   * no list of Band's */
@@ -624,18 +685,18 @@ static int eng_entry(int eg, int x1)             /* an engine's entry, on h1 its
 static int band_eng(int i)                       /* preset i's entry (0: not there) */
 {
     const int eg = preset_engine(i);
-    return eng_entry(eg, eg != EG_H1 ? 0 : i < NPRESETS ? preset_at(i)->par[TP_X1] : user_inst[i - NPRESETS]);
+    return eng_entry(eg, eg != EG_H1 ? 0 : i < NPRESETS ? preset_inst(i) : user_inst[i - NPRESETS]);
 }
-static const char *band_eng_word(int en)
+static text_t band_eng_word(int en)
 {
-    return !en ? "all" : en < BAND_H1 ? EG_NAME[en + 1] : H1_INST_N[en - BAND_H1];
+    return !en ? T(all) : en < BAND_H1 ? nm_at(EG_NAME, en + 1) : nm_at(H1_INST_N, en - BAND_H1);
 }
-static const char *band_eng_name(int i) { return band_eng_word(band_eng(i)); }   /* (a preset in the list) */
+static text_t band_eng_name(int i) { return band_eng_word(band_eng(i)); }   /* (a preset in the list) */
 static int band_fits(int i, int role, int eng)   /* preset i has that role, main or second (-1: any; a user preset has
                                                   * none), and that entry's engine (0: any) */
 {
     const int en = band_eng(i);
-    return (eng ? en == eng : en && en < NBAND_EG) && (role < 0 || (i < NPRESETS && preset_has(preset_at(i), role)));
+    return (eng ? en == eng : en && en < NBAND_EG) && (role < 0 || (i < NPRESETS && role_has(preset_roles(i), role)));
 }
 /* the presets of that role and engine (as band_fits), *n how many: the place of preset q among them, or (nth) the preset at
  * place q; -1 none */
@@ -660,7 +721,9 @@ static int trk_entry(int trk)                    /* the track's own engine, and 
 }
 static int preset_is(int i, int trk)             /* the track's sound may be preset i: its engine and its name */
 {
-    return band_fits(i, -1, trk_entry(trk)) && name_is(preset_nm(i), proj.trk[trk].name);
+    char nm[PRESET_NAME];
+    return band_fits(i, -1, trk_entry(trk)) &&
+           name_is(i < NPRESETS ? preset_text(i, nm) : user_name[i - NPRESETS], proj.trk[trk].name);
 }
 static int preset_of(int trk, int last, int n)   /* the preset the track's sound is: last (-1: none) if it may be, else the
                                                   * first of the first n; -1 none */
@@ -686,7 +749,7 @@ static void preset_say_at(int i, int role, int at, int n)   /* preset i, at plac
                                                   * the list's (-1: the preset's main one) */
 {
     char a[16], b[24];
-    num_s((uint32_t)n, bpe_cat(num_s((uint32_t)at + 1u, bpe_cat(s_cat(a, i >= NPRESETS ? "PRESET" : RL_NAME[role < 0 ? preset_role(preset_at(i)) : role]), S_LIT)), S_LIT_21));
+    num_s((uint32_t)n, s_cat(num_s((uint32_t)at + 1u, s_cat(s_cat(a, i >= NPRESETS ? T(PRESET) : nm_at(RL_NAME, role < 0 ? role_main(preset_roles(i)) : role)), S_LIT)), S_LIT_21));
     say(a, preset_name(i, b));
 }
 static void preset_step(int trk, int d)
@@ -698,7 +761,7 @@ static void preset_step(int trk, int d)
      * neighbours came next; upstream fm1-loom 0352394), else the first factory one of that name */
     at = preset_walk(-1, eng, preset_of(trk, ui.preset_i, NPRESETS), 0, &n);
     if (!n) {
-        say_no_bb(S_NO_PRESETS, proj.trk[trk].par[TP_ENGINE] == EG_H1 ? S_FOR_THIS_INSTRUMENT : S_FOR_THIS_ENGINE);
+        say_no(S_NO_PRESETS, proj.trk[trk].par[TP_ENGINE] == EG_H1 ? S_FOR_THIS_INSTRUMENT : S_FOR_THIS_ENGINE);
         return;
     }
     at = list_step(at, d, n);
@@ -715,12 +778,8 @@ static void preset_say(int trk, int i)           /* the track's preset i, where 
 }
 static int preset_apply(int trk, int i)          /* 0: this build or the flash does not give it */
 {
-    if (i < NPRESETS) {
-        if (!preset_at(i))
-            return 0;
-        load_preset(trk, preset_at(i));
-        return 1;
-    }
+    if (i < NPRESETS)
+        return load_preset(trk, i);
     {
         user_preset_t up;                        /* (a user preset read from the flash: project.c user_preset_get) */
         uint8_t to[NTP], snd[NTP_SOUND];
@@ -766,7 +825,7 @@ static int trk_role(int trk, int i)              /* the role track trk's sound p
     const int was = band_picked[trk] - 1;
     if (i < 0 || i >= NPRESETS)
         return -1;
-    return was >= 0 && preset_has(preset_at(i), was) ? was : preset_role(preset_at(i));
+    return was >= 0 && role_has(preset_roles(i), was) ? was : role_main(preset_roles(i));
 }
 static void band_follow(void)                    /* a track picked, or Band arrived on: ROLE and ENGINE the track's own
                                                   * list (band_list) while it holds the track's sound, else that sound's

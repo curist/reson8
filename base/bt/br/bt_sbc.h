@@ -33,8 +33,9 @@ uint32_t bt_rate_block(int16_t *pcm, uint32_t n);  /* n stereo frames resampled 
                                                      * host: n or n - 1; the device: a block behind, the rest queued) */
 void bt_rate_drop(void);                           /* a taken block dropped (bt_handoff.h): the next call resets */
 #ifdef __PI32V2__
-extern volatile uint32_t brh_waits, brh_left, brh_timeouts;      /* (bt_rate_hw.c, for the log's aud enc0: only added
-                                                                  * to, read there as differences) */
+struct fm1_srcs;
+const struct fm1_srcs *bt_rate_stream(void);       /* the converter's stream (chip/fm1_srcs.h), for the log's aud enc0: its
+                                                    * waits, left and timeouts, only added to, read there as differences */
 #endif
 #ifdef __PI32V2__                                  /* the chip's converter (bt_rate_hw.c): a block behind, half its history
                                                     * (24 frames, an estimate: not measured) and the queue's mean (1) */

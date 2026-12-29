@@ -270,7 +270,7 @@ for f, old_, new_, name in (
         ("app/engine.c", "                fq_put(&dst[0], src[0] * ck, &q);", "                dst[0] += src[0] * ck;",
          "add_glide_q's add (a return)"),
         ("app/engine.c", "                fq_put(&d2[i], (rl[i] + rr[i]) * sd, &q);",
-         "                d2[i] += (rl[i] + rr[i]) * sd;", "ret_into's FX I into FX II"),
+         "                d2[i] += (rl[i] + rr[i]) * sd;", "ret_into's FX 1 into FX 2"),
         ("app/engine.c", "    grp_settle(n, !(gf_d | gf_m) && (dsn_w[0] | dsn_w[1]));", "    add_in(s1, c2_s1, n);",
          "grp_settle's join and settle as add_in"),
         ("app/engine.c", "    fq_settle_join4(mel_l, mel_r, s1, s2,",

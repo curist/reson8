@@ -1,5 +1,5 @@
-# a lock on an effect track (FX I, FX II) is held to 0..127 at load, as the panel's set_tp holds an aux track's knob:
-# tp_info_par reads an instrument's par and knows no effect id, so it ranged FX I's delay time by the hybrid's set
+# a lock on an effect track (FX 1, FX 2) is held to 0..127 at load, as the panel's set_tp holds an aux track's knob:
+# tp_info_par reads an instrument's par and knows no effect id, so it ranged FX 1's delay time by the hybrid's set
 # list (E1's top far below 120) and the load cut the lock down
 wait 300
 projnew

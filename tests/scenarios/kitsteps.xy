@@ -5,11 +5,13 @@
 # button held the keys play
 wait 300
 listen
+# (an LFO with a rate: the lock below is on it)
+knob 1 ltype wave
 expect trk 1
 tap ENV
-expect page Amp_env
+expect page Amp_Env
 tapkey b1
-expect hint PRESET_next_kit|BLACK_choose_sound|WHITE_set_its_steps
+expect hint PRESETS_next_kit|BLACK_choose_sound|WHITE_set_its_steps
 tapkey w5
 expect note 1 1 6 2
 tapkey w5
@@ -23,9 +25,9 @@ wait 800
 key w11 up
 expect note 1 1 12 2
 expect lane 1 1 d2.decay 1
-# Kit filter's hint
+# Kit Filter's hint
 turn SELECT 3
-expect hint PRESET_on/off|BLACK_choose_sound|WHITE_set_its_steps
+expect hint PRESETS_on/off|BLACK_choose_sound|WHITE_set_its_steps
 # LFO: another key's step, then the whole kit's lock there leaves its sounds; on an empty step the key goes on it
 tap LFO
 expect page LFO
@@ -63,7 +65,7 @@ expect note 1 1 14 0
 tap FX
 expect page Insert_1
 tapkey b1
-expect hint PRESET_effect|BLACK_choose_sound|WHITE_set_its_steps
+expect hint PRESETS_effect|BLACK_choose_sound|WHITE_set_its_steps
 tapkey w3
 expect note 1 1 4 2
 turn SELECT 2

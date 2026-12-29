@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 W = H = 240
-MAIN_Y = 24                                    # the Engine page's band (pages/model.c BANDS[0])
+MAIN_Y = 20                                    # the Engine page's band (pages/model.c BANDS[0])
 
 
 def px(b, x, y):
@@ -35,15 +35,15 @@ def main(d):
         if not ok:
             fails.append(what)
 
-    # the eleventh pad's bottom-right corner (x 187, y 137; the second row has five pads): a live pad is rounded there
+    # the eleventh pad's bottom-right corner (x 197, y 137; the second row has five pads): a live pad is rounded there
     # and shows the background, as the gap beside it does; a flat faint rectangle shows its own colour
-    corner, gap = px(b, 187, MAIN_Y + 113), px(b, 190, MAIN_Y + 113)
+    corner, gap = px(b, 197, MAIN_Y + 117), px(b, 200, MAIN_Y + 117)
     check("kit_silent_pad", corner != gap, "the last pad is a flat rectangle, not a rounded pad")
     # the header's old red line (x 50.., y 6..) sits beside the title, clear of the track's name at the right
     n = len(colours(b, 90, MAIN_Y + 4, 170, MAIN_Y + 18))
     check("kit_silent_header", n == 1, f"no text in the header beside the title ({n} pixel values)")
-    # the box: x 30..210, y 48..94 of the band, its frame at the top edge
-    n = len(colours(b, 60, MAIN_Y + 48, 180, MAIN_Y + 94))
+    # the box: x 20..220, y 50..96 of the band, its frame at the top edge
+    n = len(colours(b, 60, MAIN_Y + 50, 180, MAIN_Y + 96))
     check("kit_silent_box", n >= 3, f"the SILENT box is drawn ({n} pixel values)")
     return 1 if fails else 0
 

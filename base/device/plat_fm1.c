@@ -69,6 +69,7 @@ uint32_t plat_master(void) { return master_pos; }
 
 /* the battery: ADC ch3 (its divider), a slow average by the main loop. The stock firmware's thresholds, as X0X, melodee
  * and dxsloop use them, give 0-3 bars; there is no charger line, so a USB host means power */
+#include "batt_volts.h"                         /* its volts (plat_battery_mv) */
 static int32_t batt_raw;
 static int8_t batt_bars = -1;
 int plat_battery(void)                           /* (a level moves once the reading is 4 past its threshold) */
@@ -88,16 +89,12 @@ int plat_battery(void)                           /* (a level moves once the read
 }
 #ifdef APP_BATTERY_RAW
 int32_t plat_battery_raw(void) { return batt_raw; }
-/* the supply (plat_battery_charging): the chip's P33 power registers, read by the main loop (device/main_fm1.c, twice a second,
- * interrupts off: the P33 bus is shared). JieLi AC79 SDK include_lib/driver/cpu/wl82/asm/p33.h: LDO5V_DET_GET = P3_LDO5V_CON
- * (0xA1) bit 5, IS_CHARGE_EN = P3_CHG_CON0 (0x1A) bit 0, CHARGE_FULL_FLAG_GET = P3_CHG_READ (0x19) bit 0 */
-static int8_t supply_st = -1;
-static void plat_supply_read(void)
-{
-    uint8_t ldo = fm1_p33_read(0xA1u), con = fm1_p33_read(0x1Au), rd = fm1_p33_read(0x19u);
-    supply_st = !(ldo & 0x20u) ? 0 : (con & 1u) && !(rd & 1u) ? 2 : 1;
-}
-int plat_battery_charging(void) { return supply_st; }
+int32_t plat_battery_mv(void) { return batt_mv(batt_raw); }
+/* plat_battery_charging: -1, the chip cannot tell. Measured on an FM-1: with USB power connected the chip's 5 V detect and
+ * charger registers (P33: P3_LDO5V_CON 0xA1, P3_CHG_CON0 0x1A, P3_CHG_READ 0x19) all read 0 (a dump of the whole P33 block
+ * with and without USB power differs nowhere), the PMU's LDO5V ADC channel reads about 0, and the AC7911B's QFN48 has no LDO5V
+ * pin. The charger is a separate IC with its own LED. They used to be read here, and said "on the cell" while it charged. */
+int plat_battery_charging(void) { return -1; }
 #endif
 
 
@@ -374,6 +371,12 @@ void plat_host_patience(uint32_t try_ms, uint32_t total_ms)
 /* USB audio full: the render at full level for the USB audio input, MASTER after it (main_fm1.c render_block) */
 static volatile uint8_t uac_full;
 void plat_usb_audio_full(int on) { uac_full = (uint8_t)(on != 0); }
+/* USB audio with the app's channels presented as the stereo input (fm1.toml usb_audio_stereo) */
+#if FM1B_UAC_2CH
+void plat_usb_audio_stereo(int on) { usb_uac_stereo(on != 0); }
+#else
+void plat_usb_audio_stereo(int on) { (void)on; }
+#endif
 /* Bluetooth audio full: the Bluetooth feed at full level, MASTER for the FM-1's own output (main_fm1.c render_block) */
 static volatile uint8_t bta_full;
 void plat_bt_audio_full(int on) { bta_full = (uint8_t)(on != 0); }
@@ -404,6 +407,14 @@ void plat_usb_audio_mem(void *p)
     uac_mem(p);
 #else
     (void)p;
+#endif
+}
+int plat_usb_audio_mem_busy(void)
+{
+#if FELUCCA_UAC && FELUCCA_UAC_MEM
+    return uac_mem_busy() != 0;
+#else
+    return 0;
 #endif
 }
 /* the computer's USB audio's level in the mix, 0..4096 (uac_mix.h; read by the render: one word, no lock) */
@@ -611,6 +622,10 @@ const char *FELUCCA_USB_SERIAL_FN(void)
         sn[2u * i] = "0123456789ABCDEF"[b >> 4];
         sn[2u * i + 1u] = "0123456789ABCDEF"[b & 15u];
     }
+#if FM1B_UAC_2CH
+    if (uac_two)                         /* presented as the stereo input, another device to the computer: the last digit ^ 8 */
+        sn[23] = "0123456789ABCDEF"[(u[11] ^ 8u) & 15u];
+#endif
     sn[24] = 0;
     return sn;
 }
@@ -622,8 +637,10 @@ int plat_store_size(uint32_t obj) { return flash_ok ? st_size(obj) : -1; }
 int plat_store_save(uint32_t obj, const void *src, uint32_t len) { return flash_ok ? st_save(obj, src, len) : -9; }
 #ifdef APP_STORE_POOL
 int plat_store_room(void) { return flash_ok ? st_pool_room() : 0; }
+int plat_store_begin(uint32_t by, uint32_t drop) { return flash_ok ? st_pool_begin(by, drop) : 0; }
 #else
 int plat_store_room(void) { return -1; }
+int plat_store_begin(uint32_t by, uint32_t drop) { (void)by; (void)drop; return -1; }
 #endif
 
 static volatile uint32_t audio_cpu_pct, audio_xruns;

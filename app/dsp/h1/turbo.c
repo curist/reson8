@@ -280,10 +280,11 @@ void turbo_host_phases(const void *par, f32 phase[3])
 static const uint8_t TURBO_HIDX[H1_NALGO] = {0, 1, 2, 3, 4, 5, 6, 7};
 static const f32 TURBO_GAIN[H1_NALGO] = {1.189f, 1.000f, 1.000f, 1.189f, 1.585f, 1.000f, 1.259f, 1.000f, 0.000f};
 
+NAMES_H(TURBO_ALGO, 8, "cruise", "keys", "slap", "brass", "mall", "lead", "arcade", "night");
 const h1_inst_t h1_turbo = {
-    "turbo",
-    {"chorus", "tape", "glare", "drive"},
-    {"cruise", "keys", "slap", "brass", "mall", "lead", "arcade", "night"},
+    NM(turbo),
+    {NM(chorus), NM(tape), NM(glare), NM(drive)},
+    TURBO_ALGO, 0,
     8, {45, 20, 55, 25}, TURBO_HIDX,
     0.26f, TURBO_GAIN,
     sizeof(turbo_par_t), -1, -1, -1,

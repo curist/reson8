@@ -13,11 +13,11 @@ for any payload; app/instruments.c reads it in place and hyb_parse is the judge 
   the tables    one more entry, the last: identity 0, family 3 (HBS_FAM_WT), rec_off/rec_len the 36,864 table bytes
                 (gen_wavetables.region_bytes(), WT's order), 4-aligned; adp_off, n, ck_off 0. Its bytes follow the sets.
 
-With --font FILE one more entry, the last: identity 0, family 4 (HBS_FAM_FONT), rec_off/rec_len the two big
-faces' glyph data (tools/gen_font.py writes FILE beside loom_font.h; app/gfx_loom.c draws from it in place: upstream LOOM
+With --font FILE one more entry, the last: identity 0, family 4 (HBS_FAM_FONT), rec_off/rec_len the bold
+and the two big faces (tools/gen_font.py writes FILE beside loom_font.h; app/gfx_loom.c draws from it in place: upstream LOOM
 4dbbc8f1's LFL1), 4-aligned, after the tables' bytes (in run B with --split); adp_off, n, ck_off 0. With --presets FILE
-one more after it: family 5 (HBS_FAM_PRESETS), the factory presets' bytes (tools/gen_presets.py --region writes FILE:
-app/project.c presets_find takes them in place), the same way. With --pick FILE one more after the presets': family 7
+one more after it: family 5 (HBS_FAM_PRESETS), the factory presets, packed (tools/gen_presets.py --region writes FILE:
+app/presets.c reads the pack in place), the same way. With --pick FILE one more after the presets': family 7
 (HBS_FAM_PICK), the guitars' one bank of signed 8-bit contacts (with --split in run A after its sets, or in run B if it
 doesn't fit there; app/instruments.c instr_pick reads it in place). With --vox FILE one more after that: family 6 (HBS_FAM_VOX), the glottal table's Q15 bytes (tools/gen_vox.py --region writes FILE; app/instruments.c instr_vox and
 app/dsp/vox.c read them in place), the same way.
@@ -147,7 +147,7 @@ def write_sets_header(out, sets):
         "#pragma once\n"
         f"#define HYB_SETS {len(sets)}u\n"
         "static const uint16_t HYB_SET_ID[HYB_SETS] = {" + ids + "};\n"
-        "static const char *const HYB_SET_N[HYB_SETS] = {" + names + "};\n"
+        "NAMES_H(HYB_SET_N, HYB_SETS, " + names + ");\n"
         "/* the record's family, 1 keyed or 2 held (HYB_FAM_KEYS, HYB_FAM_HELD): a held set's X1 is its vibrato's rate */\n"
         "static const uint8_t HYB_SET_FAM[] = {" + fams + "};\n"
         "_Static_assert(sizeof HYB_SET_FAM == HYB_SETS, \"a family for every set\");\n")

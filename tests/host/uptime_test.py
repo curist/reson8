@@ -94,7 +94,7 @@ def touched_knob(work: Path, at: str, t: int) -> list:
 def spoken_knob(work: Path, at: str, t: int) -> list:
     """the reader says a change of the touched knob's value; weeks later, a value that changes by itself is not one"""
     # (the reader goes quiet over a jump until its next HELLO, sent every 2 s: it then says the page again)
-    later = "".join(f"uptime {(t + v) % WRAP}\nwait 2500\nsaid Amp env\nparam 1 d1.attack {60 + i}\nwait 400\n"
+    later = "".join(f"uptime {(t + v) % WRAP}\nwait 2500\nsaid Amp Env\nparam 1 d1.attack {60 + i}\nwait 400\n"
                     "unsaid ttack\n" for i, v in enumerate(LATER.values()))
     try:
         run(work, f"speak_{at}",

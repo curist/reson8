@@ -34,7 +34,7 @@ expect par2.i2k1 70               # (its defaults: upstream's row)
 expect par2.i2k2 90
 expect par2.i2k3 0
 expect par2.i2mix 127
-expect knobtext 1 2.0_Hz          # (the rate: past the eight divisions, Hz: the LFO's speed's text)
+expect knobtext 1 1.95_Hz         # (the rate: past the eight divisions, Hz: the LFO's speed's text)
 expect knobtext 2 71%
 expect knobtext 3 0%
 expect knobtext 4 100%

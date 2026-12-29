@@ -33,8 +33,8 @@
  *   expect_out PORT B0 B1 B2     check that this message went out to PORT since the last "out" (USB, BLE, BLE-DEV, USBH)
  *   expect_no_out PORT B0 B1 B2  check that it did not
  *   expect WHAT VALUE            check state: exit 1 on mismatch; VALUE "<N" / ">N" is a bound (WHAT: store_writes,
- *                                store_tries, clocks_out, midi_out, usb_play_gain, usb_audio_full, bt_audio_full, ...
- *                                below; data.ADDR: the flash's byte at ADDR, as plat_data reads it; -1 outside its windows)
+ *                                store_tries, clocks_out, midi_out, usb_play_gain, usb_audio_full, usb_audio_stereo,
+ *                                bt_audio_full, ... below; data.ADDR: the flash's byte at ADDR, as plat_data reads it; -1 outside its windows)
  *   reboot                       re-run boot from the simulated flash (persistence test)
  *                                (the app's plat_restart does the same, at the end of its millisecond; expect restarts)
  *   crash [PC [VEC]]             a CPU fault (hex; 02012344, 3): the .noinit crash record as felucca-bsp's fm1_fault_c
@@ -221,6 +221,7 @@ static void lcd_blit_clear(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const
 #ifdef APP_TOUCH
 #include "touch.h"                     /* velocity and pressure from the keys (lib/touch.c) */
 #endif
+#include "batt_volts.h"                  /* the battery's volts and charge (plat_battery_mv) */
 #include "fm1b_config.h"
 static const uint8_t HOST_WHITE_K[16] = PLAT_WHITE_KEYS, HOST_BLACK_K[11] = PLAT_BLACK_KEYS;
 /* "spin": encoder steps exactly as given; an app that accelerates its knobs reads this (#ifdef PLAT_HOST) */
@@ -290,7 +291,8 @@ int32_t plat_battery_raw(void) { return 620; }   /* (full: over the third bar's 
 #endif
 #endif
 #ifdef APP_BATTERY_RAW
-int plat_battery_charging(void) { return 0; }   /* (the host and the emulator: on the cell) */
+int32_t plat_battery_mv(void) { return batt_mv(plat_battery_raw()); }
+int plat_battery_charging(void) { return -1; }   /* (the host and the emulator: not available, as on the device) */
 #endif
 static uint32_t host_bl = PLAT_BACKLIGHT_FULL;   /* plat_backlight's level (expect backlight) */
 void plat_backlight(uint32_t level)
@@ -713,6 +715,32 @@ uint32_t plat_ble_device_flags(void) { return 0; }
 int plat_ble_rpa_resolve(const uint8_t irk[16], const uint8_t addr[6]) { (void)irk, (void)addr; return 0; }
 #else
 static void bdev_report(void) {}
+#endif
+/* the device's settings service (plat.h APP_BLE_AUX): the stand-in has one once READY; writes counted and the last
+ * kept (host tests: "expect aux_writes N") */
+#ifdef APP_BLE_AUX
+static uint16_t baux_want;
+static uint32_t baux_writes;
+static uint8_t baux_last[256];
+static uint32_t baux_last_n;
+void plat_ble_aux_want(uint16_t uuid16) { baux_want = uuid16; }
+int plat_ble_aux_ready(void) { return baux_want && bdev_state == BLE_DEV_READY; }
+int plat_ble_aux_write(const uint8_t *d, uint32_t n)
+{
+    if (!plat_ble_aux_ready() || n > sizeof baux_last)
+        return -1;
+    memcpy(baux_last, d, n);
+    baux_last_n = n;
+    baux_writes++;
+    return 0;
+}
+int plat_ble_aux_svc(int i, uint8_t uuid[16], int *len)
+{
+    if (i != 0 || !plat_ble_aux_ready())
+        return 0;
+    uuid[0] = (uint8_t)baux_want, uuid[1] = (uint8_t)(baux_want >> 8), *len = 2;
+    return 1;
+}
 #endif
 void plat_ble_enable(int on)
 {
@@ -1485,6 +1513,14 @@ int plat_host_read(uint32_t addr, uint8_t *dst, uint32_t n) { (void)addr, (void)
 void plat_host_patience(uint32_t try_ms, uint32_t total_ms) { (void)try_ms, (void)total_ms; }
 static int uac_full;                            /* plat_usb_audio_full: the render at full level, MASTER after it */
 void plat_usb_audio_full(int on) { uac_full = on != 0; }
+static int uac_two;                             /* plat_usb_audio_stereo, and how often it changed since the boot (each drops
+                                                 * a computer's USB for a second) */
+static int uac_two_n;
+void plat_usb_audio_stereo(int on)
+{
+    uac_two_n += (on != 0) != uac_two;
+    uac_two = on != 0;
+}
 static int bta_full;                            /* plat_bt_audio_full: the Bluetooth feed at full level, MASTER after it */
 void plat_bt_audio_full(int on) { bta_full = on != 0; }
 const char *plat_flash_read(void) { return "EBh"; }
@@ -1497,8 +1533,12 @@ void plat_usb_audio_stats(plat_usb_audio_stats_t *s)
     s->in_alt = usb_in_alt;
 }
 uint32_t plat_usb_audio_mem_bytes(void) { return 0u; }          /* (the host has no ring) */
+static uint32_t usb_mem_back;                   /* when a stereo input's was taken back: its converter writes on a while (the
+                                                 * device: 2 ms at most; 60 here, so an app that does not wait is seen) */
+int plat_usb_audio_mem_busy(void) { return usb_mem_back && plat_ms() - usb_mem_back < 60u; }
 void plat_usb_audio_mem(void *p)
 {
+    usb_mem_back = !p && usb_mem_p && uac_two ? plat_ms() : 0u;
     usb_mem_p = p;
     if (p)
         usb_mem_lends++;
@@ -1515,7 +1555,7 @@ void plat_usb_play_gain(uint32_t q12) { usb_play_q12 = q12 > 4096u ? 4096u : q12
 static int16_t usb_ch[APP_BLOCK][FM1B_UAC_CH];      /* plat_usb_ch: the block's frames (1 and 2 the master, after it) */
 int16_t *plat_usb_ch(uint32_t off, uint32_t *run)
 {
-    if (off >= APP_BLOCK) {
+    if (off >= APP_BLOCK || uac_two) {                  /* (stereo: the master alone, as the device's) */
         *run = 0;
         return 0;
     }
@@ -1591,6 +1631,7 @@ int plat_store_size(uint32_t obj)
 }
 int host_store_room = -1;                  /* (the simulator's store has no pool: a test may say how many are free) */
 int plat_store_room(void) { return host_store_room; }
+int plat_store_begin(uint32_t by, uint32_t drop) { (void)by; (void)drop; return host_store_room; }
 int plat_store_save(uint32_t obj, const void *src, uint32_t len)
 {
     store_ready();
@@ -2366,7 +2407,7 @@ static void wifi_tick(void)
 #endif
 static void boot(void)
 {
-    usb_mem_p = 0, usb_mem_lends = 0, usb_in_alt = 0;   /* (a host boot stands in for a power-on: nothing lent, no lends, the
+    usb_mem_p = 0, usb_mem_lends = 0, usb_in_alt = 0, uac_two = uac_two_n = 0, usb_mem_back = 0;   /* (a host boot stands in for a power-on: nothing lent, no lends, the
                                                      * computer not recording: it enumerates again at alt 0) */
     host_bl = PLAT_BACKLIGHT_FULL;                   /* (plat_backlight: the platform keeps no level, every start is full) */
     hcr_boot();                                     /* a crash before this boot into the flash history (main_fm1.c) */
@@ -2699,6 +2740,10 @@ static int expect(const char *what, const char *val)
 #ifdef APP_BATTERY_RAW
     else if (!strcmp(what, "battery_raw"))          /* plat_battery_raw: the battery's reading (the host's: full) */
         got = (int)plat_battery_raw();
+    else if (!strcmp(what, "battery_mv"))           /* plat_battery_mv (the host's full cell: 620 counts) */
+        got = (int)plat_battery_mv();
+    else if (!strcmp(what, "battery_charging"))     /* plat_battery_charging: -1, the chip cannot tell (as on the device) */
+        got = plat_battery_charging();
 #endif
     else if (!strcmp(what, "backlight"))            /* plat_backlight's level, 0 .. 16 */
         got = (int)host_bl;
@@ -2722,6 +2767,10 @@ static int expect(const char *what, const char *val)
         got = (int)usb_play_q12;
     else if (!strcmp(what, "usb_audio_full"))       /* plat_usb_audio_full: 1 full, 0 at MASTER */
         got = uac_full;
+    else if (!strcmp(what, "usb_audio_stereo"))     /* plat_usb_audio_stereo: 1 a plain stereo input */
+        got = uac_two;
+    else if (!strcmp(what, "usb_audio_switches"))   /* ... and its changes since the boot */
+        got = uac_two_n;
     else if (!strcmp(what, "bt_audio_full"))        /* plat_bt_audio_full: 1 full, 0 at MASTER */
         got = bta_full;
     else if (!strcmp(what, "midi_out"))
@@ -2734,6 +2783,12 @@ static int expect(const char *what, const char *val)
         got = ble_state;
     else if (!strcmp(what, "ble_dev"))              /* the Bluetooth MIDI device: BLE_DEV_* (4 connected) */
         got = bdev_state;
+#ifdef APP_BLE_AUX
+    else if (!strcmp(what, "aux_writes"))           /* plat_ble_aux_write calls taken */
+        got = (int)baux_writes;
+    else if (!strncmp(what, "aux_byte", 8))         /* aux_byteN: byte N of the last write */
+        got = (uint32_t)atoi(what + 8) < baux_last_n ? baux_last[atoi(what + 8)] : -1;
+#endif
 #ifdef APP_CPU_KHZ
     else if (!strcmp(what, "cpu_khz"))              /* plat_cpu_khz: the CPU's clock (the host's: 0, none) */
         got = (int)plat_cpu_khz();

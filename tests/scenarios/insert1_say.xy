@@ -9,7 +9,7 @@ listen
 turn PRESET 1
 wait 50
 said EFFECT 1/19 drive
-# FX's help card: the pages' PRESET and SEL (FX I's filter moved to GLO with it)
+# FX's help card: the pages' PRESET and SEL (FX 1's filter moved to GLO with it)
 press FX
 wait 1000
 said SEL for its extras

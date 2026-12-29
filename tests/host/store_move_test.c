@@ -35,7 +35,7 @@ enum { NEW_BASE = APP_STORE_POOL_BASE };
 #define APP_STORE_POOL_N OLD_N
 #define APP_STORE_POOL_OLD OLD_N
 #endif
-int project_pool_keep(uint32_t obj) { (void)obj; return 0; }
+int project_saving(uint32_t obj) { (void)obj; return 0; }
 #include "storage.c"
 
 static uint8_t pay[ST_PAYLOAD_MAX];

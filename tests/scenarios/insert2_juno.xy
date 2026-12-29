@@ -9,7 +9,7 @@ wait 300
 listen
 projnew
 wait 100
-expect poolfree 37                # (a new project: the sends' 29 of the 66: FX II's lush S 17)
+expect poolfree 37                # (a new project: the sends' 29 of the 66: FX 2's lush S 17)
 spin ALGO 1
 expect trk 2
 tap FX

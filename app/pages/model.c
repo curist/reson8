@@ -4,9 +4,10 @@
 /* --------------------------------------------------------- the model --- */
 /* the bands, top to bottom: the header, the main band (a page's picture), the tag, the knobs, the hints (the
  * encoders' line, the footer). Large type (Setup > SEL > LARGE TYPE, gfx_loom.c loom_type) gives the header, the
- * tag and the knobs more room and the picture less; the hints stay where and as they are */
+ * tag and the knobs more room and the picture less; the hints stay where and as they are. No band keeps a margin at
+ * the screen's edges: the glass has its own frame */
 typedef struct { int16_t hdr_h, main_y, main_h, tag_y, tag_h, knb_y, knb_h, enc_y, foot_y; } bands_t;
-static const bands_t BANDS[3] = {{24, 24, 120, 144, 14, 158, 50, 208, 224},
+static const bands_t BANDS[3] = {{20, 20, 124, 144, 14, 158, 50, 208, 224},
                                  {30, 30, 82, 112, 24, 136, 72, 208, 224},
                                  {30, 30, 98, 128, 24, 152, 72, 224, 224}};   /* (large, Steps: one hint row) */
 static const bands_t *band = &BANDS[0];
@@ -20,9 +21,10 @@ static const bands_t *band = &BANDS[0];
 #define ENC_Y (band->enc_y)
 #define FOOT_Y (band->foot_y)
 #define LARGE (band != &BANDS[0])                    /* large type on (its faces there: gfx_loom.c lt_on) */
-#define PIC_H (MAIN_H - 32)                          /* an engine's picture under its name (88 today) */
+#define PIC_H (MAIN_H - 32)                          /* an engine's picture under its name */
+#define PLOT_Y 12                                    /* a curve's top and height, the line that names it 3 px under it */
+#define PLOT_H (MAIN_H - 36)
 #define LY(a, b) (LARGE ? (b) : (a))                 /* a coordinate today, in large type */
-#define MY(y) (LARGE ? (y) * MAIN_H / 120 : (y))     /* a y in the main band, scaled to large type's shorter band */
 #define F_CAP (&LFONT_XS)                            /* a page's explanation ("tracks that follow"): small in large type
                                                       * too, as the hints */
 enum { AL_INFO, AL_DONE, AL_UNDO, AL_REDO, AL_ASK, AL_NO };
@@ -101,31 +103,31 @@ static void punch_remember(int fx)
         kinds[CK_EFFECT].tap_copy = 0;
     }
 }
-/* a page's name: a drum track's Play page is its Sound page, its Filter env page the key's */
-static const char *page_name_of(int p, int trk)
+/* a page's name: a drum track's Play page is its Sound page, its Filter Env page the key's */
+static text_t page_name_of(int p, int trk)
 {
-    static const struct { uint8_t eg, pg; const char *name; } OV[] = {
-        {EG_DRUMLINE, P_PLAY, "Sound"}, {EG_DRUMLINE, P_PLAY2, "Sends"},
-        {EG_DRUMLINE, P_SUB, "Engine 2"}, {EG_MIDI, P_SUB, "Engine 2"},
+    static const struct { uint8_t eg, pg; name_t name; } OV[] = {
+        {EG_DRUMLINE, P_PLAY, NM(Sound)}, {EG_DRUMLINE, P_PLAY2, NM(Sends)},
+        {EG_DRUMLINE, P_SUB, NM(Engine_2)}, {EG_MIDI, P_SUB, NM(Engine_2)},
     };
     if (trk == AUX_WEAVE && p == P_ENGINE)
-        return "Weave";
+        return T(Weave);
     if (trk == AUX_BRAIN && p == P_SUB)
-        return "Follow";
+        return T(Follow);
     if (trk == AUX_BRAIN && p == P_PLAY)             /* (which tracks follow it: black keys 1-8) */
-        return "Routing";
+        return T(Routing);
     if (trk < NTRK) {
         const uint8_t eg = proj.trk[trk].par[TP_ENGINE];
         if (p == P_PLAYERS3 && eg != EG_DRUMLINE && proj.trk[trk].par[TP_PLAYER] % NPL == PL_RAND)
-            return "Players 3";                      /* (the arp's page 3 is Hold) */
+            return T(Players_3);                      /* (the arp's page 3 is Hold) */
         for (uint32_t i = 0; i < sizeof OV / sizeof OV[0]; i++)
             if (OV[i].eg == eg && OV[i].pg == p)
-                return OV[i].name;
+                return TXT(OV[i].name);
     }
-    return PAGE_NAME[p % NPAGES];
+    return nm_at(PAGE_NAME, (uint32_t)p % NPAGES);
 }
-/* the filter type the Filter pages' PRESET and their list turn: a drum track's key's own (its Amp env, Filter and
- * Filter env pages), else the voice filter's (the kit bus's Kit filter too) */
+/* the filter type the Filter pages' PRESET and their list turn: a drum track's key's own (its Amp Env, Filter and
+ * Filter Env pages), else the voice filter's (the kit bus's Kit Filter too) */
 static int ftype_param(int trk, int page)
 {
     if (is_drum(trk) && (page == P_ENV || page == P_FILTER || page == P_ENV2))
@@ -169,6 +171,14 @@ static int kit_step_keys(void)
  * says NO PATTERN, as upstream's Steps page does */
 static int kit_none_page(void) { return is_drum(sel_trk()) && kit_btn_page() && pat_none(sel_trk()); }
 static int step_shown(int i) { return ui.in.bar * 16 + i; }
+/* LOOP BAR: the bar track trk's pattern loops, or will from the next bar line (seq.c seq_bar_go); -1 none */
+static int bar_loop(int trk)
+{
+    const seq_trk_t *tr = &seq.t[trk];
+    const int q = tr->bq_go != 0xFF && tr->bq_pat == cur_pat(trk);
+    const int f = q ? tr->bq_f : tpat(trk)->lstart, e = q ? tr->bq_e : tpat(trk)->lend;
+    return f || e ? f / 16 : -1;
+}
 static step_t *chord_step(int t, int i)              /* chord mode's cell i of the selection: in the bar and pattern
                                                       * the selection was taken in */
 {
@@ -356,18 +366,37 @@ static int pl_lock_page(void)                       /* (a held step's Players pa
 {
     return ui.in.ed == ED_LOCK && ui.in.edpg >= P_PLAYERS + 1 && ui.in.edpg <= P_PLAYERS3 + 1;
 }
-/* a track's player (a kit has none); on a held step's Players pages, the step's own when it has a lock (the pages
- * follow it: an arp's second page on a step locked to arp) */
+/* a track's parameter that other knobs hang on (its player, its LFO's type, a kit key's model): while the lock editor or
+ * the tricks are on its steps, the first one's own when it has a lock, so the pages follow what that step plays */
+__attribute__((noinline))
+static int ed_par(int t, int p)
+{
+    if ((ui.in.edpg || ui.in.ed == ED_TRICK) && t == sel_trk()) {
+        const int st = step_shown(ed_ref()), ln = lfind(t, cur_pat(t), p, st);
+        if (ln >= 0 && pats.lane[ln].val[LV(st)] != LOCK_NONE)
+            return pats.lane[ln].val[LV(st)];
+    }
+    return proj.trk[t].par[p];
+}
+/* what step s of track t's pattern pt plays through, into pp: the sound par, the step's locks over it. 0: it has none */
+__attribute__((noinline))
+static int step_over(uint8_t *pp, const uint8_t *par, int t, int pt, int s)
+{
+    int any = 0;
+    memcpy(pp, par, NTP);
+    for (const lane_t *l = pats.lane; l < pats.lane + NLANE; l++)
+        if (lane_on(l, s) && l->trk == t && l->pat == pt && l->param < NTP && l->val[LV(s)] != LOCK_NONE)
+            pp[l->param] = l->val[LV(s)], any = 1;
+    return any;
+}
+static void step_par(uint8_t *pp, int t, int pt, int s) { (void)step_over(pp, proj.trk[t].par, t, pt, s); }   /* (the track's own) */
+/* a track's player (a kit has none); on a held step's Players pages and its tricks (the dots count its pages), the step's
+ * (ed_par: an arp's second page on a step locked to arp) */
 static int pl_type(int t)
 {
     if (is_aux(t) || is_drum(t))
         return PL_OFF;
-    if ((pl_lock_page() || ui.in.ed == ED_TRICK) && t == sel_trk()) {   /* (its tricks too: the dots count its pages) */
-        const int st = step_shown(ed_ref()), ln = lfind(t, cur_pat(t), TP_PLAYER, st);
-        if (ln >= 0 && pats.lane[ln].val[LV(st)] != LOCK_NONE)
-            return pats.lane[ln].val[LV(st)] % NPL;
-    }
-    return proj.trk[t].par[TP_PLAYER] % NPL;
+    return (pl_lock_page() || ui.in.ed == ED_TRICK ? ed_par(t, TP_PLAYER) : proj.trk[t].par[TP_PLAYER]) % NPL;
 }
 static int inst_trk(void) { return is_aux(sel_trk()) ? ui.last_inst % NTRK : sel_trk(); }   /* the keys' instrument */
 static int band_trk(void) { return mod_sel() ? ui.last_inst % NTRK : inst_trk(); }   /* the Band page's track: always T1-T8 */

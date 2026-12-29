@@ -20,14 +20,14 @@ static void save_user_preset(int slot)
     memcpy(&up.s1mode, proj.trk[trk].par + TP_S1MODE, NTP_S1);
     memcpy(up.name, proj.trk[trk].name, NAME_LEN);
     if (!up.name[0])
-        s_cat(up.name, EG_NAME[proj.trk[trk].par[TP_ENGINE] % NENGINE]);
+        s_cat(up.name, nm_at(EG_NAME, proj.trk[trk].par[TP_ENGINE] % NENGINE));
     if (user_preset_set(slot, &up) != 0) {
         say_not_saved();
         act_res = -1;                            /* (the write did not take: the slot is still open to retry) */
         return;
     }
-    num_s((uint32_t)slot + 1u, bpe_cat(t, S_U));
-    say_bs(S_PRESET_SAVED, t);
+    num_s((uint32_t)slot + 1u, s_cat(t, S_U));
+    say(S_PRESET_SAVED, t);
 }
 static void act_save_preset(int slot)
 {
@@ -40,11 +40,13 @@ static void act_save_preset(int slot)
 /* the kits: a kit is a name, the track's sound (par[0..NTP_SOUND)), its keys (par[TP_DRUM0..TP_O2FINE)) and then its
  * drums' filter envelopes (par[TP_DFE0..], NTP_DFE): app.h KIT_IMG (KIT_LEN of it stored; project.c kit_save packs the
  * envelopes into the keys' bytes). Loading one keeps the track's mix, players and MIDI OUT */
-static void kit_pack(const uint8_t *par, const char *name, uint8_t *img)
+static void kit_pack(const uint8_t *par, text_in name, uint8_t *img)
 {
+    char u[TXT_MAX];
+    const char *s = txt(name, u);
     memset(img, 0, NAME_LEN);
-    for (int i = 0; i < NAME_LEN - 1 && name[i]; i++)
-        img[i] = (uint8_t)name[i];
+    for (int i = 0; i < NAME_LEN - 1 && s[i]; i++)
+        img[i] = (uint8_t)s[i];
     memcpy(img + NAME_LEN, par, NTP_SOUND);
     memcpy(img + NAME_LEN + NTP_SOUND, par + TP_DRUM0, KIT_KEYS);
     memcpy(img + KIT_LEN, par + TP_DFE0, NTP_DFE);
@@ -123,7 +125,7 @@ static void kit_custom(void)                      /* custom back (the visit's st
     if (kaud.on)
         kit_unvisit();
     kaud.on = 0;
-    say_bb(S_KIT, S_CUSTOM);
+    say(S_KIT, S_CUSTOM);
 }
 static int kaud_here(void)                        /* the KIT row of the list, on the track a kit was heard on */
 {
@@ -166,20 +168,20 @@ static void act_kit(int k)
         kit_factory(k, img);
     else if (kit_load(k - NFKITS, img) < 0) {
         kit_label(k, t);
-        say_no_bs(S_NO_KIT, t);
+        say_no(S_NO_KIT, t);
         act_res = -1;
         return;
     }
     kit_apply(trk, img);
     kit_label(k, t);
-    say_bs(S_KIT, t);
+    say(S_KIT, t);
 }
 /* PRESETS on a kit track's sound pages: the next kit, as on other engines the next preset (the factory kits, then the
  * user's saved ones; "KIT 3/6 Loom"), loaded at once as a preset is; a run of turns is one undo step (kit_apply's
  * stage, pt 1, runs on within UNDO_RUN_MS). Where it is: the kit picked last while the track still has its name, else
  * the first of that name, else the kit its sounds are (LOOM 156ef246); edited (custom): from the first */
 static int kit_have(int k) { return k < NFKITS || user_kit_name[k - NFKITS][0]; }
-static int kit_named(int k, const char *nm) { return name_is(k < NFKITS ? kit_name(k) : user_kit_name[k - NFKITS], nm); }
+static int kit_named(int k, const char *nm) { return name_is(k < NFKITS ? kit_name(k) : PLAIN(user_kit_name[k - NFKITS]), nm); }
 static int kit_at(int trk, int *n)               /* the track's place among the kits there are (-1: custom), *n how many */
 {
     int at = -1, k, last = ui.pick_kit % NKITS;
@@ -214,13 +216,13 @@ static void kit_step(int trk, int d)
         kit_factory(k, img);
     else if (kit_load(k - NFKITS, img) < 0) {
         kit_label(k, t);
-        say_no_bs(S_NO_KIT, t);
+        say_no(S_NO_KIT, t);
         act_res = -1;
         return;
     }
     kit_apply(trk, img);
     ui.pick_kit = (uint8_t)k;
-    num_s((uint32_t)all, bpe_cat(num_s((uint32_t)to + 1u, bpe_cat(a, S_KIT_4)), S_LIT_21));
+    num_s((uint32_t)all, s_cat(num_s((uint32_t)to + 1u, s_cat(a, S_KIT_4)), S_LIT_21));
     kit_label(k, t);
     say(a, t);
 }
@@ -232,15 +234,15 @@ static void do_save_kit(void)
     memcpy(nm, proj.trk[trk].name, NAME_LEN);
     nm[NAME_LEN - 1] = 0;
     if (!nm[0])
-        num_s((uint32_t)slot + 1u, bpe_cat(nm, S_KIT_3));
+        num_s((uint32_t)slot + 1u, s_cat(nm, S_KIT_3));
     kit_pack(proj.trk[trk].par, nm, img);
     if (kit_save(slot, img) != 0) {
         say_not_saved();
         act_res = -1;
         return;
     }
-    num_s((uint32_t)slot + 1u, bpe_cat(t, S_K));
-    say_bs(S_KIT_SAVED, t);
+    num_s((uint32_t)slot + 1u, s_cat(t, S_K));
+    say(S_KIT_SAVED, t);
 }
 static void act_save_kit(int slot)
 {
@@ -259,10 +261,11 @@ static void do_clear_song(void)
         const uint8_t m = pats.song.meter;       /* (the project's time signature stays) */
         memset(&pats.song, 0, sizeof pats.song);
         pats.song.meter = m;
+        pats.song.ends = SONG_ENDS;
     }
     ui.name_slot = 0;
     mark_dirty();
-    say_bb(S_CLEARED, S_SONG);
+    say(S_CLEARED, S_SONG);
 }
 /* clear a scene; the one playing hands over to the nearest other scene (below first) at once, or, the only one,
  * starts again plain: pattern 1 on every track, nothing muted */
@@ -299,8 +302,8 @@ static void act_clear_scene(void)
         pats.scene_mod[n] = 0;
     }
     mark_dirty();
-    num_s((uint32_t)n + 1u, bpe_cat(t, S_S));
-    say_bs(S_CLEARED, t);
+    num_s((uint32_t)n + 1u, s_cat(t, S_S));
+    say(S_CLEARED, t);
 }
 static void act_clear_scene_ask(void)
 {
@@ -315,7 +318,7 @@ static __attribute__((noinline)) void say_save_failed(int rc)
     save_said = (uint8_t)(proj_slot + 1u);
     if (rc == -7)                                /* no room, in the project or in the store: a capacity refusal
                                                   * (project.c project_write), not a flash fault */
-        say_no_bb(S_NOT_SAVED, S_MEMORY_FULL);
+        say_no(S_NOT_SAVED, S_MEMORY_FULL);
     else
         say_not_saved();
 }
@@ -323,11 +326,11 @@ static int save_project(int slot)
 {
     int rc;
     if (playing() && slot != proj_slot) {
-        say_no_bb(S_STOP_FIRST, S_TO_SWITCH_PROJECTS);
+        say_no(S_STOP_FIRST, S_TO_SWITCH_PROJECTS);
         return -1;
     }
     if (rec_live()) {    /* a recording writes the patterns while they are packed: the copy would not match its CRC */
-        say_no_bb(S_STOP_RECORDING, S_TO_SAVE);
+        say_no(S_STOP_RECORDING, S_TO_SAVE);
         return -1;
     }
     rc = project_save(slot);
@@ -345,8 +348,8 @@ static void do_save_slot(void)
     char t[16];
     if (save_project(ui.ask_arg) == 0) {         /* (0 alone: a refusal before the write leaves the slot open as it is,
                                                   * so a retry asks again and a save during playback is refused again) */
-        num_s((uint32_t)ui.ask_arg + 1u, bpe_cat(t, S_SLOT_2));
-        say_bs(S_SAVED, t);
+        num_s((uint32_t)ui.ask_arg + 1u, s_cat(t, S_SLOT_2));
+        say(S_SAVED, t);
     } else
         act_res = -1;
 }
@@ -420,9 +423,9 @@ static void after_load(void)
 static __attribute__((noinline)) void say_load_refused(int rc)   /* project_load's rc, not 0 */
 {
     if (rc == -3)
-        say_no_bb(S_PROJECT_DAMAGED, S_LEFT_AS_IT_WAS);
+        say_no(S_PROJECT_DAMAGED, S_LEFT_AS_IT_WAS);
     else
-        say_no_bb(rc == -2 ? S_NEWER_FORMAT : proj_slot >= NPROJ ? S_OLD_FORMAT : S_EMPTY_SLOT, S_DEFAULTS_LOADED);
+        say_no(rc == -2 ? S_NEWER_FORMAT : proj_slot >= NPROJ ? S_OLD_FORMAT : S_EMPTY_SLOT, S_DEFAULTS_LOADED);
 }
 static __attribute__((noinline)) void open_slot(int slot, int touch)
 {
@@ -439,8 +442,8 @@ static __attribute__((noinline)) void open_slot(int slot, int touch)
         say_load_refused(rc);
     } else {
         project_device_put();
-        num_s((uint32_t)slot + 1u, bpe_cat(t, S_SLOT_2));
-        say_bs(S_LOADED, t);
+        num_s((uint32_t)slot + 1u, s_cat(t, S_SLOT_2));
+        say(S_LOADED, t);
         if (touch)
             project_touch(slot);                 /* (the slot loaded last opens at power-on) */
     }
@@ -470,28 +473,28 @@ static void do_random_sounds(void)               /* HOME's RANDOMIZE T2 TO T8: e
                                                   * MIDI tracks another sound of its sound's role (trk_role; none: of its part in a
                                                   * new band), the patterns kept */
 {
-    uint8_t was[NTP_SOUND], old[NTP];
-    uint32_t r = rnd_now(), set[XL_SET] = {0};
-    int xl = 0;
+    uint8_t was[NTRK][NTP_SOUND], old[NTP];
+    uint32_t r = rnd_now();
+    int xl = 2;
     undo_sounds(1, NTRK - 1);
     for (int t = 1; t < NTRK; t++)               /* (a preset writes that range alone: the par it kept elsewhere it
                                                   * still has, so the sound it had is these bytes over the one it
                                                   * has now) */
         if (rnd_free(t)) {
-            memcpy(was, proj.trk[t].par, NTP_SOUND);
+            memcpy(was[t], proj.trk[t].par, NTP_SOUND);
             r = project_random_sound(t, trk_role(t, preset_of(t, -1, NPRESETS)), r);
-            xl |= xl_mark(set, t, par_sound(old, t, was, 0));   /* (the locks its new sound no longer reads the same way) */
         }
-    if (xl) {                                    /* (they go in one stage, joined to the sound change's) */
-        undo_join();
-        undo_lanes(1, set);
-    }
+    for (int t = 1; t < NTRK; t++)               /* (the locks its new sound no longer reads the same way) */
+        if (rnd_free(t))
+            xl = xl_lanes(xl, t, par_sound(old, t, was[t], 0), proj.trk[t].par);
+    if (xl == 1)                                 /* (they go in one stage, joined to the sound change's) */
+        uh_close(0, 0);
     for (int t = 1; t < NTRK; t++)
         if (rnd_free(t))
             engine_set_all(t);
     ui.preset_own = 0;
     mark_dirty();
-    say_bb(S_RANDOMIZED, S_T2_TO_T8);
+    say(S_RANDOMIZED, S_T2_TO_T8);
 }
 static int band_last = -1;                       /* the band NEW PROJECT drew last (-1: none since power-on) */
 static void new_proj_at(int b, int at)           /* a new project, as band b (project.c project_band_apply), in slot at
@@ -499,7 +502,7 @@ static void new_proj_at(int b, int at)           /* a new project, as band b (pr
 {
     engine_transport(0);
     engine_panic();
-    project_defaults();
+    project_blank();
     project_band_apply(b);
     band_last = b;
     after_load();
@@ -510,10 +513,10 @@ static void new_proj_at(int b, int at)           /* a new project, as band b (pr
             proj_slot = (uint8_t)s;
     if (proj_slot < NPROJ) {
         char t[16];
-        num_s((uint32_t)proj_slot + 1u, bpe_cat(t, S_SLOT_2));
-        say_bs(S_NEW_PROJECT, t);
+        num_s((uint32_t)proj_slot + 1u, s_cat(t, S_SLOT_2));
+        say(S_NEW_PROJECT, t);
     } else
-        say_bb(S_NEW_PROJECT, S_NO_FREE_SLOT);
+        say(S_NEW_PROJECT, S_NO_FREE_SLOT);
 }
 static void new_proj_band(int b) { new_proj_at(b, -1); }
 static void do_new_proj(void)                    /* a band of its own each time, never the last one again */
@@ -535,7 +538,7 @@ static int act_project(int slot)
         return AR_ASK;
     }
     if (ui.dirty) {
-        ask_b(S_LOSE_UNSAVED_CHANGES, do_load_proj);
+        ask(S_LOSE_UNSAVED_CHANGES, do_load_proj);
         return AR_ASK;
     }
     do_load_proj();                              /* (an older slot loaded its defaults: the project is replaced, and the
@@ -553,9 +556,9 @@ static void do_del_proj(void)
         engine_transport(0);
         engine_panic();
     }
-    num_s((uint32_t)slot + 1u, bpe_cat(t, S_PROJECT_N));
+    num_s((uint32_t)slot + 1u, s_cat(t, S_PROJECT_N));
     if (project_delete(slot)) {
-        say_no_bs(S_NOT_DELETED, t);
+        say_no(S_NOT_DELETED, t);
         return;
     }
     if (open) {
@@ -567,13 +570,13 @@ static void do_del_proj(void)
         else
             new_proj_at(project_band_pick(rnd_now(), band_last), slot);
     }
-    say_bs(S_DELETED, t);
+    say(S_DELETED, t);
     ui.undo_tip = 0;                             /* (undo has edits, not projects) */
 }
 static void act_del_proj(int slot)
 {
     if (playing() || rec_live()) {
-        say_no_bb(S_STOP_FIRST, S_TO_DELETE);
+        say_no(S_STOP_FIRST, S_TO_DELETE);
         return;
     }
     ui.ask_arg = (uint8_t)slot;
@@ -600,7 +603,7 @@ static void act_remove_note(int row)             /* a step: the note or sound it
         step_fresh_if_empty(st);
         ui.in.held_used = 1;
         mark_dirty();
-        say_bs(S_REMOVED, DL_SOUND_NAME[note - 1]);
+        say(S_REMOVED, TXT(DL_SOUND_NAME[note - 1]));
         return;
     }
     for (int i = 0; i < SN; i++)                 /* (the row is the step's, unless it went stale: no note, nothing) */
@@ -612,5 +615,5 @@ static void act_remove_note(int row)             /* a step: the note or sound it
     step_fresh_if_empty(st);
     ui.in.held_used = 1;
     mark_dirty();
-    say_bs(S_REMOVED, 0);
+    say(S_REMOVED, 0);
 }

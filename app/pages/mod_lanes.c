@@ -3,7 +3,7 @@
 
 /* ---------------------------------------------------------- the MOD track --- */
 /* its page (P_MOD) edits the scene's MOD pattern (a scene with none, "-": the one edited last, ui.mod_pat); ALGORITHM
- * picks one of its lanes (ui.mod_lane). A lane's target: a parameter of T1-T8, FX I or FX II, or the master's
+ * picks one of its lanes (ui.mod_lane). A lane's target: a parameter of T1-T8, FX 1 or FX 2, or the master's
  * (MODT_MST: fx.h MS_*) (LOOM 0c03d2b) */
 static int mod_pat_now(void)
 {
@@ -11,7 +11,7 @@ static int mod_pat_now(void)
     return m ? (m - 1) % NPATT : ui.mod_pat % NPATT;
 }
 static int mod_none(void) { return !pats.scene_mod[cur_scene()]; }   /* the scene's MOD pattern "-": no lanes shown */
-static const char *const LANE_SHAPE_NAME[NLS] = {"step", "ramp", "slow start", "slow end", "smooth"};   /* (LS_*) */
+NAMES_H(LANE_SHAPE_NAME, NLS, "step", "ramp", "slow start", "slow end", "smooth");   /* (LS_*) */
 static int mod_lanes_now(uint8_t *ix) { return mod_none() ? 0 : mod_lanes(pats.lane, mod_pat_now(), ix); }
 /* the step KNOB 4 sets with none held: the one last tapped on the lane picked (-1: none, or the lane or the length
  * changed since) */
@@ -27,27 +27,17 @@ static int mod_lane_now(void)                        /* the lane picked: its poo
     return n ? ix[ui.mod_lane < n ? ui.mod_lane : n - 1] : -1;
 }
 static int mod_val(int tgt, int p) { return tgt == MODT_MST ? proj.master[p % NMS] : proj.trk[tgt % NALLTRK].par[p % NTP]; }
-/* (a track's range as a lock on it is held to, project.c lock_range: an instrument's tp_info_par, an aux track's
- * 0 to its knob's top, aux_top -- FX I and FX II 127 -- since tp_info_par takes an effect track's catalog id for an
- * engine number, 17ad4874, ac7a318e) */
-static int mod_lo(int tgt, int p)
-{
-    int lo, hi;
-    if (tgt == MODT_MST)
-        return 0;
-    lock_range(tgt % NALLTRK, p, &lo, &hi);
-    return lo;
-}
+/* what a lane's value turns through: an instrument's knob as the track has it now (a player's or an LFO's is the current
+ * one's, where the load keeps the widest: project.c lock_range), an aux track's 0 to its knob's top, aux_top -- FX 1 and
+ * FX 2 127 -- since tp_info_par takes an effect track's catalog id for an engine number, 17ad4874, ac7a318e. A value
+ * past it stays as it is until it is turned */
+static int mod_lo(int tgt, int p) { return tgt < NTRK ? tp_info_par(p, proj.trk[tgt].par)->lo : 0; }
 static int mod_hi(int tgt, int p)
 {
-    int lo, hi;
-    if (tgt == MODT_MST)
-        return master_max(p);
-    lock_range(tgt % NALLTRK, p, &lo, &hi);
-    return hi;
+    return tgt == MODT_MST ? master_max(p) : tgt < NTRK ? tp_info_par(p, proj.trk[tgt].par)->hi : aux_top(tgt, p);
 }
 static void slot_knob_v(knob_t *k, int pg, int j, int v);
-/* a slot's knob a lane can take (Insert 1, Insert 2, FX I, FX II): the slot page whose j it is (SL_K1 .. SL_K3,
+/* a slot's knob a lane can take (Insert 1, Insert 2, FX 1, FX 2): the slot page whose j it is (SL_K1 .. SL_K3,
  * SL_MIX, an extra), -2 a slot's it is but not one a lane takes, -1 no slot's. Upstream's tp_info_par names a slot's
  * knobs by its effect (slot_info); ours names them generically (synth.c INS_P) and takes an FX track's effect for an
  * engine, so the slot page's own words judge them here: a knob its effect names, not a list's (EK_LIST, upstream's
@@ -64,12 +54,12 @@ static int mod_slot_pg(int tgt, int p, int *j)
         const int ef = pg < 0 ? EF_OFF : slot_ef(pg), mode = pg < 0 ? 0 : slot_mode(pg);
         for (int i = SL_K1; pg >= 0 && i < NSL && r < 0; i++) {
             const int x = i <= SL_K3 ? i - SL_K1 : 3 + i - SL_X1;
-            const char *w = i == SL_MIX ? "mix" : efx_knob_word(ef, mode, x);
+            const text_t w = i == SL_MIX ? T(mix) : efx_knob_word(ef, mode, x);
             if (slot_id(pg, ef, i) != p)
                 continue;
             *j = i;
-            r = i == SL_MIX || (ef != EF_OFF && w && w[0] != '-' && !(x < 3 && EFX[ef].kind[x] == EK_LIST) &&
-                                !(i == SL_X1 && ef == EF_REVERB) && !(x >= 3 && efx_extra_name(ef, x - 3, 0)))
+            r = i == SL_MIX || (ef != EF_OFF && w && txt0(w) != '-' && !(x < 3 && EFX[ef].kind[x] == EK_LIST) &&
+                                !(i == SL_X1 && ef == EF_REVERB) && !(x >= 3 && efx_extra_named(ef, x - 3)))
                     ? pg : -2;
         }
     }
@@ -93,7 +83,7 @@ static int mod_target_ok(int tgt, int p)
     if (tgt == MODT_MST)                             /* (and Master FX's named extras, the phaser's STYLE and SYNC, while
                                                       * its effect names them: as a slot's, mod_slot_pg) */
         return p >= 0 && p < NMS && p != MS_CTYPE && p != MS_PUMP_BY && p != MS_PUMP_ACC &&
-               !((p == MS_CX2 || p == MS_CX3) && efx_extra_name(proj.master[MS_CTYPE], p - MS_CX1, 0));
+               !((p == MS_CX2 || p == MS_CX3) && efx_extra_named(proj.master[MS_CTYPE], p - MS_CX1));
     if ((tgt < 0 || tgt >= NTRK) && tgt != AUX_FX1 && tgt != AUX_FX2)
         return 0;
     if (((p >= TP_PLAYER && p <= TP_AP4) || p == TP_RUP) && (tgt >= NTRK || is_drum(tgt)))
@@ -125,7 +115,7 @@ static int mod_target_ok(int tgt, int p)
                                                      * cut (synth.c's voices: P(s, v->trk, TP_PORTA), pf(.. TP_VOLUME),
                                                      * P(s, trk, TP_HPF)), no kit page's and no drumline.c byte */
     if (is_drum(tgt) && p >= TP_A && p <= TP_R)     /* a kit's own envelope (lag, attack, random, length): played as
-                                                     * saved, on no page since its Filter env page became the key's
+                                                     * saved, on no page since its Filter Env page became the key's
                                                      * (upstream LOOM 3e210782) */
         return 0;
     if (!is_drum(tgt) && tp_dkey(p) >= 0)
@@ -138,14 +128,14 @@ static int mod_target_ok(int tgt, int p)
     if ((pg = mod_slot_pg(tgt, p, &j)) != -1)        /* a slot's knob, as its page names it */
         return pg >= 0;
     if (tgt == AUX_FX1 || tgt == AUX_FX2)            /* an FX track's own: what its page 2 edits (low cut, high cut,
-                                                      * FX I's feed; a delay's width is its slot's, above) */
+                                                      * FX 1's feed; a delay's width is its slot's, above) */
         return fx_p2_knob(tgt, p) >= 0;
     in = tp_info_par(p, proj.trk[tgt].par);
     if ((p >= TP_PLAYER && p <= TP_P4) || (p >= TP_AP1 && p <= TP_AP4) || p == TP_RUP)
-        return in && in->name && in->name[0] && in->name[0] != '-';   /* (the player's: named values too, step by step
+        return in && !NM_IS_NONE(in->name) && in->name != NM_BLANK;   /* (the player's: named values too, step by step
                                                       * as a lock; seq.c s_pp reads them: they were the project's bytes
                                                       * alone before LOOM 60b44919) */
-    return in && in->name && in->name[0] && in->name[0] != '-' && in->kind != PK_NAMES;
+    return in && !NM_IS_NONE(in->name) && in->name != NM_BLANK && in->kind != PK_NAMES;
 }
 /* a target's knob: its name and the value v as its page shows them */
 static void mod_knob_v(knob_t *k, int tgt, int p, int v)
@@ -160,7 +150,7 @@ static void mod_knob_v(knob_t *k, int tgt, int p, int v)
         } else if (tgt == AUX_FX1 || tgt == AUX_FX2) {   /* an FX track's page 2 (draw's P_PLAY) */
             const int j2 = fx_p2_knob(tgt, p);
             if (j2 >= 0)
-                kn(k, FX_P2_NAME[j2], v, 127);
+                kn(k, nm_at(FX_P2_NAME, j2), v, 127);
         } else
             ktp_val(k, tgt, p, v);
         return;
@@ -176,11 +166,11 @@ static void mod_knob_v(knob_t *k, int tgt, int p, int v)
     else if (p == MS_PUMP) {
         char t[12];
         pump_text(v, t);
-        kv(k, MS_NAME[p], t, v, 127);
+        kv(k, TXT(MS_NAME[p]), t, v, 127);
     } else
-        kn(k, MS_NAME[p % NMS], v, master_max(p));
+        kn(k, TXT(MS_NAME[p % NMS]), v, master_max(p));
 }
-/* its name: "T2 cutoff", "T1 hat decay", "FX I time", "master mix" (the knob's name: drum LP / HP, mix LP / HP
+/* its name: "T2 cutoff", "T1 hat decay", "FX 1 time", "master mix" (the knob's name: drum LP / HP, mix LP / HP
  * name the filter's side now; the lane's is the knob's: "master melodic"). MOD_NAME: room for any, 19 characters at the
  * longest ("T1 shaker mod decay") and the end; tests/host/mod_targets_test.py holds every name to it */
 #define MOD_NAME 24
@@ -190,10 +180,10 @@ static void mod_tgt_name(int tgt, int p, char *t)
     char *e;
     memset(&k, 0, sizeof k);
     mod_knob_v(&k, tgt, p, tgt == MODT_MST && mfilt_k(p) >= 0 ? MS_FILT_OFF : mod_val(tgt, p));
-    e = bpe_cat(s_cat(t, tgt == MODT_MST ? "master" : TRACK_NAME[tgt % NALLTRK]), S_LIT);
+    e = s_cat(s_cat(t, tgt == MODT_MST ? "master" : TRACK_NAME[tgt % NALLTRK]), S_LIT);
     if (tgt < NTRK && tp_dkey(p) >= 0)   /* a kit key's: which */
-        e = bpe_cat(s_cat(e, DL_SOUND_NAME[tp_dkey(p)]), S_LIT);
-    s_cat(e, k.name ? k.name : "?");
+        e = s_cat(s_cat(e, TXT(DL_SOUND_NAME[tp_dkey(p)])), S_LIT);
+    s_cat(e, k.name ? k.name : PLAIN("?"));
 }
 /* the pages a lane's target is picked from (the SEL list's ADD LANE): a track's sound pages (EDIT's, ENV's, Insert 1
  * and 2, Sends, LFO's), an FX track's two, the master's four; each with a knob a lane can take */
@@ -293,7 +283,7 @@ static int mod_pages(int tgt, uint8_t *out)
     }
     return m;
 }
-static int mod_tgt_at(int i)                         /* a target's place in TRACK's choices: T1-T8, FX I, FX II, the
+static int mod_tgt_at(int i)                         /* a target's place in TRACK's choices: T1-T8, FX 1, FX 2, the
                                                       * master */
 {
     i %= NTRK + 3;
@@ -329,13 +319,13 @@ static int mod_pick_param(int *pg)
 /* a length in steps, from quarter steps: "1/2", "1", "1 1/2", "8"; 0: the pattern's note length, "1/2 auto" */
 static void quarters_text(int q, char *t)
 {
-    static const char *const Q[4] = {"", "1/4", "1/2", "3/4"};
+    static const char Q[4][4] = {"", "1/4", "1/2", "3/4"};
     char *e = t;
     *t = 0;
     if (q >= 4) {
         e = num_s((uint32_t)q / 4u, t);
         if (q & 3)
-            e = bpe_cat(e, S_LIT);
+            e = s_cat(e, S_LIT);
     }
     if (q & 3 || !q)
         s_cat(e, q ? Q[q & 3] : "0");
@@ -349,53 +339,53 @@ static void step_len_text(int len, char *t, int nlen)
     if (nlen == 25 || nlen == 50 || nlen == 75 || nlen == 100)
         quarters_text(nlen / 25, t);
     else
-        bpe_cat(num_s((uint32_t)nlen, t), S_LIT_12);
-    bpe_cat(t + s_len(t), S_AUTO);
+        s_cat(num_s((uint32_t)nlen, t), S_LIT_12);
+    s_cat(t + s_len(t), S_AUTO);
 }
 static void cond_text(int c, char *t)
 {
     if (!c)
-        bpe_cat(t, S_ALWAYS);
+        s_cat(t, S_ALWAYS);
     else if (c < COND_AB)
-        bpe_cat(num_s((uint32_t)c, t), S_LIT_12);
+        s_cat(num_s((uint32_t)c, t), S_LIT_12);
     else if (c == COND_NFILL)
-        bpe_cat(t, S_NOT_FILL);
+        s_cat(t, S_NOT_FILL);
     else if (c >= COND_FILL) {
-        t = bpe_cat(t, c < COND_LAST ? S_FILL : S_LAST);
+        t = s_cat(t, c < COND_LAST ? S_FILL : S_LAST);
         if ((c - COND_FILL) & 3)
-            bpe_cat(num_s(100u - 25u * (uint32_t)((c - COND_FILL) & 3), bpe_cat(t, S_LIT)), S_LIT_12);
+            s_cat(num_s(100u - 25u * (uint32_t)((c - COND_FILL) & 3), s_cat(t, S_LIT)), S_LIT_12);
     } else {
         int a, b;
         cond_ab(c - COND_AB, &a, &b);
-        num_s((uint32_t)b, bpe_cat(num_s((uint32_t)a, t), S_LIT_3));
+        num_s((uint32_t)b, s_cat(num_s((uint32_t)a, t), S_LIT_3));
     }
 }
-static const char *comp_val_text(int comp, int v, char *t)
+static text_t comp_val_text(int comp, int v, char *t)   /* (its own text, or in t) */
 {
     switch (comp) {
-    case SC_VELOCITY: return VEL_VAL[clampi(v, 0, 9)];
-    case SC_RAMP_UP: case SC_RAMP_DOWN: case SC_RANDOM: return bpe_str(RAMP_VAL_OFF[clampi(v, 0, 9)], t);
-    case SC_PORTAMENTO: return PORTA_VAL[clampi(v, 0, 9)];
-    case SC_BEND: return bpe_str(BEND_VAL_OFF[clampi(v, 0, 9)], t);
-    case SC_TONALITY: return bpe_str(TON_VAL_OFF[clampi(v, 0, 9)], t);
+    case SC_VELOCITY: return nm_at(VEL_VAL, clampi(v, 0, 9));
+    case SC_RAMP_UP: case SC_RAMP_DOWN: case SC_RANDOM: return TXT(RAMP_VAL_OFF[clampi(v, 0, 9)]);
+    case SC_PORTAMENTO: return nm_at(PORTA_VAL, clampi(v, 0, 9));
+    case SC_BEND: return TXT(BEND_VAL_OFF[clampi(v, 0, 9)]);
+    case SC_TONALITY: return TXT(TON_VAL_OFF[clampi(v, 0, 9)]);
     case SC_JUMP:                                    /* "to 13", "to 49": a beat (0..3, then 10..69), or a move */
         if (v >= 4 && v <= 9)
-            return bpe_str(JUMP_MOVE_OFF[v - 4], t);
-        num_s((uint32_t)(v < 4 ? v * 4 : (clampi(v, 10, JUMP_LAST) - 6) * 4) + 1u, bpe_cat(t, S_TO));
-        return t;
+            return TXT(JUMP_MOVE_OFF[v - 4]);
+        num_s((uint32_t)(v < 4 ? v * 4 : (clampi(v, 10, JUMP_LAST) - 6) * 4) + 1u, s_cat(t, S_TO));
+        return PLAIN(t);
     case SC_SKIP_LOCK: case SC_SKIP_COMP: case SC_SKIP: {   /* "on 4", "not 4", "1st/4" of the cycle */
         int n = (int)SK_N((uint32_t)v), m = (int)SK_MODE((uint32_t)v);
         char *e;
         if (n >= SC_RANDOM_VAL)
-            return "random";
-        e = bpe_cat(t, m == 0 ? S_ON_2 : m == 1 ? S_NOT : S_1ST_OF);
+            return T(random);
+        e = s_cat(t, m == 0 ? S_ON_2 : m == 1 ? S_NOT : S_1ST_OF);
         num_s((uint32_t)n + 1u, e);
-        return t;
+        return PLAIN(t);
     }
     default:
         if (v >= SC_RANDOM_VAL)
-            return "random";
+            return T(random);
         num_s((uint32_t)v + 1u, t);
-        return t;
+        return PLAIN(t);
     }
 }

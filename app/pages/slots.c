@@ -2,13 +2,13 @@
 /* The pages' slots.c: a slot page's readers, one code for five places, and the pages' groups. A part of pages.c, which says the order. */
 
 /* ---- a slot page: one code for five places ----
- * Insert 1 (the instrument's character), Insert 2 (the instrument's bus slot), FX I and FX II (the two sends, GLO's) and
+ * Insert 1 (the instrument's character), Insert 2 (the instrument's bus slot), FX 1 and FX 2 (the two sends, GLO's) and
  * Master FX are one page: the effect's name, what it does, its picture, its three knobs and its fourth (the
  * mix; a send's the return), the SEL extras and the catalog (PRESETS, SEL). Each place keeps its numbers where its
  * store does -- a track's par (TP_CAMT.. / TP_I2EF.. / TP_E1..) or the master's MS_* -- so the page asks the place for
  * a value instead of holding one: SL_* is the slot's order (efx.h efx_slot_t's: the effect, its mode, its three knobs,
  * its mix, its extras), and slot_id the parameter a place keeps each in. The list offers what may sit in the place
- * (slot_offers) and what the pool would give it (engine.h eng_slot_fits: the engine's own efx_fit), and a refusal says
+ * (slot_offers) and what the pool would give it (engine.h eng_slot_fits: the engine's own rule), and a refusal says
  * NO MEMORY and the effect's name (1482b9e's convention). */
 enum { SL_EF, SL_MODE, SL_K1, SL_K2, SL_K3, SL_MIX, SL_X1, SL_X2, SL_X3, SL_X4, NSL };
 static int slot_page(int p) { return p == P_CHARACTER || p == P_INSERT2 || fx_page(p) || p == P_MASTER2; }
@@ -96,10 +96,12 @@ static int slot_offers(int p, int ef)
         return 1;
     return !EFX[ef].voice;
 }
-/* the engine's spelling of the page's place (engine.h eng_slot_has / eng_slot_fits), and whether it holds its run */
+/* the engine's spelling of the page's place (engine.h eng_slot_has / eng_slot_fits), whether it has the memory to play,
+ * and the time its delay plays while there is none for v (eng_slot_time) */
 static int slot_host_place(int p) { return p == P_MASTER2 ? ENGP_MSTR : p == P_FX1 ? ENGP_FX1 : p == P_FX2 ? ENGP_FX2 : slot_trk(p); }
 static int slot_host_which(int p) { return p == P_INSERT2 ? 1 : 0; }
 static int slot_held(int p) { return eng_slot_has(slot_host_place(p), slot_host_which(p)); }
+static int slot_time(int p, int v) { return eng_slot_time(slot_host_place(p), slot_host_which(p), v); }
 static int slot_fits(int p, int ef, int mode)
 {
     return eng_slot_fits(slot_host_place(p), slot_host_which(p), ef, mode);
@@ -110,7 +112,7 @@ static int kit_x_page(int t)                         /* a kit whose key shown ha
                                                       * knobs 5..8 on Engine 2 (TP_DRUMX) */
 {
     return t < NTRK && proj.trk[t].par[TP_ENGINE] == EG_DRUMLINE &&
-           dm_knobs(proj.trk[t].par[TP_DRUM(ui.in.dsound % DL_NSOUND, DP_MODEL)] % NDM) > 4;
+           dm_knobs(ed_par(t, TP_DRUM(ui.in.dsound % DL_NSOUND, DP_MODEL)) % NDM) > 4;
 }
 static int x_page(int t)                             /* the engine has a second page of knobs (TP_X1..X4) */
 {
@@ -152,7 +154,7 @@ static __attribute__((noinline)) int grp_pages(int g, const uint8_t **out)
         if (is_drum(trk)) return 4;
         *out = P_ENP; return 5;
     case B_LFO:
-        if (!is_aux(trk) && proj.trk[trk].par[TP_LTYPE] == LT_OFF) return 1;
+        if (!is_aux(trk) && ed_par(trk, TP_LTYPE) == LT_OFF) return 1;
         return PAGE_BTN[g].n;
     case B_FX:
         if (is_midi(trk) || trk == AUX_PUNCH) { *out = P_THR; return 1; }
@@ -188,6 +190,9 @@ static int wv_cued(int t) { return proj.trk[t].wv_plays & 1u; }   /* PLAYS: 0 al
  * gives the arp the strum's chord on that key (seq.h player_t arp_chords; #50) */
 #define ARP_CHORDS 8u
 static int arp_chords(int t) { return (proj.trk[t].wv_plays & ARP_CHORDS) != 0; }
+/* the arp's STEPS (the same page's KNOB 4; wv_plays' high four bits, 2..16 as 1..15): its HITS, KNOB 3 (TP_RUP), are
+ * spread over them. Always set on T1..T8: 0 is a save from before them (project.c hits_from_old) */
+static int arp_steps(int t) { return (proj.trk[t].wv_plays >> 4) + 1; }
 /* a track's group, drums or melodic: the throws it takes, its fills, the master filter it goes through. A kit's always
  * drums; a synth track's Play 2 GROUP (proj.trk[t].wv_plays bits 1-2: 0 and 2 melodic, 1 drums: a project saved before
  * has 0, the throws as they were; upstream's, less its slice track, drums by default: this firmware has no slice engine).
@@ -203,7 +208,7 @@ static int wv_kind(int t) { return t == AUX_PUNCH ? WK_FX : is_drum(t) ? WK_KIT 
 /* "T2 P5": track t's pattern p (0-based); its end */
 static __attribute__((noinline)) char *trk_pat(char *o, int t, int p)
 {
-    return num_s((uint32_t)p + 1u, bpe_cat(s_cat(o, TRACK_NAME[t]), S_P));
+    return num_s((uint32_t)p + 1u, s_cat(s_cat(o, TRACK_NAME[t]), S_P));
 }
 static int grp_page(int g, int i)
 {
@@ -225,13 +230,14 @@ static int slot_page_param(int p, int k)              /* (a slot page's four kno
 {
     return slot_id(p, slot_ef(p), k == 3 ? SL_MIX : SL_K1 + k);
 }
-/* an FX track's page 2: high-pass, low-pass, the feed into FX II, a delay's PING WIDTH -- its knobs (tp_page_param)
+/* an FX track's page 2: high-pass, low-pass, the feed into FX 2, a delay's PING WIDTH -- its knobs (tp_page_param)
  * and their names (the page's, and a MOD lane's: fx_p2_knob, so a knob added here is a lane's target and named) */
 static const int16_t FX_P2[4] = {TP_FENV, TP_CUT, TP_SEND2, TP_FX_WIDTH};
-static const char *const FX_P2_NAME[4] = {"LOW CUT", "HIGH CUT", "TO FX II", "WIDTH"};
+NAMES_H(FX_P2_NAME, 4, "LOW CUT", "HIGH CUT", "SEND TO FX 2", "WIDTH");
 /* a wave's or a drift's LFO moves one target (TP_LDEST's module, TP_LX its control): LFO's KNOB 4, TP_LX, turns through all
  * the modules' (ui/steps_rec.c lfo_turn), and LFO 2's KNOB 1, TP_LDEST, only its start, on each note or free */
-__attribute__((noinline)) static int lfo_aims(const uint8_t *par) { const int lt = par[TP_LTYPE] % NLT; return lt == LT_WAVE || lt == LT_DRIFT; }
+static int lt_aims(int lt) { return lt == LT_WAVE || lt == LT_DRIFT; }
+__attribute__((noinline)) static int lfo_aims(const uint8_t *par) { return lt_aims(par[TP_LTYPE]); }
 static int tp_page_param(int p, int k, int trk)
 {
     static const int16_t M[][4] = {
@@ -240,13 +246,13 @@ static int tp_page_param(int p, int k, int trk)
         {TP_X1, TP_X2, TP_X3, TP_X4},
         {TP_A, TP_D, TP_S, TP_R},
         {TP_CUT, TP_RES, TP_FENV, TP_KTRK}, {TP_FA, TP_FD, TP_FS, TP_FR}, {TP_CUT, TP_RES, TP_FENV, TP_KTRK},
-        {-1, -1, -1, -1}, {-1, -1, -1, -1},  /* (Mod env 1, 2: below) */
+        {-1, -1, -1, -1}, {-1, -1, -1, -1},  /* (Mod Env 1, 2: below) */
         {-1, -1, -1, -1}, {-1, -1, -1, -1},  /* (Insert 1 and Insert 2: their slots', slot_page_param) */
         {TP_SEND1, TP_SEND2, TP_PAN, TP_LEVEL},
-        {-1, -1, -1, -1}, {-1, -1, -1, -1}, {-1, -1, -1, -1},   /* (FX I, FX II, Throws: their slots', or none) */
+        {-1, -1, -1, -1}, {-1, -1, -1, -1}, {-1, -1, -1, -1},   /* (FX 1, FX 2, Throws: their slots', or none) */
         {TP_LTYPE, TP_LSPEED, TP_LAMT, TP_LDEST},
         {TP_LX, TP_LX2, -1, -1}, {TP_PLAYER, TP_P1, TP_P2, TP_P3}, {TP_AP1, TP_AP2, TP_AP3, TP_AP4},
-        {TP_P4, -1, -1, -1}, {-1, -1, -1, -1}, {TP_SEND1, TP_SEND2, TP_PAN, TP_LEVEL}};
+        {TP_P4, -1, TP_RUP, -1}, {-1, -1, -1, -1}, {TP_SEND1, TP_SEND2, TP_PAN, TP_LEVEL}};
     if (p < P_ENGINE || p > P_MIX || p == P_THROWS || p == P_WEAVE || k < 0 || k > 3)
         return -1;
     if (p == P_MENV1 || p == P_MENV2) {              /* attack, decay, release, amount (TARGET, SUSTAIN, LOOP: the
@@ -270,7 +276,7 @@ static int tp_page_param(int p, int k, int trk)
             return p == P_SUB ? (k ? -1 : TP_E1) : k < 3 ? TP_E2 + k : TP_BSNAP;
         if (p == P_ENGINE)
             return trk == AUX_WEAVE && k ? -1 : TP_E1 + k;
-        if (p == P_PLAY && is_fx(trk))               /* an FX track's page 2 (FX_P2): the feed on FX I's alone, the
+        if (p == P_PLAY && is_fx(trk))               /* an FX track's page 2 (FX_P2): the feed on FX 1's alone, the
                                                       * width with a delay */
             return k == 2 && trk != AUX_FX1 ? -1 : k == 3 && fx_ef_of(trk) != EF_DELAY ? -1 : FX_P2[k];
         return -1;
@@ -319,7 +325,7 @@ static int tp_page_param(int p, int k, int trk)
         static const int16_t MP[2][4] = {{TP_VMODE, TP_PORTA, TP_BEND, TP_VOLUME}, {TP_OCT, -1, -1, -1}};
         return MP[p == P_PLAY2][k];
     }
-    if (((p == P_LFO && k == 3) || (p == P_LFO2 && !k)) && lfo_aims(proj.trk[trk].par))
+    if (((p == P_LFO && k == 3) || (p == P_LFO2 && !k)) && lt_aims(ed_par(trk, TP_LTYPE)))
         return p == P_LFO ? TP_LX : TP_LDEST;
     return M[p - P_ENGINE][k];
 }
@@ -339,6 +345,13 @@ static void pen_to(pen_t *p, float x, float y, uint16_t c)
     } else
         p->steep = -1;
     p->x = x, p->y = y, p->down = 1;
+}
+/* a line through a height a column, from x0 over w pixels */
+static __attribute__((noinline)) void cols_line(const float *ys, int32_t x0, int32_t w, uint16_t c)
+{
+    pen_t pn = {0};
+    for (int32_t x = 0; x <= w; x++)
+        pen_to(&pn, (float)(x0 + x), ys[x], c);
 }
 static float ease_exp(float t)                       /* 1 -> 0 along an exponential, reaching 0 at t = 1 */
 {

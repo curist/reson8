@@ -1,4 +1,4 @@
-# (landing 5b, B9) the master filters: GLO's Master filter page (between Master FX and Master out), its four knobs (the
+# (landing 5b, B9) the master filters: GLO's Master Filter page (between Master FX and Master Out), its four knobs (the
 # drums' filter, the melodic group's, the mix's, their one resonance): left a low-pass, the centre off, right a
 # high-pass; the screen reader's words; the centre catch on the three; HOME + a knob the default; saved and loaded with
 # the project; the MIDI CCs on the master's channel 11 (30 the drums', 31 the melodic, 74 the mix's, 71 the resonance),
@@ -18,12 +18,12 @@ turn SELECT 4
 expect page Master_FX
 turn SELECT 1
 wait 400
-expect page Master_filter
-said Master filter
+expect page Master_Filter
+said Master Filter
 turn SELECT 1
-expect page Master_out
+expect page Master_Out
 turn SELECT -1
-expect page Master_filter
+expect page Master_Filter
 expect knobtext 1 off
 expect knobtext 2 off
 expect knobtext 3 off
@@ -110,7 +110,7 @@ ccreset
 out
 tap GLO
 turn SELECT 5
-expect page Master_filter
+expect page Master_Filter
 spin K1 -1
 wait 20
 expect mst.dfilt 126
@@ -127,11 +127,11 @@ expect_out USB BA 47 7E
 # the help card: GLO held on the page
 tap GLO
 turn SELECT 5
-expect page Master_filter
+expect page Master_Filter
 listen
 press GLO
 wait 1000
 shot master_filter_card.png
-said Master filter
+said Master Filter
 release GLO
-expect page Master_filter
+expect page Master_Filter

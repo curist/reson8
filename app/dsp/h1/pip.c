@@ -186,10 +186,11 @@ static const uint8_t PIP_HIDX[8] = {0, 1, 2, 3, 4, 5, 6, 7};   /* (X2's eight: h
 /* (h1 core/synth.c:29, PIP's row) */
 static const f32 PIP_GAIN[8] = {0.841f, 1.000f, 1.000f, 1.000f, 0.841f, 1.585f, 1.000f, 1.000f};
 
+NAMES_H(PIP_ALGO, 8, "pulse", "stairs", "pwm", "triad", "leap", "wave", "noise", "duo");
 const h1_inst_t h1_pip = {
-    "pip",
-    {"shape", "wobble", "zap", "crunch"},
-    {"pulse", "stairs", "pwm", "triad", "leap", "wave", "noise", "duo"},
+    NM(pip),
+    {NM(shape), NM(wobble), NM(zap), NM(crunch)},
+    PIP_ALGO, 0,
     8, {35, 20, 50, 0}, PIP_HIDX,
     0.2f, PIP_GAIN,
     sizeof(pip_par_t), -1, -1, 3,                /* no filter of its own; CRUNCH the track's Character amount */

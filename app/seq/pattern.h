@@ -7,6 +7,7 @@
  * read never sees half a write. */
 #pragma once
 #include <stdint.h>
+#include "../names.h"
 
 /* The code keeps its first names; the screen and the manual say: AUX_BRAIN the conductor (COND), AUX_PUNCH the
  * throws (THROW), components (SC_*) tricks, the drumline engine the kit, the maestro player strum. */
@@ -120,7 +121,7 @@ enum { DIR_FWD, DIR_REV, DIR_PING, DIR_RAND, NDIR };   /* a pattern's play direc
  * velocity tables (negative = early / narrow), the random ones roll per hit */
 enum { GR_SWING, GR_LILT, GR_WEAVE, GR_STRETCH, GR_DRUNK, GR_JITTER, GR_ACCENT, GR_LAZY, GR_PUSHPULL,
        GR_SWAY, GR_SWELL, NGROOVE };
-extern const char *const GR_NAME[NGROOVE];   /* "swing", "lilt", .. */
+NAMES_EXT(GR_NAME, NGROOVE);   /* "swing", "lilt", .. */
 
 /* a pattern's steps come from the project's pool of pages (patterns_t page[]), 64 steps a page, a page for each quarter
  * of the pattern that has steps written (pg[]: the page + 1, 0 none: a zeroed pattern holds none). A page belongs to
@@ -147,10 +148,14 @@ typedef struct {
 #define TPAT_SET 8u                   /* the settings, before pg (what a pattern copies besides its steps) */
 static inline int tp_len(const tpat_t *p) { return p->nst ? p->nst : PAT_STEPS; }   /* its steps, 1..256 */
 static inline void tp_len_set(tpat_t *p, int n) { p->nst = (uint8_t)(n >= PAT_STEPS ? 0 : n < 1 ? 1 : n); }
-/* the loop the pattern plays, cropped to its length: steps from .. to - 1 (a pattern never plays outside it) */
+/* the loop the pattern plays (LOOP BAR: seq.c seq_bar_go), cropped to its length: steps from .. to - 1 (a pattern never
+ * plays outside it); all of it when the loop starts past its end (the pattern made shorter). What a step sounds like
+ * (Euclid's hits, the woven steps) comes from the whole pattern, so a bar looped sounds as it does in it (ours) */
 static inline void pat_loop(const tpat_t *p, int *from, int *to)
 {
-    int len = tp_len(p), f = p->lstart < len ? p->lstart : len - 1, e = p->lend;
+    int len = tp_len(p), f = p->lstart, e = p->lend;
+    if (f >= len)
+        f = e = 0;
     *from = f;
     *to = e > f && e < len ? e : len;
 }
@@ -258,8 +263,8 @@ typedef struct {
 typedef struct {                      /* (two bytes: the scene and the bars in their low bits, as saved before the riser;
                                        * a project without one has the high bits 0) */
     uint8_t scene : 5;                /* 0..NSCENE-1 */
-    uint8_t rise : 2;                 /* a riser into this slot: 0 off, 1 bar, 2 bars, 4 bars (RISE_BARS) */
-    uint8_t tail_hi : 1;              /* its tail after the slot's start (slot_tail): cut, 1 beat, 1 bar, 2 bars */
+    uint8_t rise : 2;                 /* a riser at this slot's end: 0 off, 1 bar, 2 bars, 4 bars (RISE_BARS) */
+    uint8_t tail_hi : 1;              /* its tail into the next slot (slot_tail): cut, 1 beat, 1 bar, 2 bars */
     uint8_t rep : 7;                  /* 1..SONG_BARS bars (the time signature's, whatever the patterns' lengths; a project
                                        * saved before counted track 1's spans: its value now reads as bars) */
     uint8_t tail_lo : 1;
@@ -275,10 +280,19 @@ typedef struct {
     uint8_t len;                      /* slots used, 0 = empty */
     uint8_t loop;                     /* 1 = loop, 0 = stop at the end */
     uint8_t meter;                    /* the project's time signature (METER_SIX; kept over CLEAR SONG) */
-    uint8_t rsv;
+    uint8_t ends;                     /* SONG_ENDS: a slot's riser and cut are at its own end; less: a riser was into the
+                                       * slot, turned as the project loads (song_ends). (ours: 0 in every store before) */
     song_slot_t slot[NSONG];
 } song_t;
+#define SONG_ENDS 2
 _Static_assert(sizeof(song_t) == 4 + 2 * NSONG, "a song is 4 bytes and its slots: its save format");
+/* a silence at the end of slot sl (its CUT), only the tails sound: 0 off, 1 beat, 2 beats, 1 bar. It is kept in the
+ * tail's bits of a slot without a riser (a slot has one or the other) */
+#define NCUT 4
+static inline int slot_cut(const song_slot_t *sl) { return sl->rise ? 0 : slot_tail(sl); }
+enum { END_NONE, END_RISER, END_CUT, NENDING };   /* how a slot ends (the Song list's ENDING) */
+static inline int slot_ending(const song_slot_t *sl) { return sl->rise ? END_RISER : slot_tail(sl) ? END_CUT : END_NONE; }
+void song_ends(song_t *sg);           /* a song saved with the risers into their slots: at the end of the slot before */
 
 /* a kit hit's own condition and tricks (as a step's: cond, comp / cval, comp2 / cval2); the project keeps the distinct
  * ones (patterns_t hit[]), the LANE_HIT0 lanes point at them. All zero: a free entry (a hit as plain is no entry) */

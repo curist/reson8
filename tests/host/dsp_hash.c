@@ -980,6 +980,9 @@ static int lfo_lx(int mod, const char *want)       /* the TP_LX value naming wan
     par[0][TP_LDEST] = (uint8_t)mod;
     for (int k = 4; k <= tp_info_par(TP_LX, par[0])->hi; k++) {
         tp_text_par(TP_LX, k, par[0], num, unit);
+        for (char *c = num; *c; c++)                /* (names.h: here a NM() has its '_') */
+            if (*c == '_')
+                *c = ' ';
         if (!strcmp(num, want))
             return k;
     }
@@ -2123,7 +2126,7 @@ static void master_fx_case(const char *name, int ef, int mix, const uint8_t *xt)
     master_slot(ms, 0);
     efx_pool_set(0, 0);
 }
-/* a send's effect ("send tape 64", Q3: tape's wow too; "send plate" is the plate through it): FX I's slot holding
+/* a send's effect ("send tape 64", Q3: tape's wow too; "send plate" is the plate through it): FX 1's slot holding
  * any effect at its defaults and mix 64, a send's place, through efx_send_run_lag with its pool block (the wow's), a
  * mono send in as the engine hands it, a block behind */
 static void send_tape_case(const char *name, int ef, int mix)

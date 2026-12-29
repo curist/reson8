@@ -57,7 +57,7 @@ int loom_store_save(uint32_t obj, const void *src, uint32_t len) { (void)obj; (v
 uint8_t plat_store_buf[PLAT_STORE_MAX];
 int plat_store_load(uint32_t obj, void *dst, uint32_t max) { (void)obj; (void)dst; (void)max; return 0; }
 int plat_store_load_prev(uint32_t obj, void *dst, uint32_t max) { (void)obj; (void)dst; (void)max; return 0; }
-int plat_store_room(void) { return -1; }
+int plat_store_begin(uint32_t by, uint32_t drop) { (void)by; (void)drop; return -1; }
 /* the master's output with one sample replaced, once (output_pass): fault_at, a frame of the block (-1: none) */
 static int fault_at = -1, fault_r;
 static float fault_x;
@@ -129,12 +129,12 @@ static float mix_peak(void)
     return pk;
 }
 /* the app's boot with a new project (its own tracks: a kit on track 1, a hybrid on track 2, its filter lp24), one note
- * held on track 2 for 8 blocks; the voice playing it (-1 none). sends_off: FX I and FX II off */
+ * held on track 2 for 8 blocks; the voice playing it (-1 none). sends_off: FX 1 and FX 2 off */
 static int start(int sends_off)
 {
     int t, vi, b;
     heal_due = 0;
-    project_defaults();
+    project_blank();
     proj.tempo_x10 = 1200;
     proj.trk[1].par[TP_FTYPE] = FT_LP24;        /* (the default's filter is the dynamic one, a bypass: no state to
                                                  * poison) */

@@ -1,0 +1,126 @@
+# An on / off row of a SEL list is a switch (LOOM 02289fb3): SEL flips it, both ways, and the list stays; ALGORITHM
+# changes it too, HOME leaves. A setting with other values, standard / host or a level's words among them, is
+# ALGORITHM's: SEL does nothing on it (LOOM b999b88e). A row that opens a list is said ", menu". The project's bit
+# settings, the FM-1's own (CONTENT LED), a page's knob and a sound's PK_SWITCH are each a switch
+wait 600
+listen
+tap GLO
+tap GLO
+expect page Mix
+tap SEL
+row Settings
+tap SEL
+# ---- two values that are not on and off: USB PORT, a setting
+row USB PORT
+wait 300
+expect rowval USB_PORT standard
+expect hint ALGORITHM_change|HOME_back
+tap SEL
+wait 100
+expect listopen 1
+expect rowval USB_PORT standard
+row Playing
+wait 300
+said Playing, menu
+tap SEL
+# ---- AUTOSAVE: on to start with
+row AUTOSAVE
+wait 300
+expect rowval AUTOSAVE on
+expect hint SEL_switch|HOME_back
+said AUTOSAVE on, switch
+shot switch_on.png
+tap SEL
+wait 300
+expect listopen 1
+expect rowval AUTOSAVE off
+said AUTOSAVE off, switch
+shot switch_off.png
+tap SEL
+wait 100
+expect rowval AUTOSAVE on
+turn ALGO -1
+expect rowval AUTOSAVE off
+turn ALGO 1
+expect rowval AUTOSAVE on
+# ---- LOOP THROWS' row is two words: a setting
+row LOOP THROWS
+wait 100
+expect hint ALGORITHM_change|HOME_back
+tap SEL
+expect listsel LOOP_THROWS
+tap HOME
+expect listsel Playing
+row Screen
+tap SEL
+# ---- LIGHTS has three values (off, on, keys): a setting; CONTENT LED a switch
+row LIGHTS
+wait 100
+expect hint ALGORITHM_change|HOME_back
+row CONTENT LED
+wait 100
+expect rowval CONTENT_LED on
+expect hint SEL_switch|HOME_back
+shot switch_screen.png
+tap SEL
+expect rowval CONTENT_LED off
+tap SEL
+expect rowval CONTENT_LED on
+tap HOME
+row MIDI
+tap SEL
+row PROGRAM CHANGE OUT
+expect rowval PROGRAM_CHANGE_OUT off
+tap SEL
+expect rowval PROGRAM_CHANGE_OUT on
+tap SEL
+expect rowval PROGRAM_CHANGE_OUT off
+row CC OUT
+expect rowval CC_OUT on
+tap SEL
+expect rowval CC_OUT off
+tap SEL
+expect rowval CC_OUT on
+tap GLO
+expect listopen 0
+# ---- a page's knob that is on or off: the arp's hold; its rate, on the same list, is a knob
+track 3
+forget
+tap ARP
+spin K1 1
+wait 100
+tap SEL
+listen
+row hold
+wait 300
+said hold off, switch
+expect hint SEL_switch|HOME_back
+tap SEL
+wait 300
+expect listopen 1
+said hold on, switch
+tap SEL
+wait 300
+said hold off, switch
+row rate
+wait 100
+expect hint ALGORITHM_change|HOME_back
+tap SEL
+expect listsel rate
+tap HOME
+expect listopen 0
+# ---- a sound's own row (a kit's bus filter): one step of undo takes the switch back
+track 1
+forget
+tap ENV
+tap SEL
+row KIT FILTER
+expect rowval KIT_FILTER on
+wait 1200
+tap SEL
+expect rowval KIT_FILTER off
+wait 100
+press GLO
+tap OCT-
+release GLO
+expect rowval KIT_FILTER on

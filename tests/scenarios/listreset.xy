@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: MPL-2.0
 # HOME + ALGORITHM on a SEL list row puts its value back to its default, as HOME + a knob does on the pages (LOOM
-# 45bf8798, #99): a page knob's row (Master out's melodic), the list's own rows that hold a sound's or the master's
+# 45bf8798, #99): a page knob's row (Master Out's melodic), the list's own rows that hold a sound's or the master's
 # value (a synth's FILTER TYPE, a kit's FIRST NOTE, MASTER LEVEL); a choice turns as without HOME, and the list stays
 # open
 wait 300
-projnew
+bandnew keys
 listen
 turn ALGO 1
 expect trk 2
@@ -43,7 +43,7 @@ wait 300
 said Nylon
 tap HOME
 wait 100
-# Master out: its knob's row and MASTER LEVEL
+# Master Out: its knob's row and MASTER LEVEL
 tap GLO
 turn SELECT 6
 spin K2 20

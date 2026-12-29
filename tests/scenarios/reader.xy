@@ -1,5 +1,6 @@
 # the screen reader: what it hears on the main paths
 wait 200
+blank
 tap SEQ
 listen
 where
@@ -90,11 +91,11 @@ wait 600
 said RANDOMIZE PRESET T4, action, 1 of
 turn SELECT 1
 wait 600
-said KEEP off, 2 of
+said KEEP off, switch, 2 of
 turn ALGO 1
 wait 600
 said KEEP on
-tap SEL
+tap HOME
 wait 600
 said T4 nylon, kept. pluck 1/
 # another sound at random: the row is dimmed while the track is kept, and says why

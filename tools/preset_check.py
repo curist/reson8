@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """Checks the factory presets against the sound rules (docs/superpowers/specs/2026-10-19-sound-redesign.md 3.2), on
 their renders (tools/render_presets.sh plays a common phrase for the baseline or a phrase per role with --roles,
-through FX I delay, FX II lush and the master) and on their recipes (tools/gen_presets.py --json):
+through FX 1 delay, FX 2 lush and the master) and on their recipes (tools/gen_presets.py --json):
   rasp     the share of 2-6 kHz in the whole render: at most RASP dB (leads LEAD_RASP; fx, drum and loop free)
   boom     the share of 40-150 Hz: at most BOOM dB for anything but a bass, a drum or a loop (a break keeps its kick)
   level    the level of the frames that sound (within 20 dB of the loudest) within LEVEL dBFS (a stab, pluck, drum,

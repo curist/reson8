@@ -53,7 +53,7 @@ T1 e2 (-) 00
 T1 e3 (-) 00
 T1 e4 (-) 00
 T1 vmode (mode) poly
-T1 porta (porta) off
+T1 porta (glide) off
 T1 bend (bend) 2
 T1 volume (volume) 79 %
 T1 a (delay) 0 %
@@ -69,8 +69,8 @@ T1 res (comp) 0 %
 T1 fenv (drive) 0 %
 T1 ktrk (high cut) 20.0 kHz
 T1 ftype (type) off
-T1 send1 (fx I) 0 %
-T1 send2 (fx II) 0 %
+T1 send1 (fx 1) 0 %
+T1 send2 (fx 2) 0 %
 T1 ltype (type) off
 T1 lspeed (-) 0
 T1 lamt (-) 0
@@ -117,8 +117,8 @@ T1 d1.res (reso) 0 %
 T1 d1.fenv (env) 0
 T1 d1.drive (drive) 0 %
 T1 d1.ftype (type) off
-T1 d1.send1 (fx I) 0 %
-T1 d1.send2 (fx II) 0 %
+T1 d1.send1 (fx 1) 0 %
+T1 d1.send2 (fx 2) 0 %
 T1 d2.model (model) snare
 T1 d2.k1 (pitch) 62
 T1 d2.k2 (length) 31
@@ -137,8 +137,8 @@ T1 d2.res (reso) 0 %
 T1 d2.fenv (env) 0
 T1 d2.drive (drive) 0 %
 T1 d2.ftype (type) off
-T1 d2.send1 (fx I) 0 %
-T1 d2.send2 (fx II) 0 %
+T1 d2.send1 (fx 1) 0 %
+T1 d2.send2 (fx 2) 0 %
 T1 d3.model (model) hat
 T1 d3.k1 (pitch) 73
 T1 d3.k2 (length) 18
@@ -157,8 +157,8 @@ T1 d3.res (reso) 0 %
 T1 d3.fenv (env) 0
 T1 d3.drive (drive) 0 %
 T1 d3.ftype (type) off
-T1 d3.send1 (fx I) 0 %
-T1 d3.send2 (fx II) 0 %
+T1 d3.send1 (fx 1) 0 %
+T1 d3.send2 (fx 2) 0 %
 T1 d4.model (model) hat
 T1 d4.k1 (pitch) 73
 T1 d4.k2 (length) 69
@@ -177,8 +177,8 @@ T1 d4.res (reso) 0 %
 T1 d4.fenv (env) 0
 T1 d4.drive (drive) 0 %
 T1 d4.ftype (type) off
-T1 d4.send1 (fx I) 0 %
-T1 d4.send2 (fx II) 0 %
+T1 d4.send1 (fx 1) 0 %
+T1 d4.send2 (fx 2) 0 %
 T1 d5.model (model) clap
 T1 d5.k1 (tone) 78
 T1 d5.k2 (length) 50
@@ -197,8 +197,8 @@ T1 d5.res (reso) 0 %
 T1 d5.fenv (env) 0
 T1 d5.drive (drive) 0 %
 T1 d5.ftype (type) off
-T1 d5.send1 (fx I) 0 %
-T1 d5.send2 (fx II) 19 %
+T1 d5.send1 (fx 1) 0 %
+T1 d5.send2 (fx 2) 19 %
 T1 d6.model (model) tom
 T1 d6.k1 (pitch) 55
 T1 d6.k2 (length) 36
@@ -217,8 +217,8 @@ T1 d6.res (reso) 0 %
 T1 d6.fenv (env) 0
 T1 d6.drive (drive) 0 %
 T1 d6.ftype (type) off
-T1 d6.send1 (fx I) 0 %
-T1 d6.send2 (fx II) 0 %
+T1 d6.send1 (fx 1) 0 %
+T1 d6.send2 (fx 2) 0 %
 T1 d7.model (model) tom
 T1 d7.k1 (pitch) 78
 T1 d7.k2 (length) 36
@@ -237,8 +237,8 @@ T1 d7.res (reso) 0 %
 T1 d7.fenv (env) 0
 T1 d7.drive (drive) 0 %
 T1 d7.ftype (type) off
-T1 d7.send1 (fx I) 0 %
-T1 d7.send2 (fx II) 0 %
+T1 d7.send1 (fx 1) 0 %
+T1 d7.send2 (fx 2) 0 %
 T1 d8.model (model) conga
 T1 d8.k1 (pitch) 85
 T1 d8.k2 (length) 36
@@ -257,8 +257,8 @@ T1 d8.res (reso) 0 %
 T1 d8.fenv (env) 0
 T1 d8.drive (drive) 0 %
 T1 d8.ftype (type) off
-T1 d8.send1 (fx I) 0 %
-T1 d8.send2 (fx II) 0 %
+T1 d8.send1 (fx 1) 0 %
+T1 d8.send2 (fx 2) 0 %
 T1 d9.model (model) shaker
 T1 d9.k1 (color) 24
 T1 d9.k2 (length) 50
@@ -277,8 +277,8 @@ T1 d9.res (reso) 0 %
 T1 d9.fenv (env) 0
 T1 d9.drive (drive) 0 %
 T1 d9.ftype (type) off
-T1 d9.send1 (fx I) 0 %
-T1 d9.send2 (fx II) 0 %
+T1 d9.send1 (fx 1) 0 %
+T1 d9.send2 (fx 2) 0 %
 T1 d10.model (model) string
 T1 d10.k1 (pitch) 28
 T1 d10.k2 (length) 55
@@ -297,8 +297,8 @@ T1 d10.res (reso) 0 %
 T1 d10.fenv (env) 0
 T1 d10.drive (drive) 0 %
 T1 d10.ftype (type) off
-T1 d10.send1 (fx I) 0 %
-T1 d10.send2 (fx II) 0 %
+T1 d10.send1 (fx 1) 0 %
+T1 d10.send2 (fx 2) 0 %
 T1 d11.model (model) fm
 T1 d11.k1 (pitch) 80
 T1 d11.k2 (length) 78
@@ -317,8 +317,8 @@ T1 d11.res (reso) 0 %
 T1 d11.fenv (env) 0
 T1 d11.drive (drive) 0 %
 T1 d11.ftype (type) off
-T1 d11.send1 (fx I) 0 %
-T1 d11.send2 (fx II) 9 %
+T1 d11.send1 (fx 1) 0 %
+T1 d11.send2 (fx 2) 9 %
 T1 d1.k5 (-) 0
 T1 d1.k6 (-) 0
 T1 d1.k7 (-) 0
@@ -427,7 +427,7 @@ T2 e2 (tone) 50
 T2 e3 (decay) 50
 T2 e4 (damper) 50
 T2 vmode (mode) poly
-T2 porta (porta) off
+T2 porta (glide) off
 T2 bend (bend) 2
 T2 volume (volume) 79 %
 T2 a (attack) 1 ms
@@ -443,8 +443,8 @@ T2 res (reso) 0 %
 T2 fenv (env) 0
 T2 ktrk (keytrack) 50 %
 T2 ftype (type) off
-T2 send1 (fx I) 0 %
-T2 send2 (fx II) 0 %
+T2 send1 (fx 1) 0 %
+T2 send2 (fx 2) 0 %
 T2 ltype (type) off
 T2 lspeed (-) 0
 T2 lamt (-) 0
@@ -515,7 +515,7 @@ T3 e2 (ratio) 1
 T3 e3 (edge) 00
 T3 e4 (fm decay) 00
 T3 vmode (mode) poly
-T3 porta (porta) off
+T3 porta (glide) off
 T3 bend (bend) 2
 T3 volume (volume) 79 %
 T3 a (attack) 1 ms
@@ -531,8 +531,8 @@ T3 res (reso) 16 %
 T3 fenv (env) 0
 T3 ktrk (keytrack) 50 %
 T3 ftype (type) lp24
-T3 send1 (fx I) 0 %
-T3 send2 (fx II) 0 %
+T3 send1 (fx 1) 0 %
+T3 send2 (fx 2) 0 %
 T3 ltype (type) off
 T3 lspeed (-) 0
 T3 lamt (-) 0
@@ -603,7 +603,7 @@ T4 e2 (detune) 00
 T4 e3 (voices) 1
 T4 e4 (spread) 00
 T4 vmode (mode) poly
-T4 porta (porta) off
+T4 porta (glide) off
 T4 bend (bend) 2
 T4 volume (volume) 79 %
 T4 a (attack) 1 ms
@@ -619,8 +619,8 @@ T4 res (reso) 16 %
 T4 fenv (env) 0
 T4 ktrk (keytrack) 50 %
 T4 ftype (type) lp24
-T4 send1 (fx I) 0 %
-T4 send2 (fx II) 0 %
+T4 send1 (fx 1) 0 %
+T4 send2 (fx 2) 0 %
 T4 ltype (type) off
 T4 lspeed (-) 0
 T4 lamt (-) 0
@@ -691,7 +691,7 @@ T5 e2 (wave) pulse
 T5 e3 (duty) 25%
 T5 e4 (tone) 99
 T5 vmode (mode) poly
-T5 porta (porta) off
+T5 porta (glide) off
 T5 bend (bend) 2
 T5 volume (volume) 79 %
 T5 a (attack) 1 ms
@@ -707,8 +707,8 @@ T5 res (reso) 16 %
 T5 fenv (env) 0
 T5 ktrk (keytrack) 50 %
 T5 ftype (type) lp24
-T5 send1 (fx I) 0 %
-T5 send2 (fx II) 0 %
+T5 send1 (fx 1) 0 %
+T5 send2 (fx 2) 0 %
 T5 ltype (type) off
 T5 lspeed (-) 0
 T5 lamt (-) 0
@@ -779,7 +779,7 @@ T6 e2 (scan) 31
 T6 e3 (bend) 00
 T6 e4 (ripple) 00
 T6 vmode (mode) poly
-T6 porta (porta) off
+T6 porta (glide) off
 T6 bend (bend) 2
 T6 volume (volume) 79 %
 T6 a (attack) 1 ms
@@ -795,8 +795,8 @@ T6 res (reso) 16 %
 T6 fenv (env) 0
 T6 ktrk (keytrack) 50 %
 T6 ftype (type) lp24
-T6 send1 (fx I) 0 %
-T6 send2 (fx II) 0 %
+T6 send1 (fx 1) 0 %
+T6 send2 (fx 2) 0 %
 T6 ltype (type) off
 T6 lspeed (-) 0
 T6 lamt (-) 0
@@ -867,7 +867,7 @@ T7 e2 (halo) 25
 T7 e3 (drift) 34
 T7 e4 (surge) 30
 T7 vmode (mode) poly
-T7 porta (porta) off
+T7 porta (glide) off
 T7 bend (bend) 2
 T7 volume (volume) 79 %
 T7 a (attack) 1 ms
@@ -883,8 +883,8 @@ T7 res (reso) 16 %
 T7 fenv (env) 0
 T7 ktrk (keytrack) 50 %
 T7 ftype (type) lp24
-T7 send1 (fx I) 0 %
-T7 send2 (fx II) 0 %
+T7 send1 (fx 1) 0 %
+T7 send2 (fx 2) 0 %
 T7 ltype (type) off
 T7 lspeed (-) 0
 T7 lamt (-) 0
@@ -895,7 +895,7 @@ T7 ctype (effect) off
 T7 camt (amount) 50 %
 T7 ctone (tone) 0
 T7 cmix (mix) 100 %
-T7 x1 (inst) tide
+T7 x1 (instrument) tide
 T7 x2 (algo) moon
 T7 x3 (-) 0
 T7 x4 (-) 0
@@ -955,7 +955,7 @@ T8 e2 (body) 50
 T8 e3 (effort) 50
 T8 e4 (vibrato) 50
 T8 vmode (mode) poly
-T8 porta (porta) off
+T8 porta (glide) off
 T8 bend (bend) 2
 T8 volume (volume) 79 %
 T8 a (attack) 1 ms
@@ -971,8 +971,8 @@ T8 res (reso) 16 %
 T8 fenv (env) 0
 T8 ktrk (keytrack) 50 %
 T8 ftype (type) lp24
-T8 send1 (fx I) 0 %
-T8 send2 (fx II) 0 %
+T8 send1 (fx 1) 0 %
+T8 send2 (fx 2) 0 %
 T8 ltype (type) off
 T8 lspeed (-) 0
 T8 lamt (-) 0
@@ -1432,7 +1432,7 @@ user U1 e2 (scan) 31
 user U1 e3 (bend) 00
 user U1 e4 (ripple) 00
 user U1 vmode (mode) poly
-user U1 porta (porta) off
+user U1 porta (glide) off
 user U1 bend (bend) 2
 user U1 volume (volume) 79 %
 user U1 a (attack) 1 ms
@@ -1448,8 +1448,8 @@ user U1 res (reso) 16 %
 user U1 fenv (env) 0
 user U1 ktrk (keytrack) 50 %
 user U1 ftype (type) lp24
-user U1 send1 (fx I) 0 %
-user U1 send2 (fx II) 0 %
+user U1 send1 (fx 1) 0 %
+user U1 send2 (fx 2) 0 %
 user U1 ltype (type) off
 user U1 lspeed (-) 3
 user U1 lamt (-) 64
@@ -1492,7 +1492,7 @@ user U2 e2 (halo) 25
 user U2 e3 (drift) 34
 user U2 e4 (surge) 30
 user U2 vmode (mode) poly
-user U2 porta (porta) off
+user U2 porta (glide) off
 user U2 bend (bend) 2
 user U2 volume (volume) 79 %
 user U2 a (attack) 1 ms
@@ -1508,8 +1508,8 @@ user U2 res (reso) 16 %
 user U2 fenv (env) 0
 user U2 ktrk (keytrack) 50 %
 user U2 ftype (type) lp24
-user U2 send1 (fx I) 0 %
-user U2 send2 (fx II) 0 %
+user U2 send1 (fx 1) 0 %
+user U2 send2 (fx 2) 0 %
 user U2 ltype (type) off
 user U2 lspeed (-) 3
 user U2 lamt (-) 64
@@ -1520,7 +1520,7 @@ user U2 ctype (effect) off
 user U2 camt (amount) 50 %
 user U2 ctone (tone) 0
 user U2 cmix (mix) 100 %
-user U2 x1 (inst) tide
+user U2 x1 (instrument) tide
 user U2 x2 (algo) moon
 user U2 x3 (-) 0
 user U2 x4 (-) 0
@@ -1552,7 +1552,7 @@ user U3 e2 (body) 50
 user U3 e3 (effort) 50
 user U3 e4 (vibrato) 50
 user U3 vmode (mode) poly
-user U3 porta (porta) off
+user U3 porta (glide) off
 user U3 bend (bend) 2
 user U3 volume (volume) 79 %
 user U3 a (attack) 1 ms
@@ -1568,8 +1568,8 @@ user U3 res (reso) 16 %
 user U3 fenv (env) 0
 user U3 ktrk (keytrack) 50 %
 user U3 ftype (type) lp24
-user U3 send1 (fx I) 0 %
-user U3 send2 (fx II) 0 %
+user U3 send1 (fx 1) 0 %
+user U3 send2 (fx 2) 0 %
 user U3 ltype (type) off
 user U3 lspeed (-) 3
 user U3 lamt (-) 64
@@ -1612,7 +1612,7 @@ user U4 e2 (ratio) 1
 user U4 e3 (edge) 00
 user U4 e4 (fm decay) 00
 user U4 vmode (mode) poly
-user U4 porta (porta) off
+user U4 porta (glide) off
 user U4 bend (bend) 2
 user U4 volume (volume) 79 %
 user U4 a (attack) 1 ms
@@ -1628,8 +1628,8 @@ user U4 res (reso) 16 %
 user U4 fenv (env) 0
 user U4 ktrk (keytrack) 50 %
 user U4 ftype (type) lp24
-user U4 send1 (fx I) 0 %
-user U4 send2 (fx II) 0 %
+user U4 send1 (fx 1) 0 %
+user U4 send2 (fx 2) 0 %
 user U4 ltype (type) off
 user U4 lspeed (-) 3
 user U4 lamt (-) 64

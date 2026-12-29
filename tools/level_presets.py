@@ -4,7 +4,7 @@
 
 Loudness: ITU-R BS.1770 integrated, gated (the measure sloop-fm1's tools/level_presets.py levels its table by,
 ported here). The renders are the ones tools/render_presets.sh --roles writes: each preset played as its role is
-used, through FX I, FX II and the master, at the volume the recipe gives it.
+used, through FX 1, FX 2 and the master, at the volume the recipe gives it.
 
 The volume solves in closed form, because LOOM's gain goes as the square of the volume (app/dsp/synth.c, vg =
 ... * vol * vol): v = v0 * 10 ** (need / 40). One pass lands within about half a dB; run it again after a

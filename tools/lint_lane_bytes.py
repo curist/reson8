@@ -4,7 +4,7 @@
 255- or 256-step loop's count or offset written as it comes is 255 (LOCK_NONE) or 0, so turning a knob up switched the
 feature off or read back 0.
 
-What failed, and when: DRM LEN at PAT LEN 255/256 (2026-12-14, loom-v035-seq's K2 clamp: the second click down was
+What failed, and when: DRUM LEN at PAT LEN 255/256 (2026-12-14, loom-v035-seq's K2 clamp: the second click down was
 255 or 256, which drum_len_put turned back into PAT); Euclid's PULSES and OFFSET (2026-12-16, the landing 5 design
 review: PULSES 255 stored as none, OFFSET 255 read back as 0). A second instance is a rule.
 

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
 """The layout sweep: a simulator script (tests/run_tests.sh runs it) that turns through every page of every track,
-for each engine, character type, LFO type, player and filter type, and every effect of FX I and FX II. The
-simulator's layout audit (app/gfx_loom.c) checks each screen drawn: no label clipped, cut to fit, at the screen's
-edge, overlapping another or crossing a box.
-With --no-region the FM-1 has no resource region (an app updated without it): the big faces' glyphs are missing.
+for each engine, character type, LFO type, player and filter type, and every effect of FX 1 and FX 2. The
+simulator's layout audit (app/gfx_loom.c) checks each screen drawn: no label clipped, cut to fit,
+overlapping another or crossing a box.
+With --no-region the FM-1 has no resource region (an app updated without it): the bold and big faces are missing.
   tools/layout_sweep.py [--no-region] OUT.xy"""
 import sys
 
@@ -20,7 +20,7 @@ def visit(btns, pages=6):
             L.extend(["turn SELECT 1", "wait 40"])
 
 
-for e in range(7):                                                         # each engine on T2, a note played (the pages' live parts)
+for e in range(9):                                                         # each engine on T2, a note played (the pages' live parts)
     L += [f"knob 2 engine {e}", "wait 60"]
     visit(["EDIT", "ENV", "FX", "LFO", "ARP"])
     L += ["tapkey w4", "wait 100"]
@@ -38,7 +38,7 @@ for p in range(5):
 for f in range(6):
     L.append(f"knob 2 ftype {f}")
     visit(["ENV"], 3)
-L += ["tap GLO", "turn SELECT 1"]                    # FX I's effects, then FX II's (GLO's, after Mix)
+L += ["tap GLO", "turn SELECT 1"]                    # FX 1's effects, then FX 2's (GLO's, after Mix)
 L += ["turn PRESET 1", "wait 60"] * 16
 L += ["turn SELECT 1"]
 L += ["turn PRESET 1", "wait 60"] * 16

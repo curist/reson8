@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* LOOM-8's effects catalog (the one effects list: docs/superpowers/specs/2026-11-29-one-effects-list-design.md): every
- * slot picks from one list -- a track's two inserts, FX I / II and the master (the send slots and the master section:
+ * slot picks from one list -- a track's two inserts, FX 1 / 2 and the master (the send slots and the master section:
  * fx.c, the character stage: synth.c) -- and a place's memory is one question the catalog answers (efx_need).
  *
  * Rows are upstream's (`app/dsp/efx.h` in fm1-loom's origin/main): a row is an effect's name, its group, whether it
@@ -35,13 +35,13 @@ static inline int efx_lifts(int ef, int amount)              /* on a send or the
 }
 /* the groups a page's PRESETS steps through (upstream's names and order) */
 enum { EFG_NONE, EFG_DIRT, EFG_COLOR, EFG_MOVE, EFG_SPACE, NEFG };
-extern const char *const EFG_NAME[NEFG];
+NAMES_EXT(EFG_NAME, NEFG);
 /* a knob's value's kind: as it reads on the page (a number 0..99, a percentage, bipolar with 64 at 0), the LFO's rate
  * (synced divisions, then Hz: efx_lfo_hz), one of a list (efx_list_name), a division of the tempo, a ratio (ring's).
  * Upstream's order; not saved, and every reader names them */
 enum { EK_NN, EK_PCT, EK_BIP, EK_SYNC, EK_LIST, EK_DIV, EK_RATIO };
 typedef struct {
-    const char *name;
+    name_t name;
     uint8_t group;                           /* EFG_* */
     uint8_t voice;                           /* 1: on a track it runs on each voice (ring: the note's pitch; tape: its
                                               * wow bends the voices), so a track's Insert 1 is no bus stage for it and
@@ -60,13 +60,13 @@ extern const efx_info_t EFX[NEF];
 /* the list's and PRESETS' walk: the ids in upstream's order of the rows this build has (the ids are appended, so a
  * walk of the ids would put a second group heading after the last). A page walks this, never the ids */
 extern const uint8_t EF_ORDER[NEF];
-const char *efx_list_name(int ef, int k, int v);   /* an EK_LIST knob's value's name ("" where none: juno's modes, the
+text_t efx_list_name(int ef, int k, int v);   /* an EK_LIST knob's value's name ("" where none: juno's modes, the
                                                     * gate's patterns) */
 /* the gate's patterns (LOOM d3c06339: Open-XY's Trance Gate, MIT; efx_ins.c): their names, and the 16 steps' levels
  * (0..255) of pattern pat with vary 0..127 taking open steps away -- a pattern past the list plays pattern 0 ("all").
  * Control rate: a pattern or vary change, the page's picture */
 #define EFX_NGATE 24
-extern const char *const EFX_GATE_N[EFX_NGATE];
+NAMES_EXT(EFX_GATE_N, EFX_NGATE);
 void efx_gate_levels(int pat, int vary, uint8_t lv[16]);
 /* an EK_SYNC knob (the LFO's rate): synced divisions 0..7 at the tempo, then 0.1 .. 30 Hz -- the synth's own LFO's
  * (synth.c synth_lfo_hz, declared again here: synth.h includes this header) */
@@ -77,17 +77,19 @@ int efx_hears(int ef);                       /* the row's `hears`: 1 where a kit
 extern uint32_t efx_host_hears;              /* (the host's seam: a mask of catalog ids efx_hears also answers 1 for --
                                               * EFX is const, so a test cannot set the row) */
 #endif
-extern const char *const EF_NAME[NEF];       /* the same names in the ids' order (tp_info_par's value list) */
-const char *efx_knob_name(int ef, int k);    /* k 0..2 a knob ("-" where the effect has none), 3..6 an extra (0: the
+NAMES_EXT(EF_NAME, NEF);       /* the same names in the ids' order (tp_info_par's value list) */
+text_t efx_knob_name(int ef, int k);    /* k 0..2 a knob ("-" where the effect has none), 3..6 an extra (0: the
                                               * effect has no such extra; 7 and up: 0) */
-const char *efx_knob_word(int ef, int mode, int k);   /* the same names in the reverb's mode: the plate's second knob is
+text_t efx_knob_word(int ef, int mode, int k);   /* the same names in the reverb's mode: the plate's second knob is
                                                        * its motion, the SPU modes' and lush's its decay (fx.c's
                                                        * fx_knob_name); shimmer's DAMP extra (k 4) is its shimmer */
 /* an extra's value's name (x 0..3, the SEL list's rows): the phaser's STYLE (phaser, jet, deep) and SYNC (off, 1 .. 8
  * bars) -- upstream's synth.c slot_info names, 4734f38f PH_STYLE_N, PH_SYNC_N -- 0 where the extra is a plain share. A
  * byte past the list reads as it plays. The reverb's type is its mode (RV_NAME), not one of these. efx_extra_top: the
  * top a turn holds the extra to (STYLE 2, SYNC 4, a share 127) */
-const char *efx_extra_name(int ef, int x, int v);
+static inline int efx_extra_named(int ef, int x) { return ef == EF_PHASER && (x == 1 || x == 2); }   /* it has one (what
+                                                       * plays asks this: no text on the audio path, names.h) */
+text_t efx_extra_name(int ef, int x, int v);
 int efx_extra_top(int ef, int x);
 /* the song's place in sixteenths as the stretch being rendered begins, and its increment a frame (LOOM d3c06339's
  * efx_song; the gate's and jet's): the engine's (engine.c song_place, render_sub), set before either core starts on the
@@ -195,15 +197,20 @@ int efx_need(int ef, int mode, int place);
  * its own array.
  *
  * First fit: efx_fit gives the first run of `need` free blocks, -1 when the pool has none. A caller marks what it took
- * (efx_mark) so the next ask cannot have it. The sends and the master keep theirs in efx_send_used; efx_send_wait is
+ * (efx_mark) so the next ask cannot have it. Where the free blocks would do but are not in a row, efx_place packs the pool:
+ * the held runs slide down, whole and in one go, until the ask has its row, and an effect playing from one goes on sample
+ * for sample. So an ask is refused only when the free blocks are too few in all. One packing a block, which moves each
+ * held block once at most (EFX_NB - 2 blocks, 128 KB of the app's 66): a second ask that needs one in the same block waits
+ * for the next, and so do the asks after it. The sends and the master keep theirs in efx_send_used; efx_send_wait is
  * 1 while one of them waits for memory and 2 while the pool starts over (a project load gives every run back, and the
  * sends claim first after two blocks).
  *
  * Memory newly given is stale and is zeroed a slice at a call, never in the audio interrupt: efx_clear_step zeroes 64
  * int16 at the pool's cursor and returns how many int16 are still stale (0: the pool is clear). efx_pool_reset makes
  * every installed block stale again, so a run is not to be played from until the cursor has passed it; the reset is the
- * interrupt's and the step the main loop's, so a reset that lands inside a step leaves that step's block stale too (the
- * pool's generation: one step never reports a block the reset has given back). */
+ * interrupt's and the step the main loop's, so a step whose map moved before it wrote (a reset, a grant, a packing)
+ * writes nothing and starts over: it never zeroes a block that was given out or moved onto since it was picked, and never
+ * reports one clear. A slice and its bookkeeping are written with the interrupt held off. */
 #define EFX_MAX 80u                           /* blocks: the masks' extent, never the count installed */
 extern int16_t *efx_pool;                     /* the installed storage (EFX_INS_N int16 a block); 0: none */
 extern int efx_nb;                            /* the blocks installed: 0 means no pool */
@@ -235,7 +242,7 @@ extern uint32_t efx_host_in_seen;                           /* (engine_slot_test
  * the level-dependent types run the stage on the track's summed, post-amp, post-pan pair, and a `voice` entry (ring,
  * tape) is left to the voices.
  *
- * A place -- a track's Insert 1 or 2, FX I or II, the master -- is one slot: the effect its page picked, the three knobs
+ * A place -- a track's Insert 1 or 2, FX 1 or 2, the master -- is one slot: the effect its page picked, the three knobs
  * and the mix, the SEL extras (the delay's fine and width, the reverb's type and damp, the chorus's and the lofi's width,
  * the phaser's feedback), the run of the pool it holds and every state its effect keeps. efx_slot_run is the one place a
  * block is rendered: the bus pair in and out, the effect's wet mixed into it by the mix knob; a place that has no memory,
@@ -249,7 +256,7 @@ extern uint32_t efx_host_in_seen;                           /* (engine_slot_test
  *
  * Nothing allocates: efx_slot_alloc asks the pool for the wanted effect's run (efx_slot_need: the delay's fine is part
  * of the ask), first fit beside every other slot's, and a place without memory says so by running dry. The clear is the
- * pool's (a slice a call, in the main loop): a new or moved run is stale, and the slot is silent till the cursor has
+ * pool's (a slice a call, in the main loop): a new run is stale, and the slot is silent till the cursor has
  * passed it.
  *
  * The glides are the whole of landing 2's smoothing. The pool's five take their knobs a 32-frame piece at a time
@@ -257,18 +264,23 @@ extern uint32_t efx_host_in_seen;                           /* (engine_slot_test
  * time. A slot at rest runs as its kernel always did. An effect changed while one plays fades the old one to dry over
  * one block and starts the new one from silence (its mix from 0, its states at rest, its memory taken once).
  *
- * A delay whose line has to grow -- its time or its fine moved up, so the run it holds is too short -- is a memory
- * event, not a turn: the read pointer cannot be moved past the line it has, and re-granting it means its bytes are
- * stale. So its wet goes to dry over four blocks and STAYS there while it re-grants and the pool clears the wider run,
- * held at the share the mix leaves the dry (1 - mix: the level it has in the mix, no swell), and it comes back at its
- * mix on the empty line -- its echoes then build from nothing, so the level only rises where it had one. A wider run the
- * pool refuses takes the dry back to whole over one block, a ramp from the share the fade held it at, never in a step;
- * the effect then waits for memory like any refused slot. The tempo's
- * time (and the fine) is the same event: the old effect keeps the time it had until the wider run is in, so its read
- * never runs past the line it holds; slot_start takes the new one on the empty run. A shrink is the plain ramp: the line
- * it holds is long enough, so its time just turns.
+ * A delay whose line has to grow -- its time or its fine moved up, a slower tempo, WOBBLE or SMEAR turned on, so the
+ * run it holds is too short -- is a memory event, not a turn. It asks first whether the pool has the room (its free
+ * blocks and the slot's own). If not, nothing fades: the delay plays on, on the run it has, at the last time, fine and
+ * tempo its line held (efx.c delay_keep; a tempo its line holds that time at is followed), with no wobble or smear it
+ * has no room for, and asks again each block.
  *
- * A **send** returns its wet alone: a send's return is its own path (FX I's feeds FX II's send), so the dry must never
+ * If there is room, it starts again on a longer line: the read pointer cannot be moved past the line it has, and
+ * re-granting it means its bytes are stale. So its wet goes to dry over four blocks and STAYS there while it re-grants
+ * and the pool clears the wider run, held at the share the mix leaves the dry (1 - mix: the level it has in the mix, no
+ * swell), and it comes back at its mix on the empty line -- its echoes then build from nothing, so the level only rises
+ * where it had one. The old effect keeps the time it had until the wider run is in, so its read never runs past the
+ * line it holds; slot_start takes the new one on the empty run. Where another place took the blocks during the fade, or
+ * the page went back to a time the run it had holds, it starts again on that run, cleared. Another effect picked meanwhile and refused takes the
+ * dry back to whole over one block, a ramp from the share the fade held it at, never in a step, and waits for memory
+ * like any refused slot. A shrink is the plain ramp: the line it holds is long enough, so its time just turns.
+ *
+ * A **send** returns its wet alone: a send's return is its own path (FX 1's feeds FX 2's send), so the dry must never
  * come back, and a send with nothing running is silence, not dry. A track's slot and the master's pass their signal
  * dry when nothing runs (efx.h's refusal, the design's).
  *
@@ -291,7 +303,8 @@ void efx_slot_set(efx_slot_t *s, int ef, int mode, const uint8_t knob[4]);   /* 
 void efx_slot_extras(efx_slot_t *s, const uint8_t xt[4]);   /* the SEL extras (up to 127 each) */
 void efx_slot_want(efx_slot_t *s, int ef, int mode);        /* the effect and its mode alone; the knobs stay */
 int efx_slot_need(const efx_slot_t *s, int place);          /* the run the wanted effect asks for, in blocks (EFXP_*) */
-void efx_slot_alloc(efx_slot_t *s, int place);              /* take that run, or keep the one it holds */
+void efx_slot_alloc(efx_slot_t *s, int place);              /* take that run, or keep the one it holds: efx_place's
+                                                             * claim for one slot alone, so no other's run is moved */
 void efx_slot_free(efx_slot_t *s);                          /* give the run back: the slot runs dry */
 void efx_slot_run_in(efx_slot_t *s, float *l, float *r, const float *in, int n);   /* the same, with the side input a
                                                              * kit's slot hears (the kicks; 0: none). Passed down to the
@@ -334,7 +347,7 @@ void efx_send_piece(efx_send_job_t *j, int upto);
 void efx_send_end(efx_send_job_t *j);
 void efx_slot_filter(efx_slot_t *s, int hp, int lp);        /* the place's own high-pass and low-pass (the sends' page:
                                                              * TP_FENV, TP_CUT), flat until set: fx.c's fx_filter,
-                                                             * the page FX I and FX II have had all along. The
+                                                             * the page FX 1 and FX 2 have had all along. The
                                                              * catalog's slots and effect pages leave it flat */
 void efx_slot_clear(efx_slot_t *s);                         /* its lines and states at rest, its numbers kept (a
                                                              * fault's heal: fx_clear; a row's run zeroed whole) */
@@ -370,13 +383,20 @@ int efx_slot_dry(const efx_slot_t *s);                      /* 1: the step has t
                                                              * which every place it shed did nothing at all */
 int efx_slot_ef(const efx_slot_t *s);                       /* the effect it is set to (a catalog id: the load model's) */
 int efx_slot_run_ef(const efx_slot_t *s);                   /* the effect running on it (a catalog id; EF_OFF none) */
-int efx_slot_held(const efx_slot_t *s);                     /* 1: the run it holds is the run its effect asks for (an
-                                                             * effect that asks for none holds it); 0: refused */
+int efx_slot_held(const efx_slot_t *s);                     /* 1: it has the memory to play (an effect that asks for none
+                                                             * always): its effect's run, or the room for it while a
+                                                             * change fades or waits for its claim, or for a delay any
+                                                             * run; 0: refused */
+int efx_slot_time(const efx_slot_t *s, int v);              /* what a delay plays while the pool has no room for its
+                                                             * page's time v (a TIME byte): the division (fx_delay_div)
+                                                             * and the times the line halves it << 4, or 128 + its
+                                                             * milliseconds where the time is an earlier tempo's; -1: it
+                                                             * plays v, or is about to */
 int efx_slot_fits(const efx_slot_t *s, int ef, int mode, int place);   /* would ef, in mode, find its memory here: its
                                                              * ask at the catalog's defaults (a pick lays those
-                                                             * down), the run this slot holds counted free, against
-                                                             * the pool's masks -- the page's list and PRESETS ask
-                                                             * this, and it is efx_slot_alloc's own efx_fit */
+                                                             * down) against the pool's free blocks in all, the run this
+                                                             * slot holds among them -- the page's list and PRESETS
+                                                             * ask this, and it is efx_place's own rule */
 /* tape's wow (the master's and a send's: Master FX, LOOM cb4bf4d's wow_run): a short line in the slot's block, read at a
  * wandering delay -- EFX_WOW_AT samples, more or less by the depth (0.55 Hz, a 6.1 Hz flutter an eighth as deep). The
  * pair goes through it in place, before the stage; the dry the mix crosses with is the wowed pair, not mixed: no comb */
@@ -424,7 +444,7 @@ int efx_host_slot_range(const efx_slot_t *sl, audit_range_t *out);   /* the host
 #endif
 
 /* ---- the places: whose run the pool gives first ----
- * A place is one slot's claim on the pool: the FX I send, the FX II send, the master, and a track's two inserts. The
+ * A place is one slot's claim on the pool: the FX 1 send, the FX 2 send, the master, and a track's two inserts. The
  * numbers ARE the claim order (efx_place), because that order is the pool's: the sends and the master cannot wait
  * (their memory is a line's, and a track's run is asked for beside theirs), so they claim first, then the tracks in
  * order, Insert 1 then 2 (the design's priority). A pool that has started over (a project load) gives every run back at
@@ -440,9 +460,9 @@ _Static_assert(EP_FX1 < EP_FX2 && EP_FX2 < EP_MSTR && EP_MSTR < EP_TRK0,
                "a place's number is its claim order: the sends, then the master, then the tracks");
 static inline int ep_is_send(int place) { return place >= EP_FX1 && place < EP_MSTR; }   /* (its run carries the lag) */
 int efx_place_ask(int place);                     /* the ask a place is (EFXP_*) */
-int efx_free_blocks(void);                        /* the pool's blocks no place holds (the host's expect poolfree, and
-                                                   * the record's free share) */
+int efx_free_blocks(void);                        /* the pool's blocks no place holds (what an ask is held against; the
+                                                   * host's expect poolfree) */
 /* every place's run, in the places' order: by_place[EP_*] (a 0 entry: no slot), n places. The sends and the master
  * first, then the tracks in order, Insert 1 then 2; what a project load calls after efx_pool_reset, in the same
- * order */
+ * order. Called where neither core renders, at a block's start: it may move the runs of the slots it is given */
 void efx_place(efx_slot_t *const *by_place, int n);

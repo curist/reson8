@@ -1,0 +1,36 @@
+# tests/fixtures/store_octup.bin's making (make_octup.sh): a project from before the arp's HITS, whose parameter
+# (TP_RUP) was the random player's octaves up. T2: random with 3 octaves up, turned to arp; T3: the same with its octaves
+# locked to 2 on steps 1 and 2 before that, and step 2 locked to random; T4: random still, 2 up, step 1 locked to the arp
+# and to 3; T5: an arp that never was random, KEYS chords. T2's MOD lane of octaves up, made while it was random
+wait 300
+bpm 120
+knob 2 player random
+knob 2 rup 3
+modpat 1 16
+modlane 1 2 rup step
+modval 1 2 rup 1 3
+scenemod 1 1
+notes 2 1 1 4 100 60 64 67
+knob 3 player random
+knob 3 rup 1
+notes 3 1 1 4 100 60 64 67
+notes 3 1 9 4 100 60 64 67
+lock 3 1 1 rup 2
+lock 3 1 9 rup 2
+lock 3 1 9 player 4
+knob 4 player random
+knob 4 rup 2
+notes 4 1 1 4 100 60 64 67
+lock 4 1 1 player 1
+lock 4 1 1 rup 3
+knob 5 player arp
+param 2 player 1
+param 3 player 1
+wait 40
+expect par2.player 1
+expect par2.rup 3
+expect par3.rup 1
+expect par4.rup 2
+projsave 1 octup
+wait 300
+storesave @STORE@

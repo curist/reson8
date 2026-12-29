@@ -60,7 +60,7 @@ static int song_play(int start)
 {
     int k;
     if (!pats.song.len) {
-        say_no_bb(S_NO_SONG, ui.page == P_SONG ? S_PRESS_A_WHITE_KEY : BPE_NULL);
+        say_no(S_NO_SONG, ui.page == P_SONG ? S_PRESS_A_WHITE_KEY : 0);
         return 0;
     }
     k = ui.name_slot < pats.song.len ? ui.name_slot : 0;
@@ -88,7 +88,7 @@ static void play_press(void)
             ui.rec_latched = 1;
             ui.btn_used |= 1u << B_REC;
             rec_begin();
-            say_bb(S_RECORDING, S_PRESS_REC_TO_STOP);
+            say(S_RECORDING, S_PRESS_REC_TO_STOP);
             return;
         }
         engine_transport(0);
@@ -101,13 +101,13 @@ static void play_press(void)
         int k;
         ui.btn_used |= 1u << B_SEQ;
         if (!pats.song.len) {
-            say_no_bb(S_NO_SONG, S_PRESS_A_WHITE_KEY);
+            say_no(S_NO_SONG, S_PRESS_A_WHITE_KEY);
             return;
         }
         k = ui.name_slot < pats.song.len ? ui.name_slot : 0;
         seq_loop_change(&seq, k, loop_lead);
-        num_s((uint32_t)pats.song.slot[k].scene % NSCENE + 1u, bpe_cat(num_s((uint32_t)loop_lead, t), S_BARS_INTO_S));
-        say_bs(S_LOOPING, t);
+        num_s((uint32_t)pats.song.slot[k].scene % NSCENE + 1u, s_cat(num_s((uint32_t)loop_lead, t), S_BARS_INTO_S));
+        say(S_LOOPING, t);
         return;
     }
     if (ui.page == P_SONG) {
@@ -122,9 +122,9 @@ static void play_press(void)
         seq.count_in = (uint8_t)(count_in() == CIN_NOTE ? 0 : count_in());
         rec_begin();
         if (count_in() == CIN_NOTE)
-            say_bb(S_RECORDING, S_PLAY_A_NOTE_TO_START);
+            say(S_RECORDING, S_PLAY_A_NOTE_TO_START);
         else
-            say_bb(seq.count_in ? S_COUNT_IN : S_RECORDING, seq.count_in ? S_THEN_RECORDING : S_PRESS_REC_TO_STOP);
+            say(seq.count_in ? S_COUNT_IN : S_RECORDING, seq.count_in ? S_THEN_RECORDING : S_PRESS_REC_TO_STOP);
         engine_transport(3);
         return;
     }
@@ -132,7 +132,7 @@ static void play_press(void)
         ui.rec_armed = 0;
         if (count_in() && pat_none(sel_trk())) { /* (ours) "-": step record's count-in would record into no pattern;
                                                   * nothing starts, and step record is off (said) */
-            say_no_bb(S_NO_PATTERN, S_STEP_RECORD_OFF);
+            say_no(S_NO_PATTERN, S_STEP_RECORD_OFF);
             return;
         }
         if (count_in()) {
@@ -146,7 +146,7 @@ static void play_press(void)
         ui.btn_used |= 1u << B_SEQ;
         seq_start_at(&seq, sel_trk(), ui.in.bar * 16);
         num_s((uint32_t)ui.in.bar + 1u, t);
-        say_bs(S_PLAY_FROM_BAR, t);
+        say(S_PLAY_FROM_BAR, t);
         return;
     }
     engine_transport(3);                         /* from a stop, always from the top: every track's step 1 */
@@ -166,9 +166,9 @@ static void rec_tap(void)                        /* REC released, unused, while 
     ui.rec_armed = (uint8_t)!ui.rec_armed;
     if (ui.rec_armed) {
         step_rec_start();
-        say_bb(S_STEP_RECORD, S_PLAY_TO_ADD_NOTES);
+        say(S_STEP_RECORD, S_PLAY_TO_ADD_NOTES);
     } else
-        say_bs(S_RECORD_OFF, 0);
+        say(S_RECORD_OFF, 0);
 }
 static void rec_down(void)                       /* REC pressed while playing: recording (a tap latches it, held it
                                                   * records until the release) */
@@ -177,7 +177,7 @@ static void rec_down(void)                       /* REC pressed while playing: r
         return;
     if (ui.rec_latched) {                        /* latched: a press turns it off */
         rec_off();
-        say_bs(S_RECORD_OFF, 0);
+        say(S_RECORD_OFF, 0);
         ui.btn_used |= 1u << B_REC;
         return;
     }
@@ -193,7 +193,7 @@ static void rec_up(void)
                                                                         * nothing: recording stays on until REC again
                                                                         * (upstream 7f53fee3) */
             ui.rec_latched = 1;
-            say_bb(S_RECORDING, S_PRESS_REC_TO_STOP);
+            say(S_RECORDING, S_PRESS_REC_TO_STOP);
         } else
             rec_end();
     }

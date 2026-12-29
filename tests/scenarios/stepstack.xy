@@ -71,12 +71,12 @@ turn ALGO 1
 expect trk 3
 key w1 down
 wait 900
-expect barpx2 5
+expect barpx2 6
 shot stack_quarter.png
 # the long note under it held too: the short one keeps the lowest lane
 key w0 down
 wait 900
-expect barpx2 5
+expect barpx2 6
 key w0 up
 key w1 up
 param 4 0 1
@@ -94,7 +94,7 @@ turn ALGO 1
 expect trk 4
 key w4 down
 wait 900
-expect barpx5 21
+expect barpx5 22
 shot stack_five.png
 key w4 up
 # and not held, under a long note held at the pattern's end that comes round over it
@@ -106,5 +106,5 @@ expect trk 5
 expect plen5 16
 key w15 down
 wait 900
-expect barpx2 5
+expect barpx2 6
 key w15 up

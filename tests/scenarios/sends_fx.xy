@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MPL-2.0
-# The sends and the returns, with a recursive effect (data-centric render, Task 18): a track's two sends full into FX I
-# (its chorus: an int16 line with feedback, fx.c) and FX II (a lush reverb, which hears FX I's return), FX I into FX II.
+# The sends and the returns, with a recursive effect (data-centric render, Task 18): a track's two sends full into FX 1
+# (its chorus: an int16 line with feedback, fx.c) and FX 2 (a lush reverb, which hears FX 1's return), FX 1 into FX 2.
 # juno cannot be a send's engine, so this is not juno's case; it is classed recursive (bits_classes.txt, 2 LSB) and
 # Task 19 measures it. No delay is held. The sends' integer sums against the float ones recirculate through the chorus.
 wait 300

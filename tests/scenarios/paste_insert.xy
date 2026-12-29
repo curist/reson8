@@ -1,0 +1,94 @@
+# an insert's knob is its effect's: a lock on a drive's amount is no delay's time. A paste onto a track whose insert holds
+# another effect leaves the insert's knobs behind, Insert 1's and Insert 2's, and brings what means the same (the mix, the
+# cutoff); a step that locks the effect too brings its knobs with it; between the character's own seven they all come
+wait 300
+projnew
+tap SEQ
+turn ALGO 1
+expect trk 2
+knob 2 engine hybrid
+knob 2 ctype drive
+knob 2 i2ef drive
+knob 3 engine hybrid
+knob 3 ctype delay
+knob 3 i2ef delay
+knob 4 engine hybrid
+knob 4 ctype tape
+knob 4 i2ef tape
+notes 2 1 1 2 100 60
+lock 2 1 1 camt 90
+lock 2 1 1 ctone 91
+lock 2 1 1 s1k3 92
+lock 2 1 1 cmix 70
+lock 2 1 1 i2k1 93
+lock 2 1 1 i2k2 94
+lock 2 1 1 i2x1 95
+lock 2 1 1 i2mix 71
+lock 2 1 1 cut 40
+lock 2 1 2 ctype drive
+lock 2 1 2 camt 80
+lock 2 1 2 i2ef drive
+lock 2 1 2 i2k1 81
+# the pattern onto T3, two delays
+tap SEL
+row COPY PATTERN
+tap SEL
+wait 30
+turn ALGO 1
+expect trk 3
+tap SEL
+row PASTE
+tap SEL
+wait 30
+expect lock 3 1 1 cut 40
+expect lock 3 1 1 cmix 70
+expect lock 3 1 1 i2mix 71
+expect lock 3 1 1 camt 255
+expect lock 3 1 1 ctone -1
+expect lock 3 1 1 s1k3 -1
+expect lock 3 1 1 i2k1 255
+expect lock 3 1 1 i2k2 -1
+expect lock 3 1 1 i2x1 -1
+expect lock 3 1 2 ctype 1
+expect lock 3 1 2 camt 80
+expect lock 3 1 2 i2ef 1
+expect lock 3 1 2 i2k1 81
+# onto T4, tape on both: another of the character's
+turn ALGO 1
+expect trk 4
+tap SEL
+row PASTE
+tap SEL
+wait 30
+expect lock 4 1 1 camt 90
+expect lock 4 1 1 ctone 91
+expect lock 4 1 1 i2k1 93
+expect lock 4 1 1 cut 40
+# PASTE STEP on the same track, onto a step that plays a delay by its own lock: its knob is the delay's
+turn ALGO -2
+expect trk 2
+key w0 down
+wait 800
+expect head *|S1:_C4
+key w0 up
+wait 30
+notes 2 1 9 1 100 64
+lock 2 1 9 ctype delay
+notes 2 1 10 1 100 64
+key w8 down
+tap SEL
+row PASTE STEP
+tap SEL
+key w8 up
+wait 40
+expect lock 2 1 9 cut 40
+expect lock 2 1 9 camt 255
+expect lock 2 1 9 i2k1 93
+key w9 down
+tap SEL
+row PASTE STEP
+tap SEL
+key w9 up
+wait 40
+expect lock 2 1 10 camt 90
+expect lock 2 1 10 i2k1 93

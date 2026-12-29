@@ -7,14 +7,16 @@
  * slot's), else the effect's lines and the kernels' states (FX_STATE_BYTES) at the run's head: the phaser one block, the
  * chorus and the lofi three, the delay by its time at the tempo (a send's longer by the lag it hides), the reverb by
  * its mode. Then the pool: storage handed in, first fit over the blocks installed, two asks never sharing a run, the
- * masks' word edges, and the clear a slice a call. Then the slot runner: the delay's block is fx_process_lag's sample
+ * masks' word edges, and the clear a slice a call; and the pool packed for an ask whose blocks are free but not in a row,
+ * every effect that is moved playing on bit for bit (pool_pack_test). Then the slot runner: the delay's block is fx_process_lag's sample
  * for sample (the kernel reused, at a track's run and at a send's), a character entry mixes dry and wet by its knob 4,
  * a change of effect fades the old one to dry over a block and starts the new one from silence. And the overload guard's
  * step on a slot (efx_slot_shed): its own bounded ~441-frame ramp to silence -- not the mix's 10 ms time constant, which
  * still had the kernel working 90 ms on -- after which the kernel does not run at all and the run, its states and its
  * numbers are kept (efx_slot_dry), the return the same effect's mix gliding back up with no clear. A fade already
  * running finishes first: a trip on a growing delay line is bit for bit the unshed run through the grow's fade, and the
- * wider line it waited for is asked for on the return. A send or the master is refused, so a send's return with the
+ * wider line it waited for is asked for on the return. A delay turned to a longer time than the pool has room for plays on
+ * as it was, bit for bit, and grows when there is room (delay_hold_test). A send or the master is refused, so a send's return with the
  * shed asked of it is bit for bit the run without it. Then the places: the
  * pool claimed in the design's order (the sends, the master, then the tracks, Insert 1 then 2 -- so the sends' runs
  * come first and a track waits), a refused track's slot passing its signal dry and a refused send's return silent, and
@@ -1157,6 +1159,646 @@ static void jet_test(void)
     efx_pool_set(pool, EFX_MAX);
     efx_pool_reset();
 }
+/* ---- the pool packed (efx.c pool_pack): an ask is refused only when the free blocks are too few in all, and a run that is
+ * slid down for it plays on, sample for sample ----
+ * The layout: a chorus (F, three blocks) at the pool's bottom, the subject (X) above it and two free blocks at the top.
+ * F goes off at block PM_AT; the asker (G, a 1/32 delay: four blocks) finds three and two free, never four in a row,
+ * so X has to move there. The same run with no asker is the reference: nothing moves there. */
+#define PM_AT 24
+#define PM_N NB
+enum { PMF, PMX, PMG, PMS };
+static uint8_t pmm[PMS][EFX_SLOT_BYTES] __attribute__((aligned(8)));
+static float pmo[2][2][RN * PM_N], pmg[RN * PM_N];
+static efx_slot_t *pm_slot(int i) { return (efx_slot_t *)(void *)pmm[i]; }
+typedef struct {
+    int ef, mode, place;               /* the subject, and its place (EP_*) */
+    uint8_t xt[4];                     /* its extras */
+    int to_ef;                         /* the effect it is changed to two blocks before, on a fade of four (0: none) */
+    int reset_at;                      /* a project load at this block (0: none) */
+    int race;                          /* the claims land inside the main loop's n-th clear step (0: between blocks) */
+} pm_case_t;
+static efx_slot_t *pm_by[EP_TRK0 + 2 * NTRK];
+static void pm_place(void) { efx_place(pm_by, EP_TRK0 + 2 * NTRK); }
+static int pm_hook_at;
+static void pm_hook(void)
+{
+    if (pm_hook_at > 0 && --pm_hook_at == 0)
+        pm_place();
+}
+static void pm_run(efx_slot_t *s, int place, float *l, float *r, int b)
+{
+    memcpy(l, rin + b * RN, sizeof(float) * RN);
+    memcpy(r, rin + b * RN, sizeof(float) * RN);
+    efx_slot_forget(s);
+    if (ep_is_send(place))
+        efx_send_run_lag(s, rin + b * RN, l, r, RN);
+    else
+        efx_slot_run(s, l, r, RN);
+}
+/* one run of a case -> 1 when the subject's run was moved; with an asker (ask) or without */
+static int pm_go(const pm_case_t *c, int ask, int o)
+{
+    static const uint8_t fk[4] = {40, 64, 40, 100}, gk[4] = {0, 60, 60, 100}, off[4] = {0, 0, 0, 0};
+    efx_slot_t *f = pm_slot(PMF), *x = pm_slot(PMX), *g = pm_slot(PMG);
+    const int16_t *at0 = 0;
+    uint8_t k[4], gx[4];
+    int i, b, moved = 0;
+    memset(pmm, 0, sizeof pmm);
+    memset(pm_by, 0, sizeof pm_by);
+    for (i = 0; i < 3; i++)
+        k[i] = EFX[c->ef].def[i];
+    if (c->ef == EF_DELAY)
+        k[0] = 28;                                 /* (1/16: 22 blocks, so its echoes sound at the move and go on after) */
+    k[3] = 90;
+    efx_slot_set(f, EF_CHORUS, 0, fk);
+    efx_slot_set(x, c->ef, c->mode, k);
+    efx_slot_extras(x, c->xt);
+    efx_pool_set(pool, 3 + efx_slot_need(x, efx_place_ask(c->place)) + 2);
+    for (i = 0; i < efx_nb * EFX_INS_N; i++)
+        pool[i] = (int16_t)0x5A5A;                 /* (what the pool forgot to clear would sound) */
+    pm_by[EP_FX1] = f;                             /* (the first claim: the pool's bottom, on the case's own terms) */
+    if (c->place == EP_FX1) {
+        pm_by[EP_FX1] = 0;
+        efx_slot_alloc(f, EFXP_SEND);
+        pm_by[EP_FX2] = f;
+    }
+    pm_by[c->place] = x;
+    efx_block(c->to_ef ? 4 * RN : RN);
+    for (b = 0; b < PM_N; b++) {
+        if (b == PM_AT) {
+            efx_slot_set(f, EF_OFF, 0, off);
+            if (ask) {
+                efx_slot_set(g, EF_DELAY, 0, gk);
+                for (i = 0; i < 4; i++)
+                    gx[i] = EFX[EF_DELAY].xdef[i];
+                efx_slot_extras(g, gx);
+            }
+            pm_by[EP_TRACK(NTRK - 1, 1)] = g;
+        }
+        if (b == PM_AT - 2 && c->to_ef) {
+            for (i = 0; i < 3; i++)
+                k[i] = EFX[c->to_ef].def[i];
+            efx_slot_set(x, c->to_ef, 0, k);
+        }
+        if (c->reset_at && b == c->reset_at)
+            efx_pool_reset();
+        if (c->race && b == PM_AT) {           /* (the hole stale again, so the main loop is zeroing it) */
+            static uint8_t tm[EFX_SLOT_BYTES] __attribute__((aligned(8)));
+            efx_slot_t *t = (efx_slot_t *)(void *)tm;
+            memset(tm, 0, sizeof tm);
+            efx_slot_free(f);
+            efx_slot_set(t, EF_CHORUS, 0, fk);
+            efx_slot_alloc(t, EFXP_TRACK);
+            efx_slot_free(t);
+            pm_hook_at = c->race;
+            efx_host_clear_hook = pm_hook;
+            while (pm_hook_at > 0 && efx_clear_step() > 0)
+                ;
+            efx_host_clear_hook = 0;
+        } else
+            pm_place();
+        while (efx_clear_step() > 0)
+            ;
+        if (b == PM_AT - 1)
+            at0 = efx_host_run(x);
+        if (b == PM_AT)
+            moved = at0 && efx_host_run(x) == pool && at0 != pool;
+        pm_run(f, EP_TRK0, pmg + b * RN, wet + b * RN, b);
+        pm_run(x, c->place, pmo[o][0] + b * RN, pmo[o][1] + b * RN, b);
+        if (ask && b >= PM_AT)
+            pm_run(g, EP_TRK0, pmg + b * RN, wet + b * RN, b);
+    }
+    return moved;
+}
+static void pm_case(const char *what, const pm_case_t *c)
+{
+    const int still = pm_go(c, 0, 0), moved = pm_go(c, 1, 1);
+    const int same = !memcmp(pmo[0], pmo[1], sizeof pmo[0]);
+    char nm[160];
+    double e = 0.0;
+    int i;
+    for (i = PM_AT * RN; i < PM_N * RN; i++)
+        e += fabs((double)(ep_is_send(c->place) ? pmo[1][0][i] : pmo[1][0][i] - rin[i]));
+    snprintf(nm, sizeof nm, "pool: %s moved: asker held, bit for bit", what);
+    check(nm, !still && moved && same && e > 1.0 && (c->reset_at || efx_slot_run_ef(pm_slot(PMG)) == EF_DELAY));
+}
+static void pool_pack_test(void)
+{
+    static const int modes[] = {RV_PLATE, RV_LUSH, RV_LUSH_S, RV_SHIMMER, RV_HALL};
+    pm_case_t c = {EF_CHORUS, 0, EP_TRK0, {0, 0, 0, 0}, 0, 0, 0};
+    unsigned i, p;
+    efx_block(RN);
+    efx_tempo(120.0f);
+    {   /* the bug: five blocks free in two places, an ask of four */
+        efx_slot_t *g = pm_slot(PMG);
+        pm_go(&c, 1, 1);
+        check("pool: four blocks of five free, not in a row: the ask is held", efx_slot_held(g) && efx_free_blocks() == 1);
+        pm_go(&c, 0, 1);
+        check("pool: the page's question says so before the ask", efx_free_blocks() == 5 &&
+              efx_slot_fits(g, EF_CHORUS, 0, EFXP_TRACK) && efx_slot_fits(0, EF_CHORUS, 0, EFXP_TRACK) &&
+              !efx_slot_fits(g, EF_DELAY, 0, EFXP_TRACK) && efx_slot_fits(pm_slot(PMX), EF_CHORUS, 0, EFXP_TRACK) &&
+              !efx_slot_fits(pm_slot(PMX), EF_DELAY, 0, EFXP_TRACK));
+    }
+    {   /* twelve free in two places, asked for a plate (twelve) and a thirteen */
+        static const uint8_t k[4] = {0, 60, 60, 100};
+        efx_slot_t *f = pm_slot(PMF), *x = pm_slot(PMX);
+        efx_pool_set(pool, 15);
+        memset(pmm, 0, sizeof pmm);
+        efx_slot_set(f, EF_DELAY, 0, k);
+        efx_slot_alloc(f, EFXP_TRACK);
+        efx_slot_set(x, EF_CHORUS, 0, k);
+        efx_slot_alloc(x, EFXP_TRACK);
+        efx_slot_free(f);
+        check("pool: the page's question counts free blocks wherever they are", efx_free_blocks() == 12 &&
+              efx_fit(&efx_send_used, 12) == 0 && efx_slot_fits(f, EF_REVERB, RV_PLATE, EFXP_TRACK) &&
+              !efx_slot_fits(f, EF_REVERB, RV_LUSH_S, EFXP_TRACK));
+    }
+    for (p = 0; p < 3; p++) {                       /* every effect with a run, in the three kinds of place */
+        static const int pl[] = {EP_TRK0, EP_FX1, EP_MSTR};
+        static const char *const pn[] = {"track", "send", "master"};
+        char nm[96];
+        int ef;
+        c = (pm_case_t){0, 0, pl[p], {0, 0, 0, 0}, 0, 0, 0};
+        for (ef = 1; ef < NEF; ef++) {
+            for (i = 0; i < 4; i++)
+                c.xt[i] = EFX[ef].xdef[i];
+            c.ef = ef;
+            for (i = 0; i < (ef == EF_REVERB ? sizeof modes / sizeof modes[0] : 1); i++) {
+                c.mode = ef == EF_REVERB ? modes[i] : 0;
+                if (!efx_need(ef, c.mode, efx_place_ask(pl[p])))
+                    continue;
+                snprintf(nm, sizeof nm, "%s %s", pn[p], ef == EF_REVERB ? RV_NAME[c.mode] : EFX[ef].name);
+                pm_case(nm, &c);
+            }
+        }
+        c.ef = EF_PHASER, c.mode = 0, c.xt[0] = 100, c.xt[1] = 1, c.xt[2] = c.xt[3] = 0;
+        snprintf(nm, sizeof nm, "%s jet", pn[p]);
+        pm_case(nm, &c);
+        c.ef = EF_DELAY, c.xt[0] = 64, c.xt[1] = 90, c.xt[2] = 70, c.xt[3] = 90;
+        snprintf(nm, sizeof nm, "%s delay with wobble and smear", pn[p]);
+        pm_case(nm, &c);
+        c.to_ef = EF_PHASER;                       /* (on its fade to another effect, its smear still working) */
+        snprintf(nm, sizeof nm, "%s delay fading to a phaser", pn[p]);
+        pm_case(nm, &c);
+    }
+    c = (pm_case_t){EF_DELAY, 0, EP_TRK0, {64, 127, 0, 0}, 0, PM_AT + 6, 0};
+    pm_case("a delay, then a project load,", &c);
+    c.reset_at = PM_AT;                             /* (every run given back in the block that would have moved it) */
+    pm_go(&c, 0, 0);
+    pm_go(&c, 1, 1);
+    check("pool: a project load in the move's own block: nothing of the old runs kept, bit for bit",
+          !memcmp(pmo[0], pmo[1], sizeof pmo[0]));
+    {   /* the claims inside a clear step, at each block of the hole and inside one: the step writes no zero after them */
+        static const int at[] = {1, 2, 9, 16, 17, 40, 48};
+        int ok = 1;
+        c = (pm_case_t){EF_REVERB, RV_LUSH_S, EP_TRK0, {0, 0, 0, 0}, 0, 0, 0};
+        for (i = 0; i < 4; i++)
+            c.xt[i] = EFX[EF_REVERB].xdef[i];
+        for (i = 0; i < sizeof at / sizeof at[0]; i++) {
+            c.race = 0;
+            pm_go(&c, 0, 0);
+            c.race = at[i];
+            ok &= pm_go(&c, 1, 1) && !memcmp(pmo[0], pmo[1], sizeof pmo[0]);
+        }
+        check("pool: a move inside a clear step of the hole it fills: no zero lands in it, bit for bit", ok);
+    }
+    {   /* a run moved before it is clear: its stale blocks are stale where they went, and the clear starts them over */
+        static const uint8_t k[4] = {40, 64, 40, 100};
+        efx_slot_t *f = pm_slot(PMF), *x = pm_slot(PMX), *g = pm_slot(PMG);
+        int n, j, ok = 1;
+        for (n = 0; n < 7 * 16; n += 5) {
+            const int16_t *m;
+            memset(pmm, 0, sizeof pmm);
+            memset(pm_by, 0, sizeof pm_by);
+            efx_pool_set(pool, 8);
+            for (j = 0; j < 8 * EFX_INS_N; j++)
+                pool[j] = (int16_t)0x5A5A;
+            pm_by[EP_TRK0] = f, pm_by[EP_TRK0 + 1] = x, pm_by[EP_TRK0 + 2] = g;
+            efx_slot_set(f, EF_CHORUS, 0, k);
+            efx_slot_set(x, EF_CHORUS, 0, k);
+            pm_place();
+            for (j = 0; j < n; j++)
+                efx_clear_step();
+            efx_slot_set(f, EF_OFF, 0, k);
+            efx_slot_set(g, EF_DELAY, 0, zxt);     /* (four blocks: 1/32) */
+            pm_place();
+            while (efx_clear_step() > 0)
+                ;
+            m = efx_host_run(x);
+            ok &= m == pool && efx_slot_held(g);
+            for (j = 0; ok && j < 7 * EFX_INS_N; j++)
+                ok &= pool[j] == 0;
+        }
+        check("pool: a run moved part cleared is all clear before it starts", ok);
+    }
+    {   /* and the clear's cursor, part way into the block a playing run is moved onto: given out again before the next
+         * step, that block is zeroed from its start */
+        static const uint8_t k[4] = {40, 64, 40, 100};
+        efx_slot_t *f = pm_slot(PMF), *x = pm_slot(PMX), *g = pm_slot(PMG);
+        static float l[RN], r[RN];
+        const int16_t *m;
+        int j, b, was, ok;
+        memset(pmm, 0, sizeof pmm);
+        memset(pm_by, 0, sizeof pm_by);
+        efx_pool_set(pool, 6);
+        pm_by[EP_TRK0] = f, pm_by[EP_TRK0 + 1] = x, pm_by[EP_TRK0 + 2] = g;
+        efx_slot_set(f, EF_CHORUS, 0, k);
+        efx_slot_set(x, EF_JUNO, 0, k);
+        pm_place();
+        while (efx_clear_step() > 0)
+            ;
+        for (b = 0; b < 8; b++)
+            pm_run(x, EP_TRK0, l, r, b);
+        efx_slot_free(f);
+        pm_place();                                /* (the chorus's three blocks stale again) */
+        for (j = 0; j < 5; j++)
+            efx_clear_step();
+        efx_slot_set(f, EF_OFF, 0, k);
+        efx_slot_set(g, EF_DELAY, 0, zxt);
+        pm_place();
+        was = efx_host_run(x) == pool && efx_slot_held(g) && pool[1] != 0;
+        efx_slot_free(x);
+        pm_place();
+        while (efx_clear_step() > 0)
+            ;
+        m = efx_host_run(x);
+        ok = was && m == pool;
+        for (j = 0; ok && j < EFX_INS_N; j++)
+            ok &= m[j] == 0;
+        check("pool: a block the clear was part way into, moved onto and given out again, is zeroed whole", ok);
+    }
+    {   /* a delay whose line grows into room only a move makes: the same samples as in a pool with room to spare */
+        static const uint8_t k0[4] = {28, 60, 60, 80}, k1[4] = {56, 60, 60, 80}, ck[4] = {40, 64, 40, 100};
+        int o, b, same;
+        for (o = 0; o < 2; o++) {
+            efx_slot_t *d = pm_slot(PMX), *ch = pm_slot(PMF);
+            int n0, n1;
+            memset(pmm, 0, sizeof pmm);
+            memset(pm_by, 0, sizeof pm_by);
+            efx_slot_set(d, EF_DELAY, 0, k1);
+            n1 = efx_slot_need(d, EFXP_TRACK);
+            efx_slot_set(d, EF_DELAY, 0, k0);
+            n0 = efx_slot_need(d, EFXP_TRACK);
+            efx_slot_set(ch, EF_CHORUS, 0, ck);
+            efx_pool_set(pool, o ? n1 + 3 : (int)EFX_MAX);
+            pm_by[EP_TRK0] = d, pm_by[EP_TRK0 + 1] = ch;
+            for (b = 0; b < PM_N; b++) {
+                if (b == PM_AT)
+                    efx_slot_set(d, EF_DELAY, 0, k1);
+                pm_place();
+                while (efx_clear_step() > 0)
+                    ;
+                pm_run(ch, EP_TRK0, pmo[o][1] + b * RN, wet + b * RN, b);
+                pm_run(d, EP_TRK0, pmo[o][0] + b * RN, wet + b * RN, b);
+            }
+            if (o)
+                check("pool: a delay grown into room a move made, the chorus over it moved to the bottom",
+                      n1 > n0 && n1 > 7 && efx_slot_held(d) && efx_free_blocks() == 0 && efx_host_run(ch) == pool);
+        }
+        same = !memcmp(pmo[0], pmo[1], sizeof pmo[0]);
+        check("pool: and both sound as in a pool with room to spare, no dry ramp between", same);
+    }
+    {   /* two lines grown in one block (a slower tempo), each needing a move: one packing a block, the second ask waits for
+         * the next one with its dry still held -- never ramped back as a refusal's */
+        static const uint8_t k0[4] = {28, 60, 60, 64}, k1[4] = {56, 60, 60, 64}, ck[4] = {40, 64, 40, 100};
+        static uint8_t m4[4][EFX_SLOT_BYTES] __attribute__((aligned(8)));
+        efx_slot_t *s[4];
+        int j, b, n1 = 0, late = -1, ok = 1, hold = 1;
+        memset(m4, 0, sizeof m4);
+        memset(pm_by, 0, sizeof pm_by);
+        for (j = 0; j < 4; j++) {
+            s[j] = (efx_slot_t *)(void *)m4[j];
+            pm_by[EP_TRK0 + j] = s[j];
+            if (!(j & 1)) {
+                efx_slot_set(s[j], EF_DELAY, 0, k1);
+                n1 = efx_slot_need(s[j], EFXP_TRACK);
+            }
+            efx_slot_set(s[j], j & 1 ? EF_CHORUS : EF_DELAY, 0, j & 1 ? ck : k0);
+        }
+        efx_pool_set(pool, 2 * (n1 + 3));
+        for (b = 0; b < PM_N; b++) {
+            int got0, got2;
+            if (b == PM_AT)
+                for (j = 0; j < 4; j += 2)
+                    efx_slot_set(s[j], EF_DELAY, 0, k1);
+            pm_place();
+            while (efx_clear_step() > 0)
+                ;
+            got0 = efx_host_run(s[0]) != 0, got2 = efx_host_run(s[2]) != 0;
+            for (j = 0; j < 4; j++)
+                pm_run(s[j], EP_TRK0, pmo[1][0] + b * RN, pmo[1][1] + b * RN, b);
+            if (b > PM_AT && got0 && !got2) {      /* (s[2]'s block is run again below only to read: it rendered dry) */
+                float l[RN], r[RN];
+                late = b;
+                memcpy(l, rin + b * RN, sizeof l);
+                memcpy(r, rin + b * RN, sizeof r);
+                efx_slot_run(s[2], l, r, RN);
+                for (j = 0; j < RN; j++)
+                    hold &= fabsf(l[j] - rin[b * RN + j] * (1.0f - 64.0f / 127.0f)) < 0.02f;
+            }
+        }
+        for (j = 0; j < 4; j++)
+            ok &= efx_slot_held(s[j]) && efx_slot_run_ef(s[j]) == (j & 1 ? EF_CHORUS : EF_DELAY);
+        check("pool: two lines grown in one block are both held, the second a block later", ok && late == PM_AT + 4 &&
+              efx_free_blocks() == 0);
+        check("pool: and the one that waits keeps its dry at its mix's share", hold && late > 0);
+    }
+    efx_block(RN);
+    efx_pool_set(pool, EFX_MAX);
+}
+/* ---- a delay asked for a longer time than the pool has room for (efx.h) ----
+ * A delay at 1/16 in a pool of its run's blocks and a chorus' over it, so none is free; its page is turned at DH_AT so its
+ * line would have to be longer. It plays on as if it had not been turned, bit for bit, and grows once there is room */
+#define DH_AT 24
+enum { DH_NONE, DH_TIME, DH_FINE, DH_WOB, DH_SMEAR, DH_TEMPO, DH_N, DH_OFF };
+typedef struct {
+    int kind, place;                   /* what is turned (DH_*), and whose delay it is (EP_*) */
+    int spare;                         /* blocks free beside the two runs */
+    int free_at;                       /* the chorus off at this block (0: never) */
+    int back_at;                       /* the page turned back at this block (0: never) */
+    int take_at;                       /* another place asks for a chorus at this block (0: never) */
+    int shed_at, shed_to;              /* the guard's shed, from a block to another (0: never) */
+    int to_ef;                         /* the effect picked at take_at in place of the delay (0: none) */
+    int wob;                           /* its wobble before the turn */
+    int slow;                          /* the clear's steps a block after the turn (0: all of them) */
+} dh_case_t;
+static struct {
+    int held;                          /* the page's question, 1 in every block */
+    int need0, need1;                  /* the asks before the turn and after it */
+    int32_t t0, t1;                    /* the times, frames: before the turn and as turned */
+    int32_t target;                    /* the kernel's at the end */
+    int gone;                          /* blocks after the turn in which it did not run */
+    uint32_t shed_renders;             /* the kernel's blocks while shed, but for the shed's fade */
+    int fine;
+    int now;                           /* what the page's time knob is told at the end (efx_slot_time) */
+} dh;
+static void dh_set(efx_slot_t *s, int kind, int wob)
+{
+    const uint8_t k[4] = {(uint8_t)fx_delay_at(kind == DH_TIME ? 6 : 3), 80, 64, 100};
+    const uint8_t x[4] = {(uint8_t)(kind == DH_FINE ? 127 : dh.fine), 127, (uint8_t)(kind == DH_WOB ? 127 : wob),
+                          kind == DH_SMEAR ? 127 : 0};
+    efx_slot_set(s, EF_DELAY, 0, k);
+    efx_slot_extras(s, x);
+    efx_tempo(kind == DH_TEMPO ? 80.0f : 120.0f);
+}
+static void dh_go(const dh_case_t *c, int o)
+{
+    static const uint8_t ck[4] = {40, 64, 40, 100}, none[4] = {0, 0, 0, 0}, rk[4] = {64, 64, 56, 100};
+    efx_slot_t *d = pm_slot(PMX), *ch = pm_slot(PMF), *g = pm_slot(PMG);
+    const int ask = efx_place_ask(c->place);
+    int b, q;
+    memset(pmm, 0, sizeof pmm);
+    memset(pm_by, 0, sizeof pm_by);
+    memset(&dh, 0, sizeof dh);
+    /* (a fine at which the run's last block has no room left for wobble's 92 a side) */
+    for (dh.fine = 10; dh.fine < 64; dh.fine++) {
+        dh_set(d, DH_NONE, 0);
+        dh.need0 = efx_slot_need(d, ask);
+        dh_set(d, DH_WOB, 0);
+        if (efx_slot_need(d, ask) > dh.need0)
+            break;
+    }
+    dh_set(d, c->kind, c->wob);
+    dh.need1 = efx_slot_need(d, ask);
+    dh.t1 = 2 * fx_delay_line(fx_delay_at(c->kind == DH_TIME ? 6 : 3), c->kind == DH_FINE ? 127 : dh.fine,
+                              c->kind == DH_TEMPO ? 80.0f : 120.0f);
+    dh_set(d, DH_NONE, c->wob);
+    dh.need0 = efx_slot_need(d, ask);
+    dh.t0 = 2 * fx_delay_line(fx_delay_at(3), dh.fine, 120.0f);
+    efx_slot_set(ch, EF_CHORUS, 0, ck);
+    efx_pool_set(pool, dh.need0 + 3 + c->spare);
+    for (b = 0; b < efx_nb * EFX_INS_N; b++)
+        pool[b] = (int16_t)0x5A5A;
+    pm_by[c->place] = d;
+    pm_by[EP_TRK0 + 3] = ch;
+    pm_by[EP_FX2] = g;                             /* (it claims before a track and the master, after FX 1) */
+    dh.held = 1;
+    for (b = 0; b < PM_N; b++) {
+        uint32_t r0;
+        if (b == DH_AT)
+            dh_set(d, c->kind, c->wob);
+        if (b == DH_AT && c->kind == DH_OFF)
+            efx_slot_set(d, EF_OFF, 0, none);
+        if (c->back_at && b == c->back_at)
+            dh_set(d, DH_NONE, c->wob);
+        if (c->free_at && b == c->free_at)
+            efx_slot_set(ch, EF_OFF, 0, none);
+        if (c->take_at && b == c->take_at) {
+            if (c->to_ef)
+                efx_slot_set(d, c->to_ef, RV_LUSH, rk);
+            else
+                efx_slot_set(g, EF_CHORUS, 0, ck);
+        }
+        if (c->shed_to && b == c->shed_at)
+            efx_slot_shed(d, 1);
+        if (c->shed_to && b == c->shed_to)
+            efx_slot_shed(d, 0);
+        dh.held &= b == 0 || efx_slot_held(d);     /* (the page, before the block and after its claims) */
+        pm_place();
+        dh.held &= efx_slot_held(d);
+        for (q = 0; (!c->slow || b < DH_AT || q < c->slow) && efx_clear_step() > 0; q++)
+            ;
+        r0 = efx_host_renders;
+        pm_run(d, c->place, pmo[o][0] + b * RN, pmo[o][1] + b * RN, b);
+        dh.gone += b >= DH_AT && efx_host_renders == r0;
+        if (b >= c->shed_at + 3 && b < c->shed_to)
+            dh.shed_renders += efx_host_renders - r0;
+        dh.held &= efx_slot_held(d);
+        pm_run(ch, EP_TRK0 + 3, wet + b * RN, wetr + b * RN, b);
+        pm_run(g, EP_FX2, wet + b * RN, wetr + b * RN, b);
+    }
+    dh.target = efx_host_delay_target(d);
+    dh.now = efx_slot_time(d, fx_delay_at(c->kind == DH_TIME && !c->back_at ? 6 : 3));
+    efx_tempo(120.0f);
+}
+static int dh_near(int32_t a, int32_t b) { return a - b <= 2 && b - a <= 2; }
+/* from block a to block b the two runs are the same samples */
+static int dh_same(int a, int b)
+{
+    return !memcmp(pmo[0][0] + a * RN, pmo[1][0] + a * RN, sizeof(float) * (size_t)((b - a) * RN)) &&
+           !memcmp(pmo[0][1] + a * RN, pmo[1][1] + a * RN, sizeof(float) * (size_t)((b - a) * RN));
+}
+static void delay_hold_test(void)
+{
+    static const char *const KN[DH_N] = {"nothing", "time", "fine", "wobble", "smear", "tempo"};
+    static const int PL[3] = {EP_FX1, EP_MSTR, EP_TRK0};
+    static const char *const PN[3] = {"a send", "the master", "a track"};
+    const float dg = 1.0f - 100.0f / 127.0f;
+    char name[160];
+    int q, p, w, i, ok;
+    printf("-- a delay asked for a longer time than the pool has room for\n");
+    sig_fill(rin, RN * NB);
+    efx_block(RN);
+    for (p = 0; p < 3; p++)
+        for (w = 0; w < 2; w++) {
+            dh_go(&(dh_case_t){.kind = DH_NONE, .place = PL[p], .wob = w * 90}, 0);
+            for (q = DH_TIME; q < DH_N; q++) {
+                if (w && q == DH_WOB)
+                    continue;
+                dh_go(&(dh_case_t){.kind = q, .place = PL[p], .wob = w * 90}, 1);
+                snprintf(name, sizeof name, "%s%s, %s turned past its room: plays on, bit for bit, and is held", PN[p],
+                         w ? " under wobble" : "", KN[q]);
+                check(name, dh.now == (q == DH_TEMPO ? 128 + (dh.t0 * 10 + 220) / 441 : 3) && dh.need1 > dh.need0 && dh_same(0, PM_N) && dh.held && !dh.gone && dh_near(dh.target, dh.t0));
+            }
+        }
+    for (p = 0; p < 3; p++)
+        for (q = DH_TIME; q < DH_N; q++) {
+            dh_go(&(dh_case_t){.kind = DH_NONE, .place = PL[p]}, 0);
+            dh_go(&(dh_case_t){.kind = q, .place = PL[p], .spare = 24, .free_at = 30}, 1);
+            snprintf(name, sizeof name, "%s, %s turned with room for it: grows, held in every block of it", PN[p], KN[q]);
+            check(name, dh.now == -1 && dh.held && dh.gone < 3 && dh_near(dh.target, dh.t1) && !dh_same(DH_AT, DH_AT + 1));
+        }
+    for (q = DH_TIME; q < DH_N; q++) {
+        /* (the chorus' three blocks are enough for each but the time's 1/8 and the tempo's: their pool has the rest) */
+        dh_go(&(dh_case_t){.kind = q, .place = EP_TRK0}, 1);
+        i = dh.need1 - dh.need0 - 3 > 0 ? dh.need1 - dh.need0 - 3 : 0;
+        dh_go(&(dh_case_t){.kind = DH_NONE, .place = EP_TRK0, .spare = i}, 0);
+        dh_go(&(dh_case_t){.kind = q, .place = EP_TRK0, .spare = i, .free_at = 34}, 1);
+        snprintf(name, sizeof name, "%s waits, then the memory comes free: it grows to the new time", KN[q]);
+        check(name, dh_same(0, 34) && !dh_same(34, 38) && dh.held && dh_near(dh.target, dh.t1));
+    }
+    dh_go(&(dh_case_t){.kind = DH_NONE, .place = EP_TRK0}, 0);
+    dh_go(&(dh_case_t){.kind = DH_TIME, .place = EP_TRK0, .back_at = 32, .free_at = 34}, 1);
+    check("the time turned back while it waits: never a break, and the memory that comes free after is not taken",
+          dh_same(0, PM_N) && dh.held && dh_near(dh.target, dh.t0) && efx_free_blocks() == 3);
+    for (q = DH_TIME; q < DH_N; q++) {
+        /* its fade has begun when another place takes the blocks it was for */
+        dh_go(&(dh_case_t){.kind = q, .place = EP_TRK0}, 1);
+        i = dh.need1 - dh.need0 > 3 ? dh.need1 - dh.need0 : 3;
+        dh_go(&(dh_case_t){.kind = q, .place = EP_TRK0, .spare = i, .take_at = DH_AT + 2, .slow = 40}, 1);
+        ok = dh.held && dh.gone > 0 && dh.gone < 6 && efx_slot_held(pm_slot(PMG)) && efx_free_blocks() == i - 3;
+        for (i = (DH_AT + 4) * RN; i < (DH_AT + 4 + dh.gone) * RN; i++)
+            ok &= fabsf(pmo[1][0][i] - dg * rin[i]) < 1e-5f;
+        for (i = 0, w = 0; i < 8 * RN; i++)
+            w |= fabsf(pmo[1][0][(PM_N - 8) * RN + i] - dg * rin[(PM_N - 8) * RN + i]) > 0.01f;
+        snprintf(name, sizeof name, "%s, its memory taken during the fade: it starts again at the time it had", KN[q]);
+        check(name, ok && w && dh_near(dh.target, dh.t0));
+    }
+    dh_go(&(dh_case_t){.kind = DH_NONE, .place = EP_TRK0, .shed_at = 34, .shed_to = 44}, 0);
+    dh_go(&(dh_case_t){.kind = DH_TIME, .place = EP_TRK0, .shed_at = 34, .shed_to = 44}, 1);
+    check("the guard's shed while it waits: the same samples, its kernel stopped, back at the time it had",
+          dh_same(0, PM_N) && dh.held && !dh.shed_renders && dh_near(dh.target, dh.t0));
+    {   /* another effect picked while its line grows, one the pool has no room for: the dry goes back to whole over a block,
+         * from the share the fade held it at */
+        float step = 0.0f;
+        dh_go(&(dh_case_t){.kind = DH_FINE, .place = EP_TRK0, .spare = 6, .take_at = DH_AT + 2, .to_ef = EF_REVERB}, 1);
+        for (i = 1; i < RN; i++)
+            step = fm_maxf(step, fabsf(pmo[1][0][(DH_AT + 4) * RN + i] - pmo[1][0][(DH_AT + 4) * RN + i - 1]));
+        ok = fabsf(pmo[1][0][(DH_AT + 4) * RN] - dg * rin[(DH_AT + 4) * RN]) < 1e-3f;
+        for (i = (DH_AT + 5) * RN; i < PM_N * RN; i++)
+            ok &= pmo[1][0][i] == rin[i];
+        check("a refused effect picked while a line grows: the dry back to whole over a block, no step", ok && step < 0.1f &&
+              !efx_slot_held(pm_slot(PMX)));
+    }
+    {   /* back at the time it had before its fade has ended, or off and on again within it: a line with nothing of before in
+         * it (a send, whose return is its wet alone: silence till the first echo) */
+        for (q = 0; q < 2; q++) {
+            float m = 0.0f, e = 0.0f;
+            dh_go(&(dh_case_t){.kind = q ? DH_OFF : DH_TIME, .place = EP_FX1, .spare = 24, .back_at = DH_AT + (q ? 1 : 2)}, 1);
+            for (i = (DH_AT + 4) * RN; i < (DH_AT + 18) * RN; i++)
+                m = fm_maxf(m, fabsf(pmo[1][0][i]));
+            for (i = (PM_N - 12) * RN; i < PM_N * RN; i++)
+                e = fm_maxf(e, fabsf(pmo[1][0][i]));
+            check(q ? "off and on again within its fade: it starts on an empty line, no old echoes"
+                    : "turned back within the grow's fade: it starts on an empty line, no old echoes",
+                  m < 1e-6f && e > 0.05f && dh.held && dh_near(dh.target, dh.t0));
+        }
+    }
+    {   /* an effect changed to one of more blocks: not refused while there is room, refused from the start where there is none */
+        static const uint8_t ck[4] = {40, 64, 40, 100}, rk[4] = {64, 64, 56, 100};
+        int b, held = 1, never = 1;
+        for (q = 0; q < 2; q++) {
+            efx_slot_t *s = pm_slot(PMX);
+            memset(pmm, 0, sizeof pmm);
+            memset(pm_by, 0, sizeof pm_by);
+            pm_by[EP_TRK0] = s;
+            efx_pool_set(pool, q ? 16 : 40);
+            efx_slot_set(s, EF_CHORUS, 0, ck);
+            for (b = 0; b < 40; b++) {
+                if (b == 8)
+                    efx_slot_set(s, EF_REVERB, RV_LUSH, rk);
+                for (w = 0; b >= 8 && w < 3; w++) {   /* (the page: before the claims, after them, after the block) */
+                    if (w == 1)
+                        pm_place();
+                    if (w == 2)
+                        pm_run(s, EP_TRK0, wet, wetr, 0);
+                    if (q)
+                        never &= !efx_slot_held(s);
+                    else
+                        held &= efx_slot_held(s);
+                }
+                if (b < 8) {
+                    pm_place();
+                    pm_run(s, EP_TRK0, wet, wetr, 0);
+                }
+                for (i = 0; i < 100 && efx_clear_step() > 0; i++)
+                    ;
+            }
+            if (!q)
+                held &= efx_slot_run_ef(s) == EF_REVERB;
+        }
+        check("an effect changed to a bigger one with room for it: never called refused", held);
+        check("and with no room: refused in every block", never);
+    }
+    {   /* two lines grow in one block, each needing the pool packed, so the second waits a block; a send takes its room at
+         * that block's start */
+        static const uint8_t k0[4] = {28, 60, 60, 64}, k1[4] = {56, 60, 60, 64}, ck[4] = {40, 64, 40, 100};
+        static uint8_t m4[5][EFX_SLOT_BYTES] __attribute__((aligned(8)));
+        efx_slot_t *s[5];
+        int b, j, n1 = 0;
+        memset(m4, 0, sizeof m4);
+        memset(pm_by, 0, sizeof pm_by);
+        for (j = 0; j < 5; j++)
+            s[j] = (efx_slot_t *)(void *)m4[j];
+        efx_slot_set(s[0], EF_DELAY, 0, k1);
+        n1 = efx_slot_need(s[0], EFXP_TRACK);
+        for (j = 0; j < 4; j++) {
+            pm_by[EP_TRK0 + j] = s[j];
+            efx_slot_set(s[j], j & 1 ? EF_CHORUS : EF_DELAY, 0, j & 1 ? ck : k0);
+        }
+        pm_by[EP_FX1] = s[4];
+        efx_pool_set(pool, 2 * (n1 + 3));
+        ok = 1;
+        for (b = 0; b < PM_N; b++) {
+            if (b == PM_AT)
+                efx_slot_set(s[0], EF_DELAY, 0, k1), efx_slot_set(s[2], EF_DELAY, 0, k1);
+            if (b == PM_AT + 5)
+                efx_slot_set(s[4], EF_CHORUS, 0, ck);
+            pm_place();
+            ok &= efx_slot_held(s[2]);
+            while (efx_clear_step() > 0)
+                ;
+            for (j = 0; j < 4; j++)
+                pm_run(s[j], EP_TRK0, pmo[1][0] + b * RN, pmo[1][1] + b * RN, b);
+            pm_run(s[4], EP_FX1, wet, wetr, 0);
+        }
+        check("a line that waits a block for the packing, its room taken then: it starts again at the time it had",
+              ok && efx_slot_run_ef(s[0]) == EF_DELAY && efx_slot_run_ef(s[4]) == EF_CHORUS && efx_slot_run_ef(s[2]) == EF_DELAY &&
+              dh_near(efx_host_delay_target(s[2]), 2 * fx_delay_line(k0[0], 64, 120.0f)));
+    }
+    {   /* turned a division a block, up past the room: it stays at the last that fits */
+        efx_slot_t *s = (efx_slot_t *)(void *)slb;
+        static const uint8_t x[4] = {64, 127, 0, 0};
+        static const int DV[5] = {3, 4, 5, 7, 9};
+        uint8_t k[4] = {(uint8_t)fx_delay_at(6), 56, 64, 100};
+        int b;
+        efx_slot_set(s, EF_DELAY, 0, k);
+        efx_slot_extras(s, x);
+        efx_pool_set(pool, efx_slot_need(s, EFXP_TRACK));
+        slot_ready(s, EF_DELAY, 0, k, x, EFXP_TRACK);
+        for (b = 0; b < NB; b++) {
+            if (b >= 8 && b < 13) {
+                k[0] = (uint8_t)fx_delay_at(DV[b - 8]);
+                efx_slot_set(s, EF_DELAY, 0, k);
+            }
+            efx_slot_alloc(s, EFXP_TRACK);
+            slot_block(s, b);
+        }
+        check("turned up a division a block, past the room: it settles at the last one that fits",
+              dh_near(efx_host_delay_target(s), 2 * fx_delay_line(fx_delay_at(5), 64, 120.0f)) && efx_slot_held(s));
+    }
+    efx_pool_set(pool, EFX_MAX);
+}
 int main(void)
 {
     res_base();                                /* the frames tables, as app_init sets them (tests/host/res_base.h) */
@@ -1984,34 +2626,6 @@ int main(void)
         check("a delay whose line grows: the dry held at its mix's share through the clear to its restart", held);
         check("and its echoes back once the emptied line has refilled", risen);
     }
-    {   /* a grown line the pool cannot give: the dry ramps back to whole over one block, from the share the grow's
-         * fade held it at, and is whole after it -- the clear that follows the refusal once put it whole in one block,
-         * a step up to silence -> full dry at full wet (the review, 2026-11-30) */
-        efx_slot_t *sl = (efx_slot_t *)(void *)slb;
-        const uint8_t k[4] = {6, 56, 64, 100}, x[4] = {64, 127, 0, 0}, xg[4] = {127, 127, 0, 0};
-        const float dg = 1.0f - (float)k[3] * (1.0f / 127.0f);   /* (the share the grow's fade leaves the dry) */
-        int b, i, starts, whole = 1;
-        efx_tempo(120.0f);
-        efx_pool_set(pool, 4);                     /* (its 1/32 line's four blocks, and no fifth to grow into) */
-        slot_ready(sl, EF_DELAY, 0, k, x, 0);
-        for (b = 0; b < 8; b++)
-            slot_block(sl, b);
-        efx_slot_extras(sl, xg);
-        for (b = 8; b < 16; b++) {
-            efx_slot_alloc(sl, 0);                 /* (refused: four blocks is all the pool has) */
-            while (efx_clear_step() > 0)
-                ;
-            slot_block(sl, b);
-        }
-        /* the fade's four blocks are 8..11; block 12 is the refusal's own ramp, from the share the fade left the dry
-         * to whole (the ramp's first sample carries the fade's last, no step beyond the fade's own slope) */
-        starts = fm_fabsf(rl[12 * RN] - dg * rin[12 * RN]) < 1e-3f &&
-                 fm_fabsf(rr[12 * RN] - dg * rin[12 * RN]) < 1e-3f;
-        for (i = 13 * RN - 1; i < 16 * RN; i++)    /* (the ramp's last sample is already whole) */
-            whole &= rl[i] == rin[i] && rr[i] == rin[i];
-        check("a grown line the pool cannot give: the dry's return starts where the fade left it (no step)", starts);
-        check("and is whole from the block after the ramp", whole);
-    }
     {   /* the tempo's new time waits for the wider line: a 120 -> 90 BPM change makes the 1/8 send ask more blocks, and
          * the kernel's read (fx.c's dcur, chasing the target at half a sample a frame) would run past the line it holds
          * if it retargeted first -- efx.c slot_render keeps the old target through the fade; slot_start takes the new
@@ -2156,7 +2770,7 @@ int main(void)
         pl[EP_FX1] = fx1;
         pl[EP_TRK0] = t10;
         efx_place(pl, (int)(sizeof pl / sizeof pl[0]));
-        check("the sends claim first: a pool of twelve blocks is FX I's, and the track's same ask is refused",
+        check("the sends claim first: a pool of twelve blocks is FX 1's, and the track's same ask is refused",
               efx_slot_held(fx1) && !efx_slot_held(t10));
         /* and it is the order that does it: the track's claim first leaves the send refused */
         efx_pool_reset();
@@ -2280,20 +2894,20 @@ int main(void)
         pl[0] = fx1;
         pl[1] = fx2;
         efx_pool_reset();
-        efx_place(pl, 2);                          /* (FX I first: the run is its own) */
+        efx_place(pl, 2);                          /* (FX 1 first: the run is its own) */
         while (efx_clear_step() > 0)
             ;
         slot_block(fx1, 0);                        /* (and it plays) */
         efx_slot_alloc(fx2, 1);                    /* (32 blocks left: refused) */
-        check("two 1/4D sends in a 66-block pool: FX I has the run, FX II is refused",
+        check("two 1/4D sends in a 66-block pool: FX 1 has the run, FX 2 is refused",
               efx_slot_held(fx1) && !efx_slot_held(fx2));
         efx_pool_reset();                          /* (a project load: every run given back, the marks gone) */
-        efx_place(pl, 2);                          /* (FX I still running on the old run when the load lands) */
+        efx_place(pl, 2);                          /* (FX 1 still running on the old run when the load lands) */
         while (efx_clear_step() > 0)
             ;
         slot_block(fx1, 9);
         slot_block(fx2, 9);
-        check("after the load FX I claims first again: not left silent while FX II, refused before, plays",
+        check("after the load FX 1 claims first again: not left silent while FX 2, refused before, plays",
               efx_slot_held(fx1) && !efx_slot_held(fx2));
     }
 
@@ -3646,6 +4260,8 @@ int main(void)
     delay_extras_test();
     lush_at_once_test();
     send_job_cases();
+    pool_pack_test();
+    delay_hold_test();
     printf("%s\n", bad ? "FAIL" : "ok");
     return bad != 0;
 }

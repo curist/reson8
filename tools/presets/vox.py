@@ -76,7 +76,7 @@ P("pulse choir", "pad", "vox", knobs=dict(vowel=48, body=82, effort=62, vibrato=
   x=(12, 76, 0, 0), volume=114, amp=(58, 82, 122, 86),
   lfo=("wave", 4, 44, "synth", 0, 1), sends=(10, 42), genres=("synthpop",))
 
-# --- softer and smaller voices: no breath in any; made to be heard through a long lush on FX II ---
+# --- softer and smaller voices: no breath in any; made to be heard through a long lush on FX 2 ---
 # A light, open "a" from a long way off. Its softness is its slow start, its level and the reverb.
 P("far aah", "lead", "vox", knobs=dict(vowel=65, body=180, effort=96, vibrato=15),
   x=(0, 35, 9, 4), mode="legato", glide=34, volume=122, amp=(76, 90, 110, 95), fenv=(78, 81, 42, 92),

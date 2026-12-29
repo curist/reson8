@@ -255,10 +255,11 @@ static void koi_render(h1_voice_t *v, const void *par, const h1_blk_t *b, f32 *r
 static const uint8_t KOI_HIDX[H1_NALGO] = {0, 1, 2, 3, 4, 5, 6, 7};
 static const f32 KOI_GAIN[H1_NALGO] = {1.000f, 1.000f, 1.189f, 1.189f, 1.122f, 1.000f, 0.750f, 1.259f, 0.000f};
 
+NAMES_H(KOI_ALGO, 8, "pan", "tongue", "kalimba", "marimba", "drops", "gamelan", "bowl", "rain");
 const h1_inst_t h1_koi = {
-    "koi",
-    {"mallet", "ripple", "linger", "sink"},
-    {"pan", "tongue", "kalimba", "marimba", "drops", "gamelan", "bowl", "rain"},
+    NM(koi),
+    {NM(mallet), NM(ripple), NM(linger), NM(sink)},
+    KOI_ALGO, 0,
     8, {50, 30, 50, 8}, KOI_HIDX,
     0.3f, KOI_GAIN,
     sizeof(koi_par_t), -1, -1, -1,

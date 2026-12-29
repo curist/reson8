@@ -57,8 +57,8 @@ static const preset_t *named(const char *name) { return &PRESETS[at(name) < 0 ? 
 
 static const char *roles_of(char ro[24], int k)       /* "strings", or with a second role "strings/lead" */
 {
-    const int r2 = preset_role2(&PRESETS[k]);
-    snprintf(ro, 24, "%s%s%s", ROLE_NAME[preset_role(&PRESETS[k])], r2 < 0 ? "" : "/", r2 < 0 ? "" : ROLE_NAME[r2]);
+    const int r2 = role_2nd(PRESETS[k].roles);
+    snprintf(ro, 24, "%s%s%s", ROLE_NAME[role_main(PRESETS[k].roles)], r2 < 0 ? "" : "/", r2 < 0 ? "" : ROLE_NAME[r2]);
     return ro;
 }
 
@@ -406,7 +406,7 @@ int main(int argc, char **argv)
         const preset_t *p[15];                       /* (as the recipes list them; by role in the table) */
         int ok = n == FACTORY_COUNT;
         for (k = 0; ok && k < 15; k++)
-            p[k] = named(names[k]), ok = !strcmp(p[k]->name, names[k]) && preset_role(p[k]) == roles[k] &&
+            p[k] = named(names[k]), ok = !strcmp(p[k]->name, names[k]) && role_main(p[k]->roles) == roles[k] &&
                                          p[k]->par[TP_ENGINE] == EG_VOX && p[k]->par[TP_VMODE] == modes[k];
         check("VOX's four original sounds (two pads, a legato lead and a poly stab) and the eleven expansion sounds, each its "
               "role and voice mode", ok);
@@ -443,7 +443,7 @@ int main(int argc, char **argv)
         int ok = n == FACTORY_COUNT, moves = 0;
         for (k = 0; k < 7; k++) {
             const preset_t *p = named(soft[k].name);
-            ok &= !strcmp(p->name, soft[k].name) && preset_role(p) == soft[k].role && p->par[TP_ENGINE] == EG_VOX &&
+            ok &= !strcmp(p->name, soft[k].name) && role_main(p->roles) == soft[k].role && p->par[TP_ENGINE] == EG_VOX &&
                   p->par[TP_VMODE] == soft[k].mode && !memcmp(p->par + TP_E1, soft[k].e, 4) && !memcmp(p->par + TP_X1, soft[k].x, 4) &&
                   p->par[TP_X1] == 0 && p->par[TP_SEND2] >= 49;
             moves += p->par[TP_LTYPE] != LT_OFF;
@@ -466,7 +466,7 @@ int main(int argc, char **argv)
         int ok = n == FACTORY_COUNT;
         for (k = 0; ok && k < (int)(sizeof added / sizeof added[0]); k++) {
             const preset_t *p = named(added[k].name);
-            ok = !strcmp(p->name, added[k].name) && preset_role(p) == added[k].role && p->par[TP_ENGINE] == added[k].engine &&
+            ok = !strcmp(p->name, added[k].name) && role_main(p->roles) == added[k].role && p->par[TP_ENGINE] == added[k].engine &&
                  p->par[TP_VMODE] == VM_POLY && p->par[TP_X1] == added[k].x1 && p->par[TP_X2] == added[k].x2 &&
                  p->par[TP_OCT] == added[k].oct;
         }
@@ -489,11 +489,11 @@ int main(int argc, char **argv)
         int ok = 1, at = 0;
         for (k = 0; k < n; k++) {
             const preset_t *p = &PRESETS[k];
-            if (preset_role2(p) < 0)
+            if (role_2nd(p->roles) < 0)
                 continue;
-            ok &= at < m && !strcmp(p->name, two[at].name) && preset_role(p) == two[at].role &&
-                  preset_role2(p) == two[at].second && preset_has(p, two[at].role) && preset_has(p, two[at].second) &&
-                  !preset_has(p, RL_LOOP);
+            ok &= at < m && !strcmp(p->name, two[at].name) && role_main(p->roles) == two[at].role &&
+                  role_2nd(p->roles) == two[at].second && role_has(p->roles, two[at].role) && role_has(p->roles, two[at].second) &&
+                  !role_has(p->roles, RL_LOOP);
             if (!ok)
                 printf("    second role %d: %s\n", at, p->name);
             at++;

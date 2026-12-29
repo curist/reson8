@@ -2,6 +2,7 @@
 # drops; it ends at another track, any other edit, an undo or redo, leaving the page and a take, and never takes back a
 # step that is not its own
 wait 300
+blank
 preset 3 rubber
 param 3 hpf 20
 param 3 oct 3

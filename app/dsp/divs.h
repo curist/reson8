@@ -28,14 +28,11 @@ __attribute__((unused)) static const uint8_t DIV_DEN[DIV_N] = {DIVS_DELAY(DIV_DE
 __attribute__((unused)) static const uint8_t DIV_NOTE[DIV_N] = {DIVS_DELAY(DIV_NOTEV) DIVS_EXTRA(DIV_NOTEV)};
 __attribute__((unused)) static const char DIV_MARK[DIV_N] = {DIVS_DELAY(DIV_MARKV) DIVS_EXTRA(DIV_MARKV)};
 
-/* the arp's rate, slowest first (upstream's order): its division and its name, which is written here because the
- * preprocessor cannot turn an id into its entry's string */
+/* the arp's rate, slowest first (upstream's order): its division. Its names are synth.c's ARPSPD_N */
 #define ARP_ORDER(Y)                                                                                                 \
-    Y(DIV_4D, "1/4D") Y(DIV_4, "1/4") Y(DIV_8D, "1/8D") Y(DIV_4T, "1/4T") Y(DIV_8, "1/8") Y(DIV_16D, "1/16D")        \
-    Y(DIV_8T, "1/8T") Y(DIV_16, "1/16") Y(DIV_16T, "1/16T") Y(DIV_32, "1/32") Y(DIV_32T, "1/32T") Y(DIV_64, "1/64")
-#define ARP_IDX(id, name) id,
-#define ARP_CNT(id, name) +1
-#define ARP_NAME(id, name) name,
+    Y(DIV_4D) Y(DIV_4) Y(DIV_8D) Y(DIV_4T) Y(DIV_8) Y(DIV_16D) Y(DIV_8T) Y(DIV_16) Y(DIV_16T) Y(DIV_32) Y(DIV_32T)   \
+    Y(DIV_64)
+#define ARP_IDX(id) id,
+#define ARP_CNT(id) +1
 enum { DIV_NARP = 0 ARP_ORDER(ARP_CNT) };                                 /* 12 */
 __attribute__((unused)) static const uint8_t ARP_DIV[DIV_NARP] = {ARP_ORDER(ARP_IDX)};
-#define ARPSPD_NAMES {ARP_ORDER(ARP_NAME)}

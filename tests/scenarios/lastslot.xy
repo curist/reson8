@@ -36,7 +36,7 @@ expect tempo 100
 # slot 2 loaded (not changed): a restart opens slot 2
 tap HOME
 tap SEL
-row PROJ 2
+row PROJECT 2
 wait 50
 tap SEL
 wait 300

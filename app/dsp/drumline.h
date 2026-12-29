@@ -44,26 +44,26 @@ enum { DM_KICK, DM_SNARE, DM_HIHAT, DM_CLAP, DM_SHAKER, DM_TAMB, DM_RESO, DM_CON
        NDM };                                        /* (saved by number: a new model goes last; development builds
                                                       * had 21 more, 11..31: project.c keys_fix) */
 #define DM_ISX(m) ((m) >= DM_XKICK && (m) <= DM_XNOISE)
-extern const char *const DM_NAME[NDM];
-extern const char *const DM_KNOB[NDM][4];
+NAMES_EXT(DM_NAME, NDM);
+extern const name_t DM_KNOB[NDM][4];
 extern const uint8_t DM_DEFAULT[NDM][4];
 /* a model with eight knobs has its second four on the key's second Engine page (synth.h TP_DRUMX); a model with
  * four (all of them, now) has 0 there */
-extern const char *const DM_KNOB2[NDM][4];
+extern const name_t DM_KNOB2[NDM][4];
 extern const uint8_t DM_DEFAULT2[NDM][4];
 extern const uint8_t DM_NKNOB[NDM];
-extern const char *const SPH_MODEL_N[7];             /* sophie's MODEL (its knob 5): fuse .. boom, kick */
-extern const char *const CLANG_MODEL_N[4];           /* clang's: fuse boom pipe shard (digisophie's order) */               /* each model's knobs (4; up to 8) */
+NAMES_EXT(SPH_MODEL_N, 7);             /* sophie's MODEL (its knob 5): fuse .. boom, kick */
+NAMES_EXT(CLANG_MODEL_N, 4);           /* clang's: fuse boom pipe shard (digisophie's order) */               /* each model's knobs (4; up to 8) */
 static inline int dm_knobs(int m) { return m >= 0 && m < NDM ? DM_NKNOB[m] : 4; }
 /* a model this build plays: a subtraction leaves its number behind as a hole, named "-" and with no knobs, as the
  * engines' holes are (synth.h EG_OFFERED). One is never offered and plays nothing of its own; stored or locked data
  * can still hold one (project.c kit_models_fix, drumline.c start) */
-static inline int dm_ok(int m) { return m >= 0 && m < NDM && DM_NAME[m][0] != '-'; }
+static inline int dm_ok(int m) { return m >= 0 && m < NDM && m != DM_SAMPLE; }
 /* play modes: one-shot, gated (while the key / step is held), loop, choke groups 1..3 (one-shots that cut
  * each other within the group) */
 enum { PM_ONESHOT, PM_GATED, PM_LOOP, PM_CHOKE1, PM_CHOKE2, PM_CHOKE3, NPM };
-extern const char *const PM_NAME[NPM];
-extern const char *const DL_SOUND_NAME[DL_NSOUND];     /* the default kit's key names: "kick", "snare", "hat", "open", ... */
+NAMES_EXT(PM_NAME, NPM);
+extern const name_t DL_SOUND_NAME[DL_NSOUND];     /* the default kit's key names: "kick", "snare", "hat", "open", ... */
 extern const uint8_t DL_DEFAULT_KIT[DL_NSOUND][DP_N];  /* DP_* of each key of a new drum track */
 
 typedef struct drumline drumline_t;

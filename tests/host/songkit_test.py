@@ -574,7 +574,7 @@ class Typed(unittest.TestCase):
         self.assertBlock(w, ["mix 1 wet", "mixk 1 2 4"])
 
     def test_the_sends_slots_come_before_the_masters_lines(self):
-        """any mst line resets the effects pool and places FX I and FX II at their default sizes, so a longer delay
+        """any mst line resets the effects pool and places FX 1 and FX 2 at their default sizes, so a longer delay
         time written after it would find no contiguous run of blocks"""
         s, _, _ = typed_song()
         w = s.score().splitlines()
@@ -944,7 +944,7 @@ class Fixes(unittest.TestCase):
         sys.path.insert(0, str(ROOT / "tools"))
         import gen_bands
         for b in gen_bands.build(gen_bands.RECIPE):
-            self.assertEqual(set(b), {"name", "kit", "pre", "level", "pan", "send1", "send2"}, b.keys())
+            self.assertEqual(set(b), {"name", "kit", "pre", "drawn", "level", "pan", "send1", "send2"}, b.keys())
         if HOST.exists():
             bands = sk.names().kind["band"]
             ex = [f"bandnew {x}\nexpect par9.e2 0\nexpect par9.e3 0\nexpect conddeg 0\nexpect kmute1 0\n"

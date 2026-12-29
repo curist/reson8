@@ -28,7 +28,7 @@ ADPCM, the samples protocol's helpers in `app/samples.c`, the tests' instruction
 author's permission (9W9's, below).
 
 RESON-8 is derived from [LOOM-8](https://github.com/charlesvestal/fm1-loom) by Charles Vestal (MPL-2.0). Both are built
-on [fm1-base](https://github.com/charlesvestal/fm1-base) and
+on [fm1-base](https://github.com/tidelands/fm1-base) and
 [felucca-bsp](https://github.com/hugelton/felucca-bsp), vendored in `base/` (felucca-bsp is `base/bsp`),
 MPL-2.0 file by file. They come from [Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita
 (@kurogedelic, Hügelton Instruments), whose code is in them under MPL-2.0 with his permission
@@ -68,7 +68,7 @@ of other instruments, are used only descriptively and belong to their owners.
 | sophie in `app/dsp/drumline.c` (`sophie_start`, `sophie_render`) | ported from [Sophie](https://github.com/mestela/schwung-sophie) (`src/dsp/sophie.c`), Copyright (c) 2026 Matt Estela and the digisophie contributors, through SPH-16's port | MIT (below) |
 | `app/dsp/digisophie.c`, `digisophie.h`, `digisophie_sin.inc` (clang) | [digisophie](https://github.com/soejrd/digisophie) (`sophie.c`), Copyright (c) 2026 Matt Estela, unchanged | MIT (below) |
 | `app/dsp/h1/` (the engine h1: TIDE, KNOT, PIP, LAVA, TURBO, KOI, URCHIN, INK, HAUNT and ORBIT) | ported from [h1](https://github.com/jakehandy/h1) `c7734d9` (`core/inst_tide.c`, `inst_knot.c`, `inst_pip.c`, `inst_lava.c`, `inst_turbo.c`, `inst_koi.c`, `inst_urchin.c`, `inst_ink.c`, `inst_haunt.c`, `inst_orbit.c`, `dsp.h`, `mathx.h`, `internal.h`), Copyright (c) 2026 Jake Handy (`app/dsp/h1/LICENSE`) | MIT (below) |
-| Nine themes' colors in `app/pages/state.c` (`THEMES[]`: monokai to solarized light) | after Monokai (Wimer Hazenberg's, in the values of Visual Studio Code's theme), Gruvbox, Everforest, Solarized, One Dark, Dracula, Catppuccin and Rosé Pine (`CREDITS.md` has the links), many of the colors changed or added | MIT (below) |
+| Seventeen themes' colors in `app/pages/state.c` (`THEMES[]`: monokai to catppuccin latte) | after Monokai (Wimer Hazenberg's, in the values of Visual Studio Code's theme), Gruvbox, Everforest, Solarized, One Dark, Dracula, Catppuccin, Rosé Pine, Nord, Tokyo Night, Kanagawa, Ayu, Night Owl and SynthWave '84 (`CREDITS.md` has the links), many of the colors changed or added | MIT (below) |
 
 ## Third-party material
 
@@ -318,7 +318,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-- Nine of the themes (`app/pages/state.c`) are based on these palettes, each under the MIT License:
+- Seventeen of the themes (`app/pages/state.c`) are based on these palettes, each under the MIT License:
 
 ```
 Copyright (c) 2015 - present Microsoft Corporation (Visual Studio Code's Monokai theme)
@@ -329,6 +329,12 @@ Copyright (c) 2016 GitHub Inc. (One Dark)
 Copyright (c) 2023 Dracula Theme (Dracula)
 Copyright (c) 2021 Catppuccin (Catppuccin)
 Copyright (c) 2023 Rosé Pine (Rosé Pine)
+Copyright (c) 2016-present Sven Greb (Nord)
+Copyright (c) 2018-present Enkia (Tokyo Night)
+Copyright (c) 2021 Tommaso Laurenzi (Kanagawa)
+Copyright (c) Konstantin Pschera (Ayu)
+Copyright (c) 2018 Sarah Drasner (Night Owl)
+Copyright (c) 2019 Robb Owen (SynthWave '84)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

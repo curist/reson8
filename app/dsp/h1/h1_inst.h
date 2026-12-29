@@ -9,6 +9,7 @@
  * h1's post is not a hook here: PIP's is our Character (char_knob), KOI's water runs inside its voices (koi.c). */
 #pragma once
 #include <stdint.h>
+#include "../../names.h"
 
 typedef float f32;
 
@@ -44,7 +45,9 @@ typedef struct {                                   /* h1's Voice, the fields the
 } h1_voice_t;
 
 typedef struct {
-    const char *name, *knob[4], *algo[H1_NALGO];   /* X2's list, lower case as the panel shows them; "-" a cut slot */
+    name_t name, knob[4];
+    names_t algo;                                  /* X2's list, lower case as the panel shows them; "-" a cut slot */
+    uint16_t gone;                                 /* bit a: slot a is cut (what plays asks this, never a name) */
     uint8_t nalgo, knob0[4];                       /* nalgo: X2's count; knob0: 0..100, h1's def.knob0 */
     const uint8_t *hidx;                           /* X2's position -> h1's own algorithm number (the kernel's, the
                                                     * gate's, algo_gain's index): an algorithm left out before the
@@ -75,7 +78,8 @@ enum { H1_TIDE, H1_KNOT, H1_PIP, H1_LAVA, H1_TURBO, H1_KOI, H1_URCHIN, H1_INK, H
        H1_NINST };                                 /* X1's order: saved in projects, so only ever appended (HAUNT 8, ORBIT 9) */
 extern const h1_inst_t h1_tide, h1_knot, h1_pip, h1_lava, h1_turbo, h1_koi, h1_urchin, h1_ink, h1_haunt, h1_orbit;
 extern const h1_inst_t *const H1_INST[H1_NINST];
-extern const char *const H1_INST_N[H1_NINST];     /* X1's names: each instrument's own (h1.c) */
+NAMES_EXT(TIDE_ALGO, 7);                       /* (synth.c: what X2 is before the instrument is read) */
+NAMES_EXT(H1_INST_N, H1_NINST);     /* X1's names: each instrument's own (h1.c) */
 void h1_init(void);                                /* the instruments' tables, once, on one core (synth_init) */
 void pip_init(void);
 
@@ -104,15 +108,15 @@ static inline int h1_clamp_inst(int byte)
     return byte < 0 ? 0 : byte < H1_NINST ? byte : H1_NINST - 1;
 }
 /* a stored X2 byte as the engine plays it: the nearest kept algorithm at or below it, else the lowest kept. A slot cut
- * (its name "-") keeps its number, so a byte never names another algorithm than the one it was saved with */
+ * (its bit in gone, its name "-") keeps its number, so a byte never names another algorithm than the one it was saved with */
 static inline int h1_clamp_algo(const h1_inst_t *in, int byte)
 {
     int a = byte < 0 ? 0 : byte < in->nalgo ? byte : in->nalgo - 1;
     for (; a >= 0; a--)
-        if (in->algo[a][0] != '-')
+        if (!(in->gone >> a & 1u))
             return a;
     for (a = 0; a < in->nalgo; a++)
-        if (in->algo[a][0] != '-')
+        if (!(in->gone >> a & 1u))
             return a;
     return 0;
 }

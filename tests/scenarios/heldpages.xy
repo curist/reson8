@@ -2,7 +2,7 @@
 # 0df6fc9b), its locks the module's own (LOOM 43758e41; here the trick and lock editors latch: ui.in.ed / edpg, which
 # step_held leaves out)
 wait 300
-projnew
+bandnew keys
 wait 100
 turn ALGO 2
 wait 200

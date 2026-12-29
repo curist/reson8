@@ -3,10 +3,11 @@
 # undone (the dump the one before it) and redone (the one after it), never a mark without a stage. One gesture, one
 # undo: LEARN and a REC take each undo in one step with the knob moves they make. A lane an undo brings back comes back
 # at its own place in the pool (the MOD page numbers a pattern's lanes in the pool's order). A sound taking a synth
-# track drops its MOD lanes whose knob changes meaning in the stage that drops its locks (S23); FX I picking another
+# track drops its MOD lanes whose knob changes meaning in the stage that drops its locks (S23); FX 1 picking another
 # effect drops none. Each case undoes only its own stages: a U_MOD stage with lanes is 1,806 B open, the history
 # 5,076 B and 16 stages (the first section reaches 16 and 4,098 B: the oldest go, never a case's own)
 wait 300
+blank
 preset 1 bass
 preset 2 bass
 knob 2 cut 40
@@ -210,7 +211,7 @@ tap SEQ
 expect page Lanes
 expect dirtywarn 0
 wait 1100
-# (11) SEL: ADD LANE (the pickers: T1's Amp env page, its first knob)
+# (11) SEL: ADD LANE (the pickers: T1's Amp Env page, its first knob)
 snap 1
 tap SEL
 wait 50
@@ -461,7 +462,7 @@ tap SEL
 wait 50
 tap GLO
 turn SELECT 5
-expect page Master_filter
+expect page Master_Filter
 turn K3 -1
 wait 50
 expect page Lanes
@@ -479,7 +480,7 @@ wait 50
 expect snap 2
 expect dirtywarn 0
 wait 1100
-# (20) LEARN on a track's knob (Mix: T1's FX II send; a track's own pages pick that track, which lets LEARN go, as
+# (20) LEARN on a track's knob (Mix: T1's FX 2 send; a track's own pages pick that track, which lets LEARN go, as
 # upstream's)
 snap 1
 tap SEL
@@ -799,7 +800,7 @@ wait 50
 expect snap 2
 expect dirtywarn 0
 wait 1100
-# (29) FX I from the delay to the plate (its effect): no lane dropped
+# (29) FX 1 from the delay to the plate (its effect): no lane dropped
 projnew
 wait 100
 knob 11 engine delay

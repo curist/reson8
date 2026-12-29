@@ -31,6 +31,6 @@ def night_bus(song: Song):
     pluck = song.track(6, "vowel pluck", "the hook", r=60, level=124, pan=72, send1=36, send2=24)
     flute = song.track(7, "ink flute", "the lead", vmode="mono", level=120, pan=56, send1=26, send2=44)
     bell = song.track(8, "turbo night", "the bell", r=80, level=122, pan=36, send1=40, send2=56)
-    song.track(FX1, None, "FX I: the dotted-eighth delay", fx=Slot("delay", 110, 56, 42, mix=82))
-    song.track(FX2, None, "FX II: the plate", fx=Slot("plate", 88, 68, 40, mix=82))
+    song.track(FX1, None, "FX 1: the dotted-eighth delay", fx=Slot("delay", 110, 56, 42, mix=82))
+    song.track(FX2, None, "FX 2: the plate", fx=Slot("plate", 88, 68, 40, mix=82))
     return kit, bass, rhodes, organ, pad, pluck, flute, bell

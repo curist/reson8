@@ -4,7 +4,7 @@
 # mk_q and the lane's values in mst_modm, and mst_finish applied the keys, then the values, while on the first core both
 # applied in event order -- so where the master ran reached the bits; now every master write goes through one queue in
 # event order while a master is pending, directly otherwise (engine.c mst_write_key, mst_write_val; spec 1.2). T1's kit shareable (split_drums.xy's analytic and x models), so a failing second core (LOOM_C2_DEFER=2) has
-# a shared kit's post to fail after; FX I and FX II hold the lofi and the phaser, which do not lag (efx.c ef_lags), so
+# a shared kit's post to fail after; FX 1 and FX 2 hold the lofi and the phaser, which do not lag (efx.c ef_lags), so
 # no effects' job holds the second core at the block's start and the voices' job always runs there. A chord under it
 # on T3 for the pump to duck. Eight bars.
 wait 300

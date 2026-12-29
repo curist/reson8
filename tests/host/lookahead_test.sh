@@ -12,7 +12,7 @@
 # feed), off and on, the same floats at the same frames up to its tempo change (tests/host/song_place_cmp.py: a stop a
 # block later, REC's first key -- its third transport run -- a block later, as the look-ahead has them; the count-in's
 # downbeat inside a block among them). A fifth, tests/scenarios/gate_cores.xy (the gate on a track's and a kit's Insert 2
-# and on FX I, jet synced on Master FX: the place's readers), off and on: the place log the same (song_place_cmp.py),
+# and on FX 1, jet synced on Master FX: the place's readers), off and on: the place log the same (song_place_cmp.py),
 # and the mix dump (LOOM_MIX_DUMP, LOOM_WORK=1: no host timing reaches a sample) the same bytes up to the tempo change
 # -- the first stretch after its "place: " echo, the earlier of the two runs'. A sixth, tests/scenarios/gate_countin.xy
 # (a held chord through the gate, REC with a bar's count-in, its downbeat inside a block), off and on: in each run's

@@ -13,7 +13,7 @@ same MOD pattern, and starts over where a scene picks another.
   T5  pm pluck        the hook: an eighth-note line in the pentatonic, through the dotted-eighth delay
   T6  bell            the drop's long top notes
   T8  snap lead       no part: a lead to play over the song
-  FX I a dotted-eighth delay, dark, its repeats moving (wobble) and softened (smear) for a richer sound; FX II the plate
+  FX 1 a dotted-eighth delay, dark, its repeats moving (wobble) and softened (smear) for a richer sound; FX 2 the plate
 
 The MOD patterns, a bar a step:
   P1 dawn (16)      intro and groove: the whole mix's low-pass opening over the first 8 bars, the pad's and the
@@ -47,9 +47,9 @@ pad = song.track(4, "pm pad", "the pad", e4=103, cut=90, level=74, pan=78, send1
 hook = song.track(5, "pm pluck", "the hook", e1=74, cut=100, level=94, pan=70, send1=34, send2=22)
 bell = song.track(6, "bell", "the drop's top notes", level=72, pan=40, send1=40, send2=60)
 song.track(8, "snap lead", "no part of its own: a lead to play over the song")
-song.track(FX1, None, "FX I: the dotted-eighth delay", fx=Slot("delay", 110, 58, 46, mix=88,
+song.track(FX1, None, "FX 1: the dotted-eighth delay", fx=Slot("delay", 110, 58, 46, mix=88,
                                                                  extras=(None, None, 64, 64)))   # (wobble, smear)
-song.track(FX2, None, "FX II: the plate", fx=Slot("plate", 84, 70, 40, mix=84))
+song.track(FX2, None, "FX 2: the plate", fx=Slot("plate", 84, 70, 40, mix=84))
 
 # ---- the turn ------------------------------------------------------------------------------------------------------
 ROOTS = ["A1", "F1", "C2", "G1"]

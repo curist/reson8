@@ -209,10 +209,11 @@ static const uint8_t KNOT_HIDX[8] = {0, 1, 2, 3, 4, 5, 6, 7};   /* (X2's eight: 
 /* (h1 core/synth.c:36, KNOT's row) */
 static const f32 KNOT_GAIN[8] = {1.000f, 0.891f, 1.000f, 0.668f, 0.841f, 1.259f, 0.841f, 0.841f};
 
+NAMES_H(KNOT_ALGO, 8, "pure", "bell", "glass", "organ", "gong", "box", "chime", "void");
 const h1_inst_t h1_knot = {
-    "knot",
-    {"bloom", "ring", "twist", "warp"},
-    {"pure", "bell", "glass", "organ", "gong", "box", "chime", "void"},
+    NM(knot),
+    {NM(bloom), NM(ring), NM(twist), NM(warp)},
+    KNOT_ALGO, 0,
     8, {35, 60, 12, 0}, KNOT_HIDX,
     0.27f, KNOT_GAIN,
     sizeof(knot_par_t), -1, -1, -1,

@@ -7,27 +7,27 @@ static void track_crumb(char *t)
     int trk = sel_trk();
     char *e = s_cat(t, TRACK_NAME[trk]);
     if (!is_aux(trk)) {
-        e = bpe_cat(e, S_LIT);
-        e = s_cat(e, EG_NAME[proj.trk[trk].par[TP_ENGINE] % NENGINE]);
+        e = s_cat(e, S_LIT);
+        e = s_cat(e, nm_at(EG_NAME, proj.trk[trk].par[TP_ENGINE] % NENGINE));
     }
     if (pat_none(trk))                               /* ("-": the track stopped in this scene; nothing woven plays) */
-        e = bpe_cat(e, S_LIT_14);
+        e = s_cat(e, S_LIT_14);
     else if (is_seqt(trk)) {
-        e = num_s((uint32_t)cur_pat(trk) + 1u, bpe_cat(e, S_P_3));
+        e = num_s((uint32_t)cur_pat(trk) + 1u, s_cat(e, S_P_3));
         if (pat_cued(trk))                           /* cued: it comes at the bar */
-            e = num_s((uint32_t)seq.pcue[trk] + 1u, bpe_cat(e, S_NEXT_P));
+            e = num_s((uint32_t)seq.pcue[trk] + 1u, s_cat(e, S_NEXT_P));
         if (seq.wv_always >> trk & 1u)               /* its weave plays (PLAYS always): not all it plays is in its steps */
-            e = trk_pat(bpe_cat(e, S_WOVEN_2), wv_from(trk) - 1, wv_pat(trk));
+            e = trk_pat(s_cat(e, S_WOVEN_2), wv_from(trk) - 1, wv_pat(trk));
     }
-    num_s((uint32_t)cur_scene() + 1u, bpe_cat(e, S_S_2));
+    num_s((uint32_t)cur_scene() + 1u, s_cat(e, S_S_2));
 }
 /* a track's name and, an instrument's, its engine ("T4 lace"): the start of a page's tag */
 static char *trk_eng(char *t, int trk)
 {
     char *e = s_cat(t, TRACK_NAME[trk]);
     if (trk >= 0 && trk < NTRK) {
-        e = bpe_cat(e, S_LIT);
-        e = s_cat(e, EG_NAME[proj.trk[trk].par[TP_ENGINE] % NENGINE]);
+        e = s_cat(e, S_LIT);
+        e = s_cat(e, nm_at(EG_NAME, proj.trk[trk].par[TP_ENGINE] % NENGINE));
     }
     return e;
 }
@@ -52,11 +52,11 @@ static const char *song_tag_name(char *nm)
     return proj_name_text(nm);
 }
 /* track t's sound for the screen: its name, else its engine's */
-static const char *track_sound(int t, char nm[NAME_LEN + 1])
+static text_t track_sound(int t, char nm[NAME_LEN + 1])
 {
     memcpy(nm, proj.trk[t].name, NAME_LEN);
     nm[NAME_LEN] = 0;
-    return nm[0] ? nm : EG_NAME[proj.trk[t].par[TP_ENGINE] % NENGINE];
+    return nm[0] ? PLAIN(nm) : nm_at(EG_NAME, proj.trk[t].par[TP_ENGINE] % NENGINE);
 }
 /* Band's right side (ui/sound.c band_at ..): the picked track's place in its list, the seven rows round it. They walk every
  * preset, a kit of no kit's name against every kit, so the place is looked for again only when what it depends on moved */
@@ -64,7 +64,7 @@ static const char *track_sound(int t, char nm[NAME_LEN + 1])
 static int trk_entry(int trk);
 static int band_at(int *n);
 static void band_rows(int16_t *row, int at, int n);
-static const char *band_eng_name(int i);
+static text_t band_eng_name(int i);
 static const char *preset_name(int i, char *t);
 static uint8_t band_keep;                            /* the tracks kept, a bit each: neither RANDOMIZE PRESET nor RANDOMIZE
                                                       * T2 TO T8 changes them. In no project and no undo: another
@@ -79,11 +79,11 @@ static struct { uint8_t role, eng; } band_list[NTRK];   /* the list each track w
                                                       * cleared as band_keep is */
 static int rnd_free(int t) { return !(band_keep >> t & 1u) && !is_drum(t) && !is_midi(t); }   /* RANDOMIZE T2 TO T8 may
                                                       * change track t */
-static const char OCT_N[5][3] = {"-2", "-1", "", "+1", "+2"};   /* TP_OCT's */
+static const char OCT_TAG[5][3] = {"-2", "-1", "", "+1", "+2"};   /* TP_OCT's */
 static const char *band_oct(int t)                   /* track t's octave as Band shows and says it: "" at 0, and on a kit
                                                       * and a MIDI track, which have none */
 {
-    return is_drum(t) || is_midi(t) ? "" : OCT_N[proj.trk[t].par[TP_OCT] % 5];
+    return is_drum(t) || is_midi(t) ? "" : OCT_TAG[proj.trk[t].par[TP_OCT] % 5];
 }
 static uint8_t band_gen;                             /* the presets there are, or the picked track, may be others: counted on */
 static struct { uint32_t h, k, p; int16_t at, n; uint8_t f; } band_seen;   /* (k: the key; h, p: with a kit's sounds,
@@ -123,17 +123,17 @@ static void page_tag(char *t)
     char *e;
     *t = 0;
     if (rec_settings()) {
-        bpe_cat(t, S_RECORD_SETTINGS);
+        s_cat(t, S_RECORD_SETTINGS);
         return;
     }
     if (ui.page == P_MOD) {                          /* MOD>P2>S3>T2 cutoff (a step held: >step 5) */
         int l = mod_lane_now();
-        e = mod_none() ? bpe_cat(t, S_MOD_NONE) : num_s((uint32_t)mod_pat_now() + 1u, bpe_cat(t, S_MOD_P));
-        e = num_s((uint32_t)cur_scene() + 1u, bpe_cat(e, S_S_2));
+        e = mod_none() ? s_cat(t, S_MOD_NONE) : num_s((uint32_t)mod_pat_now() + 1u, s_cat(t, S_MOD_P));
+        e = num_s((uint32_t)cur_scene() + 1u, s_cat(e, S_S_2));
         if (ui.in.held)
-            e = num_s((uint32_t)step_shown(ui.in.held_first) + 1u, bpe_cat(e, S_STEP_5));
+            e = num_s((uint32_t)step_shown(ui.in.held_first) + 1u, s_cat(e, S_STEP_5));
         if (l >= 0)
-            mod_tgt_name(lane_mod_tgt(&pats.lane[l]), pats.lane[l].param, bpe_cat(e, S_LIT_7));
+            mod_tgt_name(lane_mod_tgt(&pats.lane[l]), pats.lane[l].param, s_cat(e, S_LIT_7));
         return;
     }
     /* A kit sound page takes the same selection tag as Steps while a step editor owns it. */
@@ -141,43 +141,43 @@ static void page_tag(char *t)
     case P_ARRANGE:                                  /* the track ALGORITHM picked, as Mix's (#108: which engine it is,
                                                   * the lanes left as they are); the MOD track picked: the scene */
         if (mod_sel())
-            e = num_s((uint32_t)cur_scene() + 1u, bpe_cat(t, S_S));
+            e = num_s((uint32_t)cur_scene() + 1u, s_cat(t, S_S));
         else {
             track_crumb(t);
             e = t + s_len(t);
         }
         if (seq.cue != 0xFFu && seq.cue != seq.scene)
-            num_s((uint32_t)seq.cue + 1u, bpe_cat(e, S_NEXT_S));
+            num_s((uint32_t)seq.cue + 1u, s_cat(e, S_NEXT_S));
         break;
     case P_BAND: {                                   /* bass 15/22, all -/157 (not in the list), kit 2/9, midi */
         const int trk = band_trk();
         band_see();
-        e = s_cat(t, is_drum(trk) || is_midi(trk) ? EG_NAME[proj.trk[trk].par[TP_ENGINE]]
-                     : ui.band_role ? RL_NAME[ui.band_role - 1] : "all");
+        e = s_cat(t, is_drum(trk) || is_midi(trk) ? nm_at(EG_NAME, proj.trk[trk].par[TP_ENGINE])
+                     : ui.band_role ? nm_at(RL_NAME, ui.band_role - 1) : T(all));
         if (band_seen.n) {
-            e = bpe_cat(e, S_LIT);
-            e = band_seen.at < 0 ? bpe_cat(e, S_LIT_10) : num_s((uint32_t)band_seen.at + 1u, e);
-            num_s((uint32_t)band_seen.n, bpe_cat(e, S_LIT_21));
+            e = s_cat(e, S_LIT);
+            e = band_seen.at < 0 ? s_cat(e, S_LIT_10) : num_s((uint32_t)band_seen.at + 1u, e);
+            num_s((uint32_t)band_seen.n, s_cat(e, S_LIT_21));
         }
         break;
     }
     case P_EUC:
         track_crumb(t);
         if (is_drum(sel_trk()))
-            s_cat(bpe_cat(t + s_len(t), S_LIT_7), DL_SOUND_NAME[ui.in.dsound % DL_NSOUND]);
+            s_cat(s_cat(t + s_len(t), S_LIT_7), TXT(DL_SOUND_NAME[ui.in.dsound % DL_NSOUND]));
         break;
     case P_SONG: {                                   /* (a longer song: the slots shown, 16 to a page, of them all) */
         char nm[NAME_LEN + 1];
-        char *s = *song_tag_name(nm) ? s_cat(s_cat(t, nm), ">slots ") : bpe_cat(t, S_SONG_SLOTS);
+        char *s = *song_tag_name(nm) ? s_cat(s_cat(t, nm), ">slots ") : s_cat(t, S_SONG_SLOTS);
         int top = (ui.name_slot <= pats.song.len ? ui.name_slot : pats.song.len) / 16 * 16;
         if (pats.song.len >= 16 && top < pats.song.len) {
             int end = top + 16 < pats.song.len ? top + 16 : pats.song.len;
-            e = num_s((uint32_t)end, bpe_cat(num_s((uint32_t)top + 1u, s), S_LIT_10));
-            num_s((uint32_t)pats.song.len, bpe_cat(e, S_OF));
+            e = num_s((uint32_t)end, s_cat(num_s((uint32_t)top + 1u, s), S_LIT_10));
+            num_s((uint32_t)pats.song.len, s_cat(e, S_OF));
         } else {
             e = num_s((uint32_t)pats.song.len, s);
             if (top && top >= pats.song.len)        /* (the end cell alone on its page: 16, 32 or 48 slots) */
-                bpe_cat(e, S_END_2);
+                s_cat(e, S_END_2);
         }
         break;
     }
@@ -187,21 +187,21 @@ static void page_tag(char *t)
         track_crumb(t);
         if (ui.in.edpg) {
             int lp = ui.in.edpg - 1;
-            e = num_s((uint32_t)step_shown(ed_ref()) + 1u, bpe_cat(t + s_len(t), S_STEP_5));
+            e = num_s((uint32_t)step_shown(ed_ref()) + 1u, s_cat(t + s_len(t), S_STEP_5));
             if (is_drum(sel_trk()) && (lp == P_ENGINE || lp == P_SUB || lp == P_PLAY || lp == P_PLAY2 || lp == P_ENV ||
                                        lp == P_FILTER || lp == P_SENDS))
-                e = s_cat(bpe_cat(e, S_LIT_7), DL_SOUND_NAME[ui.in.dsound % DL_NSOUND]);   /* the key the locks reach (its
+                e = s_cat(s_cat(e, S_LIT_7), TXT(DL_SOUND_NAME[ui.in.dsound % DL_NSOUND]));   /* the key the locks reach (its
                                                       * sends too: on a step with two sounds, PRESETS picks) */
-            s_cat(bpe_cat(e, S_LIT_7), page_name_of(lp, sel_trk()));
+            s_cat(s_cat(e, S_LIT_7), page_name_of(lp, sel_trk()));
         } else if (steps & (steps - 1u))               /* several: how many (the knobs show the first's values) */
-            bpe_cat(num_s((uint32_t)__builtin_popcount(steps), bpe_cat(t + s_len(t), S_LIT_7)), S_STEPS);
+            s_cat(num_s((uint32_t)__builtin_popcount(steps), s_cat(t + s_len(t), S_LIT_7)), S_STEPS);
         else if (steps) {
-            e = num_s((uint32_t)step_shown(ed_ref()) + 1u, bpe_cat(t + s_len(t), S_STEP_5));
+            e = num_s((uint32_t)step_shown(ed_ref()) + 1u, s_cat(t + s_len(t), S_STEP_5));
             if (hit_edits(sel_trk(), step_shown(ed_ref())))   /* a kit: the sound its knobs reach */
-                s_cat(bpe_cat(e, S_LIT_7), DL_SOUND_NAME[ui.in.dsound % DL_NSOUND]);
+                s_cat(s_cat(e, S_LIT_7), TXT(DL_SOUND_NAME[ui.in.dsound % DL_NSOUND]));
         }
         if (ui.in.ed == ED_TRICK && !ui.in.edpg && (!is_drum(sel_trk()) || ui.in.chance))
-            bpe_cat(t + s_len(t), ui.in.chance ? S_CHANCES : S_TRICKS);   /* (the first of a held step's ARP pages, the dots
+            s_cat(t + s_len(t), ui.in.chance ? S_CHANCES : S_TRICKS);   /* (the first of a held step's ARP pages, the dots
                                                       * after: LOOM 0df6fc9b, 5f622c09) */
         break;
     }
@@ -209,23 +209,23 @@ static void page_tag(char *t)
     case P_MENV2: case P_LFO: case P_LFO2:
         track_crumb(t);
         if (is_drum(sel_trk()))                      /* the key the knobs edit (the kit's own pages: the whole kit) */
-            s_cat(bpe_cat(t + s_len(t), S_LIT_7), ui.page == P_KITF ? "all sounds"
-                                             : DL_SOUND_NAME[ui.in.dsound % DL_NSOUND]);
+            s_cat(s_cat(t + s_len(t), S_LIT_7), ui.page == P_KITF ? T(all_sounds)
+                                             : TXT(DL_SOUND_NAME[ui.in.dsound % DL_NSOUND]));
         break;
     case P_SENDS:                                    /* T4 lace>sends: the track and its engine, as elsewhere (#108) */
-        e = bpe_cat(trk_eng(t, inst_trk()), S_SENDS);
+        e = s_cat(trk_eng(t, inst_trk()), S_SENDS);
         if (is_drum(inst_trk()))                     /* a kit's sends are its keys': the one shown */
-            s_cat(bpe_cat(e, S_LIT_7), DL_SOUND_NAME[ui.in.dsound % DL_NSOUND]);
+            s_cat(s_cat(e, S_LIT_7), TXT(DL_SOUND_NAME[ui.in.dsound % DL_NSOUND]));
         break;
-    case P_CHARACTER: case P_INSERT2: case P_FX1: case P_FX2: case P_MASTER2: {   /* T2>drive, FX II>reverb>PSX hall */
+    case P_CHARACTER: case P_INSERT2: case P_FX1: case P_FX2: case P_MASTER2: {   /* T2>drive, FX 2>reverb>PSX hall */
         const int pg = ui.page, ef = slot_ef(pg), st = slot_trk(pg), mode = slot_mode(pg);
-        e = s_cat(bpe_cat(st < 0 ? s_cat(t, "master") : trk_eng(t, st), S_LIT_7), EFX[ef].name);   /* (T4 lace>drive, #108) */
+        e = s_cat(s_cat(st < 0 ? s_cat(t, "master") : trk_eng(t, st), S_LIT_7), TXT(EFX[ef].name));   /* (T4 lace>drive, #108) */
         if (ef == EF_REVERB)
-            s_cat(bpe_cat(e, S_LIT_7), RV_NAME[efx_mode_run(mode)]);
+            s_cat(s_cat(e, S_LIT_7), nm_at(RV_NAME, efx_mode_run(mode)));
         break;
     }
     case P_MASTER: case P_MFILT: case P_MASTER3: case P_GLFO: case P_STATUS:
-        bpe_cat(t, S_ALL_TRACKS);
+        s_cat(t, S_ALL_TRACKS);
         break;
     default:
         track_crumb(t);
@@ -233,7 +233,7 @@ static void page_tag(char *t)
     }
 }
 static void steps_head(int trk, char *nm, char *t);
-/* the header tag's "reverb" segment dropped ("FX II>reverb>PSX space echo" -> "FX II>PSX space echo"), if it has
+/* the header tag's "reverb" segment dropped ("FX 2>reverb>PSX space echo" -> "FX 2>PSX space echo"), if it has
  * one. The effect's own name says it, and at "PSX space echo"'s length the segment that went was the send's (0533455) */
 static int tag_reverb_dropped(const char *v, char *o)
 {
@@ -246,7 +246,7 @@ static int tag_reverb_dropped(const char *v, char *o)
     if (!(v[b] == 'r' && v[b + 1] == 'e' && v[b + 2] == 'v' && v[b + 3] == 'e' && v[b + 4] == 'r' &&
           v[b + 5] == 'b' && v[b + 6] == '>'))
         return 0;
-    for (i = 0; i < b - 1; i++)                   /* the first segment, without its '>' */
+    for (i = 0; i < b; i++)                       /* the first segment and its '>' */
         o[n++] = v[i];
     for (i = b + 7; v[i]; i++)                    /* and what follows it */
         o[n++] = v[i];
@@ -308,11 +308,11 @@ static int rec_strip(void)
     cv_begin(240, TAG_H, K_BG);
     for (int i = 0; i < 16; i++) {
         const int st = b * 16 + i;
-        const int32_t x = 8 + i * 14, y = (TAG_H - 10) / 2;
+        const int32_t x = 1 + i * 15, y = (TAG_H - 10) / 2;
         const uint16_t c = st >= tp_len(tp) ? K_BG : !step_empty(pst(tp, st)) ? K_TINT : K_PANEL;   /* (as Steps) */
-        cv_round(x, y, 12, 10, 2, c);
+        cv_round(x, y, 13, 10, 2, c);
         if (st == ui.cursor)
-            cv_frame(x - 1, y - 1, 14, 12, 3, K_REC, c), cv_frame(x, y, 12, 10, 2, c == K_PANEL ? c : K_BG, c);
+            cv_frame(x - 1, y - 1, 15, 12, 3, K_REC, c), cv_frame(x, y, 13, 10, 2, c == K_PANEL ? c : K_BG, c);
     }
     cv_blit(0, TAG_Y);
     return 1;
@@ -324,7 +324,7 @@ static void draw_tag(void)
 {
     char t[80], *v = t;
     int g = page_group(ui.page), n = group_n(g), d = grp_index(ui.page);
-    int32_t r = 232, x, w;
+    int32_t r = 239, x, w;
     uint32_t h;
     int big = band != &BANDS[0], st = big && steps_page(ui.page) && is_seqt(sel_trk()) && sel_trk() != AUX_WEAVE;
     char nm[NAME_LEN + 2], hd[48], pn[NAME_LEN + 1];
@@ -379,15 +379,15 @@ static void draw_tag(void)
                 ui_fr(dx, dy, 5, HFR(5, 1, CK_TEXT, CK_BG));
         }
         ui_r(r - 100, 4 + (ui.scene_pg & 1) * 8, 2, HRC(5, 0, CK_TEXT));   /* (the white keys' 16, OCT: marked at the left) */
-        e = num_s((uint32_t)sc + 1u, bpe_cat(q, S_SCENE_4));
+        e = num_s((uint32_t)sc + 1u, s_cat(q, S_SCENE_4));
         if (cue != 0xFF && cue != sc) {              /* a scene cued: to which, when (beats left; the pattern's end) */
-            e = num_s((uint32_t)cue + 1u, bpe_cat(e, S_LIT_15));
+            e = num_s((uint32_t)cue + 1u, s_cat(e, S_LIT_15));
             if (left >= 0)
-                s_cat(num_s((uint32_t)(left + 4) / 4, bpe_cat(e, S_IN)), "");
+                s_cat(num_s((uint32_t)(left + 4) / 4, s_cat(e, S_IN)), "");
             else if (seq.cue_end)
-                bpe_cat(e, S_AT_END);
+                s_cat(e, S_AT_END);
         }
-        text_fit(8, cap_y(0, TAG_H, &FONT_S), &FONT_S, q, r - 104, cue != 0xFF && cue != sc ? K_TEXT : K_DIM);
+        text_fit(1, cap_y(0, TAG_H, &FONT_S), &FONT_S, q, r - 104, cue != 0xFF && cue != sc ? K_TEXT : K_DIM);
         cv_blit(0, TAG_Y);
         return;
     }
@@ -403,7 +403,7 @@ static void draw_tag(void)
             num_s((uint32_t)b + 1u, q);
             text_c(r + 9, cap_y(2, 20, &FONT_XS), &FONT_XS, q, f == K_LINE ? K_TEXT : K_BG);
         }
-        x = 8;
+        x = 2;                                       /* (2: a j's tail starts before its place) */
         const int32_t hw = hd[0] ? text_w(&FONT_S, hd) + 8 : 0;   /* (the note whole, the name in what is left: SEQ's
                                                       * third page's dot cut C4 to C) */
         if (nm[0])
@@ -416,11 +416,11 @@ static void draw_tag(void)
     {   /* "reverb" between the send's name and its effect is the one segment the page itself already says: it goes
          * before the send's own name does */
         char q[64];
-        if (s_len(v) < sizeof q && tag_reverb_dropped(v, q) && segs_w(&FONT_XS, q) <= r - 16)
+        if (s_len(v) < sizeof q && tag_reverb_dropped(v, q) && segs_w(&FONT_XS, q) <= r)
             for (int i = 0; (v[i] = q[i]) != 0; i++)
                 ;
     }
-    while ((w = segs_w(&FONT_XS, v)) > r - 16 && *v) {
+    while ((w = segs_w(&FONT_XS, v)) > r && *v) {
         char *c = v;
         while (*c && *c != '>')
             c++;
@@ -432,8 +432,8 @@ static void draw_tag(void)
     }
     x = r - w;
     segs(x, ny, &FONT_XS, v, K_TEXT);
-    if (x - 16 >= 24)
-        ui_r(8, big ? 12 : 6, x - 16, HRC(1, 0, CK_LINE));
+    if (x >= 32)
+        ui_r(0, big ? 12 : 6, x - 8, HRC(1, 0, CK_LINE));
     cv_blit(0, TAG_Y);
 }
 

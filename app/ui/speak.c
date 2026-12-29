@@ -11,28 +11,25 @@ static struct {
 } sp PLAT_POOL;
 static char sp_buf[ANN_MAX + 1] PLAT_POOL;
 static uint32_t sp_n;
-static void sp_cat(const char *s)
+static void sp_cat(text_in st)
 {
+    char u[TXT_MAX];
+    const char *s = txt(st, u);
     while (s && *s && sp_n < ANN_MAX)
         sp_buf[sp_n++] = *s++;
     sp_buf[sp_n] = 0;
-}
-static __attribute__((noinline)) void sp_cat_b(uint16_t off)
-{
-    if (sp_n <= ANN_MAX)
-        sp_n = (uint32_t)(bpe_cat_n(sp_buf + sp_n, off, ANN_MAX + 1u - sp_n) - sp_buf);
 }
 static void sp_int(int v)
 {
     char b[12];
     if (v < 0) {
-        sp_cat_b(S_MINUS);
+        sp_cat(S_MINUS);
         v = -v;
     }
     num_s((uint32_t)v, b);
     sp_cat(b);
 }
-static void sp_end(const char *s)
+static void sp_end(text_in s)
 {
     while (sp_n && sp_buf[sp_n - 1] == ' ')
         sp_n--;
@@ -40,21 +37,25 @@ static void sp_end(const char *s)
     if (sp_n && sp_buf[sp_n - 1] != '.' && sp_buf[sp_n - 1] != '?' && sp_buf[sp_n - 1] != ':' && sp_buf[sp_n - 1] != ',')
         sp_cat(s);   /* (after a comma: a space, no stop: a help card's first line ending mid-sentence; LOOM 44dbf976) */
     else if (sp_n)
-        sp_cat_b(S_LIT);
+        sp_cat(S_LIT);
 }
-static void sp_text(const char *s)
+static void sp_text(text_in st)
 {
+    char u[TXT_MAX];
+    const char *s = txt(st, u);
     for (; s && *s && sp_n < ANN_MAX; s++)
         if (*s == '>' || *s == '|')
-            sp_cat_b(S_LIT_2);
+            sp_cat(S_LIT_2);
         else if (*s != ' ' || (sp_n && sp_buf[sp_n - 1] != ' '))
             sp_buf[sp_n++] = *s;
     while (sp_n && sp_buf[sp_n - 1] == ' ')
         sp_n--;
     sp_buf[sp_n] = 0;
 }
-static void sp_note(const char *s)
+static void sp_note(text_in st)
 {
+    char u[TXT_MAX];
+    const char *s = txt(st, u);
     int k = 1, ok = s[0] >= 'A' && s[0] <= 'G';
     if (ok && (s[1] == '#' || s[1] == 'b'))
         k = 2;
@@ -71,12 +72,15 @@ static void sp_note(const char *s)
     sp_cat(s[k] == '-' ? " minus " : " ");
     sp_cat(s + k + (s[k] == '-'));
 }
-static void sp_msg(const char *a, const char *b, uint32_t flags)
+static void sp_msg(text_in at, text_in bt, uint32_t flags)
 {
-    char t[100];
+    char t[100], ua[TXT_MAX], ub[TXT_MAX];
+    const char *a, *b;
     uint32_t i, k = 0;
     if (!ann_on())
         return;
+    a = txt(at, ua);
+    b = txt(bt, ub);
     for (i = 0; i < 48u && a && a[i]; i++)
         t[k++] = a[i];
     if (b && b[0] && k)
@@ -95,17 +99,17 @@ static void sp_value(const knob_t *k)
 {
     const char *v = k->val;
     if (s_eq(v, "-")) {
-        sp_cat_b(S_NONE);
+        sp_cat(S_NONE);
         return;
     }
     if (v[0] == '*') {                            /* (the lock editor's: a lock on a knob its mode makes inert) */
-        sp_cat_b(S_LOCKED);
+        sp_cat(S_LOCKED);
         sp_text(v + 1);
         return;
     }
-    if (k->name && s_eq(k->name, "pan")) {
+    if (k->name && s_eq(k->name, T(pan))) {
         if (v[0] == 'C' && !v[1])
-            sp_cat_b(S_CENTER);
+            sp_cat(S_CENTER);
         else if (v[0] == 'L' || v[0] == 'R') {
             sp_cat(v[0] == 'L' ? "left " : "right ");
             sp_cat(v + 1);
@@ -118,11 +122,13 @@ static void sp_value(const knob_t *k)
 static void sp_knob(const knob_t *k)
 {
     sp_text(k->name);
-    sp_cat_b(S_LIT);
+    sp_cat(S_LIT);
     sp_value(k);
 }
-static void sp_parts(const char *s)
+static void sp_parts(text_in st)
 {
+    char u[TXT_MAX];
+    const char *s = txt(st, u);
     while (*s) {
         uint32_t n = 0, c = ctl_len(s), colon = 0;
         while (s[n] && s[n] != '|')
@@ -132,19 +138,19 @@ static void sp_parts(const char *s)
         if (c) {
             for (uint32_t a = 0, j = 0; j <= c; j++)
                 if (j == c || (s[j] == '+' && !(j == 3 && s[0] == 'O'))) {
-                    char w[8];
-                    uint32_t m = j - a < 7u ? j - a : 7u;
+                    char w[12];
+                    uint32_t m = j - a < sizeof w - 1u ? j - a : (uint32_t)sizeof w - 1u;
                     for (uint32_t q = 0; q < m; q++)
                         w[q] = s[a + q];
                     w[m] = 0;
                     if (a)
-                        sp_cat_b(S_AND);
+                        sp_cat(S_AND);
                     sp_cat(s_eq(w, "KEYS") ? "keys" : s_eq(w, "WHITE") ? "white keys" : s_eq(w, "BLACK") ? "black keys"
-                           : s_eq(w, "PRESET") ? "PRESETS" : s_eq(w, "KNOBS") ? "knobs" : w);
+                           : s_eq(w, "KNOBS") ? "knobs" : w);
                     a = j + 1;
                 }
             if (!colon)
-                sp_cat_b(S_LIT_3);
+                sp_cat(S_LIT_3);
         }
         for (uint32_t j = c; j < n && sp_n < ANN_MAX; j++)
             sp_buf[sp_n++] = s[j];
@@ -163,24 +169,24 @@ static void sp_page(void)
     pages_now(&n, &d);
     sp_cat(page_title());
     if (n > 1) {
-        sp_cat_b(S_PAGE);
+        sp_cat(S_PAGE);
         sp_int(d + 1);
-        sp_cat_b(S_OF);
+        sp_cat(S_OF);
         sp_int(n);
     } else
-        sp_cat_b(S_PAGE_2);
+        sp_cat(S_PAGE_2);
     if (ui.page == P_BAND) {                         /* T3 rubber, octave +1, kept: its tag names no track */
         const int trk = band_trk();
         sp_end(". ");
         sp_cat(TRACK_NAME[trk]);
-        sp_cat_b(S_LIT);
+        sp_cat(S_LIT);
         sp_text(track_sound(trk, t));
         if (*band_oct(trk)) {
-            sp_cat_b(S_OCTAVE_3);
+            sp_cat(S_OCTAVE_3);
             sp_cat(band_oct(trk));
         }
         if (band_keep >> trk & 1u)
-            sp_cat_b(S_KEPT_3);
+            sp_cat(S_KEPT_3);
     }
     page_tag(t);
     if (*t) {
@@ -190,7 +196,7 @@ static void sp_page(void)
     page_knobs(k);
     for (int i = 0; i < 4; i++)
         if (k[i].name) {
-            sp_cat_b(any++ ? S_LIT_2 : S_LIT_4);
+            sp_cat(any++ ? S_LIT_2 : S_LIT_4);
             sp_knob(&k[i]);
         }
     if (sel_trk() == AUX_BRAIN && (ui.page == P_ENGINE || ui.page == P_PLAY || ui.page == P_SUB)) {   /* (as
@@ -209,107 +215,107 @@ static void sp_page(void)
             sp_cat(" in ");
         }
         sp_cat(NOTE_NAME[seq.brain_key % 12]);
-        sp_cat_b(S_LIT);
-        sp_cat(BS_NAME[seq.brain_scale % NBS]);
+        sp_cat(S_LIT);
+        sp_cat(nm_at(BS_NAME, seq.brain_scale % NBS));
         for (int i = 0; i < nn; i++) {
-            sp_cat_b(i ? S_LIT : S_LIT_2);
+            sp_cat(i ? S_LIT : S_LIT_2);
             sp_cat(NOTE_NAME[nt[i] % 12]);
         }
     }
 }
 static void sp_state(void)
 {
-    sp_cat_b(playing() ? S_PLAYING : S_STOPPED);
+    sp_cat(playing() ? S_PLAYING : S_STOPPED);
     if (rec_live())
-        sp_cat_b(S_RECORDING_2);
+        sp_cat(S_RECORDING_2);
     if (ui.rec_armed)
-        sp_cat_b(S_STEP_RECORD_2);
-    sp_cat_b(S_TEMPO);
+        sp_cat(S_STEP_RECORD_2);
+    sp_cat(S_TEMPO);
     sp_int((int)(proj.tempo_x10 / 10u));
-    sp_cat_b(S_SCENE);
+    sp_cat(S_SCENE);
     sp_int(cur_scene() + 1);
 }
 static void sp_main(void)
 {
     int trk = sel_trk();
     if (ui.page == P_EUC && pat_none(trk)) {     /* (ours, seam 20: "-" as Steps says; PRESET picks the pattern here) */
-        sp_cat_b(S_NO_PATTERN_3);
+        sp_cat(S_NO_PATTERN_3);
         sp_cat(TRACK_NAME[trk]);
-        sp_cat_b(S_IS_STOPPED_IN_THIS_SCENE_TURN_PRESET_TO_CHOOSE);
+        sp_cat(S_IS_STOPPED_IN_THIS_SCENE_TURN_PRESET_TO_CHOOSE);
     } else if (ui.page == P_EUC && is_seqt(trk) && !is_aux(trk)) {   /* (as its page shows: how many over how many) */
         const int n = eu_len(trk), k = eu_get(trk, EU_PULSES) < n ? eu_get(trk, EU_PULSES) : n;
         if (is_drum(trk)) {
-            sp_cat(DL_SOUND_NAME[ui.in.dsound % DL_NSOUND]);
-            sp_cat_b(S_LIT_4);
+            sp_cat(TXT(DL_SOUND_NAME[ui.in.dsound % DL_NSOUND]));
+            sp_cat(S_LIT_4);
         }
         if (k) {
             sp_int(k);
-            sp_cat_b(S_OF);
+            sp_cat(S_OF);
             sp_int(n);
-            sp_cat_b(S_SPREAD_ACROSS_YOUR_PATTERN);
+            sp_cat(S_SPREAD_ACROSS_YOUR_PATTERN);
         } else
-            sp_cat_b(S_OFF_TURN_PULSES_TO_ADD_HITS);
+            sp_cat(S_OFF_TURN_PULSES_TO_ADD_HITS);
     } else if (ui.page == P_EUC) {                 /* (as its page says: not a track with a Euclid) */
-        sp_cat_b(S_EUCLID_WORKS_ON_T1_TO_T8);
+        sp_cat(S_EUCLID_WORKS_ON_T1_TO_T8);
     } else if (steps_page(ui.page) && pat_none(trk)) {  /* (as its page says: "No pattern", why, what to do) */
-        sp_cat_b(S_NO_PATTERN_3);
+        sp_cat(S_NO_PATTERN_3);
         sp_cat(TRACK_NAME[trk]);
-        sp_cat_b(S_IS_STOPPED_IN_THIS_SCENE_TURN_KNOB_1_TO_CHOOSE);
+        sp_cat(S_IS_STOPPED_IN_THIS_SCENE_TURN_KNOB_1_TO_CHOOSE);
     } else if (steps_page(ui.page) && is_seqt(trk)) {
         const tpat_t *tp = tpat(trk);
         int n = 0;
-        sp_cat_b(S_STEPS_ON);
+        sp_cat(S_STEPS_ON);
         for (int s = 0; s < tp_len(tp); s++)
             if (step_on(pst(tp, s), trk) && n < 16) {
                 if (n++)
-                    sp_cat_b(S_LIT_2);
+                    sp_cat(S_LIT_2);
                 sp_int(s + 1);
             }
         if (!n)
-            sp_cat_b(S_NONE);
+            sp_cat(S_NONE);
     } else if (ui.page >= P_PLAYERS && ui.page <= P_PLAYERS3 && trk < NTRK && !is_drum(trk)) {   /* (on request: the
                                                   * notes the track holds now, not every arp note) */
         int n = 0;
         if (is_midi(trk))
-            sp_cat_b(S_SENT_2);
+            sp_cat(S_SENT_2);
         for (int i = 0; i < 128; i++)
             if (pl_on(i)) {
                 char b[8];
                 if (n++)
-                    sp_cat_b(S_LIT_2);
+                    sp_cat(S_LIT_2);
                 note_name(i, b);
                 sp_cat(b);
             }
         if (!n)
-            sp_cat_b(S_NONE);
+            sp_cat(S_NONE);
     } else if (ui.page == P_MOD) {               /* the lane picked: which, glide or step, its values' steps */
         const int l = mod_lane_now();
         char t[MOD_NAME];
         int n = 0;
         if (l < 0) {
-            sp_cat_b(mod_none() ? S_NO_MOD_PATTERN_IN_THIS_SCENE_KNOB_1_PICKS_ONE : S_NO_LANES);
+            sp_cat(mod_none() ? S_NO_MOD_PATTERN_IN_THIS_SCENE_KNOB_1_PICKS_ONE : S_NO_LANES);
             return;
         }
         mod_tgt_name(lane_mod_tgt(&pats.lane[l]), pats.lane[l].param, t);
         sp_text(t);
-        sp_cat_b(S_LIT_2);
-        sp_cat(LANE_SHAPE_NAME[lane_shape(&pats.lane[l])]);
-        sp_cat_b(S_VALUES_ON);
+        sp_cat(S_LIT_2);
+        sp_cat(nm_at(LANE_SHAPE_NAME, lane_shape(&pats.lane[l])));
+        sp_cat(S_VALUES_ON);
         for (int s = 0; s < md_len(&pats.mod[mod_pat_now()]); s++)
             if (n < 16 && mval(l, s) != LOCK_NONE) {
                 if (n++)
-                    sp_cat_b(S_LIT_2);
+                    sp_cat(S_LIT_2);
                 sp_int(s + 1);
             }
         if (!n)
-            sp_cat_b(S_NONE);
+            sp_cat(S_NONE);
     } else if (ui.page == P_MIX) {               /* the mixer's: muted, wet only, the solo */
-        static const uint16_t H[3] = {S_SOLO_3, S_MUTED_AT_THE_MIXER, S_WET_ONLY_2};
+        static const name_t H[3] = {N_S_SOLO_3, N_S_MUTED_AT_THE_MIXER, N_S_WET_ONLY_2};
         for (int st = 0; st < 3; st++) {
             int n = 0;
             for (int t = 0; t < NTRK; t++)
                 if (st ? proj.mixm[t] == st : ui.solo >> t & 1u) {
-                    sp_cat_b(n++ ? S_LIT_2 : H[st]);
+                    sp_cat(n++ ? S_LIT_2 : TXT(H[st]));
                     sp_cat(TRACK_NAME[t]);
                 }
             if (n)
@@ -318,50 +324,50 @@ static void sp_main(void)
         for (int t = 0; t < NTRK; t++)           /* a kit's keys muted there */
             if (is_drum(t) && mix_keys(t)) {
                 sp_cat(TRACK_NAME[t]);
-                sp_cat_b(S_KEYS_MUTED);
+                sp_cat(S_KEYS_MUTED);
                 for (int i = 0, n = 0; i < NDRUM; i++)
                     if (mix_keys(t) >> i & 1) {
                         if (n++)
-                            sp_cat_b(S_LIT_2);
-                        sp_cat(DL_SOUND_NAME[i]);
+                            sp_cat(S_LIT_2);
+                        sp_cat(TXT(DL_SOUND_NAME[i]));
                     }
                 sp_cat(". ");
             }
     } else if (ui.page == P_ARRANGE) {
         int n = 0;
-        sp_cat_b(S_MUTED_2);
+        sp_cat(S_MUTED_2);
         for (int t = 0; t <= MOD_BIT; t++)
             if (seq.mute >> t & 1u) {
                 if (n++)
-                    sp_cat_b(S_LIT_2);
+                    sp_cat(S_LIT_2);
                 sp_cat(t == MOD_BIT ? "MOD" : TRACK_NAME[t]);
             }
         if (!n)
-            sp_cat_b(S_NONE);
+            sp_cat(S_NONE);
     } else if (ui.page == P_ENGINE && !is_aux(trk)) {
-        sp_cat_b(S_ENGINE_2);
-        sp_cat(EG_NAME[proj.trk[trk].par[TP_ENGINE] % NENGINE]);
+        sp_cat(S_ENGINE_2);
+        sp_cat(nm_at(EG_NAME, proj.trk[trk].par[TP_ENGINE] % NENGINE));
     } else if (ui.page == P_STATUS) {
-        sp_cat_b(S_AUDIO_LOAD);
+        sp_cat(S_AUDIO_LOAD);
         sp_int((int)plat_cpu_pct());
-        sp_cat_b(S_PERCENT_VOICES);
+        sp_cat(S_PERCENT_VOICES);
         sp_int(eng_voices_shown());
         if (eng_voices_max < NVOICE) {           /* the rest of the page: the guard's limits, the peak since last said */
-            sp_cat_b(S_OF);
+            sp_cat(S_OF);
             sp_int(eng_voices_max);
         }
-        sp_cat_b(S_PEAK);
+        sp_cat(S_PEAK);
         sp_int((int)status_peak);
         status_peak = 0;
-        sp_cat_b(S_PERCENT_GUARD_TRIPS);
+        sp_cat(S_PERCENT_GUARD_TRIPS);
         sp_int((int)eng_guard_count);
-        sp_cat_b(S_DROPOUTS);
+        sp_cat(S_DROPOUTS);
         sp_int((int)plat_xruns());
-        sp_cat_b(S_UNDO_2);                       /* (local fork) the levels held, of UNDO_N */
+        sp_cat(S_UNDO_2);                       /* (local fork) the levels held, of UNDO_N */
         sp_int(uh_nst - uh_undone);
-        sp_cat_b(S_REDO_2);
+        sp_cat(S_REDO_2);
         sp_int(uh_undone);
-        sp_cat_b(S_OF);
+        sp_cat(S_OF);
         sp_int(UNDO_N);
     }
 }
@@ -369,13 +375,14 @@ static int sp_list(void) { return lst.open && lst.n && !ui.card; }
 static void sp_row(void)
 {
     int i = lst.sel, n = 0, at = 0;
-    const char *v = lst.row[i].val, *sec = 0;
+    const char *v = lst.row[i].val;
+    text_t sec = 0;
     for (int r = 0; r < lst.n; r++)              /* N of M: the rows, not the sections' names */
         if (lst.row[r].kind != LK_HEAD) {
             n++;
             at += r <= i;
         } else if (r < i)
-            sec = lst.row[r].u.name;
+            sec = lst.row[r].name;
     if (sec && sec != list_sec) {                /* a section entered: its name first */
         sp_text(sec);
         sp_end(". ");
@@ -384,26 +391,27 @@ static void sp_row(void)
     if (lst.row[i].kind == LK_KNOB) {
         knob_t kb;
         memset(&kb, 0, sizeof kb);
-        kb.name = lst.row[i].u.name;
+        kb.name = lst.row[i].name;
         s_cat(kb.val, v);
         sp_knob(&kb);
     } else {
-        char nb[BPE_STR_MAX + 1];
-        sp_text(row_name(i, nb));
+        sp_text(lst.row[i].name);
         if (*v) {
-            sp_cat_b(S_LIT);
+            sp_cat(S_LIT);
             sp_text(v);
         }
         if (lst.row[i].off)
-            sp_cat_b(S_NOT_AVAILABLE);
+            sp_cat(S_NOT_AVAILABLE);
+        else if (row_opens(i))
+            sp_cat(S_MENU);
         else if (lst.row[i].kind == LK_ACTION)
-            sp_cat_b(S_ACTION);
-        else if (lst.row[i].kind == LK_MENU)
-            sp_cat_b(S_MENU);
+            sp_cat(S_ACTION);
     }
-    sp_cat_b(S_LIT_2);
+    if (lst.row[i].two && !lst.row[i].off)
+        sp_cat(S_SWITCH);
+    sp_cat(S_LIT_2);
     sp_int(at);
-    sp_cat_b(S_OF);
+    sp_cat(S_OF);
     sp_int(n);
 }
 static void sp_front(int all)
@@ -413,14 +421,13 @@ static void sp_front(int all)
     if (ui.ask) {
         sp_text(ui.ask_q);
         sp_end(". ");
-        char p[BPE_STR_MAX + 1];
-        sp_parts(bpe_str(S_SEL_YES_HOME_NO, p));
+        sp_parts(S_SEL_YES_HOME_NO);
     } else if (ui.card) {
         int c = card_find(ui.card - 1);
         char cb[CARD_BUF_MAX];
         const char *ct = 0, *c1 = 0, *c2 = 0;
-        sp_cat(BTN_LABEL[(ui.card - 1) % NB]);
-        sp_cat_b(S_BUTTON);
+        sp_cat(nm_at(BTN_LABEL, (ui.card - 1) % NB));
+        sp_cat(S_BUTTON);
         if (c >= 0) {
             card_unpack(c, cb, &ct, &c1, &c2);
             sp_end(". ");
@@ -434,10 +441,9 @@ static void sp_front(int all)
         }
     } else if (sp_list()) {
         sp_text(list_title());
-        sp_cat_b(S_LIST_2);
+        sp_cat(S_LIST_2);
         if (lst.bt && lst.row[0].kind == LK_NOTE) {   /* (what to do first) */
-            char nb[BPE_STR_MAX + 1];
-            sp_text(row_name(0, nb));
+                sp_text(lst.row[0].name);
             sp_end(". ");
             if (lst.sel == 0)
                 return;
@@ -500,13 +506,11 @@ static uint32_t sp_row_sig(void)
 {
     if (!sp_list())
         return 0;
-    { char nb[BPE_STR_MAX + 1];
-      return hash_s(hash_s(hash_u(2166136261u, lst.sel), row_name(lst.sel, nb)), lst.row[lst.sel].val); }
+    return hash_s(hash_s(hash_u(2166136261u, lst.sel), lst.row[lst.sel].name), lst.row[lst.sel].val);
 }
 static uint32_t sp_note_sig(void)                /* a Bluetooth list's first line (it changes as the scan goes) */
 {
-    { char nb[BPE_STR_MAX + 1];
-      return lst.open && lst.bt && lst.n && lst.row[0].kind == LK_NOTE ? hash_s(2166136261u, row_name(0, nb)) : 0u; }
+    return lst.open && lst.bt && lst.n && lst.row[0].kind == LK_NOTE ? hash_s(2166136261u, lst.row[0].name) : 0u;
 }
 static void sp_snap(void)
 {
@@ -538,7 +542,7 @@ static int sp_knobs_changed(int input)
         if (!k[i].name || !(input || (ui.touched == i && to_come(ui.touch_until))))
             continue;
         if (any++)
-            sp_cat_b(S_LIT_2);
+            sp_cat(S_LIT_2);
         sp_knob(&k[i]);
     }
     return any;
@@ -575,7 +579,7 @@ static void speak(void)
     if (cur_scene() != sp.scene) {
         sp.scene = (uint8_t)cur_scene();
         sp_n = 0;
-        sp_cat_b(S_SCENE_2);
+        sp_cat(S_SCENE_2);
         sp_int(sp.scene + 1);
         ann_say(sp_buf, 0, 0);
     }
@@ -608,7 +612,7 @@ static void speak(void)
         if (tempo != sp.tempo) {
             sp.tempo = (int16_t)tempo;
             sp_n = 0;
-            sp_cat_b(S_TEMPO_2);
+            sp_cat(S_TEMPO_2);
             sp_int(tempo);
             ann_later(sp_buf, ANN_NOW, 120u, now);
         } else if (knobs)
@@ -625,8 +629,7 @@ static void speak(void)
             sp_n = 0;
             sp_buf[0] = 0;
             if (nh != sp.nh && nh) {
-                char nb[BPE_STR_MAX + 1];
-                sp_text(row_name(0, nb));
+                sp_text(lst.row[0].name);
                 sp_end(". ");
             }
             if (h != sp.lh && lst.row[lst.sel].kind != LK_NOTE)
@@ -733,7 +736,7 @@ static void speak_dump(void)
     for (uint32_t i = 0; i < sizeof MSG / sizeof MSG[0]; i++) {
         char *e = s_cat(t, MSG[i][0]);
         if (MSG[i][1])
-            s_cat(bpe_cat(e, S_LIT), MSG[i][1]);
+            s_cat(s_cat(e, S_LIT), MSG[i][1]);
         sp_n = 0;
         sp_text(t);
         sp_print("MSG", sp_buf);
@@ -746,34 +749,33 @@ static void speak_dump(void)
         sp_print("ASK", sp_buf);
     }
     for (int c = 1; c < NSC; c++) {                  /* the components and every value */
-        char cb[16];
-        bpe_str(COMP_NAME_OFF[c], cb);
+        const text_t cb = TXT(COMP_NAME_OFF[c]);
         sp_n = 0;
         sp_text(cb);
-        sp_cat_b(S_ON_THE_STEP);
+        sp_cat(S_ON_THE_STEP);
         sp_print("MSG", sp_buf);
         for (int v = 0; v < 10; v++) {
             char vt[16];
             sp_n = 0;
-            const char *val = comp_val_text(c, sc_is_skip(c) ? (int)SK_VAL((uint32_t)v, 0) : v, vt);
+            const text_t val = comp_val_text(c, sc_is_skip(c) ? (int)SK_VAL((uint32_t)v, 0) : v, vt);
             sp_text(cb);
-            sp_cat_b(S_LIT);
-            sp_text(s_eq(val, cb) ? "any" : val);
+            sp_cat(S_LIT);
+            sp_text(s_eq(val, cb) ? PLAIN("any") : val);
             sp_print("MSG", sp_buf);
         }
     }
     for (int c = SC_SKIP_LOCK; c <= SC_SKIP; c++)
         for (int m = 1; m < 3; m++) {
-            char vt[16], cb[16];
+            char vt[16];
             sp_n = 0;
-            sp_text(bpe_str(COMP_NAME_OFF[c], cb));
-            sp_cat_b(S_LIT);
+            sp_text(TXT(COMP_NAME_OFF[c]));
+            sp_cat(S_LIT);
             sp_text(comp_val_text(c, (int)SK_VAL(3u, (uint32_t)m), vt));
             sp_print("MSG", sp_buf);
         }
     for (int i = 0; i < NPUNCH; i++) {
         sp_n = 0;
-        sp_text(PUNCH_NAME[i]);
+        sp_text(nm_at(PUNCH_NAME, i));
         sp_print("MSG", sp_buf);
     }
     sp_front(1);

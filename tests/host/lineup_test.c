@@ -93,7 +93,7 @@ int main(void)
     ck(!strcmp(EG_KNOB[EG_PULSE][0], "width") && !strcmp(EG_KNOB[EG_PULSE][1], "detune") &&
            !strcmp(EG_KNOB[EG_PULSE][2], "voices") && !strcmp(EG_KNOB[EG_PULSE][3], "spread"),
        "EG_KNOB[EG_PULSE] is width detune voices spread");
-    ck(!strcmp(tp_info(TP_X1, EG_PULSE)->name, "osc 2") && !strcmp(tp_info(TP_X2, EG_PULSE)->name, "osc 3") &&
+    ck(!strcmp(tp_info(TP_X1, EG_PULSE)->name, NM(osc_2)) && !strcmp(tp_info(TP_X2, EG_PULSE)->name, NM(osc_3)) &&
            !strcmp(tp_info(TP_X3, EG_PULSE)->name, "ring") && !strcmp(tp_info(TP_X4, EG_PULSE)->name, "saw"),
        "the pulse's X page: osc 2, osc 3, ring, saw");
     ck(tp_info(TP_X1, EG_PULSE)->hi == 49 && tp_info(TP_X2, EG_PULSE)->hi == 50 && tp_info(TP_X3, EG_PULSE)->hi == 127 &&
@@ -114,12 +114,12 @@ int main(void)
         const tp_info_t *e2 = tp_info(TP_E2, EG_PM);
         ck(!strcmp(EG_NAME[EG_PM], "pm"), "EG_NAME[EG_PM] is pm");
         ck(!strcmp(EG_KNOB[EG_PM][0], "bright") && !strcmp(EG_KNOB[EG_PM][1], "ratio") &&
-               !strcmp(EG_KNOB[EG_PM][2], "edge") && !strcmp(EG_KNOB[EG_PM][3], "fm decay"),
+               !strcmp(EG_KNOB[EG_PM][2], "edge") && !strcmp(EG_KNOB[EG_PM][3], NM(fm_decay)),
            "EG_KNOB[EG_PM] is bright ratio edge fall");
         ck(e2->kind == PK_NAMES && e2->lo == 0 && e2->hi == 7 && e2->names && !strcmp(e2->names[0], "0.5") &&
                !strcmp(e2->names[4], "3.5") && !strcmp(e2->names[7], "7"),
            "tp_info(TP_E2, EG_PM) is a list of eight ratios, 0.5 .. 7");
-        ck(!strcmp(tp_info(TP_X1, EG_PM)->name, "fm hold"), "tp_info(TP_X1, EG_PM) is fm hold");
+        ck(!strcmp(tp_info(TP_X1, EG_PM)->name, NM(fm_hold)), "tp_info(TP_X1, EG_PM) is fm hold");
         ck(!strcmp(tp_info(TP_X2, EG_PM)->name, "keyscale"), "tp_info(TP_X2, EG_PM) is keyscale");
         ck(eg_valid(EG_PM) && eg_synth(EG_PM) && eg_meng(EG_PM), "PM is valid, a voice engine, a new engine");
     }
@@ -394,7 +394,7 @@ int main(void)
         sound_default(par, EG_PULSE);            /* (another engine's E1 byte is no set at all) */
         par[TP_E1] = (uint8_t)violin;
         i = tp_info_par(TP_X1, par);
-        ck(!strcmp(i->name, "osc 2"), "tp_info_par(TP_X1) on pulse with E1 5 is osc 2");
+        ck(!strcmp(i->name, NM(osc_2)), "tp_info_par(TP_X1) on pulse with E1 5 is osc 2");
     }
 
     printf("%s\n", fails ? "lineup: FAILED" : "lineup: one engine set");

@@ -9,7 +9,7 @@ tapkey b1
 wait 40
 key w0 down
 wait 40
-turn K3 135
+turn K3 57
 wait 20
 expect kcond1.1.1.2 135
 shot fill_knob.png
@@ -37,3 +37,44 @@ expect kcond1.1.5.1 135
 expect kcond1.1.9.1 141
 expect kcond1.1.1.2 143
 shot fill_cells.png
+# KNOB 3's steps: always, 1, 5 to 95 by 5, 99, then the cycles; a chance between two of them (an older project's) goes
+# to the next one either way, and a fast turn takes them one by one
+wait 1000
+chance 1 1 1 37 2
+key w0 down
+wait 40
+turn K3 1
+wait 1000
+expect kcond1.1.1.2 40
+chance 1 1 1 37 2
+turn K3 -1
+wait 1000
+expect kcond1.1.1.2 35
+spin K3 3
+wait 1000
+expect kcond1.1.1.2 50
+spin K3 -11
+wait 1000
+expect kcond1.1.1.2 0
+turn K3 1
+wait 1000
+expect kcond1.1.1.2 1
+turn K3 1
+wait 1000
+expect kcond1.1.1.2 5
+spin K3 18
+wait 1000
+expect kcond1.1.1.2 95
+turn K3 1
+wait 1000
+expect kcond1.1.1.2 99
+turn K3 1
+wait 1000
+expect kcond1.1.1.2 100
+turn K3 -1
+wait 1000
+expect kcond1.1.1.2 99
+turn K3 -1
+wait 1000
+expect kcond1.1.1.2 95
+key w0 up

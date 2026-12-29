@@ -1,4 +1,4 @@
-# EDIT on a GLO page with FX I or FX II selected opens that FX track's page 2 (LOW CUT, HIGH CUT, TO FX II, a delay's
+# EDIT on a GLO page with FX 1 or FX 2 selected opens that FX track's page 2 (LOW CUT, HIGH CUT, TO FX 2, a delay's
 # WIDTH): reachable on the panel at last. The other buttons still send an FX track back to the instrument
 wait 300
 projnew
@@ -22,7 +22,7 @@ expect par11.send2 1
 turn SELECT 1
 wait 40
 expect page Engine
-# FX II: no feed, KNOB 3 moves nothing
+# FX 2: no feed, KNOB 3 moves nothing
 tap GLO
 tap GLO
 expect page Mix
@@ -42,8 +42,8 @@ spin ALGO -1
 expect trk 11
 tap ENV
 wait 40
-expect page Amp_env
-# EDIT again on FX I's page 2 (a non-GLO page with an FX track selected): back to the last instrument
+expect page Amp_Env
+# EDIT again on FX 1's page 2 (a non-GLO page with an FX track selected): back to the last instrument
 tap GLO
 tap GLO
 expect page Mix

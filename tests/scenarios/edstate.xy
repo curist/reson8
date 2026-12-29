@@ -33,7 +33,7 @@ expect held 0
 turn ALGO -1
 expect trk 1
 tap ENV
-expect page Amp_env
+expect page Amp_Env
 tapkey b1
 expect note 1 1 6 0
 tapkey w5
@@ -49,7 +49,7 @@ turn K3 5
 wait 800
 expect sel 0
 turn SELECT 1
-expect page Amp_env
+expect page Amp_Env
 expect sel 0
 turn K1 5
 wait 800

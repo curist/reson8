@@ -3,26 +3,21 @@
 
 static void speak(void);
 static void step_rec_start(void);
-static void sp_msg(const char *a, const char *b, uint32_t flags);
+static void sp_msg(text_in a, text_in b, uint32_t flags);
 static uint8_t sp_said;
 static uint32_t sp_in_t;
 
-static void say_as(const char *a, const char *b, uint32_t flags)
+static void say_as(text_in a, text_in b, uint32_t flags)
 {
-    uint32_t i;
     sp_msg(a, b, flags);
-    for (i = 0; i < sizeof ui.msg[0] - 1u && a && a[i]; i++)
-        ui.msg[0][i] = a[i];
-    ui.msg[0][i] = 0;
-    for (i = 0; i < sizeof ui.msg[1] - 1u && b && b[i]; i++)
-        ui.msg[1][i] = b[i];
-    ui.msg[1][i] = 0;
+    s_cat_n(ui.msg[0], a, sizeof ui.msg[0]);
+    s_cat_n(ui.msg[1], b, sizeof ui.msg[1]);
     upcase(ui.msg[0]);
     upcase(ui.msg[1]);
     ui.msg_until = until_in(1300u);
     ui.msg_no = 0;
     {
-        static const uint16_t DONE[] = {S_SAVED, S_CLEARED, S_COPIED, S_PASTED, S_ROTATED, S_DUPLICATED, S_RECORDED, S_LOCKS_CLEARED, S_STEP_CLEARED, S_STEPS_CLEARED, S_NEW_PROJECT, S_LOADED, S_SCRAMBLED, S_RESET, S_INSERTED, S_DELETED, S_PRESET_SAVED, S_ALL_NOTES_OFF, S_REMOVED, S_WOVEN};
+        static const name_t DONE[] = {N_S_SAVED, N_S_CLEARED, N_S_COPIED, N_S_PASTED, N_S_ROTATED, N_S_DUPLICATED, N_S_RECORDED, N_S_LOCKS_CLEARED, N_S_STEP_CLEARED, N_S_STEPS_CLEARED, N_S_NEW_PROJECT, N_S_LOADED, N_S_SCRAMBLED, N_S_RESET, N_S_INSERTED, N_S_DELETED, N_S_PRESET_SAVED, N_S_ALL_NOTES_OFF, N_S_REMOVED, N_S_WOVEN};
         const char *m = ui.msg[0];
         ui.msg_kind = AL_INFO;
         if (m[0] == 'U' && m[1] == 'N' && m[2] == 'D' && m[3] == 'O')
@@ -31,16 +26,16 @@ static void say_as(const char *a, const char *b, uint32_t flags)
             ui.msg_kind = AL_REDO;
         else
             for (uint32_t k = 0; k < sizeof DONE / sizeof DONE[0]; k++)
-                if (bpe_has_prefix(m, DONE[k])) {
+                if (s_starts(m, TXT(DONE[k]))) {
                     ui.msg_kind = AL_DONE;
                     break;
                 }
         ui.undo_tip = 0;
         if (ui.msg_kind != AL_UNDO && ui.msg_kind != AL_REDO) {   /* an edit undo takes back: the footer says how,
                                                       * a while (LOOM 74aac00) */
-            static const uint16_t UNDOABLE[] = {S_CLEARED, S_PASTED, S_ROTATED, S_DUPLICATED, S_DOUBLED, S_REMOVED, S_SCRAMBLED, S_RESET, S_DELETED, S_INSERTED, S_SHIFTED, S_WOVEN};
+            static const name_t UNDOABLE[] = {N_S_CLEARED, N_S_PASTED, N_S_ROTATED, N_S_DUPLICATED, N_S_DOUBLED, N_S_REMOVED, N_S_SCRAMBLED, N_S_RESET, N_S_DELETED, N_S_INSERTED, N_S_SHIFTED, N_S_WOVEN};
             for (uint32_t k = 0; k < sizeof UNDOABLE / sizeof UNDOABLE[0]; k++)
-                if (bpe_has_prefix(m, UNDOABLE[k])) {
+                if (s_starts(m, TXT(UNDOABLE[k]))) {
                     ui.undo_tip = until_in(3500u);
                     break;
                 }
@@ -54,48 +49,30 @@ static void say_as(const char *a, const char *b, uint32_t flags)
     }
 #endif
 }
-static void say(const char *a, const char *b) { say_as(a, b, ANN_NOW); }
+static __attribute__((noinline)) void say(text_in a, text_in b) { say_as(a, b, ANN_NOW); }
 static int mod_learned(int tg, int p);           /* (the MOD track's editors: below, beside the pages' knobs) */
 static void mod_step_tap(int w);
 static void mod_clear_held(void);
-static void say_no(const char *a, const char *b)
+static __attribute__((noinline)) void say_no(text_in a, text_in b)
 {
     say_as(a, b, ANN_NOW | ANN_KEEP);
     ui.msg_no = 1;
     ui.msg_until = until_in(2000u);
 }
-/* 3-arg BPE alert unpacker (fits r0..r2): offs = oa | (ob << 16); BPE_PTR -> use s, BPE_NULL -> NULL. */
-static __attribute__((noinline)) void say_b_as(uint32_t offs, const char *s, int as)
-{
-    char ba[BPE_STR_MAX + 1], bb[BPE_STR_MAX + 1];
-    uint16_t oa = (uint16_t)offs, ob = (uint16_t)(offs >> 16);
-    const char *a = oa == BPE_PTR ? s : bpe_str(oa, ba);
-    const char *b = ob == BPE_PTR ? s : ob == BPE_NULL ? 0 : bpe_str(ob, bb);
-    if (as)
-        say_no(a, b);
-    else
-        say(a, b);
-}
-static __attribute__((noinline)) void say_bb(uint16_t a, uint16_t b) { say_b_as((uint32_t)a | ((uint32_t)b << 16), 0, 0); }
-static __attribute__((noinline)) void say_no_bb(uint16_t a, uint16_t b) { say_b_as((uint32_t)a | ((uint32_t)b << 16), 0, 1); }
-static __attribute__((noinline)) void say_bs(uint16_t a, const char *b) { say_b_as((uint32_t)a | ((uint32_t)BPE_PTR << 16), b, 0); }
-static __attribute__((noinline)) void say_no_bs(uint16_t a, const char *b) { say_b_as((uint32_t)a | ((uint32_t)BPE_PTR << 16), b, 1); }
-static __attribute__((noinline)) void say_sb(const char *a, uint16_t b) { say_b_as((uint32_t)BPE_PTR | ((uint32_t)b << 16), a, 0); }
-static __attribute__((noinline)) void say_no_sb(const char *a, uint16_t b) { say_b_as((uint32_t)BPE_PTR | ((uint32_t)b << 16), a, 1); }
 static void say_not_saved(void)                 /* "flash error 7": the number says why (project.c store_err);
                                                  * a failure with no code recorded says "flash error" as it did */
 {
     char t[24];
     int n = project_store_err();
     if (n <= 0) {
-        say_no_bb(S_NOT_SAVED, S_FLASH_ERROR);
+        say_no(S_NOT_SAVED, S_FLASH_ERROR);
         return;
     }
-    num_s((uint32_t)n, bpe_cat(t, S_FLASH_ERROR_2));
-    say_no_bs(S_NOT_SAVED, t);
+    num_s((uint32_t)n, s_cat(t, S_FLASH_ERROR_2));
+    say_no(S_NOT_SAVED, t);
 }
-void ui_say(const char *a, const char *b) { say(a, b); }
-const char *ui_page_name(void) { return page_name_of(ui.page, sel_trk()); }   /* the underlying page, even while a step has the title */
+void ui_say(text_in a, text_in b) { say(a, b); }
+text_t ui_page_name(void) { return page_name_of(ui.page, sel_trk()); }   /* the underlying page, even while a step has the title */
 
 #define SONG_REP_DEF 4                           /* a song's first slot: four bars */
 /* (local fork) the undo guard, in the simulator only: a saved change marked in an input frame that opened, merged

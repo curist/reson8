@@ -19,11 +19,13 @@ static int lev_now(int t)                             /* a track's level now (a 
     int lv = engine_live(t, TP_LEVEL);
     return lv >= 0 ? lv : proj.trk[t].par[TP_LEVEL];
 }
+static float mix_db[NALLTRK];                        /* the meters now, dB */
 static void draw_mix(void)
 {
-    static float m_db[NALLTRK], m_hold[NALLTRK];
+    static float m_hold[NALLTRK];
+    float *const m_db = mix_db;
     static uint32_t m_hold_ms[NALLTRK], m_last;
-    static const char *const SHORT_NM[NALLTRK] = {"1", "2", "3", "4", "5", "6", "7", "8", "CO", "TH", "F1", "F2", "WV"};
+    static const char SHORT_NM[NALLTRK][3] = {"1", "2", "3", "4", "5", "6", "7", "8", "CO", "TH", "F1", "F2", "WV"};
     static const int8_t COL[NALLTRK] = {0, 1, 2, 3, 4, 5, 6, 7, -1, -1, 8, 9, -1};   /* the strips' places (the conductor and the
                                                                               * throws make no sound: none) */
     uint32_t now = plat_ms(), dt = now - m_last;
@@ -35,8 +37,9 @@ static void draw_mix(void)
     m_last = now;
     for (int t = 0; t < NALLTRK; t++) {          /* the engine's loudest since the last look, then the fall */
         float db = lin_db((float)ui_peak[t] * (1.0f / 16383.5f));   /* (meters_take's) */
-        if (t < NTRK && ui_ghost[t] && lev_now(t))   /* a muted track's steps: a meter in grey all the same (at its
-                                                      * fader, less for a softer step), an empty track's none */
+        if (t < NTRK && (seq.mute >> t & 1u) && ui_ghost[t] && lev_now(t))   /* a muted track's steps: a meter in grey
+                                                      * all the same (at its fader, less for a softer step), an empty
+                                                      * track's none, nor a kit's sound muted alone (#142) */
             db = fm_maxf(db, lin_db(tp_level_gain(lev_now(t)) * (float)ui_ghost[t] * (1.0f / 127.0f)) - 6.0f);
         if (dt > 250u)                           /* (back on the page: what piled up meanwhile is old) */
             m_db[t] = m_hold[t] = MIX_DB_LO - 1.0f;
@@ -54,13 +57,13 @@ static void draw_mix(void)
         return;
     int32_t y0 = MIX_TOP + MIX_H;                /* the wells' foot */
     static const int8_t MARK[3] = {0, -12, -24};
-    static const char *const MARK_NM[3] = {"0", "-12", "-24"};
+    static const char MARK_NM[3][4] = {"0", "-12", "-24"};
     for (int i = 0; i < 3; i++)                  /* the scale, at the right */
-        ui_t(236, y0 - mix_y((float)MARK[i]) - 4, MARK_NM[i], FSPEC(FT_XS, AL_R, CK_DIM));
+        ui_t(239, y0 - mix_y((float)MARK[i]) - 4, MARK_NM[i], FSPEC(FT_XS, AL_R, CK_DIM));
     for (int t = 0; t < NALLTRK; t++) {
         if (COL[t] < 0)
             continue;
-        int32_t x = 4 + COL[t] * 18 + (COL[t] >= 8 ? 14 : 0);
+        int32_t x = 2 + COL[t] * 19 + (COL[t] >= 8 ? 14 : 0);
         int muted = t < NSEQT && (seq.mute >> t & 1u), sound = t < NTRK || is_fx(t);
         uint16_t ink = muted ? K_FAINT : trk_ink(t);      /* (muted: its steps, grey; lint_contrast: the meter's) */
         /* the mixer's (audio) state in the number's place, centred on the column: a crossed speaker muted (grey out
@@ -79,7 +82,7 @@ static void draw_mix(void)
                 cv_rect(gx + 9 - i, gy + 1 + i, 1, 1, c);
             }
         } else if (t < NTRK && proj.mixm[t] == MIX_WET)
-            text_c_b(x + 7, 94, &FONT_XS, S_W, trk_ink(t));
+            text_c(x + 7, 94, &FONT_XS, S_W, trk_ink(t));
         else
             text_c(x + 7, 94, &FONT_XS, SHORT_NM[t], t == sel ? K_TEXT : K_DIM);
         if (muted)                               /* the scene's (note) mute: a dim row and a bar */
@@ -102,7 +105,7 @@ static void draw_mix(void)
         cv_rect(x + 1, y0 - fy - amute, 12, 1 + amute, K_BG);
     }
     if (ui.solo)
-        text_r_b(236, 104, &FONT_XS, ui.solo_lat ? S_SOLO : S_SOLO_2, ui.solo_lat ? K_SEL : K_TEXT);
+        text_r(239, 104, &FONT_XS, ui.solo_lat ? S_SOLO : S_SOLO_2, ui.solo_lat ? K_SEL : K_TEXT);
     cv_blit(0, MAIN_Y);
 }
 static __attribute__((noinline)) void draw_master(void)   /* (noinline, ours: inlined into draw_page with
@@ -113,7 +116,8 @@ static __attribute__((noinline)) void draw_master(void)   /* (noinline, ours: in
     uint8_t ms[NMS];
     const uint8_t *m = mod_shown(MODT_MST, proj.master, ms, NMS);   /* (MOD VIEW: as the MOD lanes play them) */
     uint32_t h = hash_u(hash_u(2166136261u, 0x3Au), (uint32_t)pg);
-    int32_t x0 = 16, y0 = 12, w = 208, hh = 84, cy = y0 + hh / 2;
+    const int32_t x0 = 0, y0 = PLOT_Y, hh = PLOT_H, cy = y0 + hh / 2;
+    int32_t w = 240;
     int pv = pg == 2 ? (int)(eng_pump_db * (float)(hh - 10) / 24.0f)   /* the pump's duck, now (pixels) */
                      : (int)(eng_clip * (float)(hh - 10));   /* how deep CLIP is clipping, now (its ceiling: all) */
     for (int i = 0; i < NMS; i++)
@@ -122,17 +126,17 @@ static __attribute__((noinline)) void draw_master(void)   /* (noinline, ours: in
     if (!begin_main(h))
         return;
     if (pg == 0)
-        w = 150;                                     /* (CLIP, KNOB 4, its column on the right) */
+        w = 182;                                     /* (CLIP, KNOB 4, its column on the right) */
     ui_r(x0, cy, w, HRC(1, 0, CK_LINE));
     if (pg == 0) {
         pen_t pn = {0};
-        const int32_t cx = 186, v = m[MS_CLIP] * (hh - 10) / 127;
-        ui_r(cx, y0, 30, HRC(hh, 4, CK_PANEL));        /* CLIP: its drive up from the bottom, as Master out's knobs; */
+        const int32_t cx = 202, v = m[MS_CLIP] * (hh - 10) / 127;
+        ui_r(cx, y0, 30, HRC(hh, 4, CK_PANEL));        /* CLIP: its drive up from the bottom, as Master Out's knobs; */
         ui_r(cx, y0 + hh - v, 30, HRC(v, 4, CK_NOW));
         if (pv > 0)                                  /* how deep it clips now, hanging from the top, as the pump's
                                                       * duck */
             ui_r(cx + 4, y0 + 2, 22, HRC(pv < hh - 4 ? pv : hh - 4, 3, CK_NOW_M));
-        ui_tb(cx + 15, y0 + hh + 3, m[MS_CLIP] ? S_DRIVE : S_DRIVE_OFF, FSPEC(FT_XS, AL_C, CK_DIM));
+        ui_t(cx + 15, y0 + hh + 3, m[MS_CLIP] ? S_DRIVE : S_DRIVE_OFF, FSPEC(FT_XS, AL_C, CK_DIM));
         for (int32_t x = 0; x <= w; x++) {           /* the three bands, eased into each other */
             float u = (float)x / (float)w * 3.0f - 0.5f, g0, g1, t, b;
             int i = u < 0.0f ? 0 : u >= 2.0f ? 2 : (int)u;
@@ -145,31 +149,31 @@ static __attribute__((noinline)) void draw_master(void)   /* (noinline, ours: in
             b = g0 + (g1 - g0) * t;
             pen_to(&pn, (float)(x0 + x), (float)cy - (b - 64.0f) * (float)(hh / 2 - 6) / 64.0f, K_NOW);
         }
-        ui_tb(x0, y0 + hh + 3, S_64_KEEPS_A_BAND_FLAT, FSPEC(FT_XS, AL_L, CK_DIM));
+        ui_t(1, y0 + hh + 3, S_64_KEEPS_A_BAND_FLAT, FSPEC(FT_XS, AL_L, CK_DIM));
     } else {
-        static const char *const NM[4] = {"drums", "melodic", "comp", "pump"};   /* (the knobs' names, MS_NAME) */
+        NAMES_H(MS_BAR, 4, "drums", "melodic", "comp", "pump");   /* (the knobs' names, MS_NAME) */
         for (int i = 0; i < 4; i++) {
-            int32_t x = x0 + i * 52, v = m[MS_PERC + i] * (hh - 10) / 127;
-            ui_r(x + 8, y0, 30, HRC(hh, 4, CK_PANEL));
-            cv_round(x + 8, y0 + hh - v, 30, v, 4, i == 2 ? K_NOW_M : K_NOW);
+            int32_t x = x0 + i * 60, v = m[MS_PERC + i] * (hh - 10) / 127;
+            ui_r(x + 15, y0, 30, HRC(hh, 4, CK_PANEL));
+            cv_round(x + 15, y0 + hh - v, 30, v, 4, i == 2 ? K_NOW_M : K_NOW);
             if (i == 3 && pv > 0)                    /* the pump: its duck now, hanging from the top */
-                ui_r(x + 12, y0 + 2, 22, HRC(pv < hh - 4 ? pv : hh - 4, 3, CK_NOW_M));
-            ui_t(x + 23, y0 + hh + 3, NM[i], FSPEC(FT_XS, AL_C, CK_DIM));
+                ui_r(x + 19, y0 + 2, 22, HRC(pv < hh - 4 ? pv : hh - 4, 3, CK_NOW_M));
+            ui_t(x + 30, y0 + hh + 3, nm_at(MS_BAR, i), FSPEC(FT_XS, AL_C, CK_DIM));
         }
     }
     cv_blit(0, MAIN_Y);
 }
-/* Master filter: each filter's response (fx.c master_filter_db), 20 Hz .. 20 kHz across, +12 .. -24 dB down; the
+/* Master Filter: each filter's response (fx.c master_filter_db), 20 Hz .. 20 kHz across, +12 .. -24 dB down; the
  * drums', the melodic group's and the mix's, one above the other, their knobs' words beside (LOOM fa088b9) */
 static void draw_mfilt(void)
 {
-    static const char *const NM[3] = {"drums", "melodic", "mix"};
+    NAMES_H(MFILT_OF, 3, "drums", "melodic", "mix");
     uint8_t ms[NMS];
     const uint8_t *m = mod_shown(MODT_MST, proj.master, ms, NMS);   /* (MOD VIEW: as the MOD lanes play them) */
     uint32_t h = hash_u(hash_u(2166136261u, 0x3Bu), (uint32_t)m[MS_DFILT] | (uint32_t)m[MS_MELF] << 8 |
                                                      (uint32_t)m[MS_MFILT] << 16 | (uint32_t)m[MS_FRES] << 24);
-    const int32_t x0 = 16, w = 208, y0 = LARGE ? 2 : 10, gap = 4;
-    const int32_t ph = (MAIN_H - y0 - 2 * gap - 6) / 3 < 30 ? (MAIN_H - y0 - 2 * gap - 6) / 3 : 30;
+    const int32_t x0 = 0, w = 240, y0 = LY(10, 2), gap = 4;
+    const int32_t ph = (MAIN_H - y0 - 2 * gap - 11) / 3;
     if (!begin_main(h))
         return;
     for (int j = 0; j < 3; j++) {
@@ -188,20 +192,20 @@ static void draw_mfilt(void)
         mfilt_text(v, t);
         {   /* (the names over the curve, on the panel's ground) */
             const int32_t ty = top + ph - 2 - FONT_XS.h, tw = text_w(&FONT_XS, t);
-            ui_r(x0 + 6, ty, text_w(&FONT_XS, NM[j]) + 4, HRC(FONT_XS.h, 0, CK_PANEL));
+            ui_r(x0 + 6, ty, text_w(&FONT_XS, nm_at(MFILT_OF, j)) + 4, HRC(FONT_XS.h, 0, CK_PANEL));
             ui_r(x0 + w - 10 - tw, ty, tw + 4, HRC(FONT_XS.h, 0, CK_PANEL));
-            ui_t(x0 + 8, ty, NM[j], FSPEC(FT_XS, AL_L, CK_DIM));
+            ui_t(x0 + 8, ty, nm_at(MFILT_OF, j), FSPEC(FT_XS, AL_L, CK_DIM));
             text_r(x0 + w - 8, ty, &FONT_XS, t, on ? K_TEXT : K_DIM);
         }
     }
     cv_blit(0, MAIN_Y);
 }
 static const felucca_font_t *setup_f;                /* setup_row's face (0: FONT_S) */
-static void setup_row(int32_t y, uint16_t name, const char *val)
+static void setup_row(int32_t y, text_t name, text_in val)
 {
     const felucca_font_t *f = setup_f ? setup_f : &FONT_S;
-    cv_text_b(12, y, f, name, K_DIM);
-    text_r(228, y, f, val, K_TEXT);
+    cv_text(1, y, f, name, K_DIM);
+    text_r(239, y, f, val, K_TEXT);
 }
 /* the shared LFO: its shape across a cycle, a dot where it is now; the tracks it moves, lit */
 static void draw_glfo(void)
@@ -213,23 +217,23 @@ static void draw_glfo(void)
     h = hash_u(h, g[TP_P1]);
     if (sh - 1 == GS_PUMP)                       /* (its record scrolls) */
         h = hash_u(h, ui.frame / 2);
-    int32_t x0 = 16, w = 208, cy = 40;
+    const int32_t x0 = 0, w = 230, cy = 40;
     pen_t pn = {0};
     char t[24];
     if (!begin_main(h))
         return;
     if (!sh) {
-        ui_tb(120, 24, S_THE_SHARED_LFO_IS_OFF, FSPEC(FT_B, AL_C, CK_TEXT));
-        ui_tb(120, 50, S_TURN_KNOB_1_TO_CHOOSE_A_SHAPE, FSPEC(FT_S, AL_C, CK_DIM));
+        ui_t(120, 24, S_THE_SHARED_LFO_IS_OFF, FSPEC(FT_B, AL_C, CK_TEXT));
+        ui_t(120, 50, S_TURN_KNOB_1_TO_CHOOSE_A_SHAPE, FSPEC(FT_S, AL_C, CK_DIM));
     } else if (sh - 1 == GS_PUMP) {              /* a pump: a record of its duck, scrolling (duck_trace) */
         duck_trace(NTRK, -engine_glfo_now(), x0, cy - 24, w, 48);
-        bpe_cat(t, S_DUCKS_THE_VOLUME);
-        ui_t(16, 72, t, FSPEC(FT_XS, AL_L, CK_DIM));
+        s_cat(t, S_DUCKS_THE_VOLUME);
+        ui_t(1, 72, t, FSPEC(FT_XS, AL_L, CK_DIM));
         {
             int ks = g[TP_P1];
             char kt[24];
-            s_cat(bpe_cat(kt, S_KITS), ks >= 1 && ks <= NDRUM ? DL_SOUND_NAME[ks - 1] : "all sounds");
-            ui_t(224, 72, kt, FSPEC(FT_XS, AL_R, CK_DIM));
+            s_cat(s_cat(kt, S_KITS), ks >= 1 && ks <= NDRUM ? TXT(DL_SOUND_NAME[ks - 1]) : T(all_sounds));
+            ui_t(239, 72, kt, FSPEC(FT_XS, AL_R, CK_DIM));
         }
     } else {
         ui_r(x0, cy, w, HRC(1, 0, CK_LINE));
@@ -246,19 +250,19 @@ static void draw_glfo(void)
             pen_to(&pn, (float)x0 + ph * (float)w, (float)cy - v * 24.0f, K_NOW);
         }
         ui_r(x0 + w + 4, cy - now - 3, 6, HRC(6, 3, CK_TEXT));   /* (where it is now, at the right) */
-        s_cat(bpe_cat(t, S_MOVES), GLFO_DEST[g[TP_LDEST] % NGD]);
-        ui_t(16, 72, t, FSPEC(FT_XS, AL_L, CK_DIM));
+        s_cat(s_cat(t, S_MOVES), nm_at(GLFO_DEST, g[TP_LDEST] % NGD));
+        ui_t(1, 72, t, FSPEC(FT_XS, AL_L, CK_DIM));
         {                                         /* (on a kit: the sound it moves) */
             int ks = g[TP_P1];
             char kt[24];
-            s_cat(bpe_cat(kt, S_KITS), ks >= 1 && ks <= NDRUM ? DL_SOUND_NAME[ks - 1] : "all sounds");
-            ui_t(224, 72, kt, FSPEC(FT_XS, AL_R, CK_DIM));
+            s_cat(s_cat(kt, S_KITS), ks >= 1 && ks <= NDRUM ? TXT(DL_SOUND_NAME[ks - 1]) : T(all_sounds));
+            ui_t(239, 72, kt, FSPEC(FT_XS, AL_R, CK_DIM));
         }
     }
     for (int i = 0; i < NTRK; i++) {             /* the tracks it moves: black keys 1-8 */
-        int32_t x = 16 + i * 26, on = route >> i & 1;
-        cv_round(x, 90, 22, 16, 4, on ? trk_ink(i) : K_PANEL);
-        text_c(x + 11, 92, &FONT_XS, TRACK_NAME[i], on ? K_BG : K_DIM);
+        int32_t x = i * 61 / 2, on = route >> i & 1;
+        cv_round(x, 90, 26, 16, 4, on ? trk_ink(i) : K_PANEL);
+        text_c(x + 13, 92, &FONT_XS, TRACK_NAME[i], on ? K_BG : K_DIM);
     }
     cv_blit(0, MAIN_Y);
 }
@@ -277,24 +281,24 @@ static void draw_status(void)
     if (LARGE)                                       /* (large type: the debug build's seven rows at 12 px) */
         setup_f = &LFONT_XS;
     e = num_s(cpu, t);
-    e = bpe_cat(e, S_PEAK_2);
+    e = s_cat(e, S_PEAK_2);
     e = num_s(peak, e);
-    bpe_cat(e, S_LIT_12);
+    s_cat(e, S_LIT_12);
     setup_row(LY(2, 1), S_AUDIO_LOAD_2, t);
     e = num_s((uint32_t)eng_voices_shown(), t);
-    e = bpe_cat(e, S_OF);
+    e = s_cat(e, S_OF);
     e = num_s((uint32_t)eng_voices_max, e);
     setup_row(LY(18, 14), S_VOICES, t);
-    setup_row(LY(34, 27), S_SECOND_CORE, CORE2_NAME[engine_core2_state() & 3]);
+    setup_row(LY(34, 27), S_SECOND_CORE, nm_at(CORE2_NAME, engine_core2_state() & 3));
     num_s(eng_guard_count, t);
     setup_row(50, S_GUARD_TRIPS, t);
     num_s(xr, t);
     setup_row(66, S_DROPOUTS_2, t);
     setup_row(LY(82, 53), S_FLASH_READ, plat_flash_read());
     e = num_s((uint32_t)(uh_nst - uh_undone), t);    /* (local fork) the undo stages held, of UNDO_N */
-    e = bpe_cat(e, S_LIT_19);
+    e = s_cat(e, S_LIT_19);
     e = num_s(uh_undone, e);
-    e = bpe_cat(e, S_OF);
+    e = s_cat(e, S_OF);
     num_s(UNDO_N, e);
     setup_row(98, S_UNDO_REDO, t);
     setup_f = 0;   /* (the resource region: the
@@ -334,9 +338,9 @@ static void ink_follow(void)                         /* another track: its ink, 
 static void weave_row(int32_t y, const char *label, uint16_t lc, const tpat_t *p, const tpat_t *a,
                       const tpat_t *b, int ka, int kb, int rule, uint16_t ca, uint16_t cb, int bar)
 {
-    cv_text(8, y - LARGE, LY(&FONT_XS, F_CAP), label, lc);   /* (large type: the label small, as the cells) */
+    cv_text(1, y - LARGE, LY(&FONT_XS, F_CAP), label, lc);   /* (large type: the label small, as the cells) */
     for (int j = 0; j < 16; j++) {               /* the bar shown (OCT): steps bar * 16 .., a shorter pattern round again */
-        int32_t x = 54 + j * 11;
+        int32_t x = 49 + j * 12;
         int i = bar * 16 + j;
         step_t w;
         const step_t *st = &w, *own = pst(a, i % (tp_len(a) ? tp_len(a) : 1));
@@ -346,7 +350,7 @@ static void weave_row(int32_t y, const char *label, uint16_t lc, const tpat_t *p
         else
             weave_step(&pats, a, ka, b, kb, rule, (uint32_t)i, &w);
         c = step_empty(st) ? K_PANEL : p ? (p == a ? ca : cb) : memcmp(&w, own, sizeof w) ? cb : ca;
-        cv_round(x, y + 1, 9, 10, 2, c);
+        cv_round(x, y + 1, 10, 10, 2, c);
         if (j % 4 == 0 && step_empty(st))
             ui_r(x + 4, y + 9, 1, HRC(2, 0, CK_LINE));     /* (the beats, where nothing is) */
     }

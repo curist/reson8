@@ -2,7 +2,7 @@
 # Review Focus 4): eight tracks a 32nd apart nudged a tick from each other (24 a step: ~69 frames at 180 BPM, scale h),
 # so a block's stretches fall under KIT_SHARE_N (engine.c, 128 frames) -- T1's kit shareable (split_drums.xy's analytic
 # and x models, every key a voice the second core may take) with its hits on every step, T2..T8 a note each step with
-# both sends up into FX I's delay and FX II's plate, which lag (the effects' job a block behind, fx_c2 on the second
+# both sends up into FX 1's delay and FX 2's plate, which lag (the effects' job a block behind, fx_c2 on the second
 # core). Before Task 17 render_sub shared no kit in a short stretch only while the second core was still at that job,
 # so the kit's order read the schedule; since, a short stretch shares none, the second core free or not (share from
 # the frames alone). Two bars; the scenario itself only checks it played.

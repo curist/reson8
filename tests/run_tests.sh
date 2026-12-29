@@ -71,10 +71,12 @@ run maths-census "$PY" tests/host/maths_census_test.py   # the maths census's ta
 run drift uv run --no-project --with numpy python tests/host/drift_test.py   # the drift metric (tools/drift.py): a phase drift passes, a gain, a pitch, a band past budget fail
 run qmath sh tests/host/qmath_test.sh   # the cheap maths (app/dsp/qmath.h) against libm: every stated bound, each halved must fail
 run gen-build "$PY" tests/host/gen_build_test.py   # the build id names the compiler and the IR pass (and XY_PADMAX)
+run size-fns "$PY" tests/host/size_fns_test.py   # the IR pass's NOINLINE: a name gone or an interrupt's stops the build; cold code is inlined into cold code only
 run gen-wavetables "$PY" tests/host/gen_wavetables_test.py   # the tables' one source: wavetables.h the sizes, wavetables_data.h the array, region_bytes() the region's copy
 run gen-instruments "$PY" tests/host/gen_instruments_test.py   # the region payload's --split: the cut on a set boundary, the wavetables in B, and B's 0xF06/0xF07 tail rule
 run pulse-saved "$PY" tests/host/pulse_saved_check_test.py   # the pulse pad's saved-data check reads a dump
-run gen-presets "$PY" tests/host/gen_presets_test.py   # a recipe's roles: the second one in the byte's high half, the main one again or an unknown one refused
+run gen-presets "$PY" tests/host/gen_presets_test.py   # a recipe's roles: the second one in the byte's high half, the main one again or an unknown one refused; what is packed reads back
+run presets sh tests/host/presets_test.sh   # the packed factory presets (app/presets.c) against the table, without the region, and packs that are damaged
 run gen-bands "$PY" tests/host/gen_bands_test.py   # a new project's bands (tools/bands.py): resolved by name, a typo refused
 run songkit "$PY" tests/host/songkit_test.py   # a song in Python to its score (tools/demos/songkit.py)
 # songkit --check's ear: levels under the mix, a sound dying under its held notes, the gaps (tools/demos/analyze.py)
@@ -108,7 +110,7 @@ run lint-contrast "$PY" tests/lint_contrast_test.py   # every theme keeps what i
 run lane-loops "$PY" tests/host/lane_loops_test.py   # every loop over the lanes reviewed for MOD lanes (trk LANE_MOD + target; LOOM 0c03d2b's, landing 6)
 run lane-steps "$PY" tests/host/lane_steps_test.py   # a lane's value is indexed through LV(step), never the step (2026-12-06: a lane holds one page; make lint runs it too)
 run lint-master-ranges "$PY" tests/lint_master_ranges_test.py   # an MS_* index tested from below is bounded above (landing 5b: master_set, drain)
-run lint-lock-ranges "$PY" tests/lint_lock_ranges_test.py   # a lane written is ranged through lock_range, never a tp_info_t's lo / hi (2026-12-04: FX I's lock cut at load)
+run lint-lock-ranges "$PY" tests/lint_lock_ranges_test.py   # a lane written is ranged through lock_range, never a tp_info_t's lo / hi (2026-12-04: FX 1's lock cut at load)
 run lint-pattern-copy "$PY" tests/lint_pattern_copy_test.py   # a track pattern is copied with pat_copy, never assigned (2026-12-06: two patterns would name one page)
 run lint-pattern-none "$PY" tests/lint_pattern_none_test.py   # a UI edit writes a pattern only through pat_edit (2026-12-17, R11: a stopped track's cur_pat() is pattern 1)
 run lint-host-numbers "$PY" tests/lint_host_numbers_test.py   # the host reads a script's numbers through hnum, never atoi (S3: `param d3.ftype lp` stored 0)
@@ -232,6 +234,7 @@ run knob-names sh tests/host/knob_names_test.sh   # the host's value names: a mi
 run loom-dump "$PY" tests/host/loom_dump_test.py   # (local fork) tools/loom_dump.py: a backup through it, the refusals
 # make flash's contract (tools/device.py): the instruments' region on the FM-1, or a failed flash naming the repair
 run install-contract uv run --no-project python tests/host/install_contract_test.py
+run pan "$PY" tests/host/pan_test.py $B/host/reson8_host $OUT/pan    # (both ends of a track's pan: LOOM #170)
 run lookahead sh tests/host/lookahead_test.sh    # (needs the simulator just built)
 run host-operand sh tests/host/host_operand_test.sh   # expect shed's operand forms: the wrong ones must FAIL the run
 run split-drums sh tests/host/split_drums_test.sh   # (local fork) the drums shared between the cores: the same sound
@@ -260,6 +263,7 @@ run scope-view sh tests/host/scope_view_test.sh
 # a NaN voice and a runaway voice each silence their block and heal (engine.c heal, spec 1.4), and the heal's host cost
 # with every track slot a reverb or a delay (Review Focus 7: a guide; the device's is eng_heal_cyc, when a heal happens)
 run heal sh tests/host/heal_test.sh
+run save-cuts sh tests/host/save_cuts_test.sh   # a project's saves cut or failed, one after another (project.c over storage.c): always a whole save
 # no direct float write into an integer sink before its settle (tools/lint_fq.py, make lint): fixtures, then the tree
 run lint-fq "$PY" tests/lint_fq_test.py
 # the voice path and the sink own by parameter (tools/lint_voice_path.py, make lint, own 6): each rule's fixtures, the
@@ -344,7 +348,7 @@ run perf-read-port "$PY" tests/perf_read_port_test.py
 run layout-sweep sh -c '"$1" tools/layout_sweep.py build/gen/layout_sweep.xy && rm -rf "$2/scenarios/layout_sweep" &&
     mkdir -p "$2/scenarios/layout_sweep" && "$2/host/reson8_host" build/gen/layout_sweep.xy "$2/scenarios/layout_sweep"' \
     sh "$PY" "$B"
-# the same with no resource region: every title, value and readout still drawn, in the bold face (gfx_loom.c loom_bigface)
+# the same with no resource region: every title, value and readout still drawn, in the small face (gfx_loom.c loom_bigface)
 run layout-sweep-nores sh -c '"$1" tools/layout_sweep.py --no-region build/gen/layout_sweep_nores.xy &&
     rm -rf "$2/scenarios/layout_sweep_nores" && mkdir -p "$2/scenarios/layout_sweep_nores" &&
     "$2/host/reson8_host" build/gen/layout_sweep_nores.xy "$2/scenarios/layout_sweep_nores"' \

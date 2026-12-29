@@ -7,8 +7,8 @@
  *   - saves and loads, the previous copy, an empty object, the room, a full pool (-8, nothing written)
  *   - a power cut anywhere in a save leaves the object as it was or as saved, never neither
  *   - random saves with random cuts against a model of what must load
- *   - projects saved as the app saves them (APP_STORE_POOL_KEEP), the pool at every fullness, a power cut at every step;
- *     and without the option the same saves lose some */
+ *   - projects saved as the app saves them (APP_STORE_POOL_COMMIT), the pool at every fullness, a power cut at every step,
+ *     then the next save cut too; and without the option the same saves lose some */
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -63,15 +63,11 @@ enum { OBJ_PANEL, OBJ_PRESETS, OBJ_PROJ0, OBJ_BLE = OBJ_PROJ0 + NPROJ * PROJ_NOB
 #define APP_STORE_POOL_OLD 42u
 #define APP_STORE_POOL_OBJ0 OBJ_PROJ0
 #define APP_STORE_POOL_OBJN (NPROJ * PROJ_NOBJ)
-/* the copies a project's save under way still needs, as an app notes them (proj_save): the stream objects of slot
- * keep_slot written since its last commit, bit k for object k */
-static uint32_t keep_slot, keep_objs;
-static int keep_on = 1;
-static int pool_keep(uint32_t obj)
-{
-    return keep_on && (obj - OBJ_PROJ0) / PROJ_NOBJ == keep_slot && (keep_objs >> (obj - OBJ_PROJ0) % PROJ_NOBJ & 1u);
-}
-#define APP_STORE_POOL_KEEP(obj) pool_keep(obj)
+/* a project's objects saved together, its object 0 last (proj_save): the slot + 1 being saved, 0 none */
+static uint32_t saving;
+static int saving_on = 1;
+#define APP_STORE_POOL_COMMIT(obj) ((obj) - ((obj) - OBJ_PROJ0) % PROJ_NOBJ)
+#define APP_STORE_POOL_SAVING(obj) (saving_on && ((obj) - OBJ_PROJ0) / PROJ_NOBJ + 1u == saving)
 #define APP_STORE_POOL_EMPTY(obj, p, n) \
     ((n) == 4u && ((obj) - OBJ_PROJ0) % PROJ_NOBJ >= 2u && (p)[0] == 2u && !(p)[1] && !(p)[2] && !(p)[3])   /* LOOM-8's */
 #include "../device/storage.c"
@@ -183,27 +179,30 @@ static int tail_clear(void)                         /* no copy left past the poo
 
 /* a project as the app saves it (LOOM-8's project.c): its stream objects that changed in order, object 0 last (the
  * commit), then the stream objects it no longer uses dropped. Object 0 names the version of every stream object (v[k],
- * 0 none; v[0] its own); a load takes each from its current copy or the one before */
+ * 0 none; v[0] its own); a load takes each from its current copy */
 typedef struct { uint32_t v[PROJ_NOBJ]; } proj_t;
 static int proj_save(uint32_t slot, const proj_t *was, const proj_t *p)
 {
     uint32_t o = OBJ_PROJ0 + slot * PROJ_NOBJ, k;
-    keep_slot = slot, keep_objs = 0;                 /* (RAM: nothing is left of a save a power cut stopped) */
-    for (k = 1; k < PROJ_NOBJ; k++)
-        if (p->v[k] && p->v[k] != was->v[k]) {
-            if (st_save(o + k, &p->v[k], 4))
-                return -1;
-            keep_objs |= 1u << k;
-        }
-    if (st_save(o, p, sizeof *p))
+    int rc = 0;
+    saving = 0;
+    if (st_pool_begin(o, 0) < 0)
         return -1;
-    keep_objs = 0;
+    saving = slot + 1u;
+    for (k = 1; k < PROJ_NOBJ && !rc; k++)
+        if (p->v[k] && p->v[k] != was->v[k])
+            rc = st_save(o + k, &p->v[k], 4);
+    if (!rc)
+        rc = st_save(o, p, sizeof *p);
+    saving = 0;
+    if (rc)
+        return -1;
     for (k = 1; k < PROJ_NOBJ; k++)
         if (!p->v[k] && was->v[k] && st_save(o + k, p, 0))
             return -1;
     return 0;
 }
-static int proj_loads(uint32_t slot, const proj_t *was, const proj_t *p)   /* whole, as it was or as saved */
+static int proj_loads(uint32_t slot, const proj_t *was, const proj_t *p)   /* whole, as it was (1) or as saved (2) */
 {
     uint32_t o = OBJ_PROJ0 + slot * PROJ_NOBJ, k, v;
     proj_t got;
@@ -211,10 +210,9 @@ static int proj_loads(uint32_t slot, const proj_t *was, const proj_t *p)   /* wh
         (memcmp(&got, was, sizeof got) && memcmp(&got, p, sizeof got)))
         return 0;
     for (k = 1; k < PROJ_NOBJ; k++)
-        if (got.v[k] && !(st_load(o + k, &v, 4) == 4 && v == got.v[k]) &&
-            !(st_load_prev(o + k, &v, 4) == 4 && v == got.v[k]))
+        if (got.v[k] && !(st_load(o + k, &v, 4) == 4 && v == got.v[k]))
             return 0;
-    return 1;
+    return memcmp(&got, p, sizeof got) ? 1 : 2;
 }
 static uint32_t prng = 1;
 static uint32_t rnd(uint32_t n) { return prng = prng * 1664525u + 1013904223u, (prng >> 10) % n; }
@@ -225,8 +223,21 @@ static int proj_objects(const proj_t *p)
         n += p->v[k] != 0;
     return n;
 }
-/* random projects growing, shrinking and changing in part, each save cut at every step: the saves tried, the ones a cut
- * lost, and the fullest pool (current copies) a save was tried in */
+static proj_t proj_next(const proj_t *was, uint32_t *ver)   /* it grown, shrunk or changed in part */
+{
+    uint32_t n = 1u + rnd(PROJ_NOBJ - 1u), from = 1u + rnd(n);
+    proj_t p = *was;
+    for (uint32_t k = 1; k < PROJ_NOBJ; k++)
+        if (k > n)
+            p.v[k] = 0;
+        else if (!p.v[k] || k >= from)
+            p.v[k] = ++*ver;
+    p.v[0] = ++*ver;
+    return p;
+}
+/* random projects growing, shrinking and changing in part, each save cut at every step and then the next save of that slot
+ * cut at any (one after each first cut): the saves tried, the ones a cut lost, and the fullest pool (current copies) a
+ * save was tried in */
 static void proj_cuts(uint32_t rounds, int *saves, int *lost, int *fullest)
 {
     static uint8_t start[sizeof nor], done[sizeof nor];
@@ -239,15 +250,9 @@ static void proj_cuts(uint32_t rounds, int *saves, int *lost, int *fullest)
         st_pool_scan = APP_STORE_POOL_OLD;
         st_pool_boot();
         for (int it = 0; it < 40; it++) {
-            uint32_t slot = rnd(NPROJ), n = 1u + rnd(PROJ_NOBJ - 1u), from = 1u + rnd(n), steps;
-            proj_t p = at[slot];
+            uint32_t slot = rnd(NPROJ), steps;
+            proj_t p = proj_next(&at[slot], &ver);
             int full = 0, bad_cut = 0;
-            for (uint32_t k = 1; k < PROJ_NOBJ; k++)
-                if (k > n)
-                    p.v[k] = 0;
-                else if (!p.v[k] || k >= from)
-                    p.v[k] = ++ver;
-            p.v[0] = ++ver;
             if (st_pool_room() < proj_objects(&p))    /* (the app's check: MEMORY FULL, nothing written) */
                 continue;
             for (uint32_t s = 0; s < NPROJ; s++)
@@ -263,7 +268,19 @@ static void proj_cuts(uint32_t rounds, int *saves, int *lost, int *fullest)
                 fail_after = (int)c;
                 proj_save(slot, &at[slot], &p);
                 fail_after = -1;
-                bad_cut |= !proj_loads(slot, &at[slot], &p);
+                {
+                    const int got = proj_loads(slot, &at[slot], &p);
+                    const proj_t now = got == 2 ? p : at[slot], q = proj_next(&now, &ver);
+                    bad_cut |= !got;
+                    if (!got || st_pool_room() < proj_objects(&q))
+                        continue;
+                    fail_after = (int)rnd(steps + 8u);   /* (past its last step: not cut) */
+                    proj_save(slot, &now, &q);
+                    fail_after = -1;
+                    bad_cut |= !proj_loads(slot, &now, &q);
+                    for (uint32_t s = 0; s < NPROJ; s++)   /* (nor another slot's) */
+                        bad_cut |= s != slot && at[s].v[0] && !proj_loads(s, &at[s], &at[s]);
+                }
             }
             memcpy(nor, done, sizeof nor);
             at[slot] = p;
@@ -439,11 +456,11 @@ int main(void)
         int saves, lost, fullest;
         proj_cuts(150, &saves, &lost, &fullest);
         printf("  %d saves (up to %d of %u sectors current), %d a cut could lose\n", saves, fullest, APP_STORE_POOL_N, lost);
-        check("a cut anywhere in a project's save: the project before it or after it, whole", saves > 1000 && !lost);
-        keep_on = 0;
+        check("a cut anywhere in a project's save, and in the next: a whole one of them", saves > 1000 && !lost);
+        saving_on = 0;
         proj_cuts(30, &saves, &lost, &fullest);
-        keep_on = 1;
-        printf("  without APP_STORE_POOL_KEEP: %d saves, %d a cut could lose\n", saves, lost);
+        saving_on = 1;
+        printf("  without APP_STORE_POOL_COMMIT's stamps: %d saves, %d a cut could lose\n", saves, lost);
         check("... and without the option some are lost (the check can fail)", lost > 0);
     }
 #if !defined(APP_STORE_BOUNCE) || !APP_STORE_BOUNCE

@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MPL-2.0
 # The hot mix (data-centric render, Review Focus 5): the worst a project can do. One track on the loudest preset a survey
 # of the presets found (reed; no character insert, since none adds gain: drive caps the post at 1.9, the others sit at or
-# under the plain track), level, volume and both sends at 127, sixteen notes (NVOICE) at velocity 127; FX I and FX II
-# at full level and FX I into FX II full. tools/headroom.py reads its peaks (LOOM_PEAKS): the sinks' scales are picked
+# under the plain track), level, volume and both sends at 127, sixteen notes (NVOICE) at velocity 127; FX 1 and FX 2
+# at full level and FX 1 into FX 2 full. tools/headroom.py reads its peaks (LOOM_PEAKS): the sinks' scales are picked
 # from this fixture (fixq.h: Q12.20 for the pair and the sends), so at those scales nothing is past a quarter of its
 # sink's limit, no sink trips and nothing heals: the expects below.
 wait 300
@@ -14,7 +14,7 @@ param 2 volume 127
 param 2 send1 127
 param 2 send2 127
 param 11 level 127
-param 11 send2 127                # (FX I into FX II, full)
+param 11 send2 127                # (FX 1 into FX 2, full)
 param 12 level 127
 wait 100
 play 2 C2 on 127

@@ -30,12 +30,12 @@ expect held 1
 expect note 2 1 1 0
 expect note 2 1 2 60
 # the lock edit reaches the moved step
-spin K2 1
+spin K1 1
 wait 40
 expect editor 1
 expect sel 2
-expect lane 2 1 lspeed 1
-expect lock 2 1 1 lspeed 255
+expect lane 2 1 ltype 1
+expect lock 2 1 1 ltype 255
 key w0 up
 wait 40
 expect held 0
@@ -117,11 +117,11 @@ expect note 2 1 4 0
 expect note 2 1 5 68
 expect note 2 1 7 67
 expect note 2 1 8 0
-spin K2 1
+spin K1 1
 wait 40
-expect lane 2 1 lspeed 1
-expect lock 2 1 4 lspeed 255
-expect lock 2 1 7 lspeed 255
+expect lane 2 1 ltype 1
+expect lock 2 1 4 ltype 255
+expect lock 2 1 7 ltype 255
 key w3 up
 wait 40
 expect held 0

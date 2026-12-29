@@ -20,7 +20,10 @@ A path goes through:
     that flow cannot follow reaches every function whose address the image holds, and is listed. A function with an
     indirect call and no IR (assembly) reaches all of them too;
   - a recursion: a function that calls itself, bounded by the source (BOUNDS, and --bound for the app's: its frame
-    counted that many times), else unbounded: listed with its cycle, the path cut there; it fails the check.
+    counted that many times), else unbounded: listed with its cycle, the path cut there; it fails the check. (ours) A
+    piece the machine outliner made (OUTLINED: its number changes with every build, so no source can bound it) is
+    bounded by the bounded functions its cycle goes through, and counted every pass; a cycle with none of them, or
+    made of such pieces alone, is unbounded.
 The roots:
   main stack (usp)        _start (crt0: sp = _ustack_top, then fm1_cstart and the main loop under it)
   interrupt stack (ssp)   the interrupts' stubs, nested at their worst: one handler of each priority level on top of
@@ -79,6 +82,7 @@ BOUNDS = {
     "uh_hub_probe": 2,               #  the cycle uh_probe > uh_hub_probe > uh_hub_port_probe > uh_probe, entered at any of the three,
     "uh_hub_port_probe": 2,          #  a hot-plug at uh_hub_port_probe: one hub level at most)
 }
+OUTLINED = re.compile(r"^OUTLINED_FUNCTION_\d+(?:_\d+)*(?:#\d+)?$")   # (ours) code the compiler took out of its functions
 MARGIN = (0.25, 1024)                # (a stack's size: the static worst and at least 25 % or 1 KiB, the larger)
 
 
@@ -137,15 +141,16 @@ WTAB_IMM = re.compile(r"^r(\d+) = (\d+) <immediate>$")   # (the native disassemb
 
 def masked_entries(last, load, reg):
     """how many entries a word table has when the index was masked before the indexed load overwrote its register
-    ('r0 = r11 & 0x3', 'r0 = [r1+r0<<2]'): follow copies before it, backwards through the last instructions; None
-    without a proven mask"""
+    ('r0 = r11 & 0x3', 'r0 = [r1+r0<<2]'): follow copies before it, backwards through the last instructions, never
+    past a return ('{pc, r15-r4} = [sp++]'): what stands above one does not run into the load. None without a proven
+    mask"""
     seen, steps = False, 0
     for t in reversed(last):
         if not seen:
             if t == load:
                 seen = True
             continue
-        if re.match(r"^(?:if |goto |call |rts\b)", t):
+        if re.match(r"^(?:if |goto |call |rts\b|\{pc\b)", t):
             return None
         d = DEF.match(t)
         if not d or d.group(1) != reg:
@@ -353,7 +358,7 @@ def _if_bound(hist, load, index_reg):
             if t == load:
                 seen = True
             continue
-        if re.match(r"^(?:goto |call |rts\b)", t):
+        if re.match(r"^(?:goto |call |rts\b|\{pc\b)", t):
             return None
         m = IF_BOUND.match(t)
         if m:
@@ -630,6 +635,12 @@ def analyse(dis, words, irs=None, bounds=None, layout=None):
 
     bounds = {**BOUNDS, **(bounds or {})}
 
+    def in_bounded_cycle(f, path):
+        """(ours) an outlined piece met again on path: whether a function with a bound is on the way round since its last
+        visit. Every way round then uses up a pass of one, so the walk ends, at the bounds' own cut"""
+        since = path[len(path) - path[::-1].index(f):]
+        return OUTLINED.match(f) and any(g.split("#")[0] in bounds and not OUTLINED.match(g) for g in since)
+
     def walk(f, path):
         """-> (bytes, path, cut, met): cut, the functions on the path above whose bound cut this one's tree short (the
         result holds only below that path, so it is not kept); met, every bounded function its tree counted passes of
@@ -637,10 +648,10 @@ def analyse(dis, words, irs=None, bounds=None, layout=None):
         n = path.count(f)
         if n:
             b = bounds.get(f.split("#")[0])
-            if b is None:
+            if b is None and not in_bounded_cycle(f, path):
                 notes["recursion"].add(f)
                 return 0, [f + " (recursion)"], {f}, {f}
-            if n >= b:
+            if b is not None and n >= b:
                 return 0, [], {f}, {f}           # (a bounded cycle: unrolled to its bound, each pass its frames)
         elif f in memo and not memo[f][3] & set(path):
             return memo[f]

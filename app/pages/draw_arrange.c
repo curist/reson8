@@ -7,7 +7,16 @@ static uint32_t main_draws;                          /* (the tests' count: how o
 static uint32_t cell_draws;                          /* (and how many cells the playhead's own path drew: celldraws) */
 #endif
 static uint32_t cell_frame = 0xFFFFFFFFu;            /* the frame the playhead's cells were last drawn alone in */
-static int begin_main(uint32_t h)
+/* A page's canvas: 120 rows, three passes of it (gfx_bands: 40 rows each), the rows left under it cleared. A page that
+ * draws in those too has the band whole, begin_main_full: a fourth pass for four rows, so none that moves as a song plays */
+#define MAIN_3 LY(120, MAIN_H)
+static void main_canvas(int32_t rows)
+{
+    if (rows < MAIN_H && !bd_k)
+        lcd_fill(0, (uint32_t)(MAIN_Y + rows), 240, (uint32_t)(MAIN_H - rows), K_BG);
+    cv_begin(240, (uint32_t)rows, K_BG);
+}
+static int begin_main_rows(uint32_t h, int32_t rows)
 {
     if (h == ui.sig[1])
         return 0;
@@ -15,9 +24,11 @@ static int begin_main(uint32_t h)
 #ifdef PLAT_HOST
     main_draws++;
 #endif
-    cv_begin(240, MAIN_H, K_BG);
+    main_canvas(rows);
     return 1;
 }
+static int begin_main(uint32_t h) { return begin_main_rows(h, MAIN_3); }
+static int begin_main_full(uint32_t h) { return begin_main_rows(h, MAIN_H); }
 /* a pattern's settings and its steps: the steps are on the pool's pages, not in the tpat_t (pattern.h), so each page it
  * has is hashed too -- else a change to a page's notes that no key press went with (an undo, a redo, MIDI's or a
  * restore's write) left Steps as it was (tests/scenarios/undo_redraw.xy) */
@@ -76,16 +87,16 @@ static void arrange_large(const int *mh, const int *amh, uint32_t occ)
         if (tr < NTRK)
             num_s((uint32_t)tr + 1u, nm);
         else
-            bpe_cat(nm, tr == AUX_BRAIN ? S_CO : S_TH);
+            s_cat(nm, tr == AUX_BRAIN ? S_CO : S_TH);
         cv_round(x + 3, y + 3, 20, 17, 4, ink);
         ui_t(x + 13, cap_y(y + 3, 17, &LFONT_S), nm, FSPEC(FT_LS, AL_C, CK_BG));
-        num_s((uint32_t)pt + 1u, bpe_cat(t, S_P_2));
+        num_s((uint32_t)pt + 1u, s_cat(t, S_P_2));
         pf = text_w(&FONT_XS, t) <= cw - 28 ? &FONT_XS : &LFONT_S;
         text_c(x + 33, cap_y(y + 3, 17, pf), pf, t, muted ? K_DIM : K_TEXT);
         if (muted)
-            ui_tb(x + 4, y + 20, S_MUTE, FSPEC(FT_LXS, AL_L, CK_DIM));
+            ui_t(x + 4, y + 20, S_MUTE, FSPEC(FT_LXS, AL_L, CK_DIM));
         else if (tr < NTRK && kit_slot(tr) >= 0 && seq.kmute[kit_slot(tr)]) {
-            bpe_cat(num_s((uint32_t)__builtin_popcount(seq.kmute[kit_slot(tr)]), t), S_OFF_2);
+            s_cat(num_s((uint32_t)__builtin_popcount(seq.kmute[kit_slot(tr)]), t), S_OFF_2);
             ui_t(x + 4, y + 20, t, FSPEC(FT_LXS, AL_L, CK_DIM));
         }
         if (m > 0)                                   /* its meter: a bar up the cell's right, under the pattern */
@@ -127,11 +138,11 @@ static uint32_t track_meters(int *mh, uint32_t h)
 static void track_meter(int t, int32_t foot, int m, int muted)   /* at the left of its number */
 {
     if (m > 0)
-        cv_rect(4, foot - m, 3, m, muted ? K_FAINT : trk_ink(t));
+        cv_rect(0, foot - m, 3, m, muted ? K_FAINT : trk_ink(t));
 }
 static void draw_arrange(void)
 {
-    enum { BAR_X = 54, BAR_W = 136 - BAR_X };       /* room for the header's marks and "mute" before the rule at 168 */
+    enum { BAR_X = 50, BAR_W = 140 - BAR_X };       /* room for "mute" before the rule at 176 */
     int sc = cur_scene(), cue = seq.cue, left = seq_cue_left(&seq), mh[NTRK];
     uint32_t h = hash_u(hash_u(2166136261u, 0xA0u), (uint32_t)sc | (uint32_t)cue << 8 | (uint32_t)playing() << 16 |
                                           (uint32_t)sel_trk() << 20 | (uint32_t)seq.cue_end << 26 |
@@ -176,26 +187,26 @@ static void draw_arrange(void)
         const int none = pat_none(tr);
         int muted = (seq.mute >> tr & 1u) || none, pt = seq.ppat[tr] % NPATT, len = tp_len(tpat(tr)), pos = drawn.step[tr];
         char nm[8];
-        num_s((uint32_t)tr + 1u, bpe_cat(nm, S_T));
+        num_s((uint32_t)tr + 1u, s_cat(nm, S_T));
         const int sel = tr == sel_trk() && !mod_sel();   /* the track picked: its name and pattern on its color (#114) */
         const uint16_t tk = muted ? K_DIM : trk_ink(tr), tc = sel ? K_BG : tk;
         if (sel)
-            cv_round(9, y - 1, 39, 11, 3, muted ? K_DIM : tk);
-        text_c(17, y - 3, &FONT_XS, nm, tc);
+            cv_round(5, y - 1, 39, 11, 3, muted ? K_DIM : tk);
+        text_c(13, y - 3, &FONT_XS, nm, tc);
         track_meter(tr, y + 5, mh[tr], muted);
         if (none)
-            bpe_cat(t, S_LIT_10);
+            s_cat(t, S_LIT_10);
         else
-            num_s((uint32_t)pt + 1u, bpe_cat(t, S_P_2));
-        text_c(37, y - 3, &FONT_XS, t, tc);
+            num_s((uint32_t)pt + 1u, s_cat(t, S_P_2));
+        text_c(33, y - 3, &FONT_XS, t, tc);
         if (!none)
             arrange_bar(tr, BAR_X, y + 3, BAR_W, len, pos, muted, occ >> tr & 1u);
         if (muted && !none)                          /* ("-": not a mute, the track stopped) */
-            ui_tb(140, y - 5, S_MUTE, FSPEC(FT_XS, AL_L, CK_DIM));   /* (centred on its row's line) */
+            ui_t(144, y - 5, S_MUTE, FSPEC(FT_XS, AL_L, CK_DIM));   /* (centred on its row's line) */
         else if (!none && kit_slot(tr) >= 0 && seq.kmute[kit_slot(tr)]) {   /* its sounds the scene mutes: how many */
             char ko[12];
-            bpe_cat(num_s((uint32_t)__builtin_popcount(seq.kmute[kit_slot(tr)]), ko), S_OFF_2);
-            ui_t(140, y - 5, ko, FSPEC(FT_XS, AL_L, CK_DIM));
+            s_cat(num_s((uint32_t)__builtin_popcount(seq.kmute[kit_slot(tr)]), ko), S_OFF_2);
+            ui_t(144, y - 5, ko, FSPEC(FT_XS, AL_L, CK_DIM));
         }
     }
     for (int i = 0; i < 3; i++) {                    /* COND, THROW and the MOD track, side by side under them */
@@ -203,15 +214,15 @@ static void draw_arrange(void)
         const int none = mod ? !m : pat_none(tr), muted = seq.mute >> (mod ? MOD_BIT : tr) & 1u;
         const int len = none ? 0 : mod ? md_len(&pats.mod[m - 1]) : tp_len(tpat(tr));
         const int sel = mod ? mod_sel() : tr == sel_trk() && !mod_sel();
-        const int32_t x = 9 + i * 53, y = 103;
+        const int32_t x = 5 + i * 56, y = 103;
         const uint16_t tk = muted || none ? K_FAINT : theme->aux, tc = sel ? K_BG : muted || none ? K_DIM : tk;   /* lint_contrast: tk draws lines, tc the text */
         if (sel)
             cv_round(x, y - 1, 39, 11, 3, muted || none ? K_DIM : tk);
-        text_c_b(x + 8, y - 3, &FONT_XS, mod ? S_MD : i ? S_TH : S_CO, tc);
+        text_c(x + 8, y - 3, &FONT_XS, mod ? S_MD : i ? S_TH : S_CO, tc);
         if (none)
-            bpe_cat(t, S_LIT_10);
+            s_cat(t, S_LIT_10);
         else
-            num_s((uint32_t)(mod ? m : seq.ppat[tr] % NPATT + 1), bpe_cat(t, S_P_2));
+            num_s((uint32_t)(mod ? m : seq.ppat[tr] % NPATT + 1), s_cat(t, S_P_2));
         text_c(x + 28, y - 3, &FONT_XS, t, tc);
         if (!mod && amh[i] > 0)
             cv_rect(x - 5, y + 5 - AR_MH, 3, AR_MH, tk);
@@ -230,31 +241,31 @@ static void draw_arrange(void)
                 cv_round(x + 36 * (pos % len) / (len > 1 ? len - 1 : 1), y + 12, 3, 4, 1, tk);
         }
     }
-    ui_r(168, 4, 1, HRC(112, 0, CK_LINE));
-    ui_tb(204, 8, cue == 0xFF || cue == sc ? S_SCENE_3 : scene_at_name(seq.cue_end + 1), FSPEC(FT_XS, AL_C, CK_DIM));
+    ui_r(176, 4, 1, HRC(112, 0, CK_LINE));
+    ui_t(212, 8, cue == 0xFF || cue == sc ? S_SCENE_3 : scene_at_name(seq.cue_end + 1), FSPEC(FT_XS, AL_C, CK_DIM));
     num_s((uint32_t)sc + 1u, t);
-    text_c(204, 24, &FONT_L, t, playing() ? K_NOW : K_TEXT);
+    text_c(212, 24, &FONT_L, t, playing() ? K_NOW : K_TEXT);
     if (cue != 0xFF && cue != sc) {
         num_s((uint32_t)cue + 1u, t);
-        ui_t(204, 62, t, FSPEC(FT_B, AL_C, CK_TEXT));
+        ui_t(212, 62, t, FSPEC(FT_B, AL_C, CK_TEXT));
         if (left >= 0) {                         /* when it comes: the beats left, a bar counting down */
             int span = seq.cue_end == 1 ? (int)seq.bar_len : (int)seq_bar_six(&pats) * (seq.cue_end ? seq.cue_end : 1), beats = (left + 4) / 4;
             int32_t w = 48 * (left + 1) / (span > 0 ? span : 16);
-            bpe_cat(num_s((uint32_t)beats, bpe_cat(t, S_IN_2)), beats == 1 ? S_BEAT : S_BEATS);
-            ui_t(204, 74, t, FSPEC(FT_XS, AL_C, CK_DIM));
-            ui_r(180, 87, 48, HRC(2, 0, CK_PANEL2));
-            ui_r(180, 87, w < 48 ? w : 48, HRC(2, 0, CK_NOW));   /* (ours: left is the sequencer's latched bar, span the
+            s_cat(num_s((uint32_t)beats, s_cat(t, S_IN_2)), beats == 1 ? S_BEAT : S_BEATS);
+            ui_t(212, 74, t, FSPEC(FT_XS, AL_C, CK_DIM));
+            ui_r(188, 87, 48, HRC(2, 0, CK_PANEL2));
+            ui_r(188, 87, w < 48 ? w : 48, HRC(2, 0, CK_NOW));   /* (ours: left is the sequencer's latched bar, span the
                                                   * stored one's, a sixteenth apart after a change from 7/4 to 3/4) */
         }
     } else if (meter_of(pats.song.meter) != MET_44)   /* (its time signature, 4/4 not said) */
-        ui_t(204, 62, METER_NAME[meter_of(pats.song.meter)], FSPEC(FT_XS, AL_C, CK_DIM));
+        ui_t(212, 62, METER_NAME[meter_of(pats.song.meter)], FSPEC(FT_XS, AL_C, CK_DIM));
     for (int i = 0; i < NSCENE; i++) {               /* the 32 scenes, the white keys' page marked at its left */
-        int32_t x = 176 + (i % 8) * 7, y = 92 + (i / 8) * 7;
+        int32_t x = 185 + (i % 8) * 7, y = 92 + (i / 8) * 7;
         cv_round(x, y, 5, 5, 1, pats.scene[i].used ? (i == sc ? K_NOW : K_DIM) : K_LINE);
         if (i == cue && cue != sc)
             ui_fr(x, y, 5, HFR(5, 1, CK_TEXT, CK_BG));
     }
-    ui_r(172, 92 + ui.scene_pg * 14, 2, HRC(12, 0, CK_DIM));
+    ui_r(181, 92 + ui.scene_pg * 14, 2, HRC(12, 0, CK_DIM));
     cv_blit(0, MAIN_Y);
 }
 
@@ -278,46 +289,50 @@ static void draw_song(void)
     h = hash_u(h, (uint32_t)fill | (uint32_t)ui.scene_pg << 16 | (uint32_t)(seq.cl_on && playing()) << 24 |
                       (uint32_t)seq.cl_slot << 25);
     for (int i = top; i < top + 16 && i < sg->len; i++)
-        h = hash_u(h, sg->slot[i].scene | (uint32_t)sg->slot[i].rep << 8 | (uint32_t)sg->slot[i].rise << 16);
-    if (!begin_main(h))
+        h = hash_u(h, sg->slot[i].scene | (uint32_t)sg->slot[i].rep << 8 | (uint32_t)sg->slot[i].rise << 16 |
+                          (uint32_t)slot_tail(&sg->slot[i]) << 18);
+    if (!begin_main_full(h))
         return;
     if (!sg->len) {
-        ui_tb(120, LY(40, 18), S_NO_SCENES_IN_THE_SONG_YET, FSPEC(FT_B, AL_C, CK_TEXT));
-        text_c_b(120, LY(62, 48), LY(&FONT_S, F_CAP), ui.scene_pg ? S_PRESS_A_WHITE_KEY_TO_ADD_SCENE_17_32 : S_PRESS_A_WHITE_KEY_TO_ADD_SCENE_1_16, K_DIM);
+        ui_t(120, LY(40, 18), S_NO_SCENES_IN_THE_SONG_YET, FSPEC(FT_B, AL_C, CK_TEXT));
+        text_c(120, LY(62, 48), LY(&FONT_S, F_CAP), ui.scene_pg ? S_PRESS_A_WHITE_KEY_TO_ADD_SCENE_17_32 : S_PRESS_A_WHITE_KEY_TO_ADD_SCENE_1_16, K_DIM);
         cv_blit(0, MAIN_Y);
         return;
     }
     for (int i = top; i < top + 16 && i <= sg->len; i++) {
-        int32_t x = 8 + (i - top) % 4 * 57, y = 6 + (i - top) / 4 * 27;
+        int32_t x = (i - top) % 4 * 61, y = 6 + (i - top) / 4 * 27;
         int on = seq.song_on && playing() && i == pp;
         if (i == sg->len) {
-            cv_frame(x, y, 52, 22, 5, i == cur ? K_SEL : K_LINE, K_BG);
-            ui_tb(x + 26, y + 3, sg->loop ? S_LOOP : S_END, FSPEC(FT_XS, AL_C, CK_DIM));
+            cv_frame(x, y, 56, 22, 5, i == cur ? K_SEL : K_LINE, K_BG);
+            ui_t(x + 28, y + 3, sg->loop ? S_LOOP : S_END, FSPEC(FT_XS, AL_C, CK_DIM));
             continue;
         }
-        cv_round(x, y, 52, 22, 5, on || i == cur ? (i == cur ? K_SEL : K_NOW) : K_PANEL);
+        cv_round(x, y, 56, 22, 5, on || i == cur ? (i == cur ? K_SEL : K_NOW) : K_PANEL);
         if (on || i == cur)                          /* (the frame: the playing one's ink, the picked one's) */
-            ui_r(x + 2, y + 2, 48, HRC(18, 4, CK_PANEL));
+            ui_r(x + 2, y + 2, 52, HRC(18, 4, CK_PANEL));
         if (on) {                                    /* playing: a bar along its foot fills as it plays, to the step */
-            ui_r(x + 6, y + 17, 40, HRC(3, 0, CK_PANEL2));
+            ui_r(x + 6, y + 17, 44, HRC(3, 0, CK_PANEL2));
             if (fill > 0)
-                ui_r(x + 6, y + 17, fill * 40 / 48, HRC(3, 0, CK_NOW));
+                ui_r(x + 6, y + 17, fill * 44 / 48, HRC(3, 0, CK_NOW));
         }
-        num_s((uint32_t)sg->slot[i].scene + 1u, bpe_cat(t, S_S));
-        ui_t(x + 6, y + 3, t, FSPEC(FT_B, AL_L, CK_TEXT));
-        if (sg->slot[i].rise)                        /* a riser into it: a wedge rising to its left edge */
+        num_s((uint32_t)sg->slot[i].scene + 1u, s_cat(t, S_S));
+        ui_t(x + 6, y, t, FCAP(FT_B, AL_L, CK_TEXT, 22));
+        if (sg->slot[i].rise)                        /* a riser at its end: a wedge at its right edge, inside */
             for (int c = 0; c < 5; c++)
-                ui_r(x - 5 + c, y + 20 - (c * 2 + 2), 1, HRC(c * 2 + 2, 0, CK_NOW));
+                ui_r(x + 47 + c, y + 14 - c * 2, 1, HRC(c * 2 + 2, 0, CK_NOW));
+        else if (slot_cut(&sg->slot[i]))             /* a cut there: two bars, a pause */
+            for (int c = 0; c < 2; c++)
+                ui_r(x + 47 + c * 3, y + 7, 2, HRC(8, 0, CK_NOW));
         num_s((uint32_t)sg->slot[i].rep, t);         /* its bars (the BARS knob names them) */
-        text_r(x + 47, y + 4, &FONT_XS, t, on ? K_TEXT : K_DIM);
+        ui_t(x + 44, y, t, FCAP(FT_XS, AL_R, on ? CK_TEXT : CK_DIM, 22));   /* (room at its right for the mark) */
     }
     if (seq.cl_on && playing() && seq.cl_slot < sg->len) {   /* a change looping (SEQ + PLAY): into which slot, under
                                                               * the slots shown (four rows: no room, the header said it) */
         int rows = ((sg->len - top < 16 ? sg->len - top : 15) / 4) + 1;
         int32_t y = (int32_t)MAIN_H - (int32_t)FONT_XS.h;
         if (y >= 6 + (rows - 1) * 27 + 22 + 2) {
-            num_s((uint32_t)seq.cl_slot + 1u, bpe_cat(t, S_LOOPING_INTO_SLOT));
-            ui_t(8, y, t, FSPEC(FT_XS, AL_L, CK_NOW));
+            num_s((uint32_t)seq.cl_slot + 1u, s_cat(t, S_LOOPING_INTO_SLOT));
+            ui_t(1, y, t, FSPEC(FT_XS, AL_L, CK_NOW));
         }
     }
     cv_blit(0, MAIN_Y);

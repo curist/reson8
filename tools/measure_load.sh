@@ -293,13 +293,13 @@ def on_edit():
 
 
 def on_env():
-    """the Amp env page (ENV's first: attack, decay, sustain, release on K1..K4)"""
+    """the Amp Env page (ENV's first: attack, decay, sustain, release on K1..K4)"""
     for _ in range(4):
         s = where()
-        if s.startswith("Amp env, page 1"):
+        if s.startswith("Amp Env, page 1"):
             return s
         run("tap", "HOME" if " list." in s else "ENV", "wait", 350)
-    raise SystemExit(f"measure_load: not on Amp env: {where()!r}")
+    raise SystemExit(f"measure_load: not on Amp Env: {where()!r}")
 
 
 def on_sub():
@@ -331,7 +331,7 @@ def track(t):
     """select track t (1..8) on its Engine page (from a named track past T8, COND or THROW: down)"""
     for _ in range(14):
         s = where()
-        if not re.search(r"\bT(\d+) ", s) and re.search(r"\b(COND|THROW|FX I|FX II)\b", s):
+        if not re.search(r"\bT(\d+) ", s) and re.search(r"\b(COND|THROW|FX (?:1|2|II?))\b", s):
             run("turn", "ALGO", -1, "wait", 300)
             continue
         s = on_edit()
@@ -418,7 +418,7 @@ def mode_poly():
         run("turn", "SELECT", -1, "wait", 350)
 
 
-GLO = ["Mix", "FX I", "FX II", "Master EQ", "Master FX", "Master filter", "Master out", "LFO", "Debug"]   # (app/pages/ GLP)
+GLO = ["Mix", "FX 1", "FX 2", "Master EQ", "Master FX", "Master Filter", "Master Out", "LFO", "Debug"]   # (app/pages/ GLP)
 
 
 def glo(page):

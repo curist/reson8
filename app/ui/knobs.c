@@ -10,28 +10,28 @@ static void arrange_knobs(knob_t *k)
     int trk = sel_trk();
     char t[16];
     tempo_text(t);
-    kv(&k[0], "TEMPO", t, (int)proj.tempo_x10 / 10 - 40, 180);
-    kname(&k[1], "GROOVE", GR_NAME, proj.groove, NGROOVE);
+    kv(&k[0], T(TEMPO), t, (int)proj.tempo_x10 / 10 - 40, 180);
+    kname(&k[1], T(GROOVE), GR_NAME, proj.groove, NGROOVE);
     k[0].glb = k[1].glb = 1;
     if (mod_sel()) {                             /* the MOD track: its pattern in this scene ("-" none) */
         static char mpn[6];
         const int m = pats.scene_mod[cur_scene()];
         mpn[0] = 0;
-        num_s((uint32_t)m, bpe_cat(mpn, S_P_2));
-        kv(&k[3], "MOD PAT", m ? mpn : "-", m, NPATT);
+        num_s((uint32_t)m, s_cat(mpn, S_P_2));
+        kv(&k[3], T(MOD_PAT), m ? mpn : "-", m, NPATT);
         k[3].lst = 1;
     } else if (is_seqt(trk)) {
         static char pn[12];                      /* the track's pattern in this scene ("T2 PAT"; cued: "1>2"; a
                                                   * name of four or more characters is too wide for a knob with
                                                   * " PAT" after it: "PATTERN", as THROW's was) */
-        kn(&k[2], "AMOUNT", tpat(trk)->groove, 198);
+        kn(&k[2], T(AMOUNT), tpat(trk)->groove, 198);
         k[2].num = tpat(trk)->groove + 99;
         k[2].ctr = 1;
         pn[0] = 0;
         if (s_len(TRACK_NAME[trk]) >= 4)
-            bpe_cat(pn, S_PATTERN);
+            s_cat(pn, S_PATTERN);
         else
-            bpe_cat(s_cat(pn, TRACK_NAME[trk]), S_PAT);
+            s_cat(s_cat(pn, TRACK_NAME[trk]), S_PAT);
         k_pat(&k[3], trk, pn, pn);
     }
 }
@@ -51,7 +51,7 @@ static void arrange_knob(int k, int32_t e)
     }
     if (k == 0) {
         if (seq.ext) {                           /* (a MIDI clock in leads: the tempo knob sets nothing, as Tempo's did) */
-            say_no_bb(S_MIDI_CLOCK_IN, S_IT_SETS_THE_TEMPO);
+            say_no(S_MIDI_CLOCK_IN, S_IT_SETS_THE_TEMPO);
             return;
         }
         set_tempo_x10((int)proj.tempo_x10 + (home_held() ? (int)e : (int)e * 10));
@@ -70,14 +70,14 @@ static void arrange_knob(int k, int32_t e)
 static void band_knobs(knob_t *k)
 {
     const int trk = band_trk();
-    const char *role = "-", *eng = "-";
+    text_t role = TXT(NM_NONE), eng = role;
     uint32_t rn = 0, en = 0;
     if (!is_drum(trk) && !is_midi(trk)) {
-        role = ui.band_role ? RL_NAME[ui.band_role - 1] : "all", rn = ui.band_role | (uint32_t)NRL << 16;
+        role = ui.band_role ? nm_at(RL_NAME, ui.band_role - 1) : T(all), rn = ui.band_role | (uint32_t)NRL << 16;
         eng = band_eng_word(ui.band_eng), en = ui.band_eng | (uint32_t)(NBAND_EG - 1) << 16;
     }
-    kv_bar(&k[0], "ROLE", role, rn);
-    kv_bar(&k[1], "ENGINE", eng, en);
+    kv_bar(&k[0], T(ROLE), role, rn);
+    kv_bar(&k[1], T(ENGINE), eng, en);
     k[0].lst = k[1].lst = 1;
 }
 /* ROLE and ENGINE narrow the list: all, then each with a preset beside the other knob's, those without stepped over. ENGINE
@@ -114,17 +114,17 @@ static void song_knobs(knob_t *k)
 {
     const song_t *sg = &pats.song;
     int cur = ui.name_slot < sg->len ? ui.name_slot : sg->len;
-    kn(&k[0], "SLOT", cur + 1, NSONG);
+    kn(&k[0], T(SLOT), cur + 1, NSONG);
     k[0].lst = 1;
     if (cur < sg->len) {
-        kn(&k[1], "SCENE", sg->slot[cur].scene + 1, NSCENE);
+        kn(&k[1], T(SCENE), sg->slot[cur].scene + 1, NSCENE);
         k[1].lst = 1;
-        kn(&k[2], "BARS", sg->slot[cur].rep, SONG_BARS);
+        kn(&k[2], T(BARS), sg->slot[cur].rep, SONG_BARS);
     } else {
-        kv0(&k[1], "SCENE", "-");
-        kv0(&k[2], "BARS", "-");
+        kv0(&k[1], T(SCENE), "-");
+        kv0(&k[2], T(BARS), "-");
     }
-    kv(&k[3], "AT END", sg->loop ? "loop" : "stop", sg->loop != 0, 1);
+    kv(&k[3], T(AT_END), sg->loop ? T(loop) : T(stop), sg->loop != 0, 1);
     k[3].lst = 1;
 }
 static void song_knob(int k, int32_t e)
@@ -209,14 +209,14 @@ static int pattern_shift(int t, int n, uint32_t ms)
         return 0;
     }
     if (!is_seqt(t) || is_drum(t) || t == AUX_PUNCH) {
-        say_no_bb(n % 12 ? S_NO_TRANSPOSE : S_NO_OCTAVES, is_drum(t) ? S_ON_A_KIT : S_ON_THIS_TRACK);
+        say_no(n % 12 ? S_NO_TRANSPOSE : S_NO_OCTAVES, is_drum(t) ? S_ON_A_KIT : S_ON_THIS_TRACK);
         return 0;
     }
     tp = &pats.pat[t][pt];
     for (int s = 0; s < NSTEP; s++)
         for (int k = 0; k < SN; k++)
             if (pst(tp, s)->note[k] && (pst(tp, s)->note[k] + n < 1 || pst(tp, s)->note[k] + n > 127)) {
-                say_no_bb(S_OUT_OF_RANGE, n > 0 ? S_A_NOTE_IS_TOO_HIGH : S_A_NOTE_IS_TOO_LOW);
+                say_no(S_OUT_OF_RANGE, n > 0 ? S_A_NOTE_IS_TOO_HIGH : S_A_NOTE_IS_TOO_LOW);
                 return 0;
             }
     if (pat_edit(t, ms) < 0)                     /* (pt: the pattern it returns, read before it for the range) */
@@ -235,7 +235,7 @@ static void pattern_octave(int t, int d)
     if (!pattern_shift(t, 12 * d, 0))
         return;
     trk_pat(a, t, cur_pat(t));
-    say_bs(d > 0 ? S_OCTAVE_UP : S_OCTAVE_DOWN, a);
+    say(d > 0 ? S_OCTAVE_UP : S_OCTAVE_DOWN, a);
 }
 static void steps_knobs(knob_t *k)
 {
@@ -243,22 +243,22 @@ static void steps_knobs(knob_t *k)
     const tpat_t *tp = tpat(trk);
     if (trk == AUX_WEAVE) {                      /* its pattern (the scene's) and length; a step held: the step's */
         const wvpat_t *wp = &pats.weave[pats.scene[cur_scene()].weave % NPATT];
-        kn(&k[0], "PATTERN", pats.scene[cur_scene()].weave % NPATT + 1, NPATT);
+        kn(&k[0], T(PATTERN), pats.scene[cur_scene()].weave % NPATT + 1, NPATT);
         k[0].lst = 1;
         if (ui.wv_step < WV_NSTEP)
-            kn(&k[1], "STEP LEN", wp->st[ui.wv_step].len ? wp->st[ui.wv_step].len : 1, WV_NSTEP);
+            kn(&k[1], T(STEP_LEN), wp->st[ui.wv_step].len ? wp->st[ui.wv_step].len : 1, WV_NSTEP);
         else
-            kn(&k[1], "PAT LEN", wp->len, WV_NSTEP);
+            kn(&k[1], T(PAT_LEN), wp->len, WV_NSTEP);
         return;
     }
     if (!is_seqt(trk))
         return;
-    k_pat(&k[0], trk, "PATTERN", "NEXT");
-    kn(&k[1], "PAT LEN", tp_len(tp), NSTEP);
+    k_pat(&k[0], trk, T(PATTERN), T(NEXT));
+    kn(&k[1], T(PAT_LEN), tp_len(tp), NSTEP);
     if (drum_held())
         knob_drum_len(&k[1]);
-    kname(&k[2], "SCALE", TS_NAME, TP_SC(tp), NTS);
-    kname(&k[3], "PLAY DIR", DIR_NAME, (int)TP_DIR(tp), NDIR);   /* (GROOVE: Feel's KNOB 1; LOOM 4acea1c1, cac0c5be) */
+    kname(&k[2], T(SCALE), TS_NAME, TP_SC(tp), NTS);
+    kname(&k[3], T(DIRECTION), DIR_NAME, (int)TP_DIR(tp), NDIR);   /* (GROOVE: Feel's KNOB 1; LOOM 4acea1c1, cac0c5be) */
 }
 static int32_t knob_raw;                        /* the raw detents of the knob turn in progress (HOME's fine step) */
 static void steps_knob(int k, int32_t e)
@@ -311,24 +311,24 @@ static void bar_knobs(knob_t *k)
     char t[16];
     if (!is_seqt(trk))
         return;
-    kn(&k[0], "GROOVE", tp->groove, 198);
+    kn(&k[0], T(GROOVE), tp->groove, 198);
     k[0].num = tp->groove + 99;
     k[0].ctr = 1;
-    bpe_cat(num_s(tp->nlen, t), S_LIT_12);
-    kv(&k[1], "GATE", t, tp->nlen, 100);   /* (the note length of steps with none of their own) */
+    s_cat(num_s(tp->nlen, t), S_LIT_12);
+    kv(&k[1], T(GATE), t, tp->nlen, 100);   /* (the note length of steps with none of their own) */
     if (drum_held())
         knob_drum_len(&k[1]);
     if (lst.open)                                /* (the SEL list's alone: it only matters to a recording, and REC held
                                                   * has it) */
-        kn(&k[2], "QUANT", tp->quant, 100);
+        kn(&k[2], T(QUANT), tp->quant, 100);
     else {                                       /* how far it has been turned */
         char q[8];
         const int n = shown_len(trk);            /* (a kit sound's own length) */
         const int d = rot_k == rot_key() ? (rot_c + (rot_open() ? smv.d : 0)) % n : 0;
-        num_i(d, d > 0 ? bpe_cat(q, S_LIT_5) : q);
-        kv(&k[2], "ROTATE", q, d + n, 2 * n);
+        num_i(d, d > 0 ? s_cat(q, S_LIT_5) : q);
+        kv(&k[2], T(ROTATE), q, d + n, 2 * n);
     }
-    kn(&k[3], "RAMP", tp->shape, 100);
+    kn(&k[3], T(RAMP), tp->shape, 100);
 }
 static void bar_knob(int k, int32_t e)
 {
@@ -359,7 +359,7 @@ static void eu_put(int trk, int pt, int f, int v)
 {
     if (!step_val_put(trk, pt, LANE_EUC, f == EU_NOTE ? EU_NOTE : EU_AT(eu_entry(trk)) + f,
                       v ? lane_byte(v) : LOCK_NONE))
-        say_no_bb(S_NO_LANE_LEFT, S_CLEAR_LOCKS_FIRST);
+        say_no(S_NO_LANE_LEFT, S_CLEAR_LOCKS_FIRST);
 }
 static void eu_knobs(knob_t *k)
 {
@@ -370,13 +370,13 @@ static void eu_knobs(knob_t *k)
     n = eu_len(trk);
     ptop = n < LANE_BYTE_MAX ? n : LANE_BYTE_MAX;
     otop = (n < LANE_BYTE_MAX + 1 ? n : LANE_BYTE_MAX + 1) - 1;
-    kn(&k[0], "PULSES", eu_get(trk, EU_PULSES) < ptop ? eu_get(trk, EU_PULSES) : ptop, ptop);
+    kn(&k[0], T(PULSES), eu_get(trk, EU_PULSES) < ptop ? eu_get(trk, EU_PULSES) : ptop, ptop);
     if (eu_get(trk, EU_LEN))
-        kn(&k[1], "LENGTH", eu_get(trk, EU_LEN), EU_MAX);
+        kn(&k[1], T(LENGTH), eu_get(trk, EU_LEN), EU_MAX);
     else
-        kv(&k[1], "LENGTH", "pattern", 0, EU_MAX);
-    kn(&k[2], "OFFSET", eu_get(trk, EU_ROT) % (n > 0 ? n : 1), otop);
-    kn(&k[3], "VELOCITY", eu_get(trk, EU_VEL) ? eu_get(trk, EU_VEL) : 100, 127);
+        kv(&k[1], T(LENGTH), T(pattern), 0, EU_MAX);
+    kn(&k[2], T(OFFSET), eu_get(trk, EU_ROT) % (n > 0 ? n : 1), otop);
+    kn(&k[3], T(VELOCITY), eu_get(trk, EU_VEL) ? eu_get(trk, EU_VEL) : 100, 127);
 }
 static void eu_knob(int k, int32_t e)
 {
@@ -410,7 +410,7 @@ static void glfo_knobs(knob_t *k)                /* the shared LFO (synth.h GS_*
     const uint8_t *g = proj.trk[AUX_BRAIN].par;
     static char rt[12];
     glfo_rate_text(g[TP_LSPEED], rt);
-    kname(&k[0], "SHAPE", GLFO_SHAPE, g[TP_LTYPE] % (NGS + 1), NGS + 1);
+    kname(&k[0], T(SHAPE), GLFO_SHAPE, g[TP_LTYPE] % (NGS + 1), NGS + 1);
     if (g[TP_LTYPE] == 1 + GS_PUMP) {                /* a pump: its source, depth, release (as a track's pump) */
         uint8_t pp[NTP] = {0};                       /* (a track's pump, for its knobs' texts: release in TP_LX; on the
                                                       * stack, not upstream's static: kv copies the text, and SRAM is
@@ -421,11 +421,11 @@ static void glfo_knobs(knob_t *k)                /* the shared LFO (synth.h GS_*
         kpar_val(&k[3], pp, TP_LX, g[TP_LDEST]);
         return;
     }
-    kv(&k[1], "RATE", rt, g[TP_LSPEED], 127);
-    kn(&k[2], "AMOUNT", (int)g[TP_LAMT] - 64, 127);
+    kv(&k[1], T(RATE), rt, g[TP_LSPEED], 127);
+    kn(&k[2], T(AMOUNT), (int)g[TP_LAMT] - 64, 127);
     k[2].num = g[TP_LAMT];
     k[2].ctr = 1;
-    kname(&k[3], "TARGET", GLFO_DEST, g[TP_LDEST] % NGD, NGD);
+    kname(&k[3], T(TARGET), GLFO_DEST, g[TP_LDEST] % NGD, NGD);
 }
 static void glfo_knob(int k, int32_t e)          /* the shared LFO's knobs (synth.h: the conductor's LFO slots) */
 {
@@ -459,13 +459,13 @@ static void master_knobs(knob_t *k)
         if (m == MS_PUMP) {
             char t[12];
             pump_text(proj.master[m], t);
-            kv(&k[i], MS_NAME[m], t, proj.master[m], 127);
+            kv(&k[i], TXT(MS_NAME[m]), t, proj.master[m], 127);
         } else if (mfilt_k(m) >= 0) {
             mfilt_knob(&k[i], m, proj.master[m]);    /* (drum LP 5.8 kHz, melodic off, mix HP 120 Hz) */
         } else if (m == MS_CLIP && !proj.master[m])
-            kv(&k[i], MS_NAME[m], "off", 0, 127);    /* (CLIP's drive: off at 0, else its number) */
+            kv(&k[i], TXT(MS_NAME[m]), T(off), 0, 127);    /* (CLIP's drive: off at 0, else its number) */
         else
-            kn(&k[i], MS_NAME[m], proj.master[m], 127);
+            kn(&k[i], TXT(MS_NAME[m]), proj.master[m], 127);
     }
 }
 static void master_to(int m, int v)              /* a master value set (a knob's turn, its reset) */
@@ -542,8 +542,8 @@ static void slot_pick(int pg, int ef, int mode)
             e = num_s(NEF - 1u, e);
             *e++ = ' ';
         }
-        s_cat(e, EFX[ef].name);
-        say_bs(S_EFFECT, t);
+        s_cat(e, TXT(EFX[ef].name));
+        say(S_EFFECT, t);
     }
 }
 /* the next effect of the catalog the place could hold and the pool would serve (PRESETS, and the list's picker): no
@@ -559,7 +559,7 @@ static void slot_effect(int pg, int d)
         o += d > 0 ? 1 : -1;
         if (o < 0 || o >= NEF) {                 /* (past the first or the last: it stays) */
             if (passed >= 0)
-                say_no_bs(S_NO_MEMORY, EFX[passed].name);
+                say_no(S_NO_MEMORY, TXT(EFX[passed].name));
             return;
         }
         t = EF_ORDER[o];
@@ -577,7 +577,7 @@ static void slot_effect(int pg, int d)
                                                   * landing on one that fits -- the player never read NO MEMORY. Said
                                                   * once, last, so the screen shows the refusal and the page's tag the
                                                   * effect picked, and the speech keeps both) */
-        say_no_bs(S_NO_MEMORY, EFX[passed].name);
+        say_no(S_NO_MEMORY, TXT(EFX[passed].name));
 }
 /* a reverb's type turned: its knobs and its damp at that type's own settings -- the plate's, the console's, lush's (lush
  * S's and shimmer's the same) -- upstream's rv_defaults (LOOM ui.c), the same table (fx.c FXT_DEFAULT's reverb row,
@@ -601,7 +601,7 @@ static void slot_turn(int pg, int j, int32_t e)
     v = slot_get(pg, j);
     if (pg != P_MASTER2 && slot_id(pg, ef, j) < 0)   /* (the master's values are all there, MS_SLOT) */
         return;
-    if (j >= SL_X1 && j <= SL_X4 && efx_extra_name(ef, j - SL_X1, 0) && v > efx_extra_top(ef, j - SL_X1))
+    if (j >= SL_X1 && j <= SL_X4 && efx_extra_named(ef, j - SL_X1) && v > efx_extra_top(ef, j - SL_X1))
         v = ef == EF_PHASER && j == SL_X2 ? 0 : efx_extra_top(ef, j - SL_X1);   /* (a named extra past its list -- a
                                                   * store's, the master's 127 -- turns from what it plays, as
                                                   * efx_extra_name names it: a STYLE the allpass phaser (phaser_mode),
@@ -632,7 +632,7 @@ static void slot_turn(int pg, int j, int32_t e)
             t = RV_ORDER[na];
         }
         if (passed >= 0)
-            say_no_bs(S_NO_MEMORY, RV_NAME[passed]);
+            say_no(S_NO_MEMORY, nm_at(RV_NAME, passed));
         if (t == v)
             return;
         n = t;
@@ -646,7 +646,7 @@ static void slot_turn(int pg, int j, int32_t e)
                      : j >= SL_X1 && j <= SL_X4 ? efx_extra_top(ef, j - SL_X1) : 127);   /* (a list's knob, juno's mode,
                                                   * and a named extra, the phaser's STYLE and SYNC: held to its names) */
     if (j == SL_X2 && ef == EF_PHASER && n > 0 && v == 0 && !slot_fits(pg, EF_PHASER, n)) {
-        say_no_bb(S_NO_MEMORY, n == 1 ? S_JET : S_DEEP);   /* (jet and deep take a block of the pool: upstream's, 4734f38f
+        say_no(S_NO_MEMORY, n == 1 ? S_JET : S_DEEP);   /* (jet and deep take a block of the pool: upstream's, 4734f38f
                                                   * ui.c slot_turn. The allpass phaser's block is theirs to keep, so
                                                   * this is a phaser that holds none) */
         return;
@@ -661,7 +661,7 @@ static void slot_turn(int pg, int j, int32_t e)
  * -- the character's third, off's three -- is empty on the page and inert here */
 static void slot_knob_at(int pg, int k, int32_t e)
 {
-    const char *w;
+    text_t w;
     if (k < 0 || k > 3)
         return;
     if (k < 3) {
@@ -675,10 +675,10 @@ static void slot_knob(int k, int32_t e) { slot_knob_at(ui.page, k, e); }
 static void slot_preset(int d) { slot_effect(ui.page, d); }
 static void setup_knobs(knob_t *k)
 {
-    kname(&k[0], "LIGHTS", LIGHTS_NAME, proj.lights, 3);
-    kname(&k[1], "CLOCK", CLOCK_NAME, CLOCK_POS[proj.clock % SEQ_NCLK], SEQ_NCLK);
-    kname(&k[2], "NOTES OUT", ONOFF, proj.send_notes != 0, 2);
-    kname(&k[3], "AUDIO TO", AT_NAME, audio_to_shown(), 3);   /* (shown at once, the route 750 ms after the knob
+    kname(&k[0], T(LIGHTS), LIGHTS_NAME, proj.lights, 3);
+    kname(&k[1], T(CLOCK), CLOCK_NAME, CLOCK_POS[proj.clock % SEQ_NCLK], SEQ_NCLK);
+    kname(&k[2], T(NOTES_OUT), ONOFF, proj.send_notes != 0, 2);
+    kname(&k[3], T(AUDIO_TO), AT_NAME, audio_to_shown(), 3);   /* (shown at once, the route 750 ms after the knob
                                                   * rests: audio_poll) */
 }
 static void setup_knob(int k, int32_t e)
@@ -707,30 +707,30 @@ static void debug_knobs(knob_t *k)
      * what the strip's 48 px hold for eight of them (draw_knobs fits a value to that width) */
     _Static_assert(NTRK <= 9, "the SHED text gives a track one character (its number): nine tracks at most");
     if (!lv)
-        e = bpe_cat(e, S_OFF);
+        e = s_cat(e, S_OFF);
     else {
-        static const char *const PRE[3] = {"I2 ", "I1+2 ", "VOX "};
+        NAMES_H(SHED_PRE, 3, "I2 ", "I1+2 ", "VOX ");
         char num[2] = {'0', 0};
-        e = s_cat(e, PRE[lv - 1]);
+        e = s_cat(e, nm_at(SHED_PRE, lv - 1));
         for (t = 0; t < NTRK; t++) {
             num[0] = (char)('1' + t);
             e = s_cat(e, m >> t & 1u ? num : ".");
         }
     }
-    kv(&k[1], "SHED", sh, lv, 3);
-    kn(&k[2], "TRIPS", (int32_t)eng_slot_shed_count, 0);
-    kn(&k[3], "LOAD", load, 100);                 /* (the guard's averaged load: MOD VIEW reads the same number) */
+    kv(&k[1], T(SHED), sh, lv, 3);
+    kn(&k[2], T(TRIPS), (int32_t)eng_slot_shed_count, 0);
+    kn(&k[3], T(LOAD), load, 100);                 /* (the guard's averaged load: MOD VIEW reads the same number) */
 }
 static void throws_knobs(knob_t *k)
 {
-    kname(&k[0], "LATCH", ONOFF, proj.trk[AUX_PUNCH].par[TP_E1] & 1u, 2);
+    kname(&k[0], T(LATCH), ONOFF, proj.trk[AUX_PUNCH].par[TP_E1] & 1u, 2);
     for (int i = 1; i < 4; i++) {                    /* the drums', the melodic tracks', the mix's filter ("drums" "off"
                                                       * here would read as muted) */
-        static const char *const NM[3] = {"drum filt", "mel filt", "mix filt"};
+        NAMES_H(THROWS_NM, 3, "drum filter", "mel filter", "mix filter");
         const int m = mst_m(P_THROWS, i);
         mfilt_knob(&k[i], m, proj.master[m]);
         if (master_filter_hz(proj.master[m]) == 0.0f)
-            k[i].name = NM[i - 1];
+            k[i].name = nm_at(THROWS_NM, i - 1);
     }
 }
 static void throws_knob(int k, int32_t e)
@@ -745,15 +745,15 @@ static void weave_knobs(knob_t *k)               /* the track's weave: the track
 {
     int trk = sel_trk(), f = wv_from(trk);
     static char wt[8];
-    kv(&k[0], "FROM", f ? TRACK_NAME[f - 1] : "off", f, NSEQT);
+    kv(&k[0], T(FROM), f ? PLAIN(TRACK_NAME[f - 1]) : T(off), f, NSEQT);
     k[0].lst = 1;
-    num_s((uint32_t)wv_pat(trk) + 1u, bpe_cat(wt, S_P_2));
-    kv(&k[1], "PATTERN", f ? wt : "-", wv_pat(trk), NPATT - 1);
+    num_s((uint32_t)wv_pat(trk) + 1u, s_cat(wt, S_P_2));
+    kv(&k[1], T(PATTERN), f ? wt : "-", wv_pat(trk), NPATT - 1);
     k[1].lst = 1;
-    kname(&k[2], "KEEP", WEAVE_NAME, wv_rule(trk), NWV);
+    kname(&k[2], T(KEEP), WEAVE_NAME, wv_rule(trk), NWV);
     if (f) {
-        static const char *const PLAYS[2] = {"always", "on WEAVE"};
-        kname(&k[3], "PLAYS", PLAYS, wv_cued(trk), 2);
+        NAMES_H(WEAVE_PLAYS, 2, "always", "on WEAVE");
+        kname(&k[3], T(PLAYS), WEAVE_PLAYS, wv_cued(trk), 2);
     }
 }
 static void weave_set(int t, int from, int pat, int rule);
@@ -775,11 +775,11 @@ static void weave_knob(int k, int32_t e)
  * memory, a lock recorded like any page's (slot_knob_at).
  *
  * The panel reaches that page only through a restore: page_button returns an FX track's selection to the instrument on
- * every button but GLO, so a player cannot select FX I and press EDIT -- but the project keeps the track it was saved
+ * every button but GLO, so a player cannot select FX 1 and press EDIT -- but the project keeps the track it was saved
  * with, and a restore puts that track back under whatever page the UI was on. Hardware re-inits the UI after a restore
  * (base/device/main_fm1.c app_ui_init: "the screen again"); the simulator's sim_restore (base/host/plat_host.c) calls
  * app_backup_restored alone, so there an effect track sits on the instrument's Engine page and a knob turn lands here
- * (the re-review's repro: FX I saved in Mix, EDIT on an instrument, restore, K1 -- 83 to 97, a division, not 84). The
+ * (the re-review's repro: FX 1 saved in Mix, EDIT on an instrument, restore, K1 -- 83 to 97, a division, not 84). The
  * divergence is the platform's, recorded for the landing's record, not worked around here: the dispatch matches what
  * is drawn */
 static void aux_knob(int trk, int k, int32_t e)
@@ -844,10 +844,10 @@ static void knob_clear(int k)
         for (int q = 0; q < NQUART && ln < 0; q++)
             ln = lfind(trk, pt, p, q * PAGE_STEPS);
     if (ln < 0) {
-        say_no_bs(S_NO_AUTOMATION, tp_info_par(p, proj.trk[trk].par)->name);
+        say_no(S_NO_AUTOMATION, TXT(tp_info_par(p, proj.trk[trk].par)->name));
         return;
     }
-    const int aim = (p == TP_LX || p == TP_LDEST) && !is_midi(trk) && lfo_aims(proj.trk[trk].par);   /* (the LFO's target
+    const int aim = (p == TP_LX || p == TP_LDEST) && !is_midi(trk) && lt_aims(ed_par(trk, TP_LTYPE));   /* (the LFO's target
                                                   * and start: lfo_unlock) */
     if (steps) {
         int changed = 0;
@@ -873,7 +873,7 @@ static void knob_clear(int k)
                 lclear(ln);
     }
     mark_dirty();
-    say_bs(S_CLEARED, tp_info_par(p, proj.trk[trk].par)->name);
+    say(S_CLEARED, TXT(tp_info_par(p, proj.trk[trk].par)->name));
 }
 /* a knob's value after a turn of e: the parameter stepped, except a kit key's MODEL, which steps to the next model
  * this build plays (the picker never offers the hole 10: model_next) */
@@ -888,12 +888,38 @@ static int turned_value(int trk, int p, int32_t e)
         int v = par[p], d = e > 0 ? 1 : -1, n = e > 0 ? (int)e : -(int)e;
         while (n > 0 && v + d >= in->lo && v + d <= in->hi) {
             v += d;
-            if (in->names[v][0] != '-')
+            if (txt0(nm_at(in->names, v)) != '-')
                 n--;
         }
-        return in->names[v][0] != '-' ? v : par[p];
+        return txt0(nm_at(in->names, v)) != '-' ? v : par[p];
+    }
+    if (p == TP_RUP && par[TP_PLAYER] == PL_ARP) {   /* the arp's hits: up to its steps (more, STEPS turned down since,
+                                                  * play them all: down from there) */
+        const int n = arp_steps(trk);
+        return clampi((par[p] < n ? par[p] : n) + (int)e, 0, n);
     }
     return par[p] + (int)e;
+}
+/* the arp's two knobs of its Hold page that are no parameter but bits of wv_plays, turned by e: KNOB 2, KEYS (notes or
+ * chords), and KNOB 4, STEPS (its default is its most). 0: another knob (page pg, knob k) */
+static int arp_bits_turn(int pg, int trk, int k, int e)
+{
+    uint8_t *w = &proj.trk[trk].wv_plays;
+    unsigned v = *w & ~ARP_CHORDS;
+    if (pg != P_PLAYERS3 || !(k & 1) || pl_type(trk) != PL_ARP)
+        return 0;
+    if (k == 1)
+        v |= e > 0 ? ARP_CHORDS : 0u;
+    else
+        v = (*w & 15u) | (unsigned)clampi((*w >> 4) + e, 1, ARP_STEPS - 1) << 4;
+    if (v != *w) {
+        undo_sound(trk);                         /* (ours: the bits are the track's, as the weave's PLAYS) */
+        *w = (uint8_t)v;
+        if (k == 1)
+            say(S_KEYS, e > 0 ? S_CHORDS : S_NOTES);
+        mark_dirty();
+    }
+    return 1;
 }
 /* the centre catch (a pan, a pitch about its middle): a knob turned through its centre c (or onto it) stops there and
  * holds for the next CATCH_N detents within CATCH_MS of each other (a sweep through the middle rests there; a value set
@@ -992,9 +1018,11 @@ static int knob_reset(int k)
         else if (is_aux(trk) && pg != P_MIX)
             return 0;                            /* (the conductor's and the throws' own knobs) */
         p = tp_page_param(pg, k, trk);
-        if (p < 0 || (v = knob_def(trk, p)) < 0)
+        if (k == 3 && arp_bits_turn(pg, trk, k, ARP_STEPS))
+            ;                                    /* (its default is its most) */
+        else if (p < 0 || (v = knob_def(trk, p)) < 0)
             return 1;
-        if (!is_aux(trk) && !is_midi(trk) && (p == TP_LX || p == TP_LDEST) && lfo_aims(proj.trk[trk].par)) {
+        else if (!is_aux(trk) && !is_midi(trk) && (p == TP_LX || p == TP_LDEST) && lfo_aims(proj.trk[trk].par)) {
             const int o = proj.trk[trk].par[TP_LDEST];   /* (the target: the cutoff; the start: on each note) */
             lfo_put(trk, p == TP_LX ? LD_FILTER | (o & LD_FREE) : o & 3, p == TP_LX ? 0 : proj.trk[trk].par[TP_LX]);
         } else
@@ -1003,7 +1031,7 @@ static int knob_reset(int k)
         return 0;
     memset(kk, 0, sizeof kk);
     page_knobs(kk);
-    say(kk[k].name ? kk[k].name : "RESET", kk[k].val);
+    say(kk[k].name ? kk[k].name : S_RESET, kk[k].val);
     return 1;
 }
 static void knob_do(int k, int32_t e)
@@ -1065,20 +1093,13 @@ static void knob_do(int k, int32_t e)
         if (d != trk_drums(trk)) {
             undo_sound(trk);                     /* (the bits are the track's, as the arp's KEYS) */
             proj.trk[trk].wv_plays = (uint8_t)((proj.trk[trk].wv_plays & ~(3u << GRP_SHIFT)) | (d ? 1u : 2u) << GRP_SHIFT);
-            say_bb(S_GROUP, d ? S_DRUMS : S_MELODIC);
+            say(S_GROUP, d ? S_DRUMS : S_MELODIC);
             mark_dirty();
         }
         return;
     }
-    if (ui.page == P_PLAYERS3 && k == 1 && pl_type(trk) == PL_ARP) {   /* the arp's KEYS: notes or chords */
-        if ((e > 0) != arp_chords(trk)) {
-            undo_sound(trk);                     /* (ours: the bit is the track's, as the weave's PLAYS) */
-            proj.trk[trk].wv_plays ^= ARP_CHORDS;
-            say_bb(S_KEYS, e > 0 ? S_CHORDS : S_NOTES);
-            mark_dirty();
-        }
+    if (arp_bits_turn(ui.page, trk, k, (int)e))
         return;
-    }
     p = tp_page_param(ui.page, k, trk);
     if (p < 0)
         return;

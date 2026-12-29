@@ -1,0 +1,99 @@
+# a delay turned past the memory there is (efx.h): it plays on at the time its line holds, the page never calls it silent
+# and its time knob says what plays; when another effect gives its memory back it grows to the time it was turned to
+wait 300
+projnew
+wait 100
+knob 2 i2ef reverb
+param 2 i2mode 0
+knob 3 i2ef reverb
+param 3 i2mode 0
+knob 4 i2ef reverb
+param 4 i2mode 0
+wait 300
+expect poolfree 1
+tap GLO
+turn SELECT 1
+wait 120
+expect page FX_1
+expect knobval 1 1/8
+# up a division at a time: none fits, the 1/8 plays on
+turn K1 1
+wait 40
+expect knobval 1 1/4T_as_1/8
+expect slotwhy -
+expect slot fx1 1 1
+turn K1 2
+wait 40
+expect par11.e1 118
+expect knobval 1 1/4_as_1/8
+expect slotwhy -
+expect slot fx1 1 1
+expect poolfree 1
+shot delayroom_held.png
+# a slower tempo: the 1/8 of the old one plays on, its time in ms
+bpm 80
+wait 40
+expect knobval 1 1/4_as_250ms
+expect slotwhy -
+shot delayroom_tempo.png
+# a faster one: the 1/8 is in time again
+bpm 125
+wait 40
+expect knobval 1 1/4_as_1/8
+# turned back to a time it holds
+turn K1 -4
+wait 40
+expect knobval 1 1/16D
+turn K1 4
+wait 40
+expect knobval 1 1/4_as_1/8
+# and once a plate is off, the 1/4
+knob 4 i2ef off
+wait 200
+expect knobval 1 1/4
+expect slotwhy -
+expect slot fx1 1 1
+# an effect that never had a run says so, as ever
+knob 4 i2ef reverb
+wait 200
+expect slot 4 2 0
+tap HOME
+spin ALGO 3
+expect trk 4
+tap FX
+turn SELECT 1
+wait 40
+expect page Insert_2
+expect slotwhy not_playing:_no_memory
+# an effect changed to a bigger one there is room for: never "no memory", though its track is silent
+knob 4 i2ef off
+param 4 i2ef 0
+knob 3 i2ef off
+wait 200
+knob 4 i2ef chorus
+wait 100
+expect slotwhy -
+knob 4 i2ef reverb
+wait 2
+expect slotwhy -
+wait 2
+expect slotwhy -
+wait 2
+expect slotwhy -
+wait 2
+expect slotwhy -
+wait 2
+expect slotwhy -
+wait 2
+expect slotwhy -
+wait 2
+expect slotwhy -
+wait 2
+expect slotwhy -
+wait 2
+expect slotwhy -
+wait 2
+expect slotwhy -
+wait 200
+expect slotwhy -
+expect slot 4 2 1

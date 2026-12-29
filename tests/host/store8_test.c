@@ -8,8 +8,9 @@
  *   - a save refused leaves every song as it was; an empty object gives its sectors back
  *   - the user presets' two objects (OBJ_UP0, OBJ_UP1) in the pool too: what still fits, and both kinds saved again
  *     and again among each other
- *   - a power cut before a save's object 0 (its commit) leaves the project before whole, however full the pool is, as
- *     long as the save had room (app/pool_keep.h; without its notes the same saves lose patterns) */
+ *   - a save cut before its object 0 (its commit) leaves the project before whole, however full the pool is, and so do
+ *     the saves after it, of any slot (app.h APP_STORE_POOL_COMMIT; saved without it, the same saves lose patterns).
+ *     project.c's own saves, cut at their steps: save_cuts_test.c */
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -27,10 +28,8 @@ static int st_prog(uint32_t off, const void *src, uint32_t n)
 }
 #include "plat.h"
 #include "app.h"
-#include "pool_keep.h"
-static pool_keep_t keep;                         /* (project.c's save_keep) */
-static int keep_on = 1;
-int project_pool_keep(uint32_t obj) { return keep_on && pool_kept(&keep, obj); }
+static int saving, saving_on = 1;                /* (project.c's save_open: the slot + 1) */
+int project_saving(uint32_t obj) { return saving_on && APP_STORE_POOL_COMMIT(obj) == (uint32_t)OBJ_PROJ(saving - 1, 0); }
 #include "storage.c"
 
 _Static_assert(NPROJ == 8, "eight slots");
@@ -123,9 +122,9 @@ static int songs_of(int n)
 }
 /* random saves as project.c's: the patterns' objects in turn (one whose bytes are the same not written), object 0 the
  * commit, then the objects a longer project had dropped; projects that grow and shrink, the user presets saved among
- * them. After each object, before the commit, the project before must still be there: each of its objects the current
- * copy or the previous one (project_load tries both). How many saves would have lost it; *full: how many ran with over
- * half the pool in use */
+ * them, one save in four cut before its commit. After each object, before the commit, the project before must still load;
+ * after each save, cut or not, every project. How many saves lost one; *full: how many ran with over half the pool in
+ * use */
 static uint32_t rng;
 static uint32_t rnd(uint32_t n) { return rng = rng * 1664525u + 1013904223u, (rng >> 10) % n; }
 static int cut_saves(int saves, int top, int *full)
@@ -133,40 +132,52 @@ static int cut_saves(int saves, int top, int *full)
     static uint8_t old[PROJ_NOBJ][ST_PAYLOAD_MAX], got[ST_PAYLOAD_MAX];
     int lost = 0;
     rng = 4711u + (uint32_t)top;
-    keep = (pool_keep_t){0, 0};
     wipe();
     *full = 0;
     for (int i = 0; i < saves; i++) {
         const int s = (int)rnd(NPROJ), n = 2 + (int)rnd((uint32_t)top - 1u);
+        const int cut = rnd(4) ? 0 : 1 + (int)rnd((uint32_t)n);   /* (before its cut-th object; n: the commit) */
         int was = 0, gone = 0;
         if (rnd(8) == 0 && st_pool_room() >= 2)
             up_save(rng);
-        if (st_pool_room() < n)
+        if (st_pool_begin((uint32_t)OBJ_PROJ(s, 0), 0) < n)
             continue;                                /* (MEMORY FULL: nothing written) */
         *full += st_pool_room() * 2 < (int)APP_STORE_POOL_N;
         for (int k = 0; k < PROJ_NOBJ && want_len[s][k]; k++, was++)
             memcpy(old[k], want[s][k], (size_t)want_len[s][k]);
+        saving = s + 1;
         for (int j = 1; j <= n; j++) {
             const int k = j % n;                     /* (1 .. n - 1, then 0) */
             const uint32_t o = (uint32_t)OBJ_PROJ(s, k), len = 40u;
             int rc;
-            if (!k)                                  /* (a cut at any object boundary up to here: the project before) */
-                lost += gone;
+            if (was && j == cut)
+                break;
             if (k && k < was && rnd(4) == 0)
                 continue;
             fill(want[s][k], (int)len, rng);
             rc = st_save(o, want[s][k], len);
-            pool_keep_note(&keep, o, len, rc);
             if (rc)
                 return -1;
             want_len[s][k] = (int)len;
             for (int q = 0; k && q < was; q++)
-                gone |= !((st_load((uint32_t)OBJ_PROJ(s, q), got, sizeof got) == 40 && !memcmp(got, old[q], 40)) ||
-                          (st_load_prev((uint32_t)OBJ_PROJ(s, q), got, sizeof got) == 40 && !memcmp(got, old[q], 40)));
+                gone |= st_load((uint32_t)OBJ_PROJ(s, q), got, sizeof got) != 40 || memcmp(got, old[q], 40);
+        }
+        saving = 0;
+        lost += gone;
+        if (was && cut) {                            /* (the power gone: the project before is what is there) */
+            for (int k = 0; k < PROJ_NOBJ; k++) {
+                want_len[s][k] = k < was ? 40 : 0;
+                memcpy(want[s][k], old[k], 40);
+            }
+            if (gone || !saving_on)                  /* (lost, and counted: the slot starts again) */
+                for (int k = 0; k < PROJ_NOBJ; k++)
+                    st_save((uint32_t)OBJ_PROJ(s, k), 0, 0), want_len[s][k] = 0;
+            if (!all_load())
+                return -1;
+            continue;
         }
         for (int k = n; k < was; k++) {
             st_save((uint32_t)OBJ_PROJ(s, k), 0, 0);
-            pool_keep_note(&keep, (uint32_t)OBJ_PROJ(s, k), 0, 0);
             want_len[s][k] = 0;
         }
         if (!all_load())
@@ -235,15 +246,15 @@ int main(void)
         for (int top = 3; top <= PROJ_NOBJ; top++) {
             l = cut_saves(500, top, &f);
             lost = l < 0 || lost < 0 ? -1 : lost + l, full += f;
-            keep_on = 0;
+            saving_on = 0;
             l = cut_saves(500, top, &f);
-            keep_on = 1;
+            saving_on = 1;
             bare = l < 0 || bare < 0 ? -1 : bare + l;
         }
-        printf("  2500 random saves, %d with over half the pool in use: %d would lose the patterns to a power cut (%d "
-               "without the notes)\n", full, lost, bare);
+        printf("  2500 random saves, %d with over half the pool in use: %d lost patterns to a cut (%d "
+               "without the stamps)\n", full, lost, bare);
         check("a cut before the commit leaves the project before whole", lost == 0 && full > 1000);
-        check("... and without the notes it does not (the check can fail)", bare > 100);
+        check("... and without the stamps it does not (the check can fail)", bare > 100);
     }
     printf(bad ? "FAILED\n" : "all ok\n");
     return bad != 0;

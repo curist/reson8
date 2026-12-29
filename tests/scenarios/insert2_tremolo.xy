@@ -51,7 +51,7 @@ expect par2.i2k2 120
 fbdump slot_tremolo_k2.fb
 spin K1 20
 expect par2.i2k1 24
-expect knobtext 1 0.2_Hz          # (past the eight divisions: Hz)
+expect knobtext 1 0.22_Hz         # (past the eight divisions: Hz)
 wait 60
 fbdump slot_tremolo_k1.fb         # (the rate, which the picture does not read: the box's control)
 spin K3 30

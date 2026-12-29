@@ -30,6 +30,8 @@ Firmware uses native pi32v2 LLVM only, kept at the latest release. `PI32V2_LLVM`
 `tools/fetch_llvm_toolchain.sh` pins that release and installs it into `build/` (once per version; a new release is a
 new version and SHA256 there). `make setup` otherwise links a copy of the same version found in the workspace
 (`.jieli-image`, `fm1-loom/build`) into `build/`; it never fetches toolchains or initializes submodules.
+`tools/build.sh` lists LLVM's own size settings for the unity build. A release that drops one stops the build with
+"Unknown command line argument": take the name out of the list.
 SDK packaging inputs remain external: set `AC79_SDK` or use the workspace `.jieli-image` default.
 `PYTHON` defaults to the workspace's Pillow+raqm wrapper; override for other environments. Host tests
 use the native host compiler. The inherited general-purpose platform remains otherwise intact.

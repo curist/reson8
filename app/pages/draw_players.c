@@ -13,6 +13,7 @@ static float lfo_shape_v(int shape, float ph)
     default: return fm_sin_turns(ph);
     }
 }
+static float lfo_scroll;                            /* (the host's checks: the LFO page's curve, cycles gone by) */
 static void draw_lfo(void)
 {
     int trk = sel_trk();
@@ -20,59 +21,62 @@ static void draw_lfo(void)
     int lt = p[TP_LTYPE] % NLT, sh = p[TP_LX2];
     uint32_t h = hash_u(hash_u(2166136261u, 0x1Fu), (uint32_t)trk | (uint32_t)lt << 4 | (uint32_t)p[TP_LAMT] << 8 |
                                           (uint32_t)sh << 16 | (lt ? ui.frame / 2 : 0u) << 24);
-    int32_t x0 = 16, y0 = 12, w = 208, hh = 84, cy = y0 + hh / 2, amp = 6 + p[TP_LAMT] * (hh / 2 - 8) / 127;
-    uint32_t r = 12345u;
+    const int32_t x0 = 0, y0 = PLOT_Y, w = 240, hh = PLOT_H, cy = y0 + hh / 2, amp = 6 + p[TP_LAMT] * (hh / 2 - 8) / 127;
     if (!begin_main(h))
         return;
     ui_r(x0, cy, w, HRC(1, 0, CK_LINE));
     if (lt == LT_OFF)
-        ui_tb(120, 40, S_LFO_OFF_2, FSPEC(FT_S, AL_C, CK_DIM));
+        ui_t(120, 40, S_LFO_OFF_2, FSPEC(FT_S, AL_C, CK_DIM));
     if (lt == LT_PUMP) {                          /* a pump: a record of its duck, scrolling (duck_trace) */
         duck_trace(trk, engine_duck_now(trk), x0, y0 + 6, w, hh - 12);
-        ui_tb(x0, y0 + hh + 3, S_PUMPS_THIS_TRACK_S_VOLUME, FSPEC(FT_XS, AL_L, CK_DIM));
+        ui_t(1, y0 + hh + 3, S_PUMPS_THIS_TRACK_S_VOLUME, FSPEC(FT_XS, AL_L, CK_DIM));
         cv_blit(0, MAIN_Y);
         return;
     }
     {
         pen_t pn = {0};
-        float scroll = (float)(ui.frame / 2u) * 2.0f;     /* the curve slides left as it runs */
-        (void)r;
+        /* the curve slides left as fast as the LFO runs (RATE, TEMPO): a cycle is 128 px wide (drift, a new value a
+         * cycle: 24), narrower from 2 Hz on, never under 24 nor faster than 256 px a second (it would flicker) */
+        static float ph0;
+        static uint32_t at;
+        const float hz = efx_lfo_hz(p[TP_LSPEED], seq_tempo(&seq)), wmax = lt == LT_DRIFT ? 24.0f : 128.0f,
+                    cyc = fm_clampf(256.0f / hz, 24.0f, wmax);
+        const uint32_t ms = plat_ms(), dt = ms - at;
+        at = ms;
+        ph0 += fm_minf(hz, 256.0f / cyc) * (float)(dt < 100u ? dt : 100u) * 0.001f;
+        if (ph0 >= 1024.0f)
+            ph0 -= 1024.0f;
+        lfo_scroll = ph0;
         for (int32_t x = 0; lt && x <= w; x++) {
-            float u = (float)x + scroll, v;              /* v: -1..1 */
-            if (lt == LT_WAVE && sh == 4) {              /* random: a held value a cycle (128 px), stepped */
-                uint32_t k = (uint32_t)(u / 128.0f), h0 = (k * 2654435761u) >> 8;
-                v = (float)(h0 & 1023u) / 511.5f - 1.0f;
-            } else if (lt == LT_WAVE || lt == LT_WOBBLE) /* their shapes (synth.c lfo_wave_value, lfo_wave_trem) */
-                v = lfo_shape_v(lt == LT_WAVE ? (sh & 3) == 1 ? 0 : (sh & 3) == 0 ? 3 : (sh & 3) == 2 ? 5 : 1 : sh,
-                                u / 128.0f - fm_floorf(u / 128.0f));
-            else if (lt == LT_DRIFT) {                   /* a held random value every 24 px, slewed between */
-                uint32_t k = (uint32_t)(u / 24.0f), h0 = (k * 2654435761u) >> 8, h1 = ((k + 1u) * 2654435761u) >> 8;
-                float t = (u - (float)k * 24.0f) / 24.0f, s0 = (float)(h0 & 1023u) / 511.5f - 1.0f,
-                      s1 = (float)(h1 & 1023u) / 511.5f - 1.0f;
-                t = t * t * (3.0f - 2.0f * t);
-                v = s0 + (s1 - s0) * t;
-            } else {                                     /* pump: down at once, back up exponentially */
-                float t = (u - fm_floorf(u / 48.0f) * 48.0f) / 48.0f;
-                v = 1.0f - 2.0f * ease_exp(t);
-            }
+            const float u = ph0 + (float)x / cyc;        /* in cycles */
+            const uint32_t k = (uint32_t)u, h0 = (k * 2654435761u) >> 8, h1 = ((k + 1u) * 2654435761u) >> 8;
+            const float s0 = (float)(h0 & 1023u) / 511.5f - 1.0f, s1 = (float)(h1 & 1023u) / 511.5f - 1.0f;
+            const float t = u - (float)k;
+            float v;                                     /* -1..1 */
+            if (lt == LT_DRIFT)                          /* a random value a cycle, slewed between */
+                v = s0 + (s1 - s0) * t * t * (3.0f - 2.0f * t);
+            else if (lt == LT_WAVE && sh == 4)           /* random: a held value a cycle, stepped */
+                v = s0;
+            else                                         /* their shapes (synth.c lfo_wave_value, lfo_wave_trem) */
+                v = lfo_shape_v(lt == LT_WAVE ? (sh & 3) == 1 ? 0 : (sh & 3) == 0 ? 3 : (sh & 3) == 2 ? 5 : 1 : sh, t);
             pen_to(&pn, (float)(x0 + x), (float)cy - v * (float)amp, K_NOW);
         }
     }
     if (lt == LT_WAVE || lt == LT_DRIFT) {
-        char t[48], num[16], unit[6], *e = bpe_cat(t, S_TO);
+        char t[48], num[16], unit[6], *e = s_cat(t, S_TO);
         const int mod = p[TP_LDEST] & 3;
         if (!is_midi(trk) && mod != LD_AMP)      /* ("to filter cutoff", "to pitch"; a MIDI track's: "to cc 74, free") */
-            e = bpe_cat(s_cat(e, mod == LD_SYNTH ? EG_NAME[p[TP_ENGINE] % NENGINE] : mod == LD_ENV ? "envelope" : "filter"),
+            e = s_cat(s_cat(e, mod == LD_SYNTH ? nm_at(EG_NAME, p[TP_ENGINE] % NENGINE) : mod == LD_ENV ? T(envelope) : T(filter)),
                         S_LIT);
         else if (!is_midi(trk) && p[TP_LX] > 2)      /* ("to insert 1, delay time") */
             e = s_cat(s_cat(e, p[TP_LX] < 6 ? "insert 1" : "insert 2"), ", ");
         tp_text_par(TP_LX, p[TP_LX], p, num, unit);
         e = s_cat(e, num);
         if (is_midi(trk) ? p[TP_LDEST] : p[TP_LDEST] >= LD_FREE)
-            bpe_cat(e, S_FREE);
-        ui_t(x0, y0 + hh + 3, t, FSPEC(FT_XS, AL_L, CK_DIM));
+            s_cat(e, S_FREE);
+        ui_t(1, y0 + hh + 3, t, FSPEC(FT_XS, AL_L, CK_DIM));
     } else if (lt)
-        ui_t(x0, y0 + hh + 3, tp_info_par(TP_LTYPE, p)->names[lt], FSPEC(FT_XS, AL_L, CK_DIM));
+        ui_t(1, y0 + hh + 3, nm_at(tp_info_par(TP_LTYPE, p)->names, lt), FSPEC(FT_XS, AL_L, CK_DIM));
     cv_blit(0, MAIN_Y);
 }
 #define BLACK_KEY(n) ((0x54Au >> ((n) % 12)) & 1)          /* C# D# F# G# A#: a black key's semitones */
@@ -83,9 +87,9 @@ static uint16_t key_lit(int blk) { return blk && theme_day() ? K_BG : K_TEXT; }
 static void black_key(int32_t x, int32_t y, int32_t h, uint16_t c, int rest)   /* outlined at rest, and when it is the ground */
 {
     if (rest || c == K_BG)
-        cv_frame(x, y, 9, h, 2, !rest ? K_TEXT : c == K_BG ? K_DIM : K_LINE, c);
+        cv_frame(x, y, 11, h, 2, !rest ? K_TEXT : c == K_BG ? K_DIM : K_LINE, c);
     else
-        cv_round(x, y, 9, h, 2, c);
+        cv_round(x, y, 11, h, 2, c);
 }
 #ifdef PLAT_HOST
 static int pages_arp_lit(int note)                  /* (the tests' arlitN: the light on the key showing note, -1 off) */
@@ -124,13 +128,13 @@ static void draw_players(void)
     if (!begin_main(h))
         return;
     if (is_drum(trk)) {
-        ui_tb(12, 4, S_NO_PLAYER, FSPEC(FT_B, AL_L, CK_DIM));
-        cv_text_b(12, 24, F_CAP, S_KITS_PLAY_SOUNDS_NOT_NOTES_SO_THEY_HAVE_NO_PLAYER, K_DIM);
-        cv_text_b(12, LY(48, 40), LY(&FONT_S, F_CAP), S_PRESS_SELECT_FOR_WEAVE, K_DIM);
+        ui_t(1, 4, S_NO_PLAYER, FSPEC(FT_B, AL_L, CK_DIM));
+        cv_text(1, 24, F_CAP, S_KITS_PLAY_SOUNDS_NOT_NOTES_SO_THEY_HAVE_NO_PLAYER, K_DIM);
+        cv_text(1, LY(48, 40), LY(&FONT_S, F_CAP), S_PRESS_SELECT_FOR_WEAVE, K_DIM);
         cv_blit(0, MAIN_Y);
         return;
     }
-    int32_t ty = title_sub(tp_info_par(TP_PLAYER, proj.trk[trk].par)->names[pl],
+    int32_t ty = title_sub(nm_at(tp_info_par(TP_PLAYER, proj.trk[trk].par)->names, pl),
                            pl == PL_OFF ? S_KEYS_PLAY_NORMALLY : pl == PL_ARP ? arp_chords(trk) ? S_EACH_KEY_ADDS_ITS_CHORDS_NOTES
                            : S_HELD_NOTES_PLAY_ONE_AFTER_ANOTHER
                            : pl == PL_STRUM ? S_ONE_KEY_STRUMS_THE_CHORD_SEVERAL_SET_IT
@@ -143,13 +147,13 @@ static void draw_players(void)
                 nt[nn++] = (uint8_t)n;
             off_lo |= n < base, off_hi |= n >= base + 27;
         }
-    e = bpe_cat(t, nn ? is_midi(trk) ? S_SENT_2 : S_HELD_3 : pl == PL_STRUM ? S_CHORD_2 : S_HELD_2);
+    e = s_cat(t, nn ? is_midi(trk) ? S_SENT_2 : S_HELD_3 : pl == PL_STRUM ? S_CHORD_2 : S_HELD_2);
     if (nn) {                                        /* what the track holds now, over the shape or the keys */
         if (nn == nall && (e = chord_name(nt, nn, e))[-1] == ' ' && e[-2] == ' ')
             e[-1] = 0;                               /* (one space before the first note) */
         chord_notes(t, nt, nn, nall, lf, 216, (int)sizeof t);
     } else if (dial > CH_HELD && dial < NCHORD) {
-        e = bpe_cat(s_cat(e, CHORD_N[dial]), dial < CH_FIXED ? S_IN_THE_SCALE_ON_ANY_KEY
+        e = s_cat(s_cat(e, nm_at(CHORD_N, dial)), dial < CH_FIXED ? S_IN_THE_SCALE_ON_ANY_KEY
                                          : dial == CH_COND ? S_THE_CONDUCTORS_CHORD : S_ON_ANY_KEY);
     } else if (pl == PL_STRUM) {
         const int nc = pr->nchord < SN * 2 ? pr->nchord : SN * 2;
@@ -158,11 +162,11 @@ static void draw_players(void)
     } else {
         for (int i = 0; i < pr->nheld && i < 8; i++) {
             if (i)
-                e = bpe_cat(e, S_LIT);
+                e = s_cat(e, S_LIT);
             e = note_name(pr->held[i], e);
         }
         if (!pr->nheld)
-            e = bpe_cat(e, S_LIT_10);
+            e = s_cat(e, S_LIT_10);
     }
 #ifdef PLAT_HOST
     memcpy(play_line, t, sizeof play_line);
@@ -170,14 +174,14 @@ static void draw_players(void)
     for (int k = 0; k < 27; k++)
         play_hi |= (uint32_t)pl_on(base + k) << k;
 #endif
-    text_fit(12, LY(48, ty), lf, t, 216, K_TEXT);
+    text_fit(1, LY(48, ty), lf, t, 216, K_TEXT);
     {   /* the keys as they are under the hands (F3 .. G5 at this octave): down (held, or latched by hold) in the track's
          * ink, the notes the track holds now bright (whoever plays them: a step, the keys, MIDI in), the strum's chord marked under its keys (large type: shorter) */
         int wi = 0;
-        int32_t wx[27], y0 = LY(64, ty + 21), wh = LY(44, MAIN_H - ty - 29), bh = LY(27, (MAIN_H - ty - 29) * 3 / 5), ww = 13;
+        int32_t wx[27], y0 = LY(64, ty + 21), wh = LY(44, MAIN_H - ty - 29), bh = LY(27, (MAIN_H - ty - 29) * 3 / 5), ww = 15;
         uint16_t ink = trk_ink(trk);
         for (int k = 0; k < 27; k++)                 /* the white keys first, then the black on top */
-            wx[k] = BLACK_KEY(base + k) ? 6 + wi * ww + 2 - 4 : 6 + (wi++) * ww + 2;
+            wx[k] = BLACK_KEY(base + k) ? wi * ww - 6 : wi++ * ww;
         for (int pass = 0; pass < 2; pass++)
             for (int k = 0; k < 27; k++) {
                 int n = base + k, blk = BLACK_KEY(n), down = 0, snd = pl_on(n), ch = 0;
@@ -198,14 +202,15 @@ static void draw_players(void)
                 else
                     cv_round(wx[k], y0, ww - 1, wh, 2, c);
                 if (ch && pl == PL_STRUM && dial == CH_HELD)   /* the chord a key strums: a dot under each of its notes */
-                    cv_round(wx[k] + (blk ? 2 : 3), blk ? y0 + bh + 3 : y0 + wh + 3, 5, 4, 2, ink);
+                    cv_round(wx[k] + (blk ? 3 : 4), blk ? y0 + bh + 3 : y0 + wh + 3, 5, 4, 2, ink);
             }
-        for (int i = 0; i < pr->nheld && i < 16; i++)    /* a note off these keys (another octave): an arrow */
+        for (int i = 0; i < pr->nheld && i < 16; i++)    /* a note off these keys (another octave): an arrow at the
+                                                      * line's right, clear of it */
             off_lo |= pr->held[i] < base, off_hi |= pr->held[i] >= base + 27;
         if (off_lo)
-            cv_text_b(2, LY(48, ty), &FONT_XS, S_LIT_6, ink);
+            cv_text(220, LY(48, ty), &FONT_XS, S_LIT_6, ink);
         if (off_hi)
-            cv_text_b(229, LY(48, ty), &FONT_XS, S_LIT_7, ink);
+            cv_text(231, LY(48, ty), &FONT_XS, S_LIT_7, ink);
     }
     cv_blit(0, MAIN_Y);
 }
@@ -225,6 +230,46 @@ static int rand_in_scale(int t, int pc)
     }
     return (BRAIN_SCALE[seq.brain_scale % NBS] >> (((pc - seq.brain_key) % 12 + 12) % 12)) & 1u;
 }
+/* chord mode's pages (the pool picker, a step's chord). What their picture hangs on besides: the keys down, the octave */
+static uint32_t step_keys_hash(uint32_t h)
+{
+    for (int i = 0; i < NKEYS; i++)
+        h = hash_u(h, ui.kmode[i] == KM_STEPCHORD ? (uint32_t)ui.knote[i] + 1u : 0u);
+    return hash_u(h, (uint32_t)ui.oct);
+}
+/* their head: the title, and the way out */
+static void step_keys_head(const char *t)
+{
+    ui_t(1, 4, t, FSPEC(FT_B, AL_L, CK_REC));
+    ui_t(1 + text_w(&FONT_B, t) + 8, 4, S_HOME_TO_EXIT, FSPEC(FT_XS, AL_L, CK_DIM));
+}
+/* their keyboard, the 27 keys at this octave, a bit a key: on in the track's ink, one still down bright, a dot under those
+ * in dot; full: a black key without its outline, as one down */
+static void step_keys_draw(int trk, uint32_t on, uint32_t full, uint32_t dot)
+{
+    const int base = KEY_BASE + ui.oct * 12;
+    const int32_t y0 = 48, wh = 44, bh = 27, ww = 15;
+    int wi = 0;
+    int32_t wx[27];
+    for (int k = 0; k < 27; k++)
+        wx[k] = BLACK_KEY(base + k) ? wi * ww - 6 : wi++ * ww;
+    for (int pass = 0; pass < 2; pass++)
+        for (int k = 0; k < 27; k++) {
+            int n = base + k, blk = BLACK_KEY(n), down = 0;
+            uint16_t c;
+            if (blk != pass)
+                continue;
+            for (int i = 0; i < NKEYS; i++)
+                down |= ui.kmode[i] == KM_STEPCHORD && ui.knote[i] == n;
+            c = down ? key_lit(blk) : on >> k & 1u ? trk_ink(trk) : key_rest(blk);
+            if (blk)
+                black_key(wx[k], y0, bh, c, !down && !(full >> k & 1u));
+            else
+                cv_round(wx[k], y0, ww - 1, wh, 2, c);
+            if (dot >> k & 1u)
+                ui_r(wx[k] + (blk ? 3 : 4), y0 + wh + 3, 5, HRC(3, 0, CK_NOW));
+        }
+}
 /* the random pool picker (chord mode on a PL_RAND track): the keys toggle pitch classes of the current
  * pattern's pool; a dot under a key marks the notes the track's follow mode allows */
 static void draw_step_pool(void)
@@ -232,56 +277,34 @@ static void draw_step_pool(void)
     int trk = sel_trk(), pat = ui.in.sel_pat % NPATT;
     uint16_t pool = lane_pool_get(pats.lane, trk, pat);
     uint32_t h = hash_u(hash_u(hash_u(2166136261u, 0xC4u),
-                               (uint32_t)trk | (uint32_t)pat << 4 | (uint32_t)ui.oct << 12), pool);
+                               (uint32_t)trk | (uint32_t)pat << 4), pool), on = 0, dot = 0;
     char t[48], *e;
-    for (int i = 0; i < NKEYS; i++)
-        h = hash_u(h, ui.kmode[i] == KM_STEPCHORD ? (uint32_t)ui.knote[i] + 1u : 0u);
-    h = hash_u(hash_u(h, seq.brain_chord), (uint32_t)seq.brain_key | (uint32_t)seq.brain_scale << 8 |
+    h = hash_u(hash_u(step_keys_hash(h), seq.brain_chord), (uint32_t)seq.brain_key | (uint32_t)seq.brain_scale << 8 |
                                                   (uint32_t)seq.brain_route << 16);
     if (!begin_main(h))
         return;
-    num_s((uint32_t)pat + 1u, bpe_cat(t, S_POOL_P));
-    ui_t(12, 4, t, FSPEC(FT_B, AL_L, CK_REC));
-    ui_tb(12 + text_w(&FONT_B, t) + 8, 4, S_HOME_TO_EXIT, FSPEC(FT_XS, AL_L, CK_DIM));
-    e = bpe_cat(t, S_NOTES_3);
+    num_s((uint32_t)pat + 1u, s_cat(t, S_POOL_P));
+    step_keys_head(t);
+    e = s_cat(t, S_NOTES_3);
     if (!pool)
-        e = bpe_cat(e, S_ALL);
+        e = s_cat(e, S_ALL);
     else {
         int any = 0;
         for (int i = 0; i < 12; i++)
             if (pool >> i & 1u) {
                 if (any)
-                    e = bpe_cat(e, S_LIT);
+                    e = s_cat(e, S_LIT);
                 e = note_name(60 + i, e);
                 any = 1;
             }
     }
-    ui_tf(12, 24, t, FWCAP(FT_S, 216, CK_TEXT, 0));
-    {
-        int base = KEY_BASE + ui.oct * 12, wi = 0;
-        int32_t wx[27], y0 = 48, wh = 44, bh = 27, ww = 13;
-        uint16_t ink = trk_ink(trk);
-        for (int k = 0; k < 27; k++)
-            wx[k] = BLACK_KEY(base + k) ? 6 + wi * ww + 2 - 4 : 6 + (wi++) * ww + 2;
-        for (int pass = 0; pass < 2; pass++)
-            for (int k = 0; k < 27; k++) {
-                int n = base + k, blk = BLACK_KEY(n), on = 0, down = 0, sc = rand_in_scale(trk, n % 12);
-                if (blk != pass)
-                    continue;
-                on = (pool >> (n % 12)) & 1u;
-                for (int i = 0; i < NKEYS; i++)
-                    down |= ui.kmode[i] == KM_STEPCHORD && ui.knote[i] == n;
-                {
-                    uint16_t c = down ? key_lit(blk) : on ? ink : key_rest(blk);
-                    if (blk)
-                        black_key(wx[k], y0, bh, c, !down);
-                    else
-                        cv_round(wx[k], y0, ww - 1, wh, 2, c);
-                    if (sc)                           /* a note the follow mode allows: a dot under its key */
-                        ui_r(wx[k] + (blk ? 2 : 3), y0 + wh + 3, 5, HRC(3, 0, CK_NOW));
-                }
-            }
+    ui_tf(1, 24, t, FWCAP(FT_S, 238, CK_TEXT, 0));
+    for (int k = 0; k < 27; k++) {
+        const int pc = (KEY_BASE + ui.oct * 12 + k) % 12;
+        on |= (uint32_t)(pool >> pc & 1u) << k;
+        dot |= (uint32_t)(rand_in_scale(trk, pc) != 0) << k;   /* (a note the follow mode allows) */
     }
+    step_keys_draw(trk, on, 0, dot);
     cv_blit(0, MAIN_Y);
 }
 /* chord mode (a step held, SEQ tapped), on Steps: the keys are a keyboard (Players') writing the held step's chord
@@ -291,63 +314,42 @@ static void draw_step_chord(void)
 {
     int trk = sel_trk(), first = sel_first_step();
     const step_t *st;
-    uint32_t h;
+    uint32_t h, on = 0;
     int s;
     if (first == 0xFF)
         first = 0;                               /* (drawn before an editor's first capture: the first cell) */
     s = ui.in.sel_bar * 16 + first;
     st = pst(&pats.pat[is_seqt(trk) ? trk : 0][ui.in.sel_pat % NPATT], (ui.in.sel_bar * 16 + first) % NSTEP);   /* (read: drawing takes no page) */
-    h = hash_u(hash_u(2166136261u, 0xC2u), (uint32_t)trk | (uint32_t)s << 5 | (uint32_t)ui.oct << 13);
+    h = hash_u(hash_u(2166136261u, 0xC2u), (uint32_t)trk | (uint32_t)s << 5);
     char t[48], *e;
     uint8_t nt[SN];
     int any = 0;
     for (int i = 0; i < SN; i++)
         h = hash_u(h, st->note[i]);
-    for (int i = 0; i < NKEYS; i++)
-        h = hash_u(h, ui.kmode[i] == KM_STEPCHORD ? (uint32_t)ui.knote[i] + 1u : 0u);
-    if (!begin_main(h))
+    if (!begin_main(step_keys_hash(h)))
         return;
-    num_s((uint32_t)s + 1u, bpe_cat(t, S_STEP_4));
-    ui_t(12, 4, t, FSPEC(FT_B, AL_L, CK_REC));
-    ui_tb(12 + text_w(&FONT_B, t) + 8, 4, S_HOME_TO_EXIT, FSPEC(FT_XS, AL_L, CK_DIM));
+    num_s((uint32_t)s + 1u, s_cat(t, S_STEP_4));
+    step_keys_head(t);
     for (int i = 0; i < SN; i++)
         if (st->note[i])
             nt[any++] = st->note[i];
-    e = chord_name(nt, any, bpe_cat(t, S_CHORD_2));
+    e = chord_name(nt, any, s_cat(t, S_CHORD_2));
     any = 0;
     for (int i = 0; i < SN; i++)
         if (st->note[i]) {
             if (any)
-                e = bpe_cat(e, S_LIT);
+                e = s_cat(e, S_LIT);
             e = note_name(st->note[i], e);
             any = 1;
         }
     if (!any)
-        e = bpe_cat(e, S_LIT_10);
-    ui_tf(12, 24, t, FWCAP(FT_S, 216, CK_TEXT, 0));
-    {
-        int base = KEY_BASE + ui.oct * 12, wi = 0;
-        int32_t wx[27], y0 = 48, wh = 44, bh = 27, ww = 13;
-        uint16_t ink = trk_ink(trk);
-        for (int k = 0; k < 27; k++)
-            wx[k] = BLACK_KEY(base + k) ? 6 + wi * ww + 2 - 4 : 6 + (wi++) * ww + 2;
-        for (int pass = 0; pass < 2; pass++)
-            for (int k = 0; k < 27; k++) {
-                int n = base + k, blk = BLACK_KEY(n), on = 0, down = 0;
-                if (blk != pass)
-                    continue;
-                for (int i = 0; i < SN; i++)
-                    on |= st->note[i] == n;
-                for (int i = 0; i < NKEYS; i++)
-                    down |= ui.kmode[i] == KM_STEPCHORD && ui.knote[i] == n;
-                {
-                    uint16_t c = down ? key_lit(blk) : on ? ink : key_rest(blk);
-                    if (blk)
-                        black_key(wx[k], y0, bh, c, !on && !down);
-                    else
-                        cv_round(wx[k], y0, ww - 1, wh, 2, c);
-                }
-            }
+        e = s_cat(e, S_LIT_10);
+    ui_tf(1, 24, t, FWCAP(FT_S, 238, CK_TEXT, 0));
+    for (int i = 0; i < SN; i++) {
+        const uint32_t k = (uint32_t)(st->note[i] - KEY_BASE - ui.oct * 12);
+        if (k < 27u)
+            on |= 1u << k;
     }
+    step_keys_draw(trk, on, on, 0);
     cv_blit(0, MAIN_Y);
 }

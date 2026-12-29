@@ -46,8 +46,8 @@ hpan = song.track(5, "handpan", "the answer", e3=58, r=88, level=127, pan=44, se
 bells = song.track(6, "gamelan", "the bells over the lift", e3=50, r=88, level=127, pan=88, send1=40, send2=60)
 rain = song.track(7, "koi rain", "the breakdown's drops", e3=90, r=80, level=120, pan=30, send1=44, send2=72)
 bowl = song.track(8, "koi bowl", "the low strike", r=100, level=120, pan=64, send1=10, send2=70)
-song.track(FX1, None, "FX I: the dotted-eighth echo, dark", fx=Slot("delay", 110, 58, 40, mix=80))
-song.track(FX2, None, "FX II: the hall", fx=Slot("hall", 96, 64, 44, mix=80))
+song.track(FX1, None, "FX 1: the dotted-eighth echo, dark", fx=Slot("delay", 110, 58, 40, mix=80))
+song.track(FX2, None, "FX 2: the hall", fx=Slot("hall", 96, 64, 44, mix=80))
 
 # ---- the harmony: the bass's root, the pad's three notes (each a step from the last) ------------------------------
 CH = {

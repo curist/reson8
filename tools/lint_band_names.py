@@ -34,7 +34,7 @@ def found(pattern, text, what):
 
 
 def strings(text, name, path):
-    return re.findall(r'"([^"]*)"', found(rf"\b{name}\[\w+\] = \{{(.*?)\}};", text, f"{path}'s {name}"))
+    return re.findall(r'"([^"]*)"', found(rf"\bNAMES\({name}, \w+,(.*?)\);", text, f"{path}'s {name}"))
 
 
 def columns(root):

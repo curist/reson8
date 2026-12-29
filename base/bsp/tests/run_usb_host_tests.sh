@@ -80,6 +80,8 @@ case "$part" in ""|host) modes ;; esac
 # the rings lent by the app (FELUCCA_UAC_MEM, TEST_MEM) in stereo, in 4 channels with the options on, and in 8 without
 # the output, and the 10-channel input (the master and the app's channels: TEST_TAP) in 4 channels with the output and in
 # RESON-8's 10 without it; the stereo input as a capture, and the streaming interfaces first (FELUCCA_UAC_AS_FIRST), for the check below.
+# The input that switches between ten channels and stereo at 44.1 or 48 kHz (FELUCCA_UAC_2CH; the second as RESON-8 has it),
+# on a model of the chip's rate converter (src_model.h), its stereo descriptors those of a stereo build (TEST_DESC_ONLY).
 # Each run prints its bcdDevice and a CRC of its descriptors (bcdDevice and the serial string's index left out): two
 # configurations with one bcdDevice must have the same descriptors, so a host never takes two for one
 uac_flags() {   # one configuration a line, the first with no option
@@ -119,6 +121,11 @@ uac_flags() {   # one configuration a line, the first with no option
 -DTEST_MEM=1 -DTEST_CH=10 -DTEST_TAP=1 -DTEST_OUT=0 -DFELUCCA_UAC_DEEP=1
 -DFELUCCA_UAC_CAPTURE=1 -DTEST_GOLDEN=0
 -DFELUCCA_UAC_AS_FIRST=1 -DTEST_GOLDEN=0
+-Itests/stub -DTEST_OUT=0 -DFELUCCA_UAC_48K=1 -DTEST_DESC_ONLY=1
+-Itests/stub -DTEST_OUT=0 -DFELUCCA_UAC_48K=1 -DFELUCCA_UAC_MIDI_LAST=1 -DTEST_DESC_ONLY=1
+-Itests/stub -DTEST_OUT=0 -DFELUCCA_UAC_48K=1 -DFELUCCA_UAC_MIDI_LAST=1 -DFELUCCA_UAC_AS_FIRST=1 -DTEST_DESC_ONLY=1
+-DTEST_MEM=1 -DTEST_CH=10 -DTEST_TAP=1 -DTEST_OUT=0 -DFELUCCA_UAC_2CH=1 -DFELUCCA_UAC_STALL_POLLS=200u
+-DTEST_MEM=1 -DTEST_CH=10 -DTEST_TAP=1 -DTEST_OUT=0 -DFELUCCA_UAC_2CH=1 -DFELUCCA_UAC_STALL_POLLS=200u -DFELUCCA_UAC_MIDI_LAST=1 -DFELUCCA_UAC_AS_FIRST=1 -DFELUCCA_UAC_DEEP=1
 EOF
 }
 n_uac=$(uac_flags | wc -l | tr -d ' ')

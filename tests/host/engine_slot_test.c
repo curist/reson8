@@ -56,7 +56,7 @@ int loom_store_save(uint32_t obj, const void *src, uint32_t len) { (void)obj; (v
 uint8_t plat_store_buf[PLAT_STORE_MAX];
 int plat_store_load(uint32_t obj, void *dst, uint32_t max) { (void)obj; (void)dst; (void)max; return 0; }
 int plat_store_load_prev(uint32_t obj, void *dst, uint32_t max) { (void)obj; (void)dst; (void)max; return 0; }
-int plat_store_room(void) { return -1; }
+int plat_store_begin(uint32_t by, uint32_t drop) { (void)by; (void)drop; return -1; }
 /* what render_drums decided for each kit's last block (synth_kit_ring's answer): the tail tests read it */
 static int ring_last[NTRK];
 static int ring_wrap(synth_t *sy, int t, int sounding, int n)
@@ -107,7 +107,7 @@ static void load_interrupt(void)
     while (efx_clear_step() > 0)
         ;
 }
-/* the load's project: FX I's 1/4D delay and FX II's lush, at tempo_x10 (a send's TP_E1..E4 are time, fine, repeats
+/* the load's project: FX 1's 1/4D delay and FX 2's lush, at tempo_x10 (a send's TP_E1..E4 are time, fine, repeats
  * and tone) */
 static void load_project(int tempo_x10)
 {
@@ -196,8 +196,8 @@ static void er_start(int type, int pool_blocks)
     guard_avg_q8 = guard_run = guard_run_max = guard_calm = guard_frames = 0;
     shed_ev.lv = 0;
     shed_said = 0;
-    project_defaults();                         /* the app's new project: the master's effect off, the tracks its own */
-    proj.trk[AUX_FX2].par[TP_FXMODE] = RV_LUSH;   /* (FX II on lush, 33 blocks: the sends' 45 these runs' pool counts and
+    project_blank();                            /* the app's new project: the master's effect off, the tracks its own */
+    proj.trk[AUX_FX2].par[TP_FXMODE] = RV_LUSH;   /* (FX 2 on lush, 33 blocks: the sends' 45 these runs' pool counts and
                                                  * digests were written at -- a new project's is lush S, 17, since LOOM
                                                  * e1bbf4ea, 2026-12-18; RV_LUSH_DEFAULT is both's four knobs) */
     proj.tempo_x10 = 1200;
@@ -463,7 +463,7 @@ static void kit_play(int ef, int mode, int blocks, uint32_t *digest)
  * (app/dsp/qmath.h on every audio-path site: the kit's pan law and volume, the voices' set-ups, the sends'
  * coefficients), which moves the render by design -- was 985844EB, 381CFB8F and E143C026; what moved and by how much
  * is dsp_hash's note, its drift against the parent and against exact maths). All three re-pinned 2026-12-18: the new
- * project's FX II lush plays at once on the run the pool cleared (LOOM e1bbf4ea), where it emptied its line first and
+ * project's FX 2 lush plays at once on the run the pool cleared (LOOM e1bbf4ea), where it emptied its line first and
  * dropped the sends of its first ~12 ms -- was 65D8466D, 0684B182 and 0B7FCE1B; one core and the second still agree. Re-pinned
  * 2026-12-18 again, the delay's, lush's, lush S's and shimmer's half-band filters (HB15, LOOM 1b7661f0) -- was 8C82A088, CECB64AA
  * and 0325646A */
@@ -1503,7 +1503,7 @@ static void lift_tests(void)
     d = lift_now();
     s_lock(0, AUX_FX1, TP_SEND2, 0);
     e = lift_now();
-    check("lift: a drive on FX I, a rat on FX II by a lock; FX I's own send into it lifts FX I's tracks too",
+    check("lift: a drive on FX 1, a rat on FX 2 by a lock; FX 1's own send into it lifts FX 1's tracks too",
           a == SL_FX1 && b == 0 && c == SL_FX2 && d == (SL_FX1 | SL_FX2) && e == SL_FX2);
     er_start(EF_OFF, 66);
     proj.master[MS_COMP] = 100;
@@ -1581,7 +1581,7 @@ int main(void)
         check("a lock or MOD lane on what a tail doesn't follow keeps the track's notes in their voices", ok && !tails_kept());
     }
 
-    /* the same ask at every place but the pool's twelve blocks: FX I claims first, then FX II, the master and the
+    /* the same ask at every place but the pool's twelve blocks: FX 1 claims first, then FX 2, the master and the
      * tracks wait; the host's spelling reaches each place's own slot */
     efx_tempo(120.0f);
     efx_slot_set(fx1, EF_DELAY, 0, k);
@@ -1593,7 +1593,7 @@ int main(void)
     efx_pool_set(pool, 12);
     efx_pool_reset();
     eng_slot_place();
-    check("a pool of twelve blocks: FX I holds its 1/8 delay, FX II's same ask is refused (the send claims first)",
+    check("a pool of twelve blocks: FX 1 holds its 1/8 delay, FX 2's same ask is refused (the send claims first)",
           eng_slot_has(ENGP_FX1, 0) == 1 && eng_slot_has(ENGP_FX2, 0) == 0);
     check("the master is refused too, and it is the master's own slot eng_slot_has read",
           eng_slot_has(ENGP_MSTR, 0) == 0 && efx_slot_held(fx1) && !efx_slot_held(mst));
@@ -1670,8 +1670,8 @@ int main(void)
 
     /* a project load at another tempo (project_apply's order: the tracks' C_ALL -- the sends' among them --, the
      * sends' pick, the sequencer's tempo set directly, then C_TEMPO queued): the sends are sized at the tempo they
-     * load, not the one they played at, and the pool's ordered claims follow. A 180 -> 120 BPM load: FX I's 1/4D delay
-     * asks 34 blocks at 120, FX II's lush 33, and the 66-block pool holds one of them -- FX I's, the first place. The
+     * load, not the one they played at, and the pool's ordered claims follow. A 180 -> 120 BPM load: FX 1's 1/4D delay
+     * asks 34 blocks at 120, FX 2's lush 33, and the 66-block pool holds one of them -- FX 1's, the first place. The
      * sends used to claim during drain, at 180, before the load's tempo reached the pool (the review, round 2) */
     {
         uint8_t (*save)[NTP] = ppar;
@@ -1687,13 +1687,13 @@ int main(void)
         efx_pool_set(pool, 66);                    /* (this build's count: two 34s do not both fit) */
         efx_tempo(180.0f);
         seq_set_tempo(&seq, 180.0f);
-        apply_all(AUX_FX1);                        /* (a load at 180: FX I's 1/4D 22 blocks a send, FX II's lush 33) */
+        apply_all(AUX_FX1);                        /* (a load at 180: FX 1's 1/4D 22 blocks a send, FX 2's lush 33) */
         apply_all(AUX_FX2);
         sends_update();
         eng_slot_place();
         while (efx_clear_step() > 0)
             ;
-        check("a load at 180 BPM: FX I's 1/4D delay and FX II's lush both hold (22 and 33 blocks) and play",
+        check("a load at 180 BPM: FX 1's 1/4D delay and FX 2's lush both hold (22 and 33 blocks) and play",
               sends_play(fx1, fx2) && efx_slot_held(fx1) && efx_slot_held(fx2));
         seq_set_tempo(&seq, 120.0f);               /* (project_apply's own call, before its commands drain) */
         apply_all(AUX_FX1);                        /* (the load's C_ALLs: every run given back, the bytes stale) */
@@ -1703,17 +1703,17 @@ int main(void)
         efx_tempo(seq_tempo(&seq));                /* (render's order: the tempo ...) */
         sends_update();                            /* (... the sends' settings and asks, at that tempo ...) */
         eng_slot_place();                          /* (... then the pool's ordered claims) */
-        check("a 180 -> 120 BPM load: FX I's 1/4D asks 34 blocks at the tempo it loads and claims first; FX II refused",
+        check("a 180 -> 120 BPM load: FX 1's 1/4D asks 34 blocks at the tempo it loads and claims first; FX 2 refused",
               efx_slot_held(fx1) && !efx_slot_held(fx2));
-        check("and FX I's run is the 34 its loaded tempo asks", efx_slot_need(fx1, 1) == efx_need(EF_DELAY, 124, 1) &&
+        check("and FX 1's run is the 34 its loaded tempo asks", efx_slot_need(fx1, 1) == efx_need(EF_DELAY, 124, 1) &&
               efx_slot_need(fx1, 1) == 34);
         ppar = save;
     }
 
     /* a load is one burst the audio interrupt can drain into (project_apply, project.c): its tempo must be visible
      * before any of the load's commands is queued, or an interrupt between them drains the load with the tempo it
-     * played at and sizes the sends there. 180 -> 120 BPM: FX I's 1/4D asks 23 blocks at 180 and 34 at 120, FX II's
-     * lush 33; the 66-block pool holds one of them, and it is FX I's. The hook stands in for the interrupt at its
+     * played at and sizes the sends there. 180 -> 120 BPM: FX 1's 1/4D asks 23 blocks at 180 and 34 at 120, FX 2's
+     * lush 33; the 66-block pool holds one of them, and it is FX 1's. The hook stands in for the interrupt at its
      * worst: after the load's commands are queued (the review, rounds 3 and 4) */
     {
         ppar = proj_par;                           /* (engine.c's: engine_init does this in the app) */
@@ -1721,7 +1721,7 @@ int main(void)
         load_project(1800);
         project_apply();                           /* (a load at 180) */
         load_interrupt();
-        check("a load at 180 BPM: FX I's 1/4D delay and FX II's lush both hold (23 and 33 blocks) and play",
+        check("a load at 180 BPM: FX 1's 1/4D delay and FX 2's lush both hold (23 and 33 blocks) and play",
               sends_play(fx1, fx2) && efx_slot_held(fx1) && efx_slot_held(fx2));
         load_project(1200);                        /* (the same project at 120) */
         proj_host_load_hook = load_interrupt;      /* (the interrupt, where it can land inside the load) */
@@ -1730,7 +1730,7 @@ int main(void)
         load_interrupt();                          /* (and the rest of the load, after it) */
         check("a 180 -> 120 BPM load: the drain inside the load sizes the sends at the tempo it loads",
               efx_slot_held(fx1) && !efx_slot_held(fx2));
-        check("and FX I's run is the 34 its loaded tempo asks", efx_slot_need(fx1, 1) == 34);
+        check("and FX 1's run is the 34 its loaded tempo asks", efx_slot_need(fx1, 1) == 34);
         /* a tempo already queued when the load arrives is older than the load: the load's tempo is queued before its
          * commands, so a drain applies the pending one, then the load's, and only then the load's C_ALLs -- the sends
          * are sized at the load's, never at the pending one (the review, round 4: a pending 180 during a 120 load) */
@@ -1936,7 +1936,7 @@ int main(void)
         }
         check("a page's pick on a send: the engine's own copy keeps the catalog's id and mode it was given", kept);
         check("and the send's slot holds that effect (off and the character's seven do not become a chorus)", held);
-        /* the sound follows: FX I off is the dry send's silence, and drive puts the character's stage in it (an
+        /* the sound follows: FX 1 off is the dry send's silence, and drive puts the character's stage in it (an
          * effect changed fades the old one out over a block, so each state is given two blocks: the fade's and its own) */
         page_pick_send(0, EF_OFF, 0);
         {

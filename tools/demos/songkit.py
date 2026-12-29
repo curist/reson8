@@ -39,7 +39,7 @@ them after the song's own lines.
 
 Typed fields (each by name, checked when the score is built; `knobs=` and `params=` stay as the escape hatch):
   Slot(effect, k1, k2, k3, mix, extras, mode)   an effect in a place: Track insert1 and insert2 (the catalog; mode,
-             three knobs, mix, four extras), fx (the send's slot of FX I / FX II
+             three knobs, mix, four extras), fx (the send's slot of FX 1 / FX 2
              as the panel maps it: a delay's knobs shift up one and its first extra is its feedback-side knob, a
              reverb's first extra is the mode byte and its second the fourth knob), and Master.fx (CLIP's neighbour:
              the master's effect, k3 and the extras after it; its first extra is a reverb's mode). Track lowcut: the
@@ -57,8 +57,8 @@ Typed fields (each by name, checked when the score is built; `knobs=` and `param
   Song.setup Setup(metronome, countin, recmode, sceneat), Song.loop (the song loops)
   Clip.euclid(sound, pulses, length, offset, vel, note): a Euclid entry of the pattern (SEQ's Euclid page; a kit's sound
              1..11, a synth track's 1 with its note), hits played with the steps, never written into them; Clip.drum_len
-             (sound, steps): a kit sound's own length (DRM LEN; 0 the pattern's); Clip.direction: the pattern's play
-             direction (PLAY DIR: forward reverse pingpong random). All three are the pattern's, not a step's: a clip that
+             (sound, steps): a kit sound's own length (DRUM LEN; 0 the pattern's); Clip.direction: the pattern's play
+             direction (DIRECTION: forward reverse pingpong random). All three are the pattern's, not a step's: a clip that
              has them joins another (+) only where they agree, and follows none (then)
   Track group ("drums", "melodic"): a synth track's Play 2 GROUP, the bus and master filter it goes through (None:
              its engine's). Paragraph stop: the tracks the scene plays no pattern on ("-", the panel's No pattern: a track
@@ -66,7 +66,7 @@ Typed fields (each by name, checked when the score is built; `knobs=` and `param
   The MOD track (app/seq/pattern.h, the manual's "The MOD track"): mod_pat(length, scale, *lanes) a MOD pattern,
              length 1..256 MOD steps, scale the sixteenths a step (1 2 3 4 5 6 8 16: 16 a bar a step, so 256 steps are 256
              bars), at most 8 lanes; lane(target, param, shape, steps={step: v}, bars={bar: v}) a lane: target a Track
-             (T1..T8, FX I, FX II) or "mst" (the master), param the host's name (a knob's, a kit key's dK.NAME, or a
+             (T1..T8, FX 1, FX 2) or "mst" (the master), param the host's name (a knob's, a kit key's dK.NAME, or a
              master name: lo mid hi dfilt melf mfilt fres ..), shape step ramp slow_start slow_end smooth (or the host's
              linear ease_in ease_out), values numbers by MOD step (0-based) or by bar from the pattern's start (turned
              into steps by the scale; a bar that falls between steps is refused). Paragraph mod: the MOD pattern its
@@ -647,7 +647,7 @@ class Lane:
 
 def lane(target: object, param: str, shape: str = "smooth", steps: Mapping[int, int] | None = None,
          bars: Mapping[float, int] | None = None) -> Lane:
-    """a MOD lane: target a Track (T1..T8, FX I, FX II), its number, or "mst" / "master"; param the host's name;
+    """a MOD lane: target a Track (T1..T8, FX 1, FX 2), its number, or "mst" / "master"; param the host's name;
     shape step ramp slow_start slow_end smooth (the manual's; or linear ease_in ease_out); values by MOD step from 0
     or by bar from the pattern's start, numbers in the knob's own range"""
     n = target.n if isinstance(target, Track) else target
@@ -656,7 +656,7 @@ def lane(target: object, param: str, shape: str = "smooth", steps: Mapping[int, 
             raise ValueError(f"songkit: a MOD lane's target is a track or \"mst\", not {target!r}")
         target = "mst"
     elif n not in (*range(1, NTRK + 1), FX1, FX2):
-        raise ValueError(f"songkit: no MOD lane on track {n} (T1..T8, FX I {FX1}, FX II {FX2} or the master: "
+        raise ValueError(f"songkit: no MOD lane on track {n} (T1..T8, FX 1 {FX1}, FX 2 {FX2} or the master: "
                          "pages/mod_lanes.c mod_target_ok takes no COND, THROW or WEAVE)")
     sh = MOD_SHAPES.get(norm(shape).replace(" ", "_"))
     if sh is None:
@@ -871,14 +871,14 @@ class Clip:
                                                          None if note is None else midi(note))})
 
     def drum_len(self, sound: int, steps: int) -> Clip:
-        """a kit sound's own length (Steps' DRM LEN): it goes round after `steps` steps, whatever the pattern's (0: the
+        """a kit sound's own length (Steps' DRUM LEN): it goes round after `steps` steps, whatever the pattern's (0: the
         pattern's, PAT)"""
         if not 1 <= sound <= 11 or not 0 <= steps <= DLEN_MAX:
             raise ValueError(f"songkit: no drum length {steps} for sound {sound} (1..11, 0..{DLEN_MAX})")
         return replace(self, dlens={**self.dlens, sound: steps})
 
     def direction(self, d: str) -> Clip:
-        """the pattern's play direction (Steps' PLAY DIR): forward reverse pingpong random"""
+        """the pattern's play direction (Steps' DIRECTION): forward reverse pingpong random"""
         if d not in DIRS:
             raise ValueError(f"songkit: no play direction {d!r} (one of {', '.join(DIRS)})")
         return replace(self, dir=None if d == "forward" else d)
@@ -1017,7 +1017,7 @@ class Track:
     params: dict[str, int | str] = field(default_factory=dict)  # set as stored, not as the UI turns them (param)
     insert1: Slot | None = None                   # Insert 1 (the catalog, as Insert 2)
     insert2: Slot | None = None                   # Insert 2 (the catalog)
-    fx: Slot | None = None                        # an FX track's slot (FX I / FX II), as a send takes it
+    fx: Slot | None = None                        # an FX track's slot (FX 1 / FX 2), as a send takes it
     lowcut: int | None = None                     # the low cut
     mix: str | None = None                        # the mixer's: "on", "mute", "wet" (wet only); saved (MIXR)
     mixk: tuple[int, ...] | None = None           # a kit's sounds muted at the mixer; saved (MIXR)
@@ -1400,8 +1400,8 @@ class Song:
         w.append(f"{PROJECT}{self.project}")
         w += ["wait 300", f"bandnew {self.band}", f"bpm {self.bpm}"]
         w += [f"groove {self.groove}"] if self.groove else []
-        # a send's typed slot goes before the master's lines: any mst line resets the effects pool, which places FX I and
-        # FX II at their default sizes, and a later longer delay time would then find no contiguous run of blocks
+        # a send's typed slot goes before the master's lines: any mst line resets the effects pool, which places FX 1 and
+        # FX 2 at their default sizes, and a later longer delay time would then find no contiguous run of blocks
         for t in self.tracks:
             w += [f"knob {t.n} {tok(k)} {v}" for k, v in t.typed()] if t.fx else []
         w += [f"mst {k} {v}" for k, v in self._master_items()]

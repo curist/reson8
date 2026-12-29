@@ -30,6 +30,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import csrc  # noqa: E402
+from gen_cards import spelt  # noqa: E402
 
 TREE = "app/pages/pages.c"                      # (read whole, its parts in their places: csrc.unit)
 
@@ -54,7 +55,7 @@ def bare(src):
 DEC = r"(?:0|[1-9][0-9]*)"                          # (0110 is octal to C)
 RGB = rf"RGB\(({DEC}),({DEC}),({DEC})\)"
 CH = rf"RGB\({DEC},{DEC},{DEC}\)"
-THEME = re.compile(rf'\{{"([^"]+)",((?:{CH},){{{len(NAMES)}}})\{{((?:{CH},){{{NINK - 1}}}{CH})\}},({DEC}),({DEC})\}},?')
+THEME = re.compile(rf'\{{NM\((\w+)\),((?:{CH},){{{len(NAMES)}}})\{{((?:{CH},){{{NINK - 1}}}{CH})\}},({DEC}),({DEC})\}},?')
 
 
 def themes(src):
@@ -66,7 +67,7 @@ def themes(src):
         t = THEME.match(body, at)
         if not t:
             fail(f"app/pages/'s THEMES is not all themes as it reads them, from {body[at:at + 40]!r} on")
-        name, tint, mid = t.group(1), int(t.group(4)), int(t.group(5))
+        name, tint, mid = spelt(t.group(1)), int(t.group(4)), int(t.group(5))
         c = [tuple(map(int, v)) for v in re.findall(RGB, t.group(2) + t.group(3))]
         if max(max(v) for v in c) > 255 or max(tint, mid) > 16 or name in out:
             fail(f"theme {name!r}: a channel over 255, a share over 16 or the name twice")
@@ -163,7 +164,7 @@ PINNED = {                                           # what the numbers above st
     "WEAVE's first track": """first < NTRK ? TRACK_NAME[first] : first == AUX_BRAIN ? "CO" : "TH", bg == K_NOW ? K_BG : K_TEXT);""",
     "WEAVE Play's name": "TRACK_NAME[t], lit ? K_BG : f ? K_TEXT : K_DIM);",
     "WEAVE Play's source": "F_CAP, wt, lit ? K_BG : K_TEXT);",
-    "WEAVE Play's rule": "WEAVE_NAME[wv_rule(t)], lit ? K_BG : K_TEXT);",
+    "WEAVE Play's rule": "nm_at(WEAVE_NAME, wv_rule(t)), lit ? K_BG : K_TEXT);",
     "WEAVE Play's dash": "F_CAP, S_LIT_10, lit ? K_BG : K_DIM);",
     "Arrange's rows": "const uint16_t tk = muted ? K_DIM : trk_ink(tr), tc = sel ? K_BG : tk;",
     "Arrange's last row": """const uint16_t tk = muted || none ? K_FAINT : theme->aux,
@@ -179,7 +180,7 @@ PINNED = {                                           # what the numbers above st
     "WEAVE's length bars": "ui.in.bar % NBAR * 16 + i + j == pos ? K_BG : K_NOW);",
     "the bar numbers": "text_c(x + 6, cap_y(0, 15, &FONT_XS), &FONT_XS, t, f == K_LINE ? K_TEXT : K_BG);",
     "a locked knob's value": "if (vc == K_REC) ui_r(cx - 27, 14, 54, HRC(23, 4, CK_BG));",
-    "a question's words": "ui_t(AL_X, 4, ui.ask_q, FSPEC(FT_B, AL_L, CK_BG));",
+    "a question's words": "ui_t(AL_X, 0, ui.ask_q, FCAP(FT_B, AL_L, CK_BG, HDR_H));",
     "the ring of Throws' lit lamps": """if (off == CK_BG) { if (d) ui_r(cx - w - 2, y - 1, w + 2, HRC(8, 3, CK_BG));
         if (m) ui_r(cx, y - 1, w + 2, HRC(8, 3, CK_BG)); }""",
     "Mix's scale": "MARK_NM[i], FSPEC(FT_XS, AL_R, CK_DIM));",
@@ -207,7 +208,7 @@ def quiet(src):
     return out
 
 
-DRAWS = {"ui_r", "cv_rect", "cv_round", "pen_to", "hash_u"}
+DRAWS = {"ui_r", "cv_rect", "cv_round", "pen_to", "cols_line", "hash_u"}
 
 
 def order(src):

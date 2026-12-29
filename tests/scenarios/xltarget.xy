@@ -1,0 +1,156 @@
+# a sound taking a track and the locks on its LFO's target. A target is a pair, the module and the control in it, and is
+# judged step by step as the step plays it: its locks of the pair and the type stay where the target is still what it
+# was (or is the new sound's own), and go together where it is not; the lane's other steps keep theirs
+wait 300
+projnew
+# the sound to come: a pulse, its wave at the filter's resonance
+knob 3 engine pulse
+knob 3 ltype wave
+knob 3 ldest 2
+knob 3 lx 1
+usersave 3 1
+knob 2 engine hybrid
+knob 2 ltype wave
+knob 2 ldest 0
+knob 2 lx 1
+notes 2 1 1 12 100 60
+# 1 the filter's cutoff, the same on both; 2 the control alone: the hybrid's first knob, here the cutoff; 3 a hybrid's
+# knob; 4 the module alone, the envelope's decay by the control both tracks have; 5 a pump and its settings; 6 a type
+# alone; 7 a cutoff's own lock; 8 a type and a target of its own
+lock 2 1 1 ldest 2
+lock 2 1 1 lx 0
+lock 2 1 2 lx 0
+lock 2 1 3 ldest 0
+lock 2 1 3 lx 2
+lock 2 1 4 ldest 1
+lock 2 1 5 ltype pump
+lock 2 1 5 lspeed 3
+lock 2 1 5 ldest 60
+lock 2 1 5 lx 90
+lock 2 1 6 ltype wave
+lock 2 1 7 cut 40
+lock 2 1 8 ltype drift
+lock 2 1 8 ldest 2
+lock 2 1 8 lx 0
+lock 2 1 8 lspeed 9
+# (a second page's lane, its only lock a hybrid's knob: the lane goes)
+lock 2 1 70 lx 3
+snap 1
+preset 2 U1
+expect par2.engine 4
+expect lock 2 1 1 ldest 2
+expect lock 2 1 1 lx 0
+expect lock 2 1 2 lx 255
+expect lock 2 1 3 ldest 255
+expect lock 2 1 3 lx 255
+expect lock 2 1 4 ldest 1
+expect lock 2 1 5 ltype 4
+expect lock 2 1 5 lspeed 3
+expect lock 2 1 5 ldest 60
+expect lock 2 1 5 lx 90
+expect lock 2 1 6 ltype 1
+expect lock 2 1 7 cut 40
+expect lock 2 1 8 ltype 3
+expect lock 2 1 8 ldest 2
+expect lock 2 1 8 lx 0
+expect lock 2 1 8 lspeed 9
+expect lock 2 1 70 lx -1
+snap 2
+# one undo brings the sound and every lock back, a redo takes them again
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect par2.engine 2
+expect snap 1
+press GLO
+tap OCT+
+release GLO
+wait 50
+expect par2.engine 4
+expect snap 2
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect snap 1
+# an engine's own sound, its LFO off: a target with no type of its own is none there, and a type at the track's target
+# neither; a step with all three keeps them, and its rate
+knob 2 engine pulse
+expect par2.ltype 0
+expect lock 2 1 1 ldest 255
+expect lock 2 1 1 lx 255
+expect lock 2 1 3 lx 255
+expect lock 2 1 4 ldest 255
+expect lock 2 1 5 ltype 4
+expect lock 2 1 5 lspeed 3
+expect lock 2 1 5 ldest 60
+expect lock 2 1 5 lx 90
+expect lock 2 1 6 ltype 255
+expect lock 2 1 7 cut 40
+expect lock 2 1 8 ltype 3
+expect lock 2 1 8 ldest 2
+expect lock 2 1 8 lx 0
+expect lock 2 1 8 lspeed 9
+# a MOD lane has no step's locks: its knob is judged by the two sounds, every value it can have, and goes whole. Lanes on
+# both the module and the control are judged as a pair, every one they can make, and go or stay together: here the module's
+# lane reaches the hybrid's knobs, though the two tracks aim at the filter
+projnew
+knob 2 engine hybrid
+knob 2 ltype wave
+knob 2 ldest 2
+knob 2 lx 1
+modpat 1 16
+scenemod 1 1
+modlane 1 2 lx step
+modval 1 2 lx 1 0 5 3
+modlane 1 2 ldest step
+modval 1 2 ldest 1 0 5 2
+preset 2 U1
+expect modval 1 2 lx 5 -1
+expect modval 1 2 ldest 5 -1
+# the control's alone: every one of the filter's is there on both, so it stays
+projnew
+knob 2 engine hybrid
+knob 2 ltype wave
+knob 2 ldest 2
+knob 2 lx 1
+modpat 1 16
+scenemod 1 1
+modlane 1 2 lx step
+modval 1 2 lx 1 0 5 3
+preset 2 U1
+expect modval 1 2 lx 5 3
+projnew
+knob 2 engine hybrid
+knob 2 ltype wave
+knob 2 ldest 0
+knob 2 lx 1
+usersave 2 2
+modpat 1 16
+scenemod 1 1
+modlane 1 2 lx step
+modval 1 2 lx 1 0 5 2
+modlane 1 2 ldest step
+modval 1 2 ldest 1 0 5 2
+# (the same sound again: both kept)
+preset 2 U2
+expect modval 1 2 lx 5 2
+expect modval 1 2 ldest 5 2
+knob 3 engine pulse
+knob 3 ltype wave
+knob 3 ldest 0
+knob 3 lx 1
+usersave 3 3
+snap 1
+preset 2 U3
+expect modval 1 2 lx 5 -1
+expect modval 1 2 ldest 5 -1
+press GLO
+tap OCT-
+release GLO
+wait 50
+expect par2.engine 2
+expect modval 1 2 lx 5 2
+expect modval 1 2 ldest 5 2
+expect snap 1

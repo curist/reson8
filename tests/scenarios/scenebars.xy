@@ -43,7 +43,7 @@ turn ALGO 1
 tap HOME
 wait 200
 # (4 bars shares T1 end's stored bit: the footer names T1 end for that one only)
-expect hint WHITE_cue_scene,_tap_twice_to_jump|BLACK_mute|ALGO_track|OCT_17-32
+expect hint WHITE_cue_scene,_tap_twice_to_jump|BLACK_mute|ALGORITHM_track|OCT_17-32
 tapkey w0
 wait 40
 said S1 4 bars

@@ -189,9 +189,9 @@ static void cut_cases(void)
     good();
 }
 
-/* the big faces' entry (family HBS_FAM_FONT, identity 0: gen_instruments.py --font, upstream LOOM 4dbbc8f1's LFL1):
+/* the bold and big faces' entry (family HBS_FAM_FONT, identity 0: gen_instruments.py --font, upstream LOOM 4dbbc8f1's LFL1):
  * there, its bytes in B answered in place; missing, another length, past the payload, across the cut: 0, so
- * gfx_loom.c draws the bold face instead. A set's finder never answers it */
+ * gfx_loom.c draws the small face instead. A set's finder never answers it */
 static void font_cases(void)
 {
     uint32_t len = 0, n = 0;

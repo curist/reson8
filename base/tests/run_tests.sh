@@ -49,6 +49,8 @@ done
 # the battery's slow average (device/batt_filter.h): exact on a constant reading, follows small steps (the old / 16 stopped
 # up to 15 counts away)
 run batt-filter sh -c "$CC -std=c11 -O2 -Wall -Wextra -Werror -Idevice -o $OUT/batt_filter_test tests/batt_filter_test.c && $OUT/batt_filter_test"
+# the battery's volts from the counts (device/batt_volts.h)
+run batt-volts sh -c "$CC -std=c11 -O2 -Wall -Wextra -Werror -Idevice -o $OUT/batt_volts_test tests/batt_volts_test.c && $OUT/batt_volts_test"
 # a "since when" millisecond stamp (include/ms_stamp.h): never 0, never ahead of the clock
 run ms-stamp sh -c "$CC -std=c11 -O2 -Wall -Wextra -Werror -o $OUT/ms_stamp_test tests/ms_stamp_test.c && $OUT/ms_stamp_test"
 # the boot guard's count of failed starts (device/bootguard.h): another build's words read as it, two builds in turn

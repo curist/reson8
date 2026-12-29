@@ -15,7 +15,7 @@ a gong cycle of four bars, a kotekan split between two players, and two marimbas
   T2  KOI bowl        the gong: D2 at the top of every four-bar cycle, A2 (the kempur) half way; Bb1 and F2 in the B
                       section
   T8  KOI drops       water: scattered drops on chance conditions, opening and closing the piece
-  FX I a quarter echo, dark; FX II the hall
+  FX 1 a quarter echo, dark; FX 2 the hall
 
 D pelog in 12-TET: D Eb F A Bb (pelog selisir's 1 2 3 5 6), 112 BPM. KOI suits the kotekan because each voice keeps
 its own SINK: the two gamelans each have a free sine LFO on SINK at their own slow rate (10 s and 8.7 s), so the water
@@ -88,8 +88,8 @@ sangsih = song.track(5, "gamelan", "the sangsih, off the beat", params={"r": 56}
 mar1 = song.track(6, "marimba", "marimba I, twelve steps", params={"r": 50}, level=94, pan=44, send1=6, send2=36)
 mar2 = song.track(7, "marimba", "marimba II, thirteen steps", params={"r": 50}, level=94, pan=84, send1=6, send2=36)
 drops = song.track(8, "koi_drops", "water", params={"r": 70}, e3=88, level=118, pan=64, send1=44, send2=72)
-song.track(FX1, None, "FX I: a quarter echo, dark", fx=Slot("delay", 64, 50, 34, mix=58))
-song.track(FX2, None, "FX II: the hall", fx=Slot("hall", 100, 66, 44, mix=82))
+song.track(FX1, None, "FX 1: a quarter echo, dark", fx=Slot("delay", 64, 50, 34, mix=58))
+song.track(FX2, None, "FX 2: the hall", fx=Slot("hall", 100, 66, 44, mix=82))
 
 # ---- the scale: D pelog, five tones an octave; a degree counts up from D4 -----------------------------------------
 SC = ["D", "Eb", "F", "A", "Bb"]

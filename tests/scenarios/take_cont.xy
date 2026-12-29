@@ -32,7 +32,7 @@ expect par2.e2 45
 forget
 tap FX
 turn SELECT 3
-wait 160                  # (the three detents Insert 2, FX I and FX II took)
+wait 160                  # (the three detents Insert 2, FX 1 and FX 2 took)
 expect page Throws
 key 0 down
 wait 300
@@ -74,7 +74,7 @@ key 0 up
 forget
 tap FX
 turn SELECT 3
-wait 160                  # (the three detents Insert 2, FX I and FX II took)
+wait 160                  # (the three detents Insert 2, FX 1 and FX 2 took)
 expect page Throws
 key 0 down
 wait 300
@@ -128,7 +128,7 @@ key 0 up
 forget
 tap FX
 turn SELECT 3
-wait 160                  # (the three detents Insert 2, FX I and FX II took)
+wait 160                  # (the three detents Insert 2, FX 1 and FX 2 took)
 expect page Throws
 key 0 down
 wait 300

@@ -31,8 +31,6 @@ static void pic_scope(int32_t x0, int32_t y0, int32_t w, int32_t h)
     const float cy = (float)(y0 + h / 2), amp = (float)(h / 2 - 6);
     pen_t pn = {0};
     ui_r(x0, y0 + h / 2, w, HRC(1, 0, CK_LINE));
-    if (w > SV_W)
-        w = SV_W;
     if (read_frame != ui.frame) {
         static int16_t sb[SCOPE_SHOW];
         float hz = 0.0f;
@@ -43,34 +41,33 @@ static void pic_scope(int32_t x0, int32_t y0, int32_t w, int32_t h)
         read_frame = ui.frame;
         scope_view(&v, sb, hz > 0.0f ? n : 0, hz > 0.0f ? (int)((float)SCOPE_RATE / hz + 0.5f) : 0);
     }
-    for (int32_t x = 0; v.on && x <= w; x++)
-        pen_to(&pn, (float)(x0 + x), cy - (float)v.y[x] * (1.0f / 16384.0f) * amp, v.loud ? K_NOW : K_DIM);
+    for (int32_t x = 0; v.on && x <= SV_W; x++)    /* (its columns over the picture's width) */
+        pen_to(&pn, (float)x0 + (float)(x * (w - 1)) * (1.0f / (float)SV_W), cy - (float)v.y[x] * (1.0f / 16384.0f) * amp, v.loud ? K_NOW : K_DIM);
 }
 
 /* the drumline: eleven pads, each key's model, the shown one ringed, hits flashing (pad_a: drawn_take's) */
 #define PIC_VEILED 0xFFFFFFFFu                       /* pic_drumline's f: a silent kit's faint pads */
 static void pic_drumline(int32_t x0, int32_t y0, int32_t w, int32_t h, const uint8_t *p, uint32_t f)
 {
-    int32_t pw = w / 6, ph = h / 2;
+    const int32_t pw = (w + 4) / 6, ph = (h + 4) / 2;   /* (4 px between the pads, none at the sides) */
     for (int k = 0; k < DL_NSOUND; k++) {
-        int32_t x = x0 + (k % 6) * pw + 2, y = y0 + (k / 6) * ph + 2;
+        int32_t x = x0 + (k % 6) * (w + 4) / 6, y = y0 + (k / 6) * ph;
         if (f == PIC_VEILED) {                       /* a silent kit: the pads faint and bare, under kit_silent_veil */
             cv_rect(x, y, pw - 4, ph - 4, col_mix(K_PANEL, K_BG, 10));
             continue;
         }
         uint32_t a = pad_a(k);                       /* the flash fades (a retrigger brightens it: no dark frame
                                                       * between two hits) */
-        static const char *const PAD[] = {"kick", "snare", "hat", "clap", "shakr", "tamb", "strng", "cong", "tom", "fm",
+        NAMES_H(DM_PAD, NDM, "kick", "snare", "hat", "clap", "shakr", "tamb", "strng", "cong", "tom", "fm",
                                              "-", "xkick", "xsnr", "xhat", "xclap", "xtom", "xrim", "xfm",
-                                             "xnois", "clang", "sophi"};   /* (10, the sample model's hole: "-" is its
+                                             "xnois", "clang", "sophi");   /* (10, the sample model's hole: "-" is its
                                                                                  * label; a saved kit, a lane or a
                                                                                  * host script can still hold it) */
-        static const char *const PAD4[] = {"kick", "snr", "hat", "clap", "shk", "tmb", "strg", "cga", "tom", "fm",
+        NAMES_H(DM_PAD4, NDM, "kick", "snr", "hat", "clap", "shk", "tmb", "strg", "cga", "tom", "fm",
                                               "-", "xkck", "xsnr", "xhat", "xclp", "xtom", "xrim", "xfm",
-                                              "xnoi", "clng", "soph"};   /* (large type:
+                                              "xnoi", "clng", "soph");   /* (large type:
                                                                                          * four letters at most) */
-        _Static_assert(sizeof PAD / sizeof PAD[0] == NDM && sizeof PAD4 / sizeof PAD4[0] == NDM, "a pad name for each model");
-        const char *nm = (LARGE ? PAD4 : PAD)[p[TP_DRUM(k, DP_MODEL)] % NDM];
+        text_t nm = nm_at(LARGE ? DM_PAD4 : DM_PAD, p[TP_DRUM(k, DP_MODEL)] % NDM);
         char t[4];
         uint16_t base = k == ui.in.dsound ? K_PANEL2 : K_PANEL;
         /* (between its two colors the flash is as light as either ink: black or white there, whichever is read) */
@@ -85,7 +82,7 @@ static void pic_drumline(int32_t x0, int32_t y0, int32_t w, int32_t h, const uin
         }
         {
             int32_t tw = text_w(&FONT_XS, nm);
-            text_fit(tw <= pw - 9 ? x + (pw - 4 - tw) / 2 : x + 3, y + (ph - 4) / 2 - 6, &FONT_XS, nm, pw - 9, fg);
+            text_fit(tw <= pw - 8 ? x + (pw - 4 - tw) / 2 : x + 3, y + (ph - 4) / 2 - 6, &FONT_XS, nm, pw - 8, fg);
         }
         num_s((uint32_t)k + 1u, t);
         cv_text(x + 3, y, &FONT_XS, t, !a && k != ui.in.dsound ? K_DIM : fg);
@@ -96,8 +93,8 @@ static void kit_silent_veil(int32_t x0, int32_t y0, int32_t w, int32_t h)
 {
     int32_t bw = w - 40, bh = LARGE ? 64 : 46, bx = x0 + (w - bw) / 2, by = y0 + (h - bh) / 2;
     ui_fr(bx, by, bw, HFR(bh, 6, CK_REC, CK_BG));
-    ui_tb(bx + bw / 2, by + (LARGE ? 8 : 6), S_SILENT, FSPEC(FT_B, AL_C, CK_REC));
-    ui_tb(bx + bw / 2, by + (LARGE ? 36 : 26), S_ONLY_3_KITS_PLAY, FSPEC(FT_S, AL_C, CK_TEXT));
+    ui_t(bx + bw / 2, by + (LARGE ? 8 : 6), S_SILENT, FSPEC(FT_B, AL_C, CK_REC));
+    ui_t(bx + bw / 2, by + (LARGE ? 36 : 26), S_ONLY_3_KITS_PLAY, FSPEC(FT_S, AL_C, CK_TEXT));
 }
 static void pic_clock(int trk)                       /* (the clock eases out: its speed follows the sound up at once and
                                                       * down over ~half a second, so a picture slows to rest, not stops) */
@@ -281,7 +278,7 @@ static int begin_main_wave(uint32_t h, const wave_t *v, uint32_t f)
 #endif
     }
     ui.sig[1] = h;
-    cv_begin(240, MAIN_H, K_BG);
+    main_canvas(MAIN_3);
     return 1;
 }
 /* the table's sixteen frames stacked front (scan 0) to back, faint; the frame the scan reads drawn bright at its place
@@ -322,7 +319,7 @@ static void pic_midi(int32_t x0, int32_t y0, const uint8_t *p, int second, int h
     char t[8];
     for (int k = 0; k < 8; k++) {
         int v = p[k < 4 ? TP_E1 + k : TP_X1 + k - 4], hb = 1 + v * 55 / 127, on = (k >= 4) == (second != 0);
-        int32_t x = k < 4 ? x0 + k * 20 : 2 * cx - 4 - x0 - (7 - k) * 20;   /* (the right four: the left's mirror) */
+        int32_t x = k < 4 ? x0 + k * 24 : 2 * cx - 4 - x0 - (7 - k) * 24;   /* (the right four: the left's mirror) */
         ui_r(x, y0, 4, HRC(56, 2, CK_LINE));
         cv_round(x, y0 + 56 - hb, 4, hb, 2, on ? K_NOW : K_FAINT);
         num_s(p[midi_cc_par(k)] % NMIDI_CC, t);
@@ -408,11 +405,11 @@ static void draw_engine(void)
     h = hash_s(h, proj.trk[trk].name);
     if (eg == EG_FRAMES ? !begin_main_wave(h, &wv, pf) : !begin_main(h))
         return;
-    ui_t(10, 2, EG_NAME[eg], FSPEC(FT_B, AL_L, CK_TEXT));
+    const int32_t nx = ui_t(2, 2, nm_at(EG_NAME, eg), FSPEC(FT_B, AL_L, CK_TEXT));
     if (eg == EG_MIDI) {                             /* where its notes and CCs go */
         char ch[16];
-        num_s((uint32_t)trk + 1u, bpe_cat(ch, S_CHANNEL));
-        ui_t(60, 6, ch, FSPEC(FT_S, AL_L, CK_DIM));
+        num_s((uint32_t)trk + 1u, s_cat(ch, S_CHANNEL));
+        ui_t(nx + 10, 6, ch, FSPEC(FT_S, AL_L, CK_DIM));
     }
     {
         char nm[NAME_LEN + 1];
@@ -420,22 +417,19 @@ static void draw_engine(void)
             nm[i] = proj.trk[trk].name[i];
         nm[NAME_LEN] = 0;
         if (nm[0])
-            ui_t(230, 3, nm, FSPEC(FT_S, AL_R, CK_DIM));
+            ui_t(239, 3, nm, FSPEC(FT_S, AL_R, CK_DIM));
     }
     switch (eg) {
-    case EG_MIDI: pic_midi(24, 30, p, ui.page == P_SUB, (uint8_t)midi_lit()); break;
-    case EG_FRAMES: pic_wave(20, 24, 200, PIC_H, wv, pf); break;
-    case EG_DRUMLINE: {                              /* the kit (large type: the pads fill the band, 4 px in) */
+    case EG_MIDI: pic_midi(8, 30, p, ui.page == P_SUB, (uint8_t)midi_lit()); break;
+    case EG_FRAMES: pic_wave(0, 24, 240, PIC_H, wv, pf); break;
+    case EG_DRUMLINE: {                              /* the kit: the pads fill the band */
         int silent = eng_kit_silent >> trk & 1u;     /* a fourth kit: no drum unit for it (engine.c NDL) */
-        if (LARGE)
-            pic_drumline(2, 26, 236, MAIN_H - 26, p, silent ? PIC_VEILED : pic_f);
-        else
-            pic_drumline(10, 26, 220, 90, p, silent ? PIC_VEILED : pic_f);
+        pic_drumline(0, 28, 240, MAIN_H - 34, p, silent ? PIC_VEILED : pic_f);
         if (silent)
-            kit_silent_veil(LARGE ? 2 : 10, 26, LARGE ? 236 : 220, LARGE ? MAIN_H - 26 : 90);
+            kit_silent_veil(0, 28, 240, MAIN_H - 34);
         break;
     }
-    default: pic_scope(20, 24, 200, PIC_H); break;  /* every other voice engine: the hybrid, PM, the pulse, lofi, h1
+    default: pic_scope(0, 24, 240, PIC_H); break;  /* every other voice engine: the hybrid, PM, the pulse, lofi, h1
                                                       * (the default, so a new engine is never drawn as the kit) */
     }
     cv_blit(0, MAIN_Y);

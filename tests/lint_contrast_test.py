@@ -24,7 +24,9 @@ class Contrast(unittest.TestCase):
 
     def test_every_theme_is_read(self):
         self.assertEqual(list(L.themes(SRC)), ["tape deck", "blueprint", "b/w", "monokai", "gruvbox", "everforest", "solarized dark",
-                                                "one dark", "dracula", "catppuccin", "rose pine", "solarized light"])
+                                                "one dark", "dracula", "catppuccin", "rose pine", "solarized light", "nord",
+                                                "tokyo night", "kanagawa", "ayu", "night owl", "synthwave", "gruvbox light",
+                                                "catppuccin latte"])
 
     def test_blueprint_as_it_was(self):
         bad = self.bad("blueprint", tint=7)
@@ -40,14 +42,14 @@ class Contrast(unittest.TestCase):
 
     def test_what_cannot_be_read_is_loud(self):
         for old, new in (("RGB(24, 18, 14), ", ""), ("RGB(24, 18, 14)", "RGB(24, 18, 14) ^ 65535"),
-                         ("RGB(24, 18, 14)", "RGB(24, 18, 256)"), ('{"dracula", ', '{.name = "dracula", '), ("}, 5, 10},", "}, 17, 10},"),
+                         ("RGB(24, 18, 14)", "RGB(24, 18, 256)"), ('{NM(dracula), ', '{.name = NM(dracula), '), ("}, 5, 10},", "}, 17, 10},"),
                          ("RGB(255, 110, 90)", "RGB(255, 0110, 90)"), ("}, 5, 10},", "}, 5, 010},")):
             self.assertIn(old, SRC)
             with self.assertRaises(SystemExit, msg=new):
                 L.themes(SRC.replace(old, new, 1))
 
     def test_spacing_and_comments_are_read_through(self):
-        self.assertEqual(L.themes(SRC.replace('{"blueprint", ', '{ /* blue */ "blueprint",\n ')), L.themes(SRC))
+        self.assertEqual(L.themes(SRC.replace('{NM(blueprint), ', '{ /* blue */ NM(blueprint),\n ')), L.themes(SRC))
 
     def test_the_drawing_it_stands_for(self):
         self.assertEqual(L.pinned(SRC), [])
@@ -106,7 +108,7 @@ class Contrast(unittest.TestCase):
     def test_the_tree(self):
         r = subprocess.run([sys.executable, "tools/lint_contrast.py"], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("12 themes", r.stdout)
+        self.assertIn("20 themes", r.stdout)
 
 
 if __name__ == "__main__":

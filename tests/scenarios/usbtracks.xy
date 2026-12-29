@@ -61,3 +61,79 @@ expect amute 1
 usbwav usb_muted.wav
 wait 4000
 usbwavstop
+tap GLO
+wait 100
+# USB AUDIO at stereo: the FM-1 a two-channel input to the computer, once the knob rests (600 ms); the tracks' channels are
+# not made then (plat_usb_ch gives nothing), and the render is at full level. The row stops at each end
+tap SEL
+row USB AUDIO
+wait 50
+expect usb_audio_stereo 0
+expect usb_audio_switches 0
+expect usb_audio_full 0
+turn ALGO 1
+wait 800
+expect rowval USB_AUDIO full_level
+expect usb_audio_full 1
+expect usb_audio_stereo 0
+turn ALGO 1
+wait 200
+expect rowval USB_AUDIO stereo
+expect usb_audio_stereo 0
+wait 900
+expect usb_audio_stereo 1
+expect usb_audio_full 1
+turn ALGO 2
+wait 900
+expect rowval USB_AUDIO stereo
+# recorded so: the master as before, the tracks' channels silent (usbtracks_check.py)
+usbwav usb_stereo.wav
+wait 2200
+usbwavstop
+# turned past and back before it rests: the FM-1 stays on USB
+turn ALGO -1
+wait 300
+turn ALGO 1
+wait 900
+expect usb_audio_stereo 1
+expect usb_audio_switches 1
+# a project saved, a new one, one loaded: the setting is the FM-1's, so USB stays up
+projsave 1
+projnew
+wait 900
+expect usb_audio_stereo 1
+projload 1
+wait 900
+expect usb_audio_stereo 1
+expect usb_audio_switches 1
+# kept over a power-off: stereo from the start, before a computer sees the FM-1 (one change since the boot, not two)
+reboot
+wait 100
+expect usb_audio_stereo 1
+wait 2500
+expect usb_audio_switches 1
+expect usb_audio_full 1
+tap GLO
+tap SEL
+row USB AUDIO
+turn ALGO -2
+wait 900
+expect rowval USB_AUDIO follows_volume
+expect usb_audio_stereo 0
+expect usb_audio_full 0
+expect usb_audio_switches 2
+# AUDIO TO to Bluetooth from stereo and back: the block goes over only once the rate converter has let go of it (the
+# simulator fails a scenario whose block had two owners: app/bt.c)
+turn ALGO 2
+wait 900
+expect usb_audio_stereo 1
+row AUDIO TO
+turn ALGO -1
+wait 1500
+expect audioto 1
+expect audioblk 1
+turn ALGO 1
+wait 1500
+expect audioto 2
+expect audioblk 2
+tap HOME

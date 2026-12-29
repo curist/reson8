@@ -81,7 +81,7 @@ the published version runs at 360 MHz, so [make that change](#running-at-360-mhz
 ## The repository
 
 - `app/`: the instrument.
-- `base/`: the platform, [fm1-base](https://github.com/charlesvestal/fm1-base), with
+- `base/`: the platform, [fm1-base](https://github.com/tidelands/fm1-base), with
   [felucca-bsp](https://github.com/hugelton/felucca-bsp) in `base/bsp/`. Both are vendored, with no submodules.
 - `tools/` and `tests/`: the build's helpers, sound design tools, and the test suite.
 - [`docs/`](docs/README.md): how it is built up, the flash map, the project format, what makes audio code fast on this chip, and what is still open.

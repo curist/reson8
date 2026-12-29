@@ -24,7 +24,7 @@ wait 1000
 expect slot_reads <9
 shot list_noslot.png
 # another slot's row picked: each was read once, then known
-row PROJ 2
+row PROJECT 2
 wait 1000
 expect slot_reads <10
 tap HOME

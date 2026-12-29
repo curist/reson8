@@ -170,7 +170,7 @@ static __attribute__((noinline)) void key_up(int k)
         int b = ui.knote[k] & 0x7F;
         if (!(ui.knote[k] & 0x80) && b < NSEQT && is_drum(b)) {
             set_mute(b, !(seq.mute >> b & 1u));
-            say_bs(seq.mute >> b & 1u ? S_MUTED : S_UNMUTED, TRACK_NAME[b]);
+            say(seq.mute >> b & 1u ? S_MUTED : S_UNMUTED, TRACK_NAME[b]);
         }
         break;
     }
@@ -309,11 +309,11 @@ static __attribute__((noinline)) void key_up(int k)
     case KM_SOLO: {                               /* Mix: a track's black key (the mixer's: audio): a press mutes it,
                                                   * or ends a solo (HOME + black key solos: mix_key) */
         int b = ui.knote[k];
-        if (b >= NTRK)                            /* (FX I and II, or a kit's keys were muted while it was held) */
+        if (b >= NTRK)                            /* (FX 1 and 2, or a kit's keys were muted while it was held) */
             break;
         if (ui.solo) {
             solo_end();
-            say_bs(S_SOLO_OFF, 0);
+            say(S_SOLO_OFF, 0);
         } else {                                  /* (muted, or on again from muted or wet only) */
             mix_put(b, proj.mixm[b] == MIX_ON ? MIX_MUTE : MIX_ON);
             mix_say(b);

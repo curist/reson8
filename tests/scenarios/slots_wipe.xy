@@ -13,10 +13,10 @@ wait 200
 tap HOME
 tap SEL
 listen
-rowval PROJ 1 (OPEN) = empty
-row PROJ 8
+rowval PROJECT 1 = open, empty
+row PROJECT 8
 wait 400
-said PROJ 8 empty
+said PROJECT 8 empty
 shot wipe_list.png
 tap HOME
 wait 100

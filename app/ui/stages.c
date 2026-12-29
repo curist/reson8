@@ -146,7 +146,8 @@ static void undo_img_fill(int trk, int pt)
 {
     const tpat_t *tp = &pats.pat[trk][pt];
     for (unsigned i = 0; i < TPAT_SET; i++)
-        proj_stage[i] = ((const uint8_t *)tp)[i];
+        proj_stage[i] = i == offsetof(tpat_t, lstart) || i == offsetof(tpat_t, lend) ? 0 : ((const uint8_t *)tp)[i];   /* (LOOP
+                                                  * BAR is no edit) */
     for (int q = 0; q < NQUART; q++) {
         uint8_t *d = proj_stage + TPAT_SET + q * sizeof(page_t);
         if (pat_has(tp, q * PAGE_STEPS))
@@ -189,7 +190,8 @@ static void undo_img_put(int trk, int pt)        /* after an apply: the image ba
     tpat_t *tp = &pats.pat[trk][pt];
     uint32_t empty = 0;
     for (unsigned i = 0; i < TPAT_SET; i++)
-        ((uint8_t *)tp)[i] = proj_stage[i];
+        if (i != offsetof(tpat_t, lstart) && i != offsetof(tpat_t, lend))   /* (LOOP BAR: as it is now) */
+            ((uint8_t *)tp)[i] = proj_stage[i];
     for (int q = 0; q < NQUART; q++)
         empty |= (uint32_t)undo_q_empty(q) << q;
     pages_go(tp, empty);
@@ -217,7 +219,7 @@ static int undo_regs(uh_key_t k, uh_reg_t r[3])  /* (local fork) a stage's regio
     case U_MASTER:
         r[0] = (uh_reg_t){proj.master, NMS};
         return 1;
-    case U_XL:                                   /* (its lanes alone: undo_lanes) */
+    case U_XL:                                   /* (its lanes alone: xl_drop) */
     case U_TAKE:                                 /* (its records alone: take_swap) */
         return 0;
     case U_MOD:                                  /* (ours, S22) the MOD patterns and the scenes' MOD column (one run:
@@ -380,7 +382,7 @@ static void take_lose(void)                      /* no room for it (or for what 
     if (i >= 0)
         uh_drop(i);
     if (undo_take != TAKE_LOST)
-        say_no_bb(S_NO_UNDO, S_FOR_THIS_RECORDING);
+        say_no(S_NO_UNDO, S_FOR_THIS_RECORDING);
     undo_take = TAKE_LOST;
 }
 static int take_top(void)                        /* the next undo's is a take's stage */
@@ -558,7 +560,7 @@ static void undo_pat(int trk, int pt, uint32_t ms)
  * sound page's KNOB 1 is a sound's) */
 static void say_nopat(void)
 {
-    say_no_bb(S_NO_PATTERN, ui.page == P_STEPS ? S_TURN_KNOB_1 : ui.page == P_ARRANGE ? S_TURN_KNOB_4
+    say_no(S_NO_PATTERN, ui.page == P_STEPS ? S_TURN_KNOB_1 : ui.page == P_ARRANGE ? S_TURN_KNOB_4
                          : ui.page == P_BAR ? S_STEPS_KNOB_1 : S_SEQ_THEN_KNOB_1);   /* (Feel's KNOB 1 is GROOVE) */
 }
 /* (ours, R12) a kit's sound pages on "-": a white key down, playing (KM_PLAY) -- with it a knob, PRESET or SEL would
@@ -615,18 +617,25 @@ static void undo_handover(int from, int to)       /* before a clear of the scene
 {
     undo_run(U_ARR, from + 1, 0, to + 1, UNDO_RUN_MS);
 }
-static void undo_lanes(int trk, const uint32_t *set)   /* the lanes of set (xl_mark) cleared, in a stage that holds
-                                                  * those alone, however many they are (undo_join first: one undo takes
-                                                  * both): a sound taking a track clears the locks and MOD lanes it
-                                                  * can't read, a track leaving the random player its pools */
+/* lane k's value on step s (-1: all of them) goes, in a stage that holds the lanes a sound change touches alone, however many they
+ * are: opened at the first (*n: 0, or 2 to join it to the one open; then 1), closed by the caller (undo_join first: one
+ * undo takes both). A sound taking a track clears the locks and MOD lanes it can't read, a track leaving the random player
+ * its pools; a lane left with no value is freed */
+static void xl_drop(int k, int s, int trk, int *n)
 {
-    undo_run(U_XL, trk, UH_REC, 0, 0);
-    for (int q = 0; q < NLANE; q++)
-        if (set[q / 32] >> q % 32 & 1u) {
-            lane_note(uh_next(), q, 1, 0);
-            lclear(q);
-        }
-    uh_close(0, 0);
+    if (*n != 1) {
+        if (*n)
+            undo_join();
+        undo_run(U_XL, trk, UH_REC, 0, 0);
+        *n = 1;
+    }
+    if (!lane_noted(uh_next(), k))
+        lane_note(uh_next(), k, 1, 0);
+    if (s >= 0)
+        pats.lane[k].val[LV(s)] = LOCK_NONE;
+    else
+        memset(pats.lane[k].val, LOCK_NONE, PAGE_STEPS);
+    lane_drop_empty(k);
 }
 static void undo_cond(void)                       /* (local fork) before the conductor's key or scale: they are the
                                                   * scene's (apply_brain writes them there), so the scene undoes */
@@ -758,7 +767,7 @@ static int undo_one(int redo, char *t)            /* 1: it needed pages or lanes
         trk_pat(b, k.trk, k.pt);
         break;
     case U_TAKE:
-        bpe_cat(b, S_RECORDING);
+        s_cat(b, S_RECORDING);
         break;
     case U_SOUND:
         proj.trk[AUX_BRAIN].par[TP_E2] = pats.scene[cur_scene()].brain_key % 12u;   /* (the key and scale are the
@@ -782,20 +791,20 @@ static int undo_one(int redo, char *t)            /* 1: it needed pages or lanes
                                                   * shows, redone or not) */
             ui.preset_own = (uint8_t)(redo ? ui.preset_own >> 1 : ui.preset_own << 1);
         if (k.n > 1)
-            s_cat(bpe_cat(s_cat(b, TRACK_NAME[k.trk]), S_TO_2), TRACK_NAME[k.trk + k.n - 1]);
+            s_cat(s_cat(s_cat(b, TRACK_NAME[k.trk]), S_TO_2), TRACK_NAME[k.trk + k.n - 1]);
         else
-            bpe_cat(s_cat(b, TRACK_NAME[k.trk]), S_SOUND_3);
+            s_cat(s_cat(b, TRACK_NAME[k.trk]), S_SOUND_3);
         break;
     case U_MASTER:
         engine_master_all();
-        bpe_cat(b, S_MASTER);
+        s_cat(b, S_MASTER);
         break;
     case U_XL:                                   /* the lanes a sound change cleared */
-        bpe_cat(s_cat(b, TRACK_NAME[k.trk]), S_LOCKS_2);
+        s_cat(s_cat(b, TRACK_NAME[k.trk]), S_LOCKS_2);
         break;
     case U_MOD:                                  /* (ours, S22) the engine plans the lanes again from where the pattern is */
         seq.mod_edit = 1;
-        num_s((uint32_t)k.pt % NPATT + 1u, bpe_cat(b, S_MOD_P_2));
+        num_s((uint32_t)k.pt % NPATT + 1u, s_cat(b, S_MOD_P_2));
         break;
     default: {
         int cur = cur_scene(), was = (int)(used_was >> cur & 1u), to = cur;
@@ -817,7 +826,7 @@ static int undo_one(int redo, char *t)            /* 1: it needed pages or lanes
             met_from = 0xFF;                     /* (defensive: list_open resets it too, and no undo reaches an open
                                                   * list's turns) */
             ui.in.bar = 0, ui.in.bar_cut = 0xFF; /* (as the list's change) */
-            bpe_cat(b, S_TIME_SIGNATURE);
+            s_cat(b, S_TIME_SIGNATURE);
             break;
         }
         if (k.trk) {                             /* a clear's handover: the scene it left plays again, at once (the
@@ -851,7 +860,7 @@ static int undo_one(int redo, char *t)            /* 1: it needed pages or lanes
         }
         if (ui.name_slot > pats.song.len)
             ui.name_slot = pats.song.len;
-        bpe_cat(b, k.n == UARR_COND ? S_COND_KEY : S_SONG_AND_SCENES);
+        s_cat(b, k.n == UARR_COND ? S_COND_KEY : S_SONG_AND_SCENES);
         break;
     }
     }
@@ -902,7 +911,7 @@ static void do_undo(int redo)
         mv_forget();                             /* (no original key down: the gesture, a paste's too, is over) */
     (void)undo_close();
     if (!uh_peek(redo, &k)) {
-        say_no_bs(redo ? S_NOTHING_TO_REDO : S_NOTHING_TO_UNDO, 0);
+        say_no(redo ? S_NOTHING_TO_REDO : S_NOTHING_TO_UNDO, 0);
         return;
     }
     t[0] = 0;
@@ -921,7 +930,7 @@ static void do_undo(int redo)
             char u[24];
             if (done)
                 undo_one(!redo, u);
-            say_no_bb(S_NO_ROOM, S_THE_PATTERNS_ARE_FULL);
+            say_no(S_NO_ROOM, S_THE_PATTERNS_ARE_FULL);
             return;
         }
     }
@@ -931,5 +940,5 @@ static void do_undo(int redo)
     undo_browse = 0;
     dirty_allow();
     mark_dirty();
-    say_bs(redo ? S_REDO : S_UNDO, t);
+    say(redo ? S_REDO : S_UNDO, t);
 }

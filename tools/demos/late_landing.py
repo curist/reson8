@@ -10,7 +10,7 @@ chord over it for a beat (a suspension), leaves on beat 2 with the clap and has 
   T2  pulse bass       short roots, poly, portamento 0; one long root a chord in the break
   T5  wide pad         carry, portamento 40, track scale 4 (a step a beat): chords on beat 2, stretched 8 1/4 beats
   T6  squelch          the acid answer, legato, portamento 0: slides by a 1 1/4 step and a glide trick of 30 %
-  FX I a dark quarter echo; FX II the hall
+  FX 1 a dark quarter echo; FX 2 the hall
 
 Song: intro 8 (the pad alone, the E octaves closing in to Am), verse 8 (kit and bass), break 8 (the kit out, the acid
 in, the wide C and the parallel fall), return 8 (all of it, the landing tighter); the song loops, and the last G folds
@@ -38,8 +38,8 @@ pad = song.track(5, "wide pad", "the carry pad", vmode="carry", porta=40, cut=78
                  level=100, pan=64, send1=10, send2=58)
 acid = song.track(6, "squelch", "the acid answer", params={"oct": 2},
                   vmode="legato", porta=0, cut=58, res=92, level=114, pan=78, send1=36, send2=16)
-song.track(FX1, None, "FX I: a dark quarter echo", fx=Slot("delay", 64, 64, 34, mix=54))
-song.track(FX2, None, "FX II: the hall", fx=Slot("hall", 96, 66, 44, mix=80))
+song.track(FX1, None, "FX 1: a dark quarter echo", fx=Slot("delay", 64, 64, 34, mix=54))
+song.track(FX2, None, "FX 2: the hall", fx=Slot("hall", 96, 66, 44, mix=80))
 
 # ---- the pad: track scale 4, so a clip's sixteenth is a beat; 2 songkit bars = 32 beats = 8 bars --------------------
 E_OCT = ("E3", "E4", "E5")

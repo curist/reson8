@@ -1,0 +1,41 @@
+# a MOD lane on a player's knob: KNOB 4 turns through the range of the player the track has now (the arp's speeds, a
+# click each), not the widest of all the players'; a value past it (made under another player) stays as it is, through
+# a save too, until it is turned
+wait 300
+projnew
+knob 2 engine hybrid
+knob 2 player random
+modpat 1 16
+scenemod 1 1
+modlane 1 2 p1 step
+modval 1 2 p1 1 100 5 90
+knob 2 player arp
+projsave 1
+reboot
+wait 400
+projload 1
+wait 40
+tap SEQ
+track 14
+wait 60
+expect page Lanes
+expect modval 1 2 p1 1 100
+key w4 down
+wait 60
+expect modval 1 2 p1 5 90
+spin K4 -1
+wait 60
+expect modval 1 2 p1 5 11
+spin K4 1
+wait 60
+expect modval 1 2 p1 5 11
+spin K4 -3
+wait 60
+expect modval 1 2 p1 5 10
+key w4 up
+wait 60
+expect modval 1 2 p1 5 10
+expect modval 1 2 p1 1 100
+tap PLAY
+wait 1000
+tap PLAY

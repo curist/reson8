@@ -166,7 +166,7 @@ def t_save():
 
 def t_load_reboot():
     pre = head() + "reboot\nwait 1000\nsnap 3\n"
-    exchange("aud_load", pre, sx(good()) + "tap HOME\ntap SEL\nrow PROJ 3\ntap SEL\nwait 40\nexpect ask 1\n"
+    exchange("aud_load", pre, sx(good()) + "tap HOME\ntap SEL\nrow PROJECT 3\ntap SEL\nwait 40\nexpect ask 1\n"
              "tap HOME\nwait 40\nexpect ask 0\nexpect dirty 1\nreboot\nwait 1000\nexpect snap 3\n")
     print("  ok    a slot's PROJECTS row asks LOSE UNSAVED CHANGES?; a reboot opens the last slot: no store write")
 

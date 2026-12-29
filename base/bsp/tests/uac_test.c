@@ -5,6 +5,7 @@
  * configuration (tests/run_usb_host_tests.sh): FELUCCA_UAC_CH (TEST_CH), FELUCCA_UAC_24 (TEST_24), FELUCCA_UAC_OUT
  * (TEST_OUT), FELUCCA_CDC (TEST_CDC), FELUCCA_UAC_HOST_CLOCK (TEST_HC), FELUCCA_UAC_OUT_FEEDBACK (TEST_FB),
  * FELUCCA_UAC_OUT_24 (TEST_O24), FELUCCA_UAC_SPLIT (TEST_SPLIT; TEST_NAMES: FELUCCA_UAC_CH_NAMES and the functions' names).
+ * With FELUCCA_UAC_2CH the switch to a stereo input and back instead (test_two).
  *   - the configuration descriptor walks as UAC1 (lengths, interfaces, the AC header's total, the input terminal, each
  *     streaming alt's format and packet size); in the default configuration, byte for byte the descriptors before
  *     FELUCCA_UAC_CH / FELUCCA_UAC_24 (TEST_GOLDEN)
@@ -154,7 +155,9 @@ static void fm1_delay_ms(uint32_t ms) { (void)ms; }
 #define fm1_usb_sof_take mock_zero
 #define RING_PUBLISH() ((void)0)
 #define FELUCCA_UAC 1
+#ifndef FELUCCA_UAC_48K
 #define FELUCCA_UAC_48K 0
+#endif
 #define FELUCCA_UAC_OUT TEST_OUT
 #define FELUCCA_UAC_CH TEST_CH
 #if !defined(TEST_TAP) && !defined(FELUCCA_UAC_CAPTURE)
@@ -196,7 +199,20 @@ const char *test_serial_fn(void) { return "0123456789ABCDEF"; }   /* FELUCCA_USB
 /* uac_size's clock (the FM-1's crystal, 24 MHz): a packet a call, each a host's ms later (the pacing itself:
  * tests/usb_host_test.c test_uac_pace) */
 static uint32_t uac_test_clock(void) { static uint32_t t; return t += 24000u; }
+#if FELUCCA_UAC_2CH
+#include "src_model.h"                                  /* (the converter, on a clock of its own: us) */
+#define FELUCCA_UAC_CLOCK() ((uint32_t)(src.now * 24u))
+static uint32_t src_wait_now(void) { src_run(1); return (uint32_t)(src.now * 24u); }   /* (a bounded wait passes time) */
+#define SRCS_NOW() src_wait_now()
+#define fm1_delay_ms fm1_time_delay_ms                  /* (fm1_time.h's: the mock above stays) */
+#include "../chip/fm1_srcs.c"
+#undef fm1_delay_ms
+#define BRH_SPARE
+#define BRH_HIST_N FM1_SRC_HIST
+#include "../../bt/br/bt_rate_hw.c"                     /* the converter's other user: Bluetooth audio's */
+#else
 #define FELUCCA_UAC_CLOCK() uac_test_clock()
+#endif
 #include "../chip/usb.c"
 
 /* ------------------------------------------------------------ helpers --- */
@@ -382,9 +398,408 @@ static void test_tap_mem(void)
 }
 #endif
 
+#if FELUCCA_UAC_2CH
+/* the input presented as the stereo one and back (usb_uac_stereo), on a clock: TIMER5 every 0.1 ms (usb_poll every
+ * fifth), a render every 256 frames of the FM-1's 44,117.6 Hz, a host that takes a packet a (its own) ms, the converter
+ * (src_model.h). The input is a sine, or frames numbered 1, 2, .. on L and their negatives on R, 30000 of them round */
+#define VNUM(t) ((int32_t)((t) % 30000u) + 1)
+static struct {
+    uint32_t nch, rate, sine;                           /* what the host reads by; the sine's Hz (0: numbers) */
+    int32_t ppm;                                        /* the host's ms against the FM-1's */
+    uint64_t r_next, h_next, blocks0;                   /* ns: the next render and the next IN */
+    uint32_t t, tick;                                   /* frames rendered; TIMER5's */
+    uint32_t renders2;                                  /* renders come two at once (the ring ahead of the output) */
+    uint32_t pkts, silent, zeros, got, holds, last, from;  /* packets; frames of silence; frames; .. */
+    double *y;                                          /* a recording of L (0: none) */
+    uint32_t n, max;
+} sim;
+static void sim_render(void)
+{
+    static int32_t out[2u * HALF_FRAMES];
+    uint32_t i, c, run;
+    uac_render_start();
+    for (i = 0; i < HALF_FRAMES; i++, sim.t++) {
+        int16_t *p = uac_ch_frame(i, &run);
+        assert(!p == (!uac.feed || uac_two));
+        for (c = 0; p && c < UAC_NCH - 2u; c++)
+            p[c] = (int16_t)(100u * (c + 2u));
+        out[2u * i] = sim.sine ? (int32_t)lrint(4194304.0 * sin(2.0 * M_PI * sim.sine * sim.t / 44117.647)) : VNUM(sim.t) * 256;
+        out[2u * i + 1u] = -out[2u * i];
+    }
+    uac_tap(out, HALF_FRAMES);
+}
+static void sim_take(void)                              /* the host's IN */
+{
+    uint32_t k, i, c;
+    if (!(regs[4][17] & 1u))
+        return;
+    regs[4][17] = 0;
+    sim.pkts++;
+    k = in_len / (2u * sim.nch);
+    assert(in_len % (2u * sim.nch) == 0 && k >= sim.rate / 1000u - 1u && k <= sim.rate / 1000u + 2u);
+    for (i = 0; i < k; i++) {
+        int16_t v[UAC_NCH];
+        memcpy(v, in_pkt + i * 2u * sim.nch, 2u * sim.nch);
+        assert(v[0] != SRC_POISON);                     /* (never what a job has yet to write) */
+        if (sim.y && sim.n < sim.max)
+            sim.y[sim.n++] = v[0] / 32768.0;
+        if (sim.sine) {
+            assert(v[1] >= -v[0] - 1 && v[1] <= -v[0] + 1);
+            continue;
+        }
+        assert(v[1] == -v[0]);
+        for (c = 2; c < sim.nch; c++)
+            assert(v[c] == (v[0] ? (int16_t)(100u * c) : 0));
+        sim.got++;
+        if (!v[0]) {
+            sim.silent++;
+            sim.zeros += sim.last != 0;                 /* (silence inside a stream) */
+            sim.last = 0;
+            continue;
+        }
+        assert(v[0] > 0);
+        if (!sim.last) {                                /* a stream's first: rendered since sim.from, nothing older */
+            uint32_t age = (uint32_t)(VNUM(sim.t) + 30000 - v[0]) % 30000u;
+            assert(age <= sim.t - sim.from);
+        } else {                                        /* then in order: each once, at 48 kHz some of them twice */
+            uint32_t d = ((uint32_t)v[0] + 30000u - sim.last) % 30000u;
+            sim.holds += d == 0;
+            assert(d == 1u || (sim.rate == 48000u && d == 0u));
+        }
+        sim.last = (uint32_t)v[0];
+    }
+}
+static void sim_us(uint64_t us)
+{
+    const uint64_t end = src.now + us;
+    while (src.now < end) {
+        src_run(100u);
+        if (src.now * 1000u >= sim.r_next) {
+            const uint32_t two = sim.renders2 ? 2u : 1u;
+            sim.r_next += two * 5802667ull;
+            sim_render();
+            if (two == 2u)
+                sim_render();
+        }
+        if (src.now * 1000u >= sim.h_next) {
+            sim.h_next += (uint64_t)(1000000 + sim.ppm);
+            sim_take();
+        }
+        if (++sim.tick % 5u == 0u)
+            usb_poll();                                 /* (it services the stream itself) */
+        else
+            uac_service();
+    }
+}
+static uint32_t rate_get(uint8_t rq)                    /* GET_CUR 0x81, GET_MAX 0x83 */
+{
+    uint8_t s[8] = {0xA2, rq, 0, 1, 0x84, 0, 3, 0};
+    memcpy(ep0buf, s, 8);
+    regs[0][17] = 1;
+    common[S_INTRTX1] = 1;
+    usb_poll();
+    common[S_INTRTX1] = 0;
+    regs[0][17] = 0;
+    return ep0buf[0] | (uint32_t)ep0buf[1] << 8 | (uint32_t)ep0buf[2] << 16;
+}
+static void sim_open(uint32_t ask, uint32_t rate, uint32_t nch)   /* the host enumerates the FM-1 and opens the input */
+{
+    usb_start();
+    regs[4][17] = 0;                                    /* (nothing queued on a fresh endpoint) */
+    setup(0x00, 9, 1, 0);
+    uac_rate_set(ask);
+    setup(0x01, 11, 1, UAC_AS_IF);
+    assert(uac.alt == 1 && rate_get(0x81) == rate && rate_get(0x83) == (nch == 2u ? 48000u : 44100u));
+    sim.nch = nch, sim.rate = rate, sim.last = 0, sim.from = sim.t;
+    sim.r_next = sim.h_next = src.now * 1000u;
+}
+static void sim_again(uint32_t rate)                    /* the stream began again: only frames rendered from here on */
+{
+    sim.rate = rate, sim.last = 0, sim.from = sim.t;
+    regs[4][17] = 0;                                    /* (a packet the change left queued is flushed) */
+}
+static void sim_shut(void)
+{
+    setup(0x01, 11, 0, UAC_AS_IF);
+    regs[4][17] = 0;
+    sim_us(20000);
+}
+static void two_record(uint32_t ask, uint32_t rate, uint32_t nch, uint32_t hz)
+{
+    static double y[60000];
+    uint32_t i, under = uac.underruns, over = uac.overruns, pkts, jobs = src.jobs, fill;
+    double w = 2.0 * M_PI * hz * (rate == 48000u ? 147.0 / 160.0 : 1.0) / 44117.647, a = 0, b = 0, aa = 0, bb = 0, ab = 0, e = 0;
+    src.fast = 0;
+    sim.sine = hz;
+    sim_open(ask, rate, nch);
+    sim_us(60000);
+    sim.y = y, sim.n = 0, sim.max = rate, pkts = sim.pkts;
+    sim_us(1100000);
+    fill = uac.fill_hi;
+    sim.y = 0;
+    assert(sim.n == rate);
+    for (i = 0; i < rate; i++) {
+        const double s = sin(w * i), c = cos(w * i);
+        a += y[i] * s, b += y[i] * c, aa += s * s, bb += c * c, ab += s * c;
+    }
+    {
+        const double d = aa * bb - ab * ab, A = (a * bb - b * ab) / d, B = (b * aa - a * ab) / d;
+        for (i = 0; i < rate; i++) {
+            const double r = y[i] - A * sin(w * i) - B * cos(w * i);
+            e += r * r;
+        }
+        a = 10.0 * log10((A * A + B * B) / 0.25);
+        b = 10.0 * log10(e / rate / 0.125);
+    }
+    printf("USB audio, %u channels at %u (asked %u), %u Hz: level %+.2f dB, the rest %.1f dB, %u jobs, ring %u..%u\n", nch,
+           rate, ask, hz, a, b, src.jobs - jobs, uac.fill_lo, fill);
+    assert(a > -0.1 && a < 0.1 && b < -70.0);
+    assert(sim.pkts - pkts > 1090u && uac.underruns == under && uac.overruns == over);
+    assert((src.jobs != jobs) == (rate == 48000u));     /* (44.1 kHz: the converter never touched) */
+    sim_shut();
+    sim.sine = 0;
+}
+/* minutes of it, the frames numbered: none lost, none repeated but as the ratio asks, 160 out for 147 in exactly, the
+ * ring's level where it began, the host's clock off by ppm, the renders one by one or in pairs */
+static void two_long(uint32_t rate, int32_t ppm, uint32_t pairs, uint32_t s)
+{
+    uint32_t under, over, lo, hi, lo0, hi0;
+    src.fast = 1;
+    sim.ppm = ppm, sim.renders2 = pairs;
+    sim_open(rate, rate, 2);
+    sim_us(100000);
+    under = uac.underruns, over = uac.overruns;
+    src.in = src.out = 0;
+    sim.zeros = 0;
+    uac.fill_lo = ~0u, uac.fill_hi = 0;
+    sim_us(20000000);
+    lo0 = uac.fill_lo, hi0 = uac.fill_hi;
+    sim_us((uint64_t)(s - 40u) * 1000000u);
+    uac.fill_lo = ~0u, uac.fill_hi = 0;
+    sim_us(20000000);
+    lo = uac.fill_lo, hi = uac.fill_hi;
+    printf("USB audio, stereo at %u, %u s, the host %+d ppm%s: ring %u..%u, at the end %u..%u, converter %llu in %llu out\n",
+           rate, s, ppm, pairs ? ", renders in pairs" : "", lo0, hi0, lo, hi, (unsigned long long)src.in,
+           (unsigned long long)src.out);
+    assert(uac.underruns == under && uac.overruns == over && !sim.zeros && lo > 0);
+    assert(lo + 24u > lo0 && lo < lo0 + 24u && hi + 24u > hi0 && hi < hi0 + 24u);
+    if (rate == 48000u) {
+        const uint64_t want = src.in * 160u / 147u;
+        assert(src.in > 44000ull * s && src.out + 1u >= want && src.out <= want + 1u);
+    } else
+        assert(!src.in);
+    sim_shut();
+    sim.ppm = 0, sim.renders2 = 0;
+}
+static void until_job(void)                             /* to a moment with a job just begun */
+{
+    uint32_t i, j = src.jobs;
+    for (i = 0; i < 400u && src.jobs == j; i++)
+        sim_us(100);
+    assert(src.run && fm1_srcs_job == &ua_srcs);
+}
+static uint8_t two_mem[1u << 16] __attribute__((aligned(8)));
+static void two_changes(uint32_t slow)                  /* every way a stream ends, a job of it out (slow: us late) */
+{
+    uint32_t k, jobs;
+    src.fast = 1;
+    for (k = 0; k < 12u; k++) {
+        usb_uac_stereo(1);
+        sim_open(48000, 48000, 2);
+        sim_us(80000);
+        assert(sim.last);
+        src.slow = slow;
+        until_job();
+        src.slow = 0;
+        sim_us(100u * (k % 4u));                        /* (at several points of the job) */
+        switch (k % 6u) {
+        case 0:                                         /* the host's rate, down and up again */
+            uac_rate_set(44100);
+            sim_again(44100);
+            sim_us(80000);
+            assert(sim.last);
+            jobs = src.jobs;
+            sim_us(50000);
+            assert(src.jobs == jobs);
+            uac_rate_set(48000);
+            sim_again(48000);
+            break;
+        case 1:                                         /* the alt setting off and on */
+            setup(0x01, 11, 0, UAC_AS_IF);
+            setup(0x01, 11, 1, UAC_AS_IF);
+            sim_again(48000);
+            break;
+        case 2:                                         /* a bus reset, then the host opens it again */
+            common[S_INTRUSB] = 0x04;
+            usb_poll();
+            common[S_INTRUSB] = 0;
+            assert(!usb.config && !uac.r48 && !uac.go);
+            sim_open(48000, 48000, 2);
+            break;
+        case 3:                                         /* USB AUDIO to ten channels, and back */
+            usb_uac_stereo(0);
+            assert(!usb.up && !usb.config && !uac.go);
+            sim_open(48000, 44100, UAC_NCH);
+            sim_us(80000);
+            assert(sim.last && !fm1_srcs_job);
+            jobs = src.jobs;
+            sim_us(50000);
+            assert(src.jobs == jobs);
+            usb_uac_stereo(1);
+            sim_open(48000, 48000, 2);
+            break;
+        case 4: {                                       /* the block taken back: the owner waits for uac_mem_busy, and
+                                                         * nothing writes it after */
+            uint32_t i;
+            uac_mem(0);
+            sim_again(48000);
+            for (i = 0; uac_mem_busy(); i++) {
+                assert(i < 1000u);
+                sim_us(100);
+            }
+            assert(!src.run);
+            memset(two_mem, 0x55, sizeof two_mem);
+            sim_us(50000);                              /* (silence, and the converter left alone) */
+            assert(!sim.last && sim.got && !uac.go && !fm1_srcs_job);
+            for (i = 0; i < sizeof two_mem; i++)
+                assert(two_mem[i] == 0x55);
+            memset(two_mem, 0, sizeof two_mem);
+            uac_mem(two_mem);
+            sim_again(48000);
+            break;
+        }
+        default:                                        /* unplugged (nobody takes a packet) for 60 ms */
+            sim.h_next += 60000000u;
+            sim_us(55000);
+            sim_again(48000);
+            break;
+        }
+        sim_us(100000);
+        assert(sim.last);                               /* it sounds again, whole (sim_take) */
+        sim_shut();
+        assert(!fm1_srcs_job);
+    }
+    assert(!src.bad);
+    printf("USB audio, stereo at 48000: rate, alt, bus reset, switch, block and unplugging in mid-job%s: OK\n",
+           slow ? ", the job 30 ms late" : "");
+}
+/* against Bluetooth audio, its own code (bt_rate_hw.c): a job of its last stream still out when the block comes to USB, and
+ * one of USB's when it goes back */
+static uint32_t bt_run(uint32_t blocks)                 /* blocks of 1000s through it, 5.8 ms each: blocks not silent */
+{
+    static int16_t pcm[2u * 256u];
+    uint32_t i, n, loud = 0;
+    while (blocks--) {
+        for (i = 0; i < 2u * 256u; i++)
+            pcm[i] = 1000;
+        n = brh_block(pcm, 256);
+        assert(n >= 255u && n <= 256u && pcm[0] != SRC_POISON);
+        loud += pcm[2u * n - 1u] == 1000;
+        src_run(5800);
+    }
+    return loud;
+}
+static void two_bt(void)
+{
+    uint32_t jobs, k;
+    src.fast = 1;
+    for (k = 0; k < 3u; k++) {
+        brh_reset();
+        assert(bt_run(10) == 9u);                       /* (the first block silent) */
+        src.slow = k == 0u ? 60000u : 0u;               /* its last job: running for 60 ms more, or done, never collected */
+        assert(bt_run(1) == 1u && fm1_srcs_job == &brh.s);
+        src.slow = 0;
+        jobs = src.jobs;
+        sim_open(k == 2u ? 44100 : 48000, k == 2u ? 44100 : 48000, 2);
+        sim_us(40000);
+        if (k == 0u) {
+            assert(!sim.last && src.jobs == jobs && src.run && fm1_srcs_job == &brh.s);   /* silence, untouched */
+            sim_us(80000);
+        }
+        assert(sim.last);
+        if (k == 2u) {                                  /* 44.1 kHz needs no converter: Bluetooth's job is left alone */
+            assert(src.jobs == jobs && fm1_srcs_job == &brh.s);
+            assert(bt_run(5) == 5u);                    /* (its stream goes on) */
+        } else {
+            assert(src.jobs > jobs);
+            src.slow = 15000;
+            until_job();
+            src.slow = 0;
+            setup(0x01, 11, 0, UAC_AS_IF);              /* USB's stream over, its job running: Bluetooth waits in silence, */
+            jobs = src.jobs;
+            if (k == 0u)
+                brh_reset();                            /* (and without a reset too: its own job was dropped) */
+            assert(bt_run(2) == 0 && src.jobs == jobs && fm1_srcs_job == &ua_srcs);
+            assert(bt_run(10) == 8u);                   /* then a new stream: a silent block, and on */
+            uac_src_poll();                             /* (TIMER5 leaves Bluetooth's alone) */
+            assert(fm1_srcs_job == &brh.s);
+        }
+        sim_shut();
+    }
+    src_run(10000);
+    assert(!src.bad && !brh_left && brh_timeouts == 0);
+    printf("USB audio, stereo: Bluetooth's last job waited for, or dropped once done, and the other way round: OK\n");
+}
+/* a converter that never ends: silence, no register touched, no block reused; the ten channels wait for it too */
+static void two_hung(void)
+{
+    uint32_t jobs;
+    src.fast = 1;
+    sim_open(48000, 48000, 2);
+    sim_us(80000);
+    src.slow = 1000000000u;
+    until_job();
+    jobs = src.jobs;
+    sim_us(60000);
+    setup(0x01, 11, 0, UAC_AS_IF);                      /* (the ring ran dry: its last frame held; then a new stream) */
+    setup(0x01, 11, 1, UAC_AS_IF);
+    sim_again(48000);
+    sim_us(500000);
+    assert(!sim.last && src.jobs == jobs && src.run && uac_mem_busy() && !src.bad);
+    printf("USB audio, stereo at 48000: a converter that hangs: silence, left running: OK\n");
+}
+static void test_two(void)
+{
+    uint32_t k;
+    assert(uac_mem_bytes() <= sizeof two_mem);
+#if TEST_CH == 10 && FELUCCA_UAC_DEEP
+    assert(uac_mem_bytes() == 15360u);                  /* (what the ten channels take: the app's block is no larger) */
+#endif
+    uac_mem(two_mem);
+    for (k = 0; k < 2u; k++) {                          /* all channels, stereo, all channels, .. */
+        usb_uac_stereo(0);
+        two_record(44100u, 44100u, UAC_NCH, 1000);
+        two_record(48000u, 44100u, UAC_NCH, 1000);      /* (a host that asks anyway: refused, still 44.1) */
+        midi_usb_lost = 0;
+        usb_uac_stereo(1);
+        assert(!usb.up && !usb.config && midi_usb_lost);   /* off the bus: the host reads it afresh; its notes let go */
+        usb_start();
+        usb_uac_stereo(1);
+        assert(usb.up);                                 /* (no change: it stays on the bus) */
+        two_record(44100u, 44100u, 2, 1000);
+        two_record(48000u, 48000u, 2, 1000);
+        two_record(48000u, 48000u, 2, 10000);
+        two_record(44100u, 44100u, 2, 10000);
+    }
+    two_long(44100, 0, 0, 60);
+    two_long(44100, 0, 1, 60);
+    two_long(48000, 0, 0, 600);
+    two_long(48000, 100, 0, 120);
+    two_long(48000, -100, 1, 120);
+    two_changes(0);
+    two_changes(30000);
+    two_bt();
+    two_hung();
+    assert(!src.bad);
+    bcd_line();                                         /* (one bcdDevice with the stereo build's, so one CRC) */
+}
+#endif
+
 int main(void)
 {
-#if TEST_MEM
+#if FELUCCA_UAC_2CH
+    test_two();
+#elif TEST_MEM
     test_tap_mem();
 #else
     test_tap();
@@ -1313,6 +1728,10 @@ static void test_mem_cycles(void)
 
 int main(void)
 {
+#ifdef TEST_DESC_ONLY
+    bcd_line();
+    return 0;
+#endif
 #if TEST_MEM
     test_mem_unlent("before the first lend");
     mem_lend();

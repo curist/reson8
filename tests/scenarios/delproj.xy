@@ -13,7 +13,7 @@ wait 50
 projsave 3
 tap GLO
 tap SEL
-row PROJ 2
+row PROJECT 2
 wait 50
 expect foot REC_delete
 shot list.png
@@ -31,7 +31,7 @@ tap HOME
 wait 50
 expect ask 0
 expect listopen 1
-rowval PROJ 2 = 102 bpm, 1 scene
+rowval PROJECT 2 = 102 bpm, 1 scene
 # another project, the open one with an edit not saved: SEL, and only it is gone; the list stays
 tap HOME
 tap HOME
@@ -42,7 +42,7 @@ wait 50
 expect dirty 1
 tap GLO
 tap SEL
-row PROJ 2
+row PROJECT 2
 tap REC
 wait 50
 expect question DELETE_PROJECT_2?
@@ -53,17 +53,17 @@ expect listopen 1
 expect projslot 2
 expect tempo 109
 expect dirty 1
-rowval PROJ 2 = empty
-rowval PROJ 1 = 101 bpm, 1 scene
-rowval PROJ 3 (OPEN) = 103 bpm, 1 scene
+rowval PROJECT 2 = empty
+rowval PROJECT 1 = 101 bpm, 1 scene
+rowval PROJECT 3 = open, 103 bpm, 1 scene
 shot gone.png
 # an empty one: no question
-row PROJ 2
+row PROJECT 2
 tap REC
 wait 50
 expect ask 0
 # playing: refused
-row PROJ 1
+row PROJECT 1
 tap PLAY
 wait 200
 tap REC
@@ -72,17 +72,17 @@ expect ask 0
 expect rec 0
 tap PLAY
 wait 200
-rowval PROJ 1 = 101 bpm, 1 scene
+rowval PROJECT 1 = 101 bpm, 1 scene
 # the flash refusing it: still there, still open
-row PROJ 1
+row PROJECT 1
 tap REC
 storefail 1
 tap SEL
 wait 50
-rowval PROJ 1 = 101 bpm, 1 scene
+rowval PROJECT 1 = 101 bpm, 1 scene
 expect projslot 2
 # the open one, with that edit: the question says both; HOME keeps it, edit and all
-row PROJ 3 (OPEN)
+row PROJECT 3
 tap REC
 wait 50
 expect question DELETE_OPEN,_UNSAVED_PROJECT_3?
@@ -94,7 +94,7 @@ expect tempo 109
 expect dirty 1
 # saved, then deleted: the project used last opens
 projsave 3
-row PROJ 3 (OPEN)
+row PROJECT 3
 tap REC
 wait 50
 expect question DELETE_OPEN_PROJECT_3?
@@ -104,8 +104,8 @@ expect listopen 1
 expect projslot 0
 expect tempo 101
 expect dirty 0
-rowval PROJ 1 (OPEN) = 101 bpm, 1 scene
-rowval PROJ 3 = empty
+rowval PROJECT 1 = open, 101 bpm, 1 scene
+rowval PROJECT 3 = empty
 # nothing to undo: the edits before it were the deleted project's
 tap HOME
 tap HOME
@@ -118,14 +118,14 @@ expect tempo 101
 # the last one: a new project in its slot, not saved yet
 tap GLO
 tap SEL
-row PROJ 1 (OPEN)
+row PROJECT 1
 tap REC
 wait 50
 tap SEL
 wait 200
 expect projslot 0
 expect dirty 1
-rowval PROJ 1 (OPEN) = empty
+rowval PROJECT 1 = open, empty
 # still gone after a restart
 bpm 90
 wait 50
@@ -136,5 +136,5 @@ expect projslot 0
 expect tempo 90
 tap GLO
 tap SEL
-rowval PROJ 2 = empty
-rowval PROJ 3 = empty
+rowval PROJECT 2 = empty
+rowval PROJECT 3 = empty

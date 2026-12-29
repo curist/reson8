@@ -398,7 +398,7 @@ wait 120
 key 0 up
 tap FX
 turn SELECT 3
-wait 160                  # (the three detents Insert 2, FX I and FX II took, so the key lands where it did)
+wait 160                  # (the three detents Insert 2, FX 1 and FX 2 took, so the key lands where it did)
 expect page Throws
 key 0 down
 wait 300

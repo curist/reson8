@@ -176,10 +176,11 @@ static const f32 TIDE_GAIN[8] = {1.000f, 1.000f, 1.334f, 1.259f, 0.891f, 1.334f,
 static const uint8_t TIDE_HIDX[7] = {TIDE_MOON, TIDE_SUN, TIDE_ECLIPSE, TIDE_AURORA, TIDE_STORM, TIDE_COMET,
                                      TIDE_ABYSS};
 
+NAMES(TIDE_ALGO, 7, "moon", "sun", "eclipse", "aurora", "storm", "comet", "abyss");
 const h1_inst_t h1_tide = {
-    "tide",
-    {"glow", "halo", "drift", "surge"},
-    {"moon", "sun", "eclipse", "aurora", "storm", "comet", "abyss"},
+    NM(tide),
+    {NM(glow), NM(halo), NM(drift), NM(surge)},
+    TIDE_ALGO, 0,
     7, {55, 25, 35, 30}, TIDE_HIDX,
     0.3f, TIDE_GAIN,
     sizeof(tide_par_t), 0, 1, -1,                /* GLOW the track's cutoff, HALO its resonance */

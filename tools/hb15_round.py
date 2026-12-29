@@ -162,7 +162,7 @@ ROWS = [
     ("shimmer", "a bright saw lead through shimmer", lead, (FXT_REVERB + RV_SHIMMER, (64, 64, 64, 64)), 0, 0),
     ("shimmer", "a bright pad through shimmer", pad, (FXT_REVERB + RV_SHIMMER, (64, 64, 64, 64)), 0, 0),
 ]
-DEMOS = [("sugarglass", 13.0, "a demo passage: Sugarglass's first drop (the delay on FX I)"),
+DEMOS = [("sugarglass", 13.0, "a demo passage: Sugarglass's first drop (the delay on FX 1)"),
          ("dusk_dub", 58.0, "a demo passage: Dusk Dub's dub drop (the dub delay)")]
 TAIL = 3.0                                              # seconds of silence after a source, for the tails
 

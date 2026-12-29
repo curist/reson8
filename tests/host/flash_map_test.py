@@ -31,7 +31,7 @@ import fm1pkg_make  # noqa: E402
 
 BUILD = ROOT / "build" / "app"
 GEN = ROOT / "build" / "gen"
-FONT = BUILD / "gen" / "loom_font_big.bin"          # the two big faces' glyphs the build put in run B (gen_font.py)
+FONT = BUILD / "gen" / "loom_font_big.bin"          # the bold and big faces the build put in run B (gen_font.py)
 FONT_LEN = FONT.stat().st_size if FONT.exists() else -1
 PRESETS = BUILD / "gen" / "presets.bin"            # the factory presets the build put in run B (gen_presets.py --region)
 PRESETS_LEN = PRESETS.stat().st_size if PRESETS.exists() else -1
@@ -51,8 +51,8 @@ bad = []
 def _entry_ok(payload, i):
     """one 24 B entry (app/instruments.h), inside the payload: a set (identity 1 the builtin piano's, 2.. the region's;
     family 1 keyed or 2 held; a HYB1 record, its IMA stream and checkpoints), or the tables' (family 3 HBS_FAM_WT,
-    identity 0: rec_len exactly 36864 B, no record, so no HYB1 and nothing else addressed), or the big faces'
-    glyphs' (family 4 HBS_FAM_FONT, identity 0: the build's loom_font_big.bin, its length exactly, nothing else
+    identity 0: rec_len exactly 36864 B, no record, so no HYB1 and nothing else addressed), or the bold and
+    big faces' (family 4 HBS_FAM_FONT, identity 0: the build's loom_font_big.bin, its length exactly, nothing else
     addressed), or the factory presets' (family 5 HBS_FAM_PRESETS, identity 0: the build's presets.bin, its length
     exactly), or the glottal table's (family 6 HBS_FAM_VOX, identity 0: the build's vox_glot.bin, its length exactly,
     nothing else addressed), or the shared guitar pick bank (family 7, 3328 bytes)"""
@@ -286,12 +286,13 @@ def main():
           contacts not in payload_b and contacts not in bin_path.read_bytes())
 
     header = (BUILD / "gen" / "loom_font.h").read_text()
-    at = {f: int(re.search(rf"#define LFONT_{f}_AT (\d+)u", header)[1]) for f in "ML"}
-    glyphs, app = FONT.read_bytes(), bin_path.read_bytes()
-    face_m, face_l = glyphs[at["M"]:at["L"]], glyphs[at["L"]:]
-    check("the two big faces' glyphs are in run B, M's then L's, and neither is in the app",
-          at["M"] == 0 and len(face_m) > 2000 and len(face_l) > 5000 and payload_b.count(glyphs) == 1 and
-          f"#define LFONT_BIG_LEN {len(glyphs)}u" in header and face_m not in app and face_l not in app)
+    at = [(m[1], [int(v) for v in m[2].split(",")]) for m in re.finditer(r"\{ &LFONT_(\w), \d, ([\d, ]+) \}", header)]
+    faces, app = FONT.read_bytes(), bin_path.read_bytes()
+    pixels = [faces[a[3]:b] for (_, a), b in zip(at, [min(n) for _, n in at[1:]] + [len(faces)])]   # (adv, boxes, off, data)
+    check("the bold and the two big faces are in run B, one after the other, and the pixels of none are in the app",
+          [f for f, _ in at] == ["B", "M", "L"] and [len(p) > n for p, n in zip(pixels, (3000, 2000, 5000))] == [True] * 3 and
+          payload_b.count(faces) == 1 and f"#define LFONT_BIG_LEN {len(faces)}u" in header and
+          not any(p in app for p in pixels))
 
     magic, version, count, dlen, rsv = struct.unpack_from("<4sHHII", gen_a, 0)
     check(f"run A's directory: HBS1 v{version}, {count} set(s), len {dlen} = 16 + 24 * {count}, reserved 0, in A",

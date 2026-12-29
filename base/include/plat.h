@@ -81,12 +81,14 @@ int plat_headphones(void);             /* the headphone jack's switch (PB5: 0 wi
                                         * pass and debounced (a state counts once the pin held it 100 ms: the contact
                                         * bounces ~150 ms a plug): 1 headphones in, 0 nothing plugged; -1 not read yet (the
                                         * host: its script's "jack"). The speaker mutes itself in hardware on a plug */
-int plat_battery_charging(void);       /* the supply, read from the chip's own power registers twice a second (P33: P3_LDO5V_CON bit 5
-                                        * LDO5V_DET, P3_CHG_CON0 bit 0 CHARGE_EN, P3_CHG_READ bit 0 the charge-full flag; JieLi AC79
-                                        * SDK p33.h): 0 no 5 V on the supply pin (running on the cell), 1 5 V present and the
-                                        * chip's charger not running (full, off, or an external charger), 2 5 V present, the chip's
-                                        * charger on and not full = charging; -1 not read yet. The registers are the SDK's: not yet
-                                        * measured on an FM-1. Built for an app with APP_BATTERY_RAW (below) */
+int32_t plat_battery_mv(void);         /* the cell's volts in mV from plat_battery_raw (device/batt_volts.h: 6.61 mV a count, measured on one
+                                        * unit with a meter between 3.65 and 4.14 V; the rest of the units are not), 0 = not read yet. About
+                                        * 45 mV high while a charger is connected, and lower under load (the cell's own sag). Built for an
+                                        * app with APP_BATTERY_RAW (below) */
+int plat_battery_charging(void);       /* whether the battery is charging: -1, the chip cannot tell (an FM-1 has no charger line it can
+                                        * read: the charger is a separate IC; plat_battery's 4, a USB host configured, says data, not
+                                        * charge). 0 on the cell, 1 powered and not charging, 2 charging are for a board whose chip
+                                        * reads its charger. Built for an app with APP_BATTERY_RAW (below) */
 
 /* lights: bright buttons and keys, and dim ones (a short pulse each scan frame; a bright bit wins); glow 0 the dim
  * ones off, 1 low, 2 high. Bit NB in buttons / dim_buttons is PLAY's second, green LED */
@@ -272,6 +274,17 @@ int plat_ble_device_fail(uint32_t *code);   /* why the last connection to a devi
                                         * code (the link layer's reason, the ATT error or the SMP reason) */
 uint32_t plat_ble_device_flags(void);  /* PLAT_BLE_DF_* */
 int plat_ble_rpa_resolve(const uint8_t irk[16], const uint8_t addr[6]);   /* 1: addr is a private address made from irk */
+/* A device's own settings service beside its MIDI (app.h APP_BLE_AUX, the own stack's central only; else none of this
+ * does anything): plat_ble_aux_want names its 16-bit service UUID (e.g. M-VAVE's 0xAE40) before connecting; once the
+ * device is READY its services are listed and that one's first writable characteristic is found, and
+ * plat_ble_aux_ready says so; plat_ble_aux_write sends bytes to it (0 sent, -1 not ready or too long, -2/-3 not now:
+ * try again later); its notifications come to app_ble_aux_rx (the radio's interrupt: short). plat_ble_aux_svc lists
+ * the device's services (uuid: 2 or 16 bytes, least significant first) for a tool. */
+void plat_ble_aux_want(uint16_t uuid16);
+int plat_ble_aux_ready(void);
+int plat_ble_aux_write(const uint8_t *d, uint32_t n);
+int plat_ble_aux_svc(int i, uint8_t uuid[16], int *len);
+void app_ble_aux_rx(const uint8_t *d, uint32_t n);
 void app_ble_scan_report(const uint8_t *pdu, uint32_t n, uint32_t rssi);
 void app_ble_device_keys(const struct plat_ble_keys *k);
 /* Bluetooth on or off, as the player asks: off ends every link, stops advertising and scanning (the radio quiet);
@@ -745,6 +758,12 @@ void plat_host_patience(uint32_t try_ms, uint32_t total_ms);   /* each try's wai
 /* USB audio full (FM1B_UAC): 1, the USB audio input at full level (the app's render at gain 4096), MASTER for the
  * speaker and headphones only; 0, both at MASTER (the default) */
 void plat_usb_audio_full(int on);
+/* USB audio with the app's own channels (fm1.toml usb_audio_channels) and usb_audio_stereo = true: on, the FM-1 presents
+ * itself as a plain stereo input, the master alone at 44.1 or 48 kHz as the host asks (for the hosts that take no other:
+ * phones); off (the default), with all its channels at 44.1. A change while a computer is connected takes the FM-1 off
+ * USB and back within a second, MIDI too. In app_init for the first time, then the main loop, as often as you like;
+ * ignored while the FM-1 is a disk or a USB host. plat_usb_ch gives NULL while on. Without the key, nothing */
+void plat_usb_audio_stereo(int on);
 /* Bluetooth audio full: 1, the Bluetooth feed renders at full level (4096) while the FM-1's own output stays at MASTER;
  * 0, the feed follows MASTER. It only acts while the Bluetooth feed is ready */
 void plat_bt_audio_full(int on);
@@ -767,10 +786,13 @@ void plat_usb_audio_stats(plat_usb_audio_stats_t *s);
  * bytes 0, the block ignored.
  *   plat_usb_audio_mem_bytes()  the block's size (a multiple of 4), 0: static ring
  *   plat_usb_audio_mem(p)       the main loop, the interrupts off: p lent (zeroed, 4-aligned), or 0 taken back; the app
- *                               frees it only after its next two audio blocks (a render under way finishes on it).
+ *                               frees it only after its next two audio blocks (a render under way finishes on it) and
+ *                               once plat_usb_audio_mem_busy() is 0 (the chip's rate converter, usb_audio_stereo at 48
+ *                               kHz, writes in it until its job is over, 2 ms; always 0 without that key).
  *                               The stream primes again from silence */
 uint32_t plat_usb_audio_mem_bytes(void);
 void plat_usb_audio_mem(void *p);
+int plat_usb_audio_mem_busy(void);
 #ifdef PLAT_HOST
 /* the simulator's record of the lend (a test reads it): the pointer lent now (0: none), and how many lends (a non-zero
  * p) since the boot; a host boot, being a power-on, clears both */
@@ -822,6 +844,11 @@ int plat_store_save(uint32_t obj, const void *src, uint32_t len);   /* 0 = ok; -
 /* an app with a pool (app.h APP_STORE_POOL: storage.c): the sectors free for its pooled objects' next copies (a save
  * of n objects that finds n keeps every previous copy); -1 no pool */
 int plat_store_room(void);
+/* the same, before a save of the pooled objects that object by commits (APP_STORE_POOL_COMMIT below), or of by alone:
+ * what an earlier save of them that never committed left is erased first. drop: bit k, object by + k's current copy is
+ * such a leftover the store cannot tell (written before it stamped them): for a load that found so, 0 before a save. -1 no
+ * pool; -3 an erase failed (the saved objects are as they were) */
+int plat_store_begin(uint32_t by, uint32_t drop);
 #define PLAT_STORE_MAX 3840u           /* bytes per object */
 /* (rated-320) the store's own buffer, PLAT_STORE_MAX bytes: an app may build an object in it and save it from there, or
  * load one into it, instead of keeping a buffer of its own (LOOM's project.c). plat_store_save and plat_store_room leave
@@ -830,9 +857,11 @@ extern uint8_t plat_store_buf[PLAT_STORE_MAX];
 /* An app may pool some objects (APP_STORE_POOL, APP_STORE_POOL_BASE / _N / _OBJ0 / _OBJN / _OLD: storage.c): those
  * share sectors instead of a pair each, and APP_STORE_MAP's entries for them are not used. APP_STORE_POOL_EMPTY(obj, p,
  * n), if the app defines it: true for an old copy that holds nothing worth a sector (a placeholder of the layout
- * before the pool): the move into the pool drops the object instead (every copy of it erased). APP_STORE_POOL_KEEP(obj),
- * if the app defines it: true while obj's previous copy is still needed (a save of several objects not finished yet): the
- * pool takes that copy only when no other sector is left.
+ * before the pool): the move into the pool drops the object instead (every copy of it erased).
+ * Objects an app saves together, one of them last (a project's patterns, then its settings): APP_STORE_POOL_COMMIT(obj) is
+ * that last object's number, lower than the others' (obj itself for one saved alone), and APP_STORE_POOL_SAVING(obj) is
+ * true from plat_store_begin to that last save's end. A copy written meanwhile is not there for a load until the last
+ * object is saved, so a save cut off or failed on the way leaves them all as they were. Define both or neither.
  * The objects are the app's (app.h): an enum that includes OBJ_PANEL (the panel calibration, the platform's) and
  * ends with OBJ_NOBJ, and APP_STORE_MAP, each object's flash offset: two 4 KiB sectors (A/B) from there, inside the
  * data area (0x97000..0xDFFFF) or Felucca's settings sector pair at 0xFC000. An object's number is written in its
@@ -1098,6 +1127,8 @@ int app_stats_quiet(void);
  *   APP_BOOT        void app_boot(void)           once, after the platform is up, before app_ui_init (a radio)
  *   APP_LOOP        void app_loop(void)           every pass of the main loop (a radio's tasks)
  *   APP_YIELD       void app_yield(void)          from plat_yield, inside long work
+ *   APP_BLE_AUX     void app_ble_aux_rx(const uint8_t *d, uint32_t n)   a Bluetooth MIDI device's own settings service
+ *                   (plat_ble_aux_*, above), about 900 B of RAM: its notifications. The radio's interrupt: short
  *   APP_BLE_PEERS   app_ble_scan_report, app_ble_device_keys   the devices one by one (plat_ble_connect_peer, above):
  *                   each advertising report a scan hears, a pairing's keys
  *   APP_OVERLOAD    void app_overload(void)       the render took over 90 % of its time (shed voices)
@@ -1107,7 +1138,7 @@ int app_stats_quiet(void);
  *   APP_GAIN_REBASE void app_gain_rebase(uint32_t gain_q12)   reset the gain glide to MASTER before Bluetooth
  *                   follows volume after a forced-unity render (device/uac_mix.h, in the render interrupt)
  *   APP_BATTERY_RAW (no function) plat_battery_raw and plat_battery_charging are built (the battery's reading, for
- *                   an app's own volts; whether 5 V is on the supply and the chip's charger runs)
+ *                   an app's own volts; the charging state, -1 on the FM-1)
  *   APP_CPU_KHZ     (no function) plat_cpu_khz is built (the CPU's clock)
  *   APP_CPU_396     int app_cpu_396(void)        at the start, once, before the platform's set-up (the store readable:
  *                   plat_store_head): 1 = run the CPU at 396 MHz instead of the stock 360 (the app's saved setting; fm1.toml

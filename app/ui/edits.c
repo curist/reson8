@@ -26,20 +26,6 @@ static void act_clear_locks(void)
     pattern_clear_locks(pats.lane, sel_trk(), pt);
     mark_dirty();
 }
-/* a lock travels only where the destination reads that param the same way (same_param_info). The engine's own knobs
- * (TP_E1..E4, TP_X1..X4), the player's (P1..P4, RUP), a MIDI track's CC names, a kit key's knobs (named by its model)
- * and the LFO's parameter knob each get their meaning from elsewhere, so the whole info is the test. A lane that is no
- * knob - a kit's tune, a sound's own velocity, a hit setting, a random pattern's pool (LANE_*, past NTP) - is not a
- * lock and is never asked: it is copied as it always was */
-static int lock_portable(unsigned p, int from, int to)
-{
-    if ((int)p >= NTP)
-        return 1;
-    if (no_lock(proj.trk[to].par, (int)p))   /* (a knob that takes no lock there: h1's X1, X2; the phaser's STYLE,
-                                                  * SYNC) */
-        return 0;
-    return same_param_info(p, proj.trk[from].par, proj.trk[to].par);
-}
 /* a copy pastes onto a track of its own content and nowhere else, and a track with no content of that kind is never
  * either end */
 static int kinds_paste(int from, int to)
@@ -48,7 +34,7 @@ static int kinds_paste(int from, int to)
     return k != CK_NONE && k == content_kind(to);
 }
 /* copy pattern steps and lanes from (st, sp) to (dt, dp); returns 1 if any lane ran out of room.
- * paste: a lane reaches its destination only where it reads the same (lock_portable) and is clamped to its range;
+ * paste: a lock reaches its destination only where it reads the same (step_locks_add);
  * COPY TO EMPTY copies the track's own pattern, its lanes as they are */
 __attribute__((noinline))
 static int pat_copy_lanes(int st, int sp, int dt, int dp, int paste)
@@ -61,26 +47,17 @@ static int pat_copy_lanes(int st, int sp, int dt, int dp, int paste)
             lclear(k);
     for (int k = 0; k < NLANE; k++) {
         const lane_t *l = &pats.lane[k];
-        int d, isp, lo = 0, hi = 0;
-        if (!l->used || l->trk != st || l->pat != sp || (paste && !lock_portable(l->param, st, dt)))
+        int d;
+        if (!l->used || l->trk != st || l->pat != sp || (paste && (int)l->param < NTP))
             continue;
         d = lalloc(dt, dp, l->param, lane_page(l) * PAGE_STEPS);
-        if (d < 0) {
+        if (d < 0)
             full = 1;
-            continue;
-        }
-        if (!paste) {
+        else
             memcpy(pats.lane[d].val, l->val, PAGE_STEPS);
-            continue;
-        }
-        isp = (int)l->param < NTP;               /* (a note lane is no parameter: copied as it is) */
-        if (isp)
-            lock_range(dt, (int)l->param, &lo, &hi);
-        for (int i = 0; i < PAGE_STEPS; i++) {
-            int v = l->val[i];
-            pats.lane[d].val[i] = (uint8_t)(isp && v != LOCK_NONE ? clampi(v, lo, hi) : v);
-        }
     }
+    if (paste && !paste_locks(dt, dp, 0, st, sp, 0, NSTEP))
+        full = 1;
     return full;
 }
 /* PASTE: the pattern copied, its steps and its lanes (locks, motion, a kit's tunes) over this one's */
@@ -88,11 +65,11 @@ static void act_paste_pat(void)
 {
     int trk = sel_trk(), pt = cur_pat(trk);
     if (clip_trk == trk && clip_pat == pt) {
-        say_bb(S_PASTED, S_PATTERN_2);
+        say(S_PASTED, S_PATTERN_2);
         return;
     }
     if (!kinds_paste(clip_trk, trk)) {
-        say_no_bb(S_CAN_T_PASTE, is_drum(clip_trk) ? S_A_KITS_PATTERN : is_drum(trk) ? S_ON_A_KIT : S_ON_THIS_TRACK);
+        say_no(S_CAN_T_PASTE, is_drum(clip_trk) ? S_A_KITS_PATTERN : is_drum(trk) ? S_ON_A_KIT : S_ON_THIS_TRACK);
         act_res = -1;
         return;
     }
@@ -104,9 +81,9 @@ static void act_paste_pat(void)
         const int full = pat_copy_lanes(clip_trk, clip_pat, trk, pt, 1);
         mark_dirty();
         if (full)
-            say_no_bb(S_PASTED_LOCKS_FULL, S_SOME_LOCKS_LEFT_OUT);
+            say_no(S_PASTED_LOCKS_FULL, S_SOME_LOCKS_LEFT_OUT);
         else
-            say_bb(S_PASTED, S_PATTERN_2);
+            say(S_PASTED, S_PATTERN_2);
     }
 }
 /* N steps of the copied pattern from FROM onto this pattern's AT, with their locks (a lane of this pattern the copy
@@ -138,27 +115,21 @@ static int paste_steps(int trk, int pt, int at, int from, int n, int locks_only)
     }
     for (int k = 0; k < NLANE; k++) {
         const lane_t *l = &pats.lane[k];
-        int d, isp, lo = 0, hi = 0;
-        if (!(was[k / 32] >> (k % 32) & 1u) || !l->used || l->trk != clip_trk || l->pat != clip_pat ||
-            lane_is_pool(l->param) || (locks_only && lane_is_note(l->param)) ||
-            !lock_portable(l->param, clip_trk, trk))   /* (another meaning there: the lock is left out - the step ends without it) */
+        int d;
+        if (locks_only || !(was[k / 32] >> (k % 32) & 1u) || !l->used || l->trk != clip_trk || l->pat != clip_pat ||
+            (int)l->param < NTP || lane_is_pool(l->param))
             continue;
-        isp = (int)l->param < NTP;               /* (a note lane is no parameter: copied as it is) */
-        if (isp)
-            lock_range(trk, (int)l->param, &lo, &hi);
         for (int i = 0; i < n && at + i < NSTEP && from + i < NSTEP; i++) {
-            int v;
             if (!lane_on(l, from + i))
                 continue;
             d = lalloc(trk, pt, l->param, at + i);   /* (the lane of the step's page) */
-            if (d < 0) {
+            if (d < 0)
                 ok = 0;                          /* (the pages that have their lane still get theirs) */
-                continue;
-            }
-            v = l->val[LV(from + i)];
-            pats.lane[d].val[LV(at + i)] = (uint8_t)(isp && v != LOCK_NONE ? clampi(v, lo, hi) : v);
+            else
+                pats.lane[d].val[LV(at + i)] = l->val[LV(from + i)];
         }
     }
+    ok &= paste_locks(trk, pt, at, clip_trk, clip_pat, from, n);
     if (!locks_only)
         for (int i = 0; i < n && at + i < NSTEP && from + i < NSTEP; i++)
             step_put(dst, at + i, pst(src, from + i));
@@ -177,7 +148,7 @@ static int tap_copy_at(int w)
     if (!kinds_paste(clip_trk, trk)) {            /* (the frame's invariant ends the copy on a track of another
                                                    * kind, so this is the same-frame guard: a track turned and a
                                                    * key let go in one frame) */
-        say_no_bb(S_CAN_T_PASTE, is_drum(clip_trk) ? S_A_KITS_STEPS : S_ON_A_KIT);
+        say_no(S_CAN_T_PASTE, is_drum(clip_trk) ? S_A_KITS_STEPS : S_ON_A_KIT);
         return 1;
     }
     if (!step_empty(pst(tpat(trk), s)))
@@ -190,7 +161,7 @@ static int tap_copy_at(int w)
         tp_len_set(&pats.pat[trk][pt], s + 1);
     mark_dirty();
     if (!ok) {
-        say_no_bb(S_PASTED_LOCKS_FULL, S_SOME_LOCKS_LEFT_OUT);
+        say_no(S_PASTED_LOCKS_FULL, S_SOME_LOCKS_LEFT_OUT);
         return 1;
     }
     return 1;                                /* (silent: the cell shows the notes, as a written step does; the
@@ -214,7 +185,7 @@ static void act_paste(int locks_only)
         return;
     }
     if (!kinds_paste(clip_trk, trk)) {
-        say_no_bb(S_CAN_T_PASTE, is_drum(clip_trk) ? S_A_KITS_STEPS : is_drum(trk) ? S_ON_A_KIT : S_ON_THIS_TRACK);
+        say_no(S_CAN_T_PASTE, is_drum(clip_trk) ? S_A_KITS_STEPS : is_drum(trk) ? S_ON_A_KIT : S_ON_THIS_TRACK);
         act_res = -1;
         return;
     }
@@ -232,7 +203,7 @@ static void act_paste(int locks_only)
         if (here)
             ts[nt++] = clip_from;
         if (!nt) {
-            say_no_bb(S_CAN_T_PASTE, S_NO_STEP_HELD);
+            say_no(S_CAN_T_PASTE, S_NO_STEP_HELD);
             act_res = -1;
             return;
         }
@@ -292,11 +263,11 @@ static void act_paste(int locks_only)
             smv.spt = clip_pat;
             smv.on = 1;
             if (r == ADD_FULL)
-                say_no_bb(S_STEP_FULL, S_4_NOTES_AT_MOST);
+                say_no(S_STEP_FULL, S_4_NOTES_AT_MOST);
             else if (r == ADD_LANES)
-                say_no_bb(S_LOCKS_FULL, S_SOME_LOCKS_LEFT_OUT);
+                say_no(S_LOCKS_FULL, S_SOME_LOCKS_LEFT_OUT);
             else
-                say_bb(S_PASTED, S_STEP);
+                say(S_PASTED, S_STEP);
         }
         return;
     }
@@ -318,9 +289,9 @@ static void act_paste(int locks_only)
         ok = paste_steps(trk, pt, 0, 0, NSTEP, 1);
     mark_dirty();
     if (!ok)
-        say_no_bb(S_PASTED_LOCKS_FULL, S_SOME_LOCKS_LEFT_OUT);
+        say_no(S_PASTED_LOCKS_FULL, S_SOME_LOCKS_LEFT_OUT);
     else
-        say_bb(S_PASTED, locks_only ? S_LOCKS : clip_kind == CK_BAR ? S_BAR_2 : S_STEP);
+        say(S_PASTED, locks_only ? S_LOCKS : clip_kind == CK_BAR ? S_BAR_2 : S_STEP);
 }
 /* a track's weave into the sequencer (pages.c wv_*), and a change to it: -1 leaves a value as it is */
 static void weave_apply(int t)
@@ -354,7 +325,7 @@ static void weave_key(int k, int on)
         ui.wv_held &= (uint16_t)~m;
     seq.wv_live = (uint16_t)(ui.wv_held | ui.wv_latched);
     if (on && !wv_from(w))
-        say_no_sb(TRACK_NAME[w], S_SET_WEAVE_ON_THE_ARP_PAGE);
+        say_no(TRACK_NAME[w], S_SET_WEAVE_ON_THE_ARP_PAGE);
 }
 static void weave_set(int t, int from, int pat, int rule)
 {
@@ -383,7 +354,7 @@ static void act_keep_weave(void)
         return;
     }
     if (to < 0) {
-        say_no_bb(S_NO_EMPTY_PATTERN, S_CLEAR_ONE_FIRST);
+        say_no(S_NO_EMPTY_PATTERN, S_CLEAR_ONE_FIRST);
         act_res = -1;
         return;
     }
@@ -391,8 +362,8 @@ static void act_keep_weave(void)
     pattern_woven(&pats, &pats.pat[trk][to], tpat(trk), wv_kind(trk), &pats.pat[f - 1][wv_pat(trk)], wv_kind(f - 1),
                   wv_rule(trk));                 /* (straight into the empty pattern: neither of the two it weaves) */
     mark_dirty();
-    num_s((uint32_t)to + 1u, bpe_cat(t, S_P_2));
-    say_bs(S_KEPT_AS, t);
+    num_s((uint32_t)to + 1u, s_cat(t, S_P_2));
+    say(S_KEPT_AS, t);
 }
 /* COPY TO EMPTY: the pattern shown, with its locks, motion and loop, into the track's first empty pattern, which the
  * scene then plays (at the next bar while playing, as KNOB 1's pick): a variation to edit, the original kept. The
@@ -408,7 +379,7 @@ static void act_copy_empty(void)
         return;
     }
     if (to < 0) {
-        say_no_bb(S_NO_EMPTY_PATTERN, S_CLEAR_ONE_FIRST);
+        say_no(S_NO_EMPTY_PATTERN, S_CLEAR_ONE_FIRST);
         act_res = -1;
         return;
     }
@@ -419,11 +390,11 @@ static void act_copy_empty(void)
     undo_join();                                 /* (the pick's stage: the arrangement's, joined to the copy's) */
     undo_arr();
     pattern_pick_do(trk, to);
-    num_s((uint32_t)to + 1u, bpe_cat(t, S_P_2));
+    num_s((uint32_t)to + 1u, s_cat(t, S_P_2));
     if (full)
-        say_no_bb(S_COPIED_LOCKS_FULL, S_SOME_LOCKS_LEFT_OUT);
+        say_no(S_COPIED_LOCKS_FULL, S_SOME_LOCKS_LEFT_OUT);
     else
-        say_bs(S_COPIED_TO, t);
+        say(S_COPIED_TO, t);
 }
 /* CLEAR BAR: the bar shown, its notes and locks (the pattern keeps its length) */
 static void act_clear_bar(void)
@@ -445,10 +416,10 @@ static void act_clear_bar(void)
             for (int i = b * 16; i < b * 16 + 16; i++)
                 pats.lane[k].val[LV(i)] = LOCK_NONE;
     mark_dirty();
-    num_s((uint32_t)b + 1u, bpe_cat(t, S_BAR_3));
-    say_bs(S_CLEARED, t);
+    num_s((uint32_t)b + 1u, s_cat(t, S_BAR_3));
+    say(S_CLEARED, t);
 }
-static void kit_pack(const uint8_t *par, const char *name, uint8_t *img);
+static void kit_pack(const uint8_t *par, text_in name, uint8_t *img);
 static void kit_apply(int trk, const uint8_t *img);
 /* PASTE SOUND: the track copied's sound onto this one, as a preset or a kit loads (the mix, players, MIDI OUT stay):
  * synth onto synth, kit onto kit */
@@ -478,8 +449,8 @@ static void act_paste_sound(void)
         engine_set_all(trk);
         mark_dirty();
     }
-    num_s((uint32_t)src + 1u, bpe_cat(t, S_T));
-    say_bs(S_PASTED, t);
+    num_s((uint32_t)src + 1u, s_cat(t, S_T));
+    say(S_PASTED, t);
 }
 /* PASTE DRUM: a kit key's sound (its model, knobs, envelope, filter, sends) onto the key shown */
 static void act_paste_key(void)
@@ -496,7 +467,7 @@ static void act_paste_key(void)
     memcpy(par + TP_DFE(k, 0), proj.trk[src].par + TP_DFE(sk, 0), DFE_N);
     engine_set_all(trk);
     mark_dirty();
-    say_bs(S_PASTED, DL_SOUND_NAME[sk]);
+    say(S_PASTED, TXT(DL_SOUND_NAME[sk]));
 }
 /* PASTE SCENE: the scene copied (its patterns, mutes, the conductor's key, the weave) onto the scene playing, heard at
  * the next bar while playing */
@@ -518,8 +489,44 @@ static void act_paste_scene(void)
     }
     engine_scene(n, playing() ? SCENE_BAR : SCENE_NOW);
     mark_dirty();
-    num_s((uint32_t)src + 1u, bpe_cat(t, S_S));
-    say_bs(S_PASTED, t);
+    num_s((uint32_t)src + 1u, s_cat(t, S_S));
+    say(S_PASTED, t);
+}
+/* LOOP BAR: the track plays the bar on screen over and over, from the next bar line (at once while stopped); off: the
+ * whole pattern again, where it would be by then. Not saved: a project opens with its patterns whole */
+static void bar_loop_set(int trk, int on)
+{
+    const int f = ui.in.bar * 16, len = tp_len(tpat(trk));
+    if (on && len > 16 && f < len)
+        seq_bar_go(&seq, trk, f, f, f + 16 < len ? f + 16 : 0);
+    else
+        seq_bar_go(&seq, trk, SEQ_GO_ON, 0, 0);
+}
+static void bar_loop_follow(void)                /* another bar on screen: the loop goes with it */
+{
+    if (is_seqt(sel_trk()) && !pat_none(sel_trk()) && bar_loop(sel_trk()) >= 0)
+        bar_loop_set(sel_trk(), 1);
+}
+static void act_loop_bar(void)
+{
+    const int trk = sel_trk(), on = bar_loop(trk) != ui.in.bar;
+    char t[8];
+    if (pat_none(trk)) {
+        say_nopat();
+        act_res = -1;
+        return;
+    }
+    if (tp_len(tpat(trk)) <= 16) {
+        say_no(S_ONE_BAR, S_IT_LOOPS_ALREADY);
+        act_res = -1;
+        return;
+    }
+    bar_loop_set(trk, on);
+    num_s((uint32_t)ui.in.bar + 1u, s_cat(t, S_BAR_3));
+    if (on)
+        say(S_LOOPING, t);
+    else
+        say(TXT(ACTION_NAME_OFF[A_LOOP_BAR]), T(off));
 }
 /* DUPLICATE BAR: the bar shown copied onto the next (its steps, not its locks). (ours) the page the copy needs is counted
  * before anything moves, as act_rotate's, act_double's and act_del_bar's: refused whole */
@@ -529,14 +536,14 @@ static void act_dup_bar(void)
     tpat_t *tp = &pats.pat[trk][pt];
     int b = ui.in.bar, any = 0;
     if (b >= NSTEP / 16 - 1) {
-        say_no_bb(S_NO_ROOM, S_16_BARS_AT_MOST);
+        say_no(S_NO_ROOM, S_16_BARS_AT_MOST);
         act_res = -1;
         return;
     }
     for (int i = 0; !tp->pg[(b + 1) * 16 / PAGE_STEPS] && !any && i < 16; i++)   /* (a bar lies in one page) */
         any = !!memcmp(pst(tp, b * 16 + i), &STEP_NONE, sizeof(step_t));
     if (any > pat_pages_room(&pats, tp)) {
-        say_no_bb(S_NO_ROOM, S_THE_PATTERNS_ARE_FULL);
+        say_no(S_NO_ROOM, S_THE_PATTERNS_ARE_FULL);
         act_res = -1;
         return;
     }
@@ -549,8 +556,9 @@ static void act_dup_bar(void)
     if (tp_len(tp) < (b + 2) * 16)
         tp_len_set(tp, (b + 2) * 16);
     ui.in.bar = (uint8_t)(b + 1);
+    bar_loop_follow();
     mark_dirty();
-    say_bb(S_DUPLICATED, S_BAR_2);
+    say(S_DUPLICATED, S_BAR_2);
 }
 /* DELETE BAR: the bar shown taken out, the steps after it (and their locks) moved up a bar, the pattern a bar shorter;
  * from its end, its middle or its start; the last bar left is cleared instead (upstream LOOM 5188493, b37fede: the user,
@@ -571,7 +579,7 @@ static void act_del_bar(void)
         return;
     }
     if (from >= len) {
-        say_no_bb(S_NO_BAR_HERE, S_PAST_THE_PATTERN_S_END);
+        say_no(S_NO_BAR_HERE, S_PAST_THE_PATTERN_S_END);
         act_res = -1;
         return;
     }
@@ -602,12 +610,12 @@ static void act_del_bar(void)
         }
     }
     if (need > pat_pages_room(&pats, tp)) {
-        say_no_bb(S_NO_ROOM, S_THE_PATTERNS_ARE_FULL);
+        say_no(S_NO_ROOM, S_THE_PATTERNS_ARE_FULL);
         act_res = -1;
         return;
     }
     if (lanes > NLANE - lane_count(pats.lane)) {
-        say_no_bb(S_NO_LANE_LEFT, S_CLEAR_LOCKS_FIRST);
+        say_no(S_NO_LANE_LEFT, S_CLEAR_LOCKS_FIRST);
         act_res = -1;
         return;
     }
@@ -631,9 +639,10 @@ static void act_del_bar(void)
     tp_len_set(tp, len - n);
     if (ui.in.bar * 16 >= len - n)
         ui.in.bar = (uint8_t)((len - n - 1) / 16);
+    bar_loop_follow();
     mark_dirty();
-    num_s((uint32_t)from / 16u + 1u, bpe_cat(t, S_BAR_3));
-    say_bs(S_DELETED, t);
+    num_s((uint32_t)from / 16u + 1u, s_cat(t, S_BAR_3));
+    say(S_DELETED, t);
 }
 static void act_double(void)                     /* the pattern twice as long, played twice (its locks too) */
 {
@@ -642,7 +651,7 @@ static void act_double(void)                     /* the pattern twice as long, p
     int n = tp_len(tp) < 1 ? 1 : tp_len(tp);
     uint32_t was[(NLANE + 31) / 32] = {0};       /* the pattern's lanes now: a lane made below is no source */
     if (n * 2 > NSTEP) {
-        say_no_bb(S_NO_ROOM, S_256_STEPS_AT_MOST);
+        say_no(S_NO_ROOM, S_256_STEPS_AT_MOST);
         act_res = -1;
         return;
     }
@@ -654,7 +663,7 @@ static void act_double(void)                     /* the pattern twice as long, p
         need += any;
     }
     if (need > pat_pages_room(&pats, tp)) {
-        say_no_bb(S_NO_ROOM, S_THE_PATTERNS_ARE_FULL);
+        say_no(S_NO_ROOM, S_THE_PATTERNS_ARE_FULL);
         act_res = -1;
         return;
     }
@@ -682,13 +691,10 @@ static void act_double(void)                     /* the pattern twice as long, p
                 pats.lane[d].val[LV(n + i)] = pats.lane[k].val[LV(i)];
             }
     {
-        int lf0, le0, lf1, le1;
-        pat_loop(tp, &lf0, &le0);
         tp_len_set(tp, n * 2);
-        pat_loop(tp, &lf1, &le1);
         /* (ours) DOUBLE plays the pattern twice: eu_hit(2k, 2n, r) is eu_hit(k, n, r) twice (seq_test t_eu_hit);
          * LOOM leaves 4 over 16 to become 4 over 32 */
-        if (le1 - lf1 == 2 * (le0 - lf0)) {
+        if (tp_len(tp) == n * 2) {
             const int k = lfind(trk, pt, LANE_EUC, 0);
             for (int e = 0; k >= 0 && e < NDRUM; e++) {
                 const int pu = pats.lane[k].val[EU_AT(e) + EU_PULSES], own = pats.lane[k].val[EU_AT(e) + EU_LEN];
@@ -699,11 +705,11 @@ static void act_double(void)                     /* the pattern twice as long, p
     }
     mark_dirty();
     if (full)
-        say_no_bb(S_DOUBLED_LOCKS_FULL, S_SOME_LOCKS_LEFT_OUT);
+        say_no(S_DOUBLED_LOCKS_FULL, S_SOME_LOCKS_LEFT_OUT);
     else {
         char t[16];
-        bpe_cat(num_s((uint32_t)n * 2u, t), S_STEPS);
-        say_bs(S_DOUBLED, t);
+        s_cat(num_s((uint32_t)n * 2u, t), S_STEPS);
+        say(S_DOUBLED, t);
     }
 }
 static void act_scramble(void)                   /* a random sound: the engine stays; a kit (RANDOMIZE KIT): its

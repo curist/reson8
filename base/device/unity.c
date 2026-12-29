@@ -180,7 +180,8 @@ static volatile uint32_t fm1_ms;  /* milliseconds since boot (TIMER4-based, TIME
 #endif
 #define FELUCCA_UAC FM1B_UAC
 #ifndef FM1B_UAC_48K
-#define FM1B_UAC_48K 0            /* 48 kHz too: needs uac_fir.h, the resampler's filter (not in fm1-base yet) */
+#define FM1B_UAC_48K 0            /* a 2-channel input at 48 kHz too: needs uac_fir.h, the resampler's filter (not here; the
+                                   * input FM1B_UAC_2CH switches to has 48 kHz without it) */
 #endif
 #define FELUCCA_UAC_48K FM1B_UAC_48K
 #ifndef FM1B_UAC_OUT
@@ -191,6 +192,10 @@ static volatile uint32_t fm1_ms;  /* milliseconds since boot (TIMER4-based, TIME
 #define FM1B_UAC_CH 2             /* the USB audio input's channels: the master, and the app's on 3..N (plat_usb_ch) */
 #endif
 #define FELUCCA_UAC_CH FM1B_UAC_CH
+#ifndef FM1B_UAC_2CH
+#define FM1B_UAC_2CH 0            /* 1: the app may present its N channels as the stereo input (plat_usb_audio_stereo) */
+#endif
+#define FELUCCA_UAC_2CH FM1B_UAC_2CH
 #ifndef FM1B_UAC_MEM
 #define FM1B_UAC_MEM 0            /* 1: the USB audio ring lent by the app while the computer streams (plat_usb_audio_mem) */
 #endif
@@ -276,6 +281,9 @@ static volatile uint32_t fm1_ms;  /* milliseconds since boot (TIMER4-based, TIME
 #define SXQ 128u                  /* the SysEx send ring, in packets: a whole screen-reader SAY (ANN_MAX + 9 bytes) */
 #ifdef APP_SYSEX_BYTE
 #define FELUCCA_SYSEX_BYTE(b) app_sysex_byte(b)   /* the app's, every SysEx byte from USB (plat.h APP_SYSEX_BYTE) */
+#endif
+#if FM1B_UAC_2CH || (defined FM1B_BT_AUDIO && FM1B_BT_AUDIO)
+#include "fm1_srcs.c"             /* the streams through the chip's rate converter: Bluetooth audio's, USB's at 48 kHz */
 #endif
 #include "usb.c"
 #include "console.c"              /* the USB serial console's bytes for the app (plat_console_*, FM1B_CDC) */

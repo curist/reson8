@@ -1,0 +1,49 @@
+# An FM-1 with nothing saved starts on the recipe's first band (tools/bands.py), not on seven pianos: RANDOMIZE T2 TO T8
+# keeps each track's role, so from pianos it gave keys on every track. Nothing is unsaved, and NEW PROJECT draws another
+wait 300
+expect dirty 0
+expect band 0
+expect par1.engine 1
+# T2 grand, T3 bass, T4 nylon, T6 cello, T7 flute: the hybrid's; T5 vox, T8 h1
+expect par2.engine 2
+expect par3.engine 2
+expect par4.engine 2
+expect par5.engine 6
+expect par6.engine 2
+expect par7.engine 2
+expect par8.engine 8
+snap 1
+# the same project as NEW PROJECT's of that band
+bandnew reson
+wait 40
+expect snap 1
+# another band leaves nothing of the first's mix behind it: from an empty start or from a blank, the same project
+bandnew late
+wait 40
+snap 2
+blank
+bandnew late
+wait 40
+expect snap 2
+# RANDOMIZE T2 TO T8 keeps the parts
+bandnew reson
+wait 1300
+track 3
+turn SELECT -1
+expect page Band
+expect knobval 1 bass
+tap SEL
+row RANDOMIZE T2 TO T8
+tap SEL
+wait 60
+tap SEL
+wait 60
+expect knobval 1 bass
+turn ALGO 2
+expect knobval 1 pad
+turn ALGO 1
+expect knobval 1 strings
+turn ALGO 1
+expect knobval 1 lead
+turn ALGO 1
+expect knobval 1 bell

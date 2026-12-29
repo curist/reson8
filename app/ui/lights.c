@@ -48,7 +48,7 @@ static void leds(void)
         b |= 1u << B_REC;
     if (ui.dirty)
         b |= 1u << B_SAVE;
-    b |= 1u << PAGE_BTN[page_group(ui.page)].btn;   /* (by the group: FX I and FX II light GLO) */
+    b |= 1u << PAGE_BTN[page_group(ui.page)].btn;   /* (by the group: FX 1 and FX 2 light GLO) */
     if (ui.freeplay && (plat_ms() / 250u & 1u))
         b &= ~(1u << B_SEQ);                     /* free play: SEQ blinks */
     if (proj.lights) {
@@ -201,7 +201,7 @@ static void leds(void)
             }
         }
         if (mixk && mkh < 0) {                   /* Mix's black keys: T1-T8 off muted at the mixer (or out of a solo),
-                                                  * dim wet only, full the selected, mid the rest; on Mix FX I and FX II
+                                                  * dim wet only, full the selected, mid the rest; on Mix FX 1 and FX 2
                                                   * too; a kit with some of its keys muted flashes */
             static const uint8_t MT[10] = {0, 1, 2, 3, 4, 5, 6, 7, AUX_FX1, AUX_FX2};
             for (i = 0; i < (ui.page == P_MIX ? 10u : NTRK); i++) {

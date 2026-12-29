@@ -1,6 +1,7 @@
 # The look-ahead (engine.c): live recording while playing, keys at offsets across the step boundaries and a knob
 # recorded; tests/host/lookahead_test.sh plays it with the look-ahead off and on and compares the projects saved
 wait 300
+blank
 # a MIDI track (4) with a shape-100 pattern and two locks on its E1 far apart: a ramp's CCs go out through the look-ahead
 param 4 engine 0
 pat 4 1 32 1 50 0 100

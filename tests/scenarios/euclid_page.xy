@@ -164,7 +164,7 @@ said Euclid works on T1 to T8.
 spin K1 3
 wait 40
 expect euc 9 1 1 0 0
-expect hint ALGO_choose_another_track
+expect hint ALGORITHM_choose_another_track
 # COPY PATTERN on T1's P1, PASTE on P2: the Euclid lane comes along; a scene playing T1 P2 plays it
 track 1
 wait 100
