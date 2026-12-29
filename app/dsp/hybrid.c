@@ -409,6 +409,8 @@ size_t hyb_test_cache(uint8_t *dst, size_t cap)    /* every byte of the cache, i
                                                  * HYB_TWO_LOST of its partials sit above this */
 #define HYB_TWO_LOST 2                          /* the partials a voice may leave out to take the half rate */
 #define HYB_FADE 64                             /* SMP_SWITCH: a retrigger's attack fades in over this */
+#define HYB_LEAVE (4 * SY_CHUNK)                 /* a keyed sound's old tail fades out over this under a re-strike (5.8 ms),
+                                                 * and the new one is made after it: every set joins later (60 ms) */
 #define HYB_PIECES (SY_CHUNK / HYB_SUB + 1)      /* the pieces a call of a chunk is cut in, at most */
 #define HYB_DAMP_KEEP 1e-3f                     /* -60 dB: a tail the damper has taken this far is no tail to keep */
 /* the held family's motion (design §4, §5b): tools/hybrid_held.py's constants (tools/hybrid_cal.py held_motion: the
@@ -956,6 +958,68 @@ static float hyb_knob2(int v, float k)
     return v == 64 ? 1.0f : qm_exp2((float)(v - 64) * k);
 }
 
+/* a kept tail's weight under a re-strike, g the new attack's hand-over (0..1). A held sound's partials do not decay: its tail is
+ * the new note's body too, and rises to full as the attack hands over to it (left at the damper's level, each note of a mono
+ * line was quieter than the last). A keyed one's have decayed, so it only fades out, and hyb_tail_new makes the note its own */
+static inline __attribute__((always_inline)) float hyb_kept(const hyb_voice_t *h, float g)
+{
+    if (h->held)
+        return h->k_tw + (1.0f - h->k_tw) * g;
+    return h->i < HYB_LEAVE ? h->k_tw * (1.0f - (float)h->i * (1.0f / (float)HYB_LEAVE)) : 0.0f;
+}
+
+/* a new tail, of the attack's zone: the attack's ratio and gain are its own. At a note's start, or (hyb_retuned) once a keyed
+ * sound's old one has faded out under a re-strike */
+static void __attribute__((noinline)) hyb_tail_new(hyb_voice_t *h, const hyb_par_t *p, int motion)
+{
+    const hyb_set_t *s = h->s;
+    const uint8_t *z = hyb_zrow(s, h->zi);
+    h->tzi = h->zi;
+    h->f0 = hyb_zone_f0(s, h->zi);
+    h->stretch_was = -1.0f;                          /* (no stretch: the next tune makes the ratios again) */
+    h->rho = h->rho_was = h->rt_was = hyb_row_ratio(z, h->semis_was);
+    h->t_gain = h->gaink;
+    {                                                /* the cap is the families': both play HYB_KMAX (12) today; the
+                                                      * branch stays as the invariant a -D variant would vary */
+        int cap = h->held ? HYB_KMAX : HYB_KMAX_KEYS;
+        h->nk = (uint8_t)(z[5] < cap ? z[5] : cap);
+    }
+    h->nb = z[6];
+    h->tk = 0;
+    h->tpos = 0.0f;
+    for (int j = 0; j < HYB_TH; j++)
+        h->th[j] = 0.0f;
+    h->tsrc = h->ts0;
+    h->two = 0, h->rated = 0;                        /* (the first tune chooses the tail's rate, and makes tstart) */
+    h->tail_on = 0;
+    h->lvl = 1.0f;
+    h->k_tail = 0;
+    if (h->held) {                                   /* the motion starts with the tail (a kept one carries it on) */
+        h->mc = 0;
+        h->vph = 0.0f;
+        h->mk = (float)motion * (1.0f / 64.0f);
+        h->mv = h->mb = 0.0f;
+        for (int i = 0; i < 4; i++) {
+            h->nx[i] = (uint32_t)h->note * 4u + (uint32_t)i + 1u;   /* (a chord's notes move apart) */
+            h->ny1[i] = h->ny2[i] = 0.0f;
+        }
+    }
+    /* the partials are set up before the join (hyb_due), not here: none is heard before the join */
+    h->ready = h->owed = 0;
+    h->on = 0;
+    h->st_stretch = h->held ? 64 : p->stretch;       /* (a held voice's stretch is neutral: X1 is its vibrato's rate) */
+    h->st_rho = h->rho;
+    h->step_rho = -1.0f;
+    {
+        const uint8_t *r = z + s->zs + (uint32_t)z[5] * s->ps;   /* (hyb_brow: rate, depth) */
+        for (int b = 0; b < h->nb; b++, r += s->bs) {
+            h->bdep[b] = (float)(int)r[1] * (1.0f / 255.0f) * 0.6f * (float)motion * (1.0f / 64.0f);
+            h->br[b] = 1.0f;                         /* (its turn and its next cell's: the first chunk's retune) */
+            h->bi[b] = 0.0f;
+        }
+    }
+}
+
 void hyb_start(hyb_voice_t *h, const hyb_set_t *s, int note, int vel, const hyb_par_t *p, float semis, int retrig)
 {
     int zi = s ? hyb_zone(s, note, vel) : -1;
@@ -963,28 +1027,31 @@ void hyb_start(hyb_voice_t *h, const hyb_set_t *s, int note, int vel, const hyb_
      * its own bytes), so the bounds are checked too */
     int keep = retrig && s && h->tag == HYB_TAG && h->live && h->s == s && h->nk > 0 && h->nk <= HYB_KMAX &&
                h->nb <= HYB_MAX_BEAT && h->zi < s->nz && h->tzi < s->nz;
-    float damp_was = h->damp;                        /* (a re-strike of a released voice: the damper's level) */
+    const float damp_was = h->damp;                  /* (a re-strike of a released voice: the damper's level) */
+    float tail_was = damp_was;                       /* (and its tail's) */
     const uint8_t *z;                                /* the attack's zone row */
     float rho;
 
     h->k_n = 0;                                      /* (with k_tail 0 too, nothing reads the other k_ fields) */
-    h->k_tail = 0;
     if (keep) {
-        h->k_g0 = 1.0f;                              /* (k_tail reads it; the rest are read under k_n alone) */
+        const int again = h->retrig && h->k_tail;    /* (struck again with a kept tail still on its way) */
+        h->k_g0 = 1.0f;
         h->k_tail = h->tail_on;                      /* (a tail that has not started is no sound to keep) */
         if (h->apos < (float)h->an) {                /* a re-strike inside the attack: 64 samples of it fade out */
             float g0 = (h->apos - h->ts0) * h->gl, hk = (h->ts0 - h->apos) * h->glr;
             h->k_g0 = g0 < 0.0f ? 0.0f : g0 > 1.0f ? 1.0f : g0;
             hk = hk > 1.0f ? 1.0f : hk < 0.0f ? 0.0f : hk;
             hk = hk * (2.0f - hk);
-            h->k_ham = 1.0f + (h->hammerk - 1.0f) * hk;
+            h->k_ham = (1.0f + (h->hammerk - 1.0f) * hk) * damp_was;
             h->k_tilt = h->tilt + h->htilt * hk;
             h->k_lt = h->lt;
             h->k_apos = h->apos, h->k_lp1 = h->lp1, h->k_lp2 = h->lp2, h->k_fc = h->fc;
             h->k_gain = h->gaink, h->k_ainc = h->ainc;
             h->k_off = h->zoff, h->k_an = h->an, h->k_n = HYB_FADE;
         }
-    }
+        tail_was *= again ? hyb_kept(h, h->k_g0) : h->k_g0;
+    } else
+        h->k_tail = 0;
     h->tag = HYB_TAG;
     h->retrig = (uint8_t)keep;
     h->live = 1;
@@ -1006,13 +1073,13 @@ void hyb_start(hyb_voice_t *h, const hyb_set_t *s, int note, int vel, const hyb_
     h->decayk = hyb_knob2(p->decay, 2.0f / 64.0f);
     h->decay_was = p->decay;
     h->s = s;
-    /* the damper across a re-strike: a kept tail carries on at the level the damper left it at, so nothing steps
-     * back up; the new attack is scaled the other way (after its gain is made, below) to play at its own level. A tail
-     * the damper has taken below -60 dB is no sound to keep: that re-strike starts a fresh tail (nothing audible is
-     * cut) */
-    if (keep && h->k_tail && damp_was <= HYB_DAMP_KEEP)
+    /* the damper across a re-strike: it is off again, and a kept tail carries on from the level the damper left it at, so
+     * nothing steps (hyb_kept). A tail the damper has taken below -60 dB is no sound to keep: that
+     * re-strike starts a fresh tail (nothing audible is cut) */
+    if (keep && h->k_tail && tail_was <= HYB_DAMP_KEEP)
         h->k_tail = 0;
-    h->damp = keep && h->k_tail && damp_was < 1.0f ? damp_was : 1.0f;
+    h->k_tw = tail_was;
+    h->k_mot = p->motion;
     h->tzi = (uint8_t)(keep && h->k_tail ? h->tzi : (zi < 0 ? 0 : zi));   /* (a tail that never sounded is a new one) */
     if (zi < 0) {                                    /* no set, or no zone: the exciter */
         h->exc = 1;
@@ -1064,53 +1131,11 @@ void hyb_start(hyb_voice_t *h, const hyb_set_t *s, int note, int vel, const hyb_
     h->stretch_was = -1.0f;                          /* (no stretch: the first chunk retunes) */
     if (h->k_tail) {                                 /* the tail goes on exactly where it was, only the attack restarts:
                                                       * nk, nb and t_gain are its own zone's still, which the attack's
-                                                      * may not be */
+                                                      * may not be (a keyed one only to its fade's end: hyb_tail_new) */
         h->rho = h->rho_was = h->rt_was = hyb_row_ratio(hyb_zrow(s, h->tzi), semis);
-        if (h->damp < 1.0f)                          /* (the kept tail's own level, the new attack's own) */
-            h->gaink *= 1.0f / h->damp;
         return;
     }
-    /* a new tail, of the attack's zone (tzi is zi): the attack's ratio and gain are its own */
-    h->rho = h->rho_was = h->rt_was = rho;
-    h->t_gain = h->gaink;
-    {                                                /* the cap is the families': both play HYB_KMAX (12) today; the
-                                                      * branch stays as the invariant a -D variant would vary */
-        int cap = h->held ? HYB_KMAX : HYB_KMAX_KEYS;
-        h->nk = (uint8_t)(z[5] < cap ? z[5] : cap);
-    }
-    h->nb = z[6];
-    h->tk = 0;
-    h->tpos = 0.0f;
-    for (int j = 0; j < HYB_TH; j++)
-        h->th[j] = 0.0f;
-    h->tsrc = h->ts0;
-    h->two = 0, h->rated = 0;                        /* (the first tune chooses the tail's rate, and makes tstart) */
-    h->tail_on = 0;
-    h->lvl = 1.0f;
-    if (h->held) {                                   /* the motion starts with the tail (a kept one carries it on) */
-        h->mc = 0;
-        h->vph = 0.0f;
-        h->mk = (float)p->motion * (1.0f / 64.0f);
-        h->mv = h->mb = 0.0f;
-        for (int i = 0; i < 4; i++) {
-            h->nx[i] = (uint32_t)h->note * 4u + (uint32_t)i + 1u;   /* (a chord's notes move apart) */
-            h->ny1[i] = h->ny2[i] = 0.0f;
-        }
-    }
-    /* the partials are set up before the join (hyb_due), not here: none is heard before the join */
-    h->ready = h->owed = 0;
-    h->on = 0;
-    h->st_stretch = h->held ? 64 : p->stretch;       /* (a held voice's stretch is neutral: X1 is its vibrato's rate) */
-    h->st_rho = h->rho;
-    h->step_rho = -1.0f;
-    {
-        const uint8_t *r = z + s->zs + (uint32_t)z[5] * s->ps;   /* (hyb_brow: rate, depth) */
-        for (int b = 0; b < h->nb; b++, r += s->bs) {
-            h->bdep[b] = (float)(int)r[1] * (1.0f / 255.0f) * 0.6f * (float)p->motion * (1.0f / 64.0f);
-            h->br[b] = 1.0f;                         /* (its turn and its next cell's: the first chunk's retune) */
-            h->bi[b] = 0.0f;
-        }
-    }
+    hyb_tail_new(h, p, p->motion);
 }
 
 /* partial q, set up as hyb_start and the chunks' tunes since would have left it (hyb_due says when). Before the join a partial's state is remade from scratch by each tune that touches it, from the voice's values
@@ -1303,7 +1328,8 @@ static void __attribute__((noinline)) hyb_tail_rate(hyb_voice_t *h, float stretc
         lost += hyb_lost(h, q, stretch, f0, rt);
     h->two = lost <= HYB_TWO_LOST ? 1 : 0;
     h->rated = 1;
-    h->tstart = h->ts0 / (h->rho * hyb_ssrc(h));     /* (the join, in the tail's own samples) */
+    h->tstart = (h->ts0 - h->apos) / (h->rho * hyb_ssrc(h));   /* (the join, in the tail's own samples: apos is 0 at a
+                                                      * note's start) */
     for (int b = 0; b < h->nb; b++)                  /* (a cell's step: the gain is ramped, the phasor turned once) */
         qm_sin_res_cos(hyb_brate(h, b) / hyb_trate(h) * (float)(h->two ? 16 : 32), &h->bsin[b], &h->bcos[b]);   /* (turns) */
 }
@@ -1673,8 +1699,8 @@ static int __attribute__((noinline)) hyb_restrike(hyb_voice_t *h, hyb_work_t *w,
         if (h->retrig) {                             /* a re-strike: the old sound fades as the new one fades in,
                                                       * the tail from the weight it had at the re-strike */
             fade = (float)h->i < (float)HYB_FADE ? (float)h->i * (1.0f / (float)HYB_FADE) : 1.0f;
-            if (h->k_tail)                           /* (a tail already sounding: from its weight then to full) */
-                tg = h->k_g0 + (1.0f - h->k_g0) * fade;
+            if (h->k_tail)                           /* (a tail already sounding) */
+                tg = hyb_kept(h, g);
         }
         if (h->apos < (float)h->an) {            /* (source position: a downward bend must not cut it) */
             int32_t ia = (int32_t)h->apos;
@@ -1989,6 +2015,10 @@ static inline __attribute__((always_inline)) void hyb_retuned(hyb_voice_t *h, co
 {
     if (h->i >= h->tune_at) {                        /* the coefficients once a chunk (SY_CHUNK: the control rate), not
                                                       * once a call: eng_run calls with SUB samples */
+        if (h->k_tail && !h->held && h->i >= HYB_LEAVE) {
+            hyb_tail_new(h, p, h->k_mot);
+            h->retrig = h->k_n != 0;                 /* (from here a fresh note's loops) */
+        }
         hyb_tune(h, p, h->held ? semis + hyb_motion(h, p) : semis);   /* (a held voice bends itself) */
         h->tune_at = h->i + SY_CHUNK;
     }

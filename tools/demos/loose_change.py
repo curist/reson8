@@ -17,7 +17,7 @@ kit, ep, bass, guitar, flute, keys, wood, piano = side_b(song)
 # The piano's notes stop as they are let go, as if cut from a record. The middle eight's players ring.
 piano.knobs["r"] = 58
 # The flute answers the guitar's solo in the middle eight, so it stands as far forward.
-flute.knobs["level"] = 124
+flute.knobs["level"] = 112
 
 A = voicings("F3 A3 C4 E4 | F3 A3 B3 E4 | E3 G3 B3 D4 | G3 Bb3 C#4 E4")
 B = voicings("A3 C4 D4 F4 | G3 B3 C4 E4 | F3 A3 Bb3 D4 | G3 Bb3 C#4 E4")

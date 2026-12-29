@@ -302,6 +302,8 @@ typedef struct {
     float ainc, apos, gl, glr;                   /* the attack: increment, position, the crossfade's slope (source
                                                    * samples), its slope for the hammer's ramp */
     float k_apos, k_lp1, k_lp2, k_g0, k_ham;     /* a re-strike in the attack: the old one fading out, its weights */
+    float k_tw;                                  /* a kept tail's weight at the re-strike, the damper's level in it
+                                                  * (hyb_kept says where it goes from there) */
     float k_lt, k_tilt;                          /* its tilt's state and amount (as they were at the re-strike) */
     float k_fc, k_gain, k_ainc;                  /* the old attack's own colour, gain and increment */
     float t_gain;                                /* the tail's zone gain (it keeps the zone it was born in) */
@@ -328,6 +330,7 @@ typedef struct {
     uint8_t dstep_k;                             /* the damper knob dstep was made at (HYB_NO_KNOB: none yet) */
     uint8_t two, rated;                          /* the tail renders at 11.025 kHz (read out 4x); chosen once for this
                                                    * voice, from the partials it plays */
+    uint8_t k_mot;                               /* (keyed) the motion the new tail starts with (hyb_tail_new) */
     uint8_t k_tail;                              /* its tail was sounding (else the new note's crossfade rules) */
     uint8_t held;                                /* the tail's set is held (family 2): the motion runs, the stages are
                                                    * the record's time (not scaled by rho) */

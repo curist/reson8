@@ -1442,9 +1442,9 @@ static void voice_tune_inputs_test(void)
         {1, 48, "half rate"}, {1, 84, "full rate"}, {4, 65, "held"}};
     static const char *const M[5] = {"still", "pitch", "decay", "stretch", "vibrato, re-strikes"};
     static const uint32_t want[3][5] = {
-        {0xca77f1cau, 0xd8a9bbe3u, 0x50453157u, 0xa37f16eau, 0xb7292b4au},
-        {0xcba0c54bu, 0x5f65140eu, 0xfa1a8c30u, 0xbd2a06f3u, 0xa52b32eeu},
-        {0x8638eb4cu, 0x9878d6f6u, 0x8638eb4cu, 0x11f87726u, 0x7c2e33ddu}};
+        {0xca77f1cau, 0xd8a9bbe3u, 0x50453157u, 0xa37f16eau, 0x2ebd857bu},
+        {0xcba0c54bu, 0x5f65140eu, 0xfa1a8c30u, 0xbd2a06f3u, 0x793881d1u},
+        {0x8638eb4cu, 0x9878d6f6u, 0x8638eb4cu, 0x11f87726u, 0x07eadc9du}};
     char what[128];
     for (int v = 0; v < 3; v++)
         for (int k = 0; k < 5; k++) {
@@ -1535,8 +1535,8 @@ static float peak_db(const float *x, int from, int len)
     return m > 0.0f ? (float)(20.0 * log10((double)m)) : -200.0f;
 }
 
-/* a released, damped voice re-struck: the new attack plays at its own level, and the
- * kept tail carries on at the level the damper left it at, so nothing steps back up */
+/* a released, damped voice re-struck: the new attack plays at its own level, the old tail goes from the level the damper left it at,
+ * with no step, and the note's body is as loud as the first one's, however many times over */
 static void voice_restrike_damp_tests(void)
 {
     char what[128];
@@ -1569,7 +1569,7 @@ static void voice_restrike_damp_tests(void)
     check(what, worst <= 2.5f);
 
     /* and the tail under it does not jump: with the new attack muted (its gain zeroed after the re-strike) the tail is
-     * the only sound, and it must be the same tail a re-strike-free render carries on with */
+     * the only sound, and it must be the tail a re-strike-free render carries on with, faded out over four chunks */
     memset(&hv, 0, sizeof hv);
     smp_cache_reset(&sc);
     hyb_start(&hv, &bs, 60, 100, &hm, 60.0f, 0);
@@ -1577,7 +1577,8 @@ static void voice_restrike_damp_tests(void)
         hyb_render(&hv, &hw, &sc, &hm, 60.0f, i < SEC * 3 / 10, sig2 + i, SY_CHUNK);
     for (; i < rs + 10 * SY_CHUNK; i += SY_CHUNK)    /* (the damper frozen: nothing else moves) */
         hyb_render(&hv, &hw, &sc, &hm, 60.0f, 1, sig2 + i, SY_CHUNK);
-    fresh[0] = rms_db(sig2, rs + 2 * SY_CHUNK, 8 * SY_CHUNK);
+    for (k = 0; k < 10 * SY_CHUNK; k++)
+        sig2[rs + k] *= k < 4 * SY_CHUNK ? 1.0f - (float)k / (float)(4 * SY_CHUNK) : 0.0f;
     memset(&hv, 0, sizeof hv);
     smp_cache_reset(&sc);
     hyb_start(&hv, &bs, 60, 100, &hm, 60.0f, 0);
@@ -1587,16 +1588,36 @@ static void voice_restrike_damp_tests(void)
     hv.gaink = 0.0f;
     for (; i < rs + 10 * SY_CHUNK; i += SY_CHUNK)
         hyb_render(&hv, &hw, &sc, &hm, 60.0f, 1, sig + i, SY_CHUNK);
-    after = rms_db(sig, rs + 2 * SY_CHUNK, 8 * SY_CHUNK);
+    after = 0.0f;
+    for (k = 0; k < 10 * SY_CHUNK; k++)
+        after = fmaxf(after, fabsf(sig[rs + k] - sig2[rs + k]));
     stepb = max_step(sig, rs - 2 * SY_CHUNK, 2 * SY_CHUNK);
     stepa = max_step(sig, rs, 2 * SY_CHUNK);
     snprintf(what, sizeof what,
-             "damped re-strike: the kept tail is the one a re-strike-free render has (%.2f dB apart, step %.4f vs %.4f)",
-             (double)(after - fresh[0]), (double)stepa, (double)stepb);
-    check(what, fabsf(after - fresh[0]) <= 0.5f && stepa <= stepb * 1.5f);
+             "damped re-strike: the old tail is a re-strike-free render's, faded out (%.6f apart, step %.4f vs %.4f)",
+             (double)after, (double)stepa, (double)stepb);
+    check(what, after <= 1e-5f && stepa <= stepb * 1.5f);
+
+    /* four notes, each let go 0.1 s before the next, and held into the next: the last one's body is as loud as the first's (it
+     * was 44 dB under it), of a keyed sound and of a held one, whose tail goes on under the new attack (its motion too) */
+    for (k = 0; k < 4; k++) {
+        const hyb_set_t *set = k & 1 ? any_set(4) : &bs;
+        const int len = (SEC / 2) & ~(SY_CHUNK - 1), note = k & 1 ? 72 : 60;
+        memset(&hv, 0, sizeof hv);
+        smp_cache_reset(&sc);
+        for (i = 0; i < 4 * len; i += SY_CHUNK) {
+            if (i % len == 0)
+                hyb_start(&hv, set, note, 100, &P0, (float)note, i > 0);
+            hyb_render(&hv, &hw, &sc, &P0, (float)note, k > 1 || i % len < SEC * 4 / 10, sig + i, SY_CHUNK);
+        }
+        after = rms_db(sig, 3 * len + SEC * 3 / 10, SEC / 20) - rms_db(sig, SEC * 3 / 10, SEC / 20);
+        snprintf(what, sizeof what, "re-strikes, %s, %s: the fourth note's body is %+.2f dB of the first's",
+                 k & 1 ? "held set" : "keyed", k > 1 ? "never let go" : "damped", (double)after);
+        check(what, fabsf(after) <= (k & 1 ? 2.0f : 0.1f));
+    }
 }
 
-/* a re-strike onto another zone keeps the tail's own zone gain (a mono re-strike keeps the partials) */
+/* a keyed re-strike onto another zone: the note's tail is its own zone's, pitch and gain, as a cold note's */
 static void voice_restrike_zone_tests(void)
 {
     char what[128];
@@ -1624,16 +1645,16 @@ static void voice_restrike_zone_tests(void)
 
     memset(&hv, 0, sizeof hv);
     smp_cache_reset(&sc);
-    hyb_start(&hv, &bg, 84, 100, &P0, 84.0f, 0);
     for (i = 0; i < SEC * 3 / 10; i += SY_CHUNK)
-        chunk(sig2, i, SEC * 6 / 10, &P0, 84.0f, 1);
-    for (; i < SEC * 6 / 10; i += SY_CHUNK)          /* the same tail retuned, no new note */
+        ;
+    hyb_start(&hv, &bg, 36, 100, &P0, 36.0f, 0);      /* the same note cold, at the same place */
+    for (; i < SEC * 6 / 10; i += SY_CHUNK)
         chunk(sig2, i, SEC * 6 / 10, &P0, 36.0f, 1);
     b2 = rms_db(sig2, SEC * 45 / 100, SEC * 15 / 100);
     snprintf(what, sizeof what,
-             "restrike onto zone %d from zone %d (+6 dB): the tail holds its own gain (%.2f dB apart)", z2, z1,
+             "restrike onto zone %d from zone %d (+6 dB): the tail is a cold note's (%.2f dB apart)", z2, z1,
              (double)(a - b2));
-    check(what, fabsf(a - b2) <= 1.0f);
+    check(what, fabsf(a - b2) <= 0.1f);
 }
 
 /* a block another engine last wrote is no tail to keep: its bytes are not this voice's state (the tag and h->s say

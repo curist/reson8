@@ -75,7 +75,7 @@ COLD = {
     "dsp/sample.c": [],                   # (the decoder alone since 2026-11-17: nothing here runs once a note)
     "dsp/digisophie.c": ["ds_voice_init"],   # (a hit's voice set up: drumline.c's start, LOOM 59bfb7cb)
     "dsp/hybrid.c": ["hyb_parse", "hyb_init", "hyb_resolve", "hyb_lookup", "hyb_resolve_all", "hyb_zone", "crc_bits",
-                     "rec_crc", "hyb_start", "hyb_tune", "hyb_tail_begin", "hyb_stage", "hyb_step",
+                     "rec_crc", "hyb_start", "hyb_tail_new", "hyb_tune", "hyb_tail_begin", "hyb_stage", "hyb_step",
                      "hyb_partial_hz", "hyb_corner", "hyb_one_pole", "hyb_zone_f0", "hyb_rate_np", "hyb_colour_at",
                      "hyb_restrike", "hyb_setup", "hyb_dstep", "hyb_exciter",
                      "hyb_motion", "hyb_hold", "hyb_hgain", "hyb_pick_start",
@@ -278,7 +278,7 @@ RAM_FAR = {"dsp/synth.c": ["tail_render", "voice_steal", "scope_take", "tap_bus"
            "dsp/drumline.c": ["start"]}
 # felt's per-sample voice: a call's segments, the tail's block and the attack's read (out of the
 # XIP cache's way, like the synth's). What it calls once a chunk or a note stays in the flash: hyb_tune, hyb_setup, the
-# join's hyb_tail_begin, a re-strike's hyb_restrike, the damper's step, the exciter, a held voice's motion (and
+# join's hyb_tail_begin, a re-strike's hyb_restrike and hyb_tail_new, the damper's step, the exciter, a held voice's motion (and
 # sample.c's smp_fill: another unit's, through a pointer like these)
 # (hyb_fresh, both tail rates' fresh-note loops, and hyb_tail_block are named so that each is one copy and not one inlined
 # at each call: the tail's block twice was 1.8 KB more, for a call a chunk)
@@ -286,7 +286,7 @@ RAM_SETS["dsp/hybrid.c"] = (["hyb_render_at", "hyb_seg", "hyb_fresh", "hyb_tail_
 RAM_FAR["dsp/fx.c"] = ["efx_slot_run_master", "efx_slot_run", "mst_front_rests", "mst_back_rests"]   # (Master FX: master_process runs the master's slot, the
                                           # catalog's runner, which stays in the flash of another unit: a far call, once a block,
                                           # wet or not. efx_slot_run is synth_bus_out's, kept named here for tools/c1_stack.py)
-RAM_FAR["dsp/hybrid.c"] = ["hyb_tune", "hyb_setup", "hyb_tail_begin", "hyb_restrike", "hyb_dstep",
+RAM_FAR["dsp/hybrid.c"] = ["hyb_tune", "hyb_tail_new", "hyb_setup", "hyb_tail_begin", "hyb_restrike", "hyb_dstep",
                           "hyb_exciter", "hyb_motion"]   # (a held voice's motion, once a chunk: hyb_seg calls it)
 # EXPERIMENT (branch experiment/ramcode-b1, 2026-11-17, bisecting package B): the master's chain alone. char_bus went back
 # to the flash: it returns at once unless the project turns the kit's character on (synth.c:1671-1680, TP_CMIX/CT_OFF) and
