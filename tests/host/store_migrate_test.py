@@ -356,8 +356,8 @@ def engine_order_case():
     at += CT_HEAD + CT_ENT * count
     assert [up[at + 74 * k + 12] for k in range(5)] == [7, 8, 6, 3, 2], "the presets beside a saved one kept old numbers"
     _out, d2 = run("eg3", "storeload %s\npresetsreload\nprojload 2\ndump @D@/b.txt all\n" % (d / "s.bin"))
-    # (U5 is a copy of T2's sound: it is new, and T2's preset, the dump's guess, has two candidates)
-    kept = lambda lines: [ln for ln in lines if not ln.startswith(("user U5 ", "T2 preset "))]
+    # (U5 is a copy of T2's sound: it is new, and T2's preset, the dump's guess, is then U5, so it is not edited)
+    kept = lambda lines: [ln for ln in lines if not ln.startswith(("user U5 ", "T2 preset ", "T2 edited "))]
     again, want = kept(norm(d2 / "b.txt")), kept(want)
     assert again == want, (
         "saved at version 3 it reads differently: " + repr(sorted(set(again) ^ set(want)))[:600])

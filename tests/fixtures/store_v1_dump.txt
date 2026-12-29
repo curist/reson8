@@ -421,6 +421,7 @@ T1 s1x4 (x4) 00
 T1 weave off
 T2 engine hybrid
 T2 preset factory #1 "grand" edited
+T2 edited e4 (damper) 78 -> 50
 T2 edited cut (cutoff) 20.0 kHz -> 3.5 kHz
 T2 role keys
 T2 e1 (set) piano
@@ -597,6 +598,7 @@ T3 s1x4 (x4) 00
 T3 weave off
 T4 engine hybrid
 T4 preset factory #1 "grand" edited
+T4 edited e4 (damper) 78 -> 50
 T4 edited res (reso) 0 % -> 71 %
 T4 role keys
 T4 e1 (set) piano
@@ -685,7 +687,9 @@ T4 s1x3 (x3) 00
 T4 s1x4 (x4) 00
 T4 weave off
 T5 engine hybrid
-T5 preset factory #9 "flute" as loaded
+T5 preset factory #9 "flute" edited
+T5 edited e4 (damper) 78 -> 50
+T5 edited r (release) 1.1 s -> 356 ms
 T5 role lead
 T5 e1 (set) flute
 T5 e2 (tone) 50

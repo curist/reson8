@@ -6,8 +6,8 @@ steel anticipates the chord change, the five-saw section arrives on it, and a di
 
 The load is in clean effects: a shimmer reverb on the choir, univibes on the saws, the nylon and the reed, a
 juno on the steel. With lush S and a 1/8 echo on the sends they take the effects' memory to its last block. The
-backing's tails are short so that its chords leave the singer a voice: with long ones the song asks for 28, and
-the singer is cut off at the bar lines.
+backing's tails leave the singer a voice, also with the tail pool: past 82 on the guitars, or 72 on the saws and the
+choir, the end of the singer's line is cut at the bar lines.
 """
 import sys
 from pathlib import Path
@@ -23,12 +23,12 @@ kit, bass, steel, haze, choir, nylon, singer, reed = prism(
     (109, 110, 114, 95, 127, 127, 113, 116),
     settings={1: dict(params={"d2.send2": 46, "d4.send2": 24}),
               2: dict(vmode="mono", cut=63, r=68),
-              3: dict(pan=22, r=64, lowcut=40, insert2=Slot("juno", 3, 70, mix=94)),
+              3: dict(pan=22, r=82, lowcut=40, insert2=Slot("juno", 3, 70, mix=94)),
               4: dict(e3="5", e2=90, a=58, r=66, cut=69, lowcut=46, send2=74,
                       insert2=Slot("univibe", 22, 52, 0, mix=54)),
               5: dict(volume=127, a=80, r=66, send2=60, lowcut=40,
                       insert2=Slot("reverb", 92, 84, 78, mix=48, mode=11, extras=(56,))),   # (shimmer)
-              6: dict(pan=102, r=56, send1=67, insert1=Slot("tremolo", 40, 26, 127, mix=70),
+              6: dict(pan=102, r=82, send1=67, insert1=Slot("tremolo", 40, 26, 127, mix=70),
                       insert2=Slot("univibe", 26, 52, 0, mix=50)),
               7: dict(r=94, porta=19, send2=77),
               8: dict(insert2=Slot("univibe", 29, 69, 37, mix=46))},

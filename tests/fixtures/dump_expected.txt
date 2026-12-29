@@ -425,7 +425,7 @@ T2 role keys
 T2 e1 (set) piano
 T2 e2 (tone) 50
 T2 e3 (decay) 50
-T2 e4 (damper) 50
+T2 e4 (damper) 78
 T2 vmode (mode) poly
 T2 porta (glide) off
 T2 bend (bend) 2
@@ -601,7 +601,7 @@ T4 role keys
 T4 e1 (set) piano
 T4 e2 (tone) 50
 T4 e3 (decay) 50
-T4 e4 (damper) 50
+T4 e4 (damper) 78
 T4 vmode (mode) poly
 T4 porta (glide) off
 T4 bend (bend) 2
@@ -689,7 +689,7 @@ T5 role lead
 T5 e1 (set) flute
 T5 e2 (tone) 50
 T5 e3 (decay) 50
-T5 e4 (damper) 50
+T5 e4 (damper) 78
 T5 vmode (mode) poly
 T5 porta (glide) off
 T5 bend (bend) 2
@@ -697,7 +697,7 @@ T5 volume (volume) 79 %
 T5 a (attack) 1 ms
 T5 d (decay) 104 ms
 T5 s (sustain) 100 %
-T5 r (release) 356 ms
+T5 r (release) 1.1 s
 T5 fa (attack) 1 ms
 T5 fd (decay) 104 ms
 T5 fs (sustain) 0 %
@@ -1447,7 +1447,7 @@ user U1 "grand" engine hybrid
 user U1 e1 (set) piano
 user U1 e2 (tone) 50
 user U1 e3 (decay) 50
-user U1 e4 (damper) 50
+user U1 e4 (damper) 78
 user U1 vmode (mode) poly
 user U1 porta (glide) off
 user U1 bend (bend) 2

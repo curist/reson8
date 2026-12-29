@@ -15,10 +15,10 @@ def terrace(song: Song):
                       a=14, r=46, level=114, pan=64, send1=0, send2=0)
     keys = song.track(3, "e-piano", "Rhodes", e1=39, e3=38, cut=73, r=75, level=107, pan=48,
                       send1=9, send2=30, insert2=Slot("juno", 0, 60, mix=31))
-    piano = song.track(4, "grand", "piano", e2=51, r=82, level=126, pan=69, send1=21, send2=43)
-    horn = song.track(5, "trumpet", "muted horn", e2=32, cut=59, r=75, level=118, pan=60,
+    piano = song.track(4, "grand", "piano", e2=51, level=126, pan=69, send1=21, send2=43)
+    horn = song.track(5, "trumpet", "muted horn", e2=32, cut=59, level=118, pan=60,
                       send1=29, send2=56)
-    guitar = song.track(6, "steel", "picked replies", e2=42, r=72, level=122, pan=83, send1=30, send2=32)
+    guitar = song.track(6, "steel", "picked replies", e2=42, level=122, pan=83, send1=30, send2=32)
     pad = song.track(7, "moon", "inner voices", params={"oct": 2}, a=54, r=78, cut=53, lowcut=26,
                      level=101, pan=64, send1=0, send2=53)
     song.track(FX1, None, "dotted eighth", fx=Slot("delay", 110, 51, 42, mix=92, extras=(64, None, 14, 29)))

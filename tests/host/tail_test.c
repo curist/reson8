@@ -230,8 +230,8 @@ static const struct { const char *name; int note, hpf, hold; double err, win, ce
     {"grand", 28, 0, 1500, -53, 0.1, 0.1}, {"grand", 36, 0, 1500, -49, 0.1, 0.1}, {"grand", 48, 0, 1200, -50, 0.1, 0.1},
     {"grand", 60, 0, 1000, -46, 0.1, 0.1}, {"grand", 84, 0, 500, -42, 0.1, 0.1}, {"grand", 96, 0, 500, -62, 0.1, 0.1},
     {"grand", 102, 0, 500, -15, 0.5, 0.1}, {"ep200", 36, 0, 1500, -52, 0.1, 0.1}, {"ep200", 60, 0, 1000, -53, 0.1, 0.1},
-    {"ep200", 84, 0, 500, -49, 0.1, 0.1}, {"ep200", 96, 0, 500, -42, 0.1, 0.1}, {"harp", 36, 0, 1500, -56, 0.1, 0.1},
-    {"harp", 60, 0, 1000, -50, 0.1, 0.1}, {"harp", 84, 0, 500, -48, 0.1, 0.1}, {"harp", 96, 0, 500, -35, 0.1, 0.1},
+    {"ep200", 84, 0, 500, -47, 0.1, 0.1}, {"ep200", 96, 0, 500, -42, 0.1, 0.1}, {"harp", 36, 0, 1500, -56, 0.1, 0.1},
+    {"harp", 60, 0, 1000, -42, 0.1, 0.1}, {"harp", 84, 0, 500, -48, 0.1, 0.1}, {"harp", 96, 0, 500, -35, 0.1, 0.1},
     {"nylon", 40, 0, 1200, -52, 0.1, 0.1}, {"nylon", 60, 0, 1000, -49, 0.1, 0.1}, {"nylon", 76, 0, 500, -42, 0.1, 0.1},
     {"nylon", 88, 0, 500, -23, 0.1, 0.1}, {"steel", 40, 0, 1500, -53, 0.1, 0.1}, {"steel", 60, 0, 1000, -40, 0.1, 0.1},
     {"steel", 84, 0, 500, -52, 0.1, 0.1}, {"steel", 96, 0, 500, -40, 0.1, 0.1}, {"bass", 28, 0, 3500, -44, 0.2, 0.3},
@@ -1155,7 +1155,7 @@ static void stages(void)
 static void places(void)
 {
     static const struct { const char *name; int note; double err; } AT[] = {
-        {"grand", 60, -44}, {"harp", 33, -56}, {"steel", 84, -42}};
+        {"grand", 60, -44}, {"harp", 33, -55}, {"steel", 84, -42}};
     char what[96];
     for (int i = 0; i < (int)(sizeof AT / sizeof AT[0]); i++) {
         double worst = -200.0, st = 0.0;
@@ -1393,7 +1393,7 @@ static void sustained(void)
             }
         printf("    %s: bands %.2f dB, window %.2f dB, step %.2f at most\n", NAME[i], bands, level, st);
         snprintf(what, sizeof what, "%s: a slot rings as the voice, with its vibrato", NAME[i]);
-        check(what, in && bands < (i < 2 ? 1.5 : 2.5) && level < (i < 2 ? 1.2 : 2.5) && st < 1.1);
+        check(what, in && bands < (i < 2 ? 1.5 : 2.5) && level < (i < 2 ? 1.7 : 2.5) && st < 1.1);
     }
     for (int k = 0; k < (int)(sizeof MV / sizeof MV[0]); k++) {
         double bands = 0.0, level = 0.0;

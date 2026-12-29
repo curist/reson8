@@ -390,19 +390,19 @@ synth 8 6 4                              54110c408903c84f      325.9
 synth 8 6 5                              9cddcfac31828691      316.4
 synth 8 6 6                              724bf9ad069a14ae      351.2
 synth 8 6 7                              6e8cfc5d89f61e6c      316.1
-preset grand / bass                      93e7e6f67f440d61      733.4
-preset ep200 / turbo night               b5cf2cdf10b72b4b       1001
-preset nylon / grand                     768b9b36da4bc470      391.1
-preset steel / nylon                     ebe4ab08d4d8116f      825.7
-preset bass / nylon                      998c58a45218e5f5      885.1
-preset harp / grand                      19de354c334977a1      472.6
-preset violin / pulse stab               932000b9312f3c15      503.1
-preset cello / bass                      69fc4edd12a20e52      638.9
-preset flute / wide pad                  d8b0dadd976dd013      364.2
-preset trumpet / supersaw                92c76a123ab04c3b      959.2
+preset grand / bass                      fc2c6050bca6a5a8      744.3
+preset ep200 / turbo night               d68a249f5678e1ce       1067
+preset nylon / grand                     87efdbb15202436d      408.2
+preset steel / nylon                     6994142f5e15b890      881.2
+preset bass / nylon                      6ae719a74a347695      922.3
+preset harp / grand                      596d7f845fbb348b      498.4
+preset violin / pulse stab               1c33231f31b08d51      531.2
+preset cello / bass                      b65e347204c32793      666.5
+preset flute / wide pad                  de1d4bf265a863cf      390.5
+preset trumpet / supersaw                3e731fd439cf7d1f      989.3
 preset e-piano / pulse bass              71f4c76428bb4c57       2085
-preset clav / grand                      617466b307349eca      498.6
-preset organ / nylon                     d2e17105de0ec55a       2026
+preset clav / grand                      dc58e2fb1b12c228      508.1
+preset organ / nylon                     7490f9030c20080a       2067
 preset dusty keys / bass                 39372c8402311132      888.8
 preset digital / e-piano                 f3b502f97b5c8b67      378.1
 preset pm pluck / e-bass                 3e2e2ac2a7893d63      652.5
@@ -650,7 +650,7 @@ vp pad supersaw                          f0693ffc11ee3242  4.319e+04
 vp pad noise                             72d6c67a93523af3  1.344e+05
 vp pad ring osc 3                        9d62774a1260fa23  4.719e+05
 vp pm restrike16                         ea483ff328918817  4.376e+04
-vp hybrid chord                          4fa356f8e595d1fa        668
+vp hybrid chord                          b04b97631edd094b      669.4
 vp sends                                 757a802413a448d8       2069
 vp steal                                 e6f8fa5c637ab33f       1746
 vp settle                                d263fb56549017d9      922.8
@@ -1194,4 +1194,4 @@ h1 locks koi rain sink ripple            d44122c2b72b1ed4      584.1
 h1 locks tide glow halo                  e9c19ebe827e96c3      410.5
 h1 locks knot                            8a439df998438cbe       1135
 h1 locks tide glow x1 to koi             037dda52408bea9c      664.4
-felt ep200 rates juno                    edb30767beec24b9      553.5
+felt ep200 rates juno                    49d46a036910b32e      553.6

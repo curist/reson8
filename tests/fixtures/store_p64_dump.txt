@@ -419,6 +419,7 @@ T1 s1x4 (x4) 00
 T1 weave off
 T2 engine hybrid
 T2 preset factory #1 "grand" edited
+T2 edited e4 (damper) 78 -> 50
 T2 edited m1tgt (target) off -> cutoff
 T2 edited m1a (attack) 1 ms -> 11 ms
 T2 edited m1amt (amount) 0 -> +36
@@ -511,7 +512,8 @@ T2 s1x3 (x3) 00
 T2 s1x4 (x4) 00
 T2 weave off
 T3 engine hybrid
-T3 preset factory #1 "grand" as loaded
+T3 preset factory #1 "grand" edited
+T3 edited e4 (damper) 78 -> 50
 T3 role keys
 T3 e1 (set) piano
 T3 e2 (tone) 50

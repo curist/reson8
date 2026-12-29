@@ -17,7 +17,7 @@ key w0 down 100
 wait 60
 expect voices 1
 key w0 up
-wait 400
+wait 1200
 expect note 2 1 1 0
 # OCT moves the keyboard, not the bar
 tap OCT+

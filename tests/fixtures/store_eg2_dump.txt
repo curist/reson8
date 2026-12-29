@@ -420,7 +420,8 @@ T1 s1x3 (x3) 00
 T1 s1x4 (x4) 00
 T1 weave off
 T2 engine hybrid
-T2 preset factory #1 "grand" as loaded
+T2 preset factory #1 "grand" edited
+T2 edited e4 (damper) 78 -> 50
 T2 role keys
 T2 e1 (set) piano
 T2 e2 (tone) 50

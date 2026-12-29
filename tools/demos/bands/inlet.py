@@ -15,12 +15,12 @@ def inlet(song: Song):
                      **{"d1.k1": 28, "d1.k2": 78, "d1.k4": 50}, **rim)
     bass = song.track(2, "e-bass", "round sub", params={"oct": 2}, e1=23, e2=1, e3=12, a=16, r=56,
                       cut=54, level=117, pan=64, send1=0, send2=0)
-    keys = song.track(3, "ep200", "Wurlitzer", e2=46, r=78, level=102, pan=50, send1=11, send2=34,
+    keys = song.track(3, "ep200", "Wurlitzer", e2=46, level=102, pan=50, send1=11, send2=34,
                       insert2=Slot("juno", 0, 68, mix=38))
-    piano = song.track(4, "grand", "felt piano", e2=51, r=84, level=127, pan=76, send1=44, send2=62)
+    piano = song.track(4, "grand", "felt piano", e2=51, level=127, pan=76, send1=44, send2=62)
     pad = song.track(5, "sun", "carried chords", vmode="carry", porta=25, cut=49, lowcut=34, r=79,
                      level=98, pan=64, send1=0, send2=61)
-    guitar = song.track(6, "nylon", "fingerpicking", e2=55, r=78, level=116, pan=46, send1=32, send2=46)
+    guitar = song.track(6, "nylon", "fingerpicking", e2=55, level=116, pan=46, send1=32, send2=46)
     hum = song.track(7, "soft square", "hummed line", vmode="mono", porta=28, a=48, r=78, cut=61,
                      level=103, pan=66, send1=35, send2=57, insert2=Slot("chorus", 26, 37, 8, mix=34, extras=(105,)))
     wood = song.track(8, "marimba", "tuned percussion", e2=21, e3=44, r=62, level=119, pan=84,
